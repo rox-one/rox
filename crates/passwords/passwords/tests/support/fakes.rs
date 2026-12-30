@@ -36,6 +36,8 @@ pub struct FakeRepository {
     pub calls: AtomicUsize,
     pub closed_teams: Mutex<HashSet<Uuid>>,
     pub purged_teams: Mutex<HashSet<Uuid>>,
+    /// Personal vaults stored for an account, by account id.
+    pub personal_vaults: Mutex<HashMap<String, TeamId>>,
     pub agents: Mutex<HashSet<String>>,
     /// Human owner of each team agent: `(team, agent_user_id) -> owner_user_id`.
     pub agent_owners: Mutex<HashMap<(TeamId, String), String>>,
@@ -82,6 +84,7 @@ impl FakeRepository {
             calls: AtomicUsize::new(0),
             closed_teams: Mutex::new(HashSet::new()),
             purged_teams: Mutex::new(HashSet::new()),
+            personal_vaults: Mutex::new(HashMap::new()),
             agents: Mutex::new(HashSet::new()),
             agent_owners: Mutex::new(HashMap::new()),
             admins: Mutex::new(HashSet::new()),
@@ -101,6 +104,13 @@ impl FakeRepository {
             live_teams: Mutex::new(vec![]),
             lock_error: Mutex::new(None),
         }
+    }
+    fn personal_vault_of(&self, user: &rox_user_id::user_id::RoxUserIdStr<'_>) -> TeamId {
+        let stored = self.personal_vaults.lock().unwrap();
+        stored
+            .get(user.as_ref())
+            .copied()
+            .unwrap_or_else(|| personal_vault_id(user.as_ref()))
     }
 }
 struct FakeLock(Arc<AtomicUsize>);
@@ -124,6 +134,12 @@ impl Repository for FakeRepository {
     async fn is_human(&self, user: &rox_user_id::user_id::RoxUserIdStr<'_>) -> Result<bool, Error> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         Ok(!self.agents.lock().unwrap().contains(user.as_ref()))
+    }
+    async fn personal_vault(
+        &self,
+        user: &rox_user_id::user_id::RoxUserIdStr<'_>,
+    ) -> Result<Option<TeamId>, Error> {
+        Ok(Some(self.personal_vault_of(user)))
     }
     async fn is_team_admin(
         &self,
@@ -513,7 +529,7 @@ impl Repository for FakeRepository {
         {
             return Err(Error::Busy);
         }
-        let personal = is_personal_vault_for_user(publisher.as_ref(), record.metadata.team_id)
+        let personal = self.personal_vault_of(publisher) == record.metadata.team_id
             && !self.agents.lock().unwrap().contains(publisher.as_ref());
         if self
             .closed_teams
@@ -792,7 +808,7 @@ impl Repository for FakeRepository {
             (None, None) => {}
             _ => return Err(Error::Conflict),
         }
-        let personal = is_personal_vault_for_user(record.user_id.as_ref(), record.metadata.team_id)
+        let personal = self.personal_vault_of(&record.user_id) == record.metadata.team_id
             && !self
                 .agents
                 .lock()

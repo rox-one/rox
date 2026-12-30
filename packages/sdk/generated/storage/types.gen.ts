@@ -22906,6 +22906,16 @@ export type PasswordPatchItem = {
 export type PasswordPermission = 'view' | 'edit';
 
 /**
+ * The caller's personal vault.
+ */
+export type PasswordPersonalVault = {
+    /**
+     * The scope to use as `team` in the vault routes.
+     */
+    team: PasswordTeamId;
+};
+
+/**
  * Explicit historical version selection for protected disclosure.
  */
 export type PasswordRevealBody = {
@@ -49955,6 +49965,26 @@ export type PasswordsAgentTotpCodeResponses = {
 };
 
 export type PasswordsAgentTotpCodeResponse = PasswordsAgentTotpCodeResponses[keyof PasswordsAgentTotpCodeResponses];
+
+export type PasswordsPersonalVaultData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/passwords/personal-vault';
+};
+
+export type PasswordsPersonalVaultErrors = {
+    403: PasswordFailure;
+    404: PasswordFailure;
+};
+
+export type PasswordsPersonalVaultError = PasswordsPersonalVaultErrors[keyof PasswordsPersonalVaultErrors];
+
+export type PasswordsPersonalVaultResponses = {
+    200: PasswordPersonalVault;
+};
+
+export type PasswordsPersonalVaultResponse = PasswordsPersonalVaultResponses[keyof PasswordsPersonalVaultResponses];
 
 export type PasswordsTeamsData = {
     body?: never;

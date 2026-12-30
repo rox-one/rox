@@ -39,10 +39,10 @@ impl PgRepository {
         let limit = i64::from(query.limit);
         let mut transaction = self.bounded_transaction().await?;
         let creators = super::managed_creators(&mut transaction, actor, team).await?;
-        let rows: Vec<(Row, ItemCursor)> = if is_personal_vault_for_user(
-            actor.user_id.as_ref(),
-            team,
-        ) {
+        let rows: Vec<(Row, ItemCursor)> = if personal_vault(&mut *transaction, &actor.user_id)
+            .await?
+            == Some(team)
+        {
             if query.search.is_empty() {
                 let (after_name, after_id) = match &query.cursor {
                     None => (None, None),

@@ -34208,6 +34208,47 @@
         }
       }
     },
+    "/passwords/personal-vault": {
+      "get": {
+        "tags": [
+          "passwords"
+        ],
+        "summary": "The authenticated human's personal vault, used without a team.",
+        "operationId": "passwords_personal_vault",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordPersonalVault"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/passwords/teams": {
       "get": {
         "tags": [
@@ -89540,6 +89581,19 @@
           "view",
           "edit"
         ]
+      },
+      "PasswordPersonalVault": {
+        "type": "object",
+        "description": "The caller's personal vault.",
+        "required": [
+          "team"
+        ],
+        "properties": {
+          "team": {
+            "$ref": "#/components/schemas/PasswordTeamId",
+            "description": "The scope to use as `team` in the vault routes."
+          }
+        }
       },
       "PasswordRevealBody": {
         "type": "object",

@@ -40,7 +40,11 @@ impl PgRepository {
             "SELECT deleting,deleted_at FROM password_item_entities WHERE team_id=$1 AND id=$2 FOR SHARE",
             team.0, item.0
         ).fetch_optional(&mut *transaction).await.map_err(|_| Error::Unavailable)?;
-        let member = if is_personal_vault_for_user(actor.user_id.as_ref(), team) {
+        let member = if personal_vault(&mut *transaction, &actor.user_id)
+            .await
+            .map_err(preference_error)?
+            == Some(team)
+        {
             sqlx::query_scalar::<_, String>(
                 r#"SELECT id FROM "User" WHERE id = $1 AND NOT "isAgent""#,
             )

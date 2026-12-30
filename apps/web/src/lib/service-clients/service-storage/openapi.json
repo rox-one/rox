@@ -33083,6 +33083,45 @@
         }
       }
     },
+    "/passwords/personal-vault": {
+      "get": {
+        "tags": ["passwords"],
+        "summary": "The authenticated human's personal vault, used without a team.",
+        "operationId": "passwords_personal_vault",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordPersonalVault"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordFailure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/passwords/teams": {
       "get": {
         "tags": ["passwords"],
@@ -80574,6 +80613,17 @@
         "description": "Grant capability; stored and sent as its snake_case name.",
         "enum": ["view", "edit"]
       },
+      "PasswordPersonalVault": {
+        "type": "object",
+        "description": "The caller's personal vault.",
+        "required": ["team"],
+        "properties": {
+          "team": {
+            "$ref": "#/components/schemas/PasswordTeamId",
+            "description": "The scope to use as `team` in the vault routes."
+          }
+        }
+      },
       "PasswordRevealBody": {
         "type": "object",
         "description": "Explicit historical version selection for protected disclosure.",
@@ -84180,16 +84230,11 @@
           {
             "type": "object",
             "description": "Let the bot's browser visit a site.",
-            "required": [
-              "site",
-              "kind"
-            ],
+            "required": ["site", "kind"],
             "properties": {
               "kind": {
                 "type": "string",
-                "enum": [
-                  "allow_site"
-                ]
+                "enum": ["allow_site"]
               },
               "site": {
                 "type": "string",

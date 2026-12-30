@@ -18,10 +18,10 @@ import { getGraphqlSoupClient } from '@service-storage/graphql-soup';
 import { createMemo, Match, onCleanup, Show, Suspense, Switch } from 'solid-js';
 import { VaultBlockedState } from './components/vault-blocked-state';
 import { PasswordsProvider } from './context/passwords-context';
-import { personalVaultId } from './core/personal-vault';
 import { PasswordsSkeleton } from './passwords-view-skeleton';
 import { createAgentRequestSource } from './queries/agent-requests';
 import { createSessionImportResume } from './queries/import-resume';
+import { usePersonalVaultQuery } from './queries/personal-vault';
 import { passwordRecipients } from './queries/recipients';
 import { createPasswordSource } from './queries/source';
 import {
@@ -36,9 +36,8 @@ import {
 
 /**
  * Passwords for every signed-in account. A member of a team opens that team's
- * shared vault; an account without a team opens its own personal vault, whose
- * id is derived from the account (`personalVaultId`), so no team is needed to
- * start.
+ * shared vault; an account without a team opens its own personal vault, which
+ * the server names (`usePersonalVaultQuery`), so no team is needed to start.
  */
 function PasswordsTeamView() {
   const team = useCurrentTeamQuery();
@@ -61,6 +60,11 @@ function PasswordsTeamView() {
     names().some((name) => name.loading)
   );
   const account = useQueryAccount();
+  const personalVault = usePersonalVaultQuery(
+    account,
+    () => !team.isPending && team.data === null
+  );
+  usePending('passwords.personal_vault', () => personalVault.isLoading);
   // Remount the vault, and drop its drafts, whenever the viewer's account,
   // sign-in session or vault (team or personal) changes; nothing carries
   // across viewers. A team that never loaded opens no vault: the account may
@@ -70,7 +74,9 @@ function PasswordsTeamView() {
       const viewer = account();
       if (!viewer || team.isPending || team.data === undefined) return;
       const teamId = team.data?.team.id;
-      const vaultId = teamId ?? personalVaultId(viewer.userId);
+      const vaultId =
+        teamId ?? (personalVault.isPending ? undefined : personalVault.data);
+      if (!vaultId) return;
       return {
         account: viewer,
         personal: !teamId,
@@ -115,6 +121,17 @@ function PasswordsTeamView() {
                     reason="failed"
                     onRetry={() => fireAndForget(team.refetch(), 'passwords')}
                   />
+                </Match>
+                <Match when={personalVault.isError}>
+                  <VaultBlockedState
+                    reason="failed"
+                    onRetry={() =>
+                      fireAndForget(personalVault.refetch(), 'passwords')
+                    }
+                  />
+                </Match>
+                <Match when={personalVault.isPending}>
+                  <PasswordsSkeleton />
                 </Match>
               </Switch>
             }

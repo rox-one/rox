@@ -13,6 +13,12 @@ favorites, last use, and activity. Its domain service owns human membership, gra
 requests; PostgreSQL and OpenBao implement repository and secret-provider ports.
 The provider boundary allows future 1Password and Bitwarden implementations.
 
+An account without a team has a personal vault, which uses a vault scope of its
+own in place of a team id. Clients read that scope from
+`GET /passwords/personal-vault` and never compute it. It is derived from the
+account id, unless `personal_password_vaults` stores another one: a row keeps an
+account's vault when its id changes, and keeps that vault from anyone else.
+
 Favorites are private per-user preferences, available to anyone with current
 human view access. PUT/DELETE `/passwords/teams/{team}/items/{item}/favorite`
 changes only that preference: no credential lease, revision/version change or

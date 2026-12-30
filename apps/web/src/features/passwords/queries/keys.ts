@@ -2,6 +2,7 @@ import { createQueryKeys } from '@lukemorales/query-key-factory';
 
 /** Keyed by the viewer's account, sign-in session and team (`PasswordScope.key`). */
 export const passwordKeys = createQueryKeys('passwords', {
+  personalVault: (account: string) => [account, 'personal-vault'],
   agentRequests: (scope: string, itemId: string) => [
     scope,
     'agent-requests',

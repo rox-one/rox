@@ -377,6 +377,7 @@ impl Modify for StableTags {
     modifiers(&FormsApiAddon, &EmailPolicySchemas, &StableTags),
     paths(
         passwords_inbound::router::teams,
+        passwords_inbound::router::personal_vault,
         passwords_inbound::router::list,
         passwords_inbound::router::create,
         passwords_inbound::import::import_batch,

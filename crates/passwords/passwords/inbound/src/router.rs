@@ -55,6 +55,7 @@ pub fn router<A: RoxAuthorizationService, T: Send + Sync + 'static>(
             post(super::import::match_names::<A>),
         )
         .route("/teams", get(teams::<A>))
+        .route("/personal-vault", get(personal_vault::<A>))
         .route("/teams/{team}/vault", get(vault_readiness::<A>))
         .route("/teams/{team}/items", get(list::<A>).post(create::<A>))
         .route(
@@ -297,6 +298,15 @@ pub async fn teams<A: RoxAuthorizationService>(
     user: RoxAuthorizationExtractor<A, UserOnly>,
 ) -> Result<Json<Vec<TeamId>>, ApiError> {
     Ok(Json(state.service.teams(&actor(user)?).await?))
+}
+#[utoipa::path(operation_id = "passwords_personal_vault",get,path="/passwords/personal-vault",responses((status=200,body=PersonalVault),(status=403,body=Failure),(status=404,body=Failure)),tag="passwords")]
+/// The authenticated human's personal vault, used without a team.
+pub async fn personal_vault<A: RoxAuthorizationService>(
+    State(state): State<PasswordRouterState<A>>,
+    user: RoxAuthorizationExtractor<A, UserOnly>,
+) -> Result<Json<PersonalVault>, ApiError> {
+    let team = state.service.personal_vault(&actor(user)?).await?;
+    Ok(Json(PersonalVault { team }))
 }
 #[utoipa::path(operation_id = "passwords_list",get,path="/passwords/teams/{team}/items",params(("team"=Uuid,Path),Search),responses((status=200,body=Vec<ItemView>),(status=403,body=Failure),(status=409,body=Failure,description="`version_conflict`, `vault_busy`, `folder_missing`, or `vault_not_provisioned` when the team's vault is not set up")),tag="passwords")]
 /// Search authorized metadata without resolving private values.

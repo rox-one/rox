@@ -104165,6 +104165,17 @@ export const PasswordsAgentTotpCodeResponse = zod
   );
 
 /**
+ * @summary The authenticated human's personal vault, used without a team.
+ */
+export const PasswordsPersonalVaultResponse = zod
+  .object({
+    team: zod
+      .uuid()
+      .describe('The scope to use as `team` in the vault routes.'),
+  })
+  .describe("The caller's personal vault.");
+
+/**
  * @summary List current teams available to the authenticated human.
  */
 export const PasswordsTeamsResponseItem = zod

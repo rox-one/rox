@@ -51,6 +51,12 @@ pub trait Repository: Send + Sync {
 
     /// Durably close a team vault before provider deletion; future human admissions fail.
     async fn close_team(&self, team: TeamId) -> Result<(), Error>;
+    /// The account's personal vault scope: the stored one, or the one derived
+    /// from its id. `None` when the derived scope is stored for another account.
+    async fn personal_vault(
+        &self,
+        user: &rox_user_id::user_id::RoxUserIdStr<'_>,
+    ) -> Result<Option<TeamId>, Error>;
     /// Whether a team or personal vault namespace has been durably closed.
     async fn is_vault_closed(&self, _team: TeamId) -> Result<bool, Error> {
         Ok(false)

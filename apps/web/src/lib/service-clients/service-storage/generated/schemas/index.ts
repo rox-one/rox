@@ -1224,6 +1224,7 @@ export * from './passwordMatchNames.ts';
 export * from './passwordMoveFolderBody.ts';
 export * from './passwordPatchItem.ts';
 export * from './passwordPermission.ts';
+export * from './passwordPersonalVault.ts';
 export * from './passwordRevealBody.ts';
 export * from './passwordRevealed.ts';
 export * from './passwordSecretField.ts';

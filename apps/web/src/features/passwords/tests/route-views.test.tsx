@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal, type JSX, type ParentProps } from 'solid-js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { personalVaultId } from '../core/personal-vault';
 import { PasswordsRouteView } from '../route-views';
 
 type TeamAnswer =
@@ -9,10 +8,18 @@ type TeamAnswer =
   | { status: 'error' }
   | { status: 'success'; data: { team: { id: string }; members: [] } | null };
 
+type VaultAnswer =
+  | { status: 'pending' }
+  | { status: 'error' }
+  | { status: 'success'; data: string };
+
 const fixture = vi.hoisted(() => ({
   team: (): TeamAnswer => ({ status: 'pending' }),
   account: (): { userId: string; session: number } | undefined => undefined,
+  vault: (): VaultAnswer => ({ status: 'pending' }),
+  vaultEnabled: (): boolean => false,
   refetch: vi.fn(async () => {}),
+  refetchVault: vi.fn(async () => {}),
   openSettings: vi.fn(),
   createSource: vi.fn((_teamId: string, _scope: unknown) => ({})),
 }));
@@ -101,6 +108,29 @@ vi.mock('../components/vault-blocked-state', () => ({
 vi.mock('../queries/source', () => ({
   createPasswordSource: fixture.createSource,
 }));
+vi.mock('../queries/personal-vault', () => ({
+  usePersonalVaultQuery: (_account: unknown, enabled: () => boolean) => {
+    fixture.vaultEnabled = enabled;
+    const answer = (): VaultAnswer =>
+      enabled() ? fixture.vault() : { status: 'pending' };
+    return {
+      get isPending() {
+        return answer().status === 'pending';
+      },
+      get isLoading() {
+        return enabled() && answer().status === 'pending';
+      },
+      get isError() {
+        return answer().status === 'error';
+      },
+      get data() {
+        const current = answer();
+        return current.status === 'success' ? current.data : undefined;
+      },
+      refetch: fixture.refetchVault,
+    };
+  },
+}));
 vi.mock('../queries/agent-requests', () => ({
   createAgentRequestSource: () => ({}),
 }));
@@ -109,6 +139,7 @@ vi.mock('../views/vault-view', () => ({
   focusFromParams: () => undefined,
 }));
 
+const PERSONAL_VAULT = 'personal-vault-of-viewer';
 const VIEWER = { userId: 'viewer', session: 1 };
 const team = (id: string): TeamAnswer => ({
   status: 'success',
@@ -119,6 +150,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   fixture.team = () => ({ status: 'pending' });
   fixture.account = () => VIEWER;
+  fixture.vault = () => ({ status: 'success', data: PERSONAL_VAULT });
 });
 
 afterEach(cleanup);
@@ -130,18 +162,39 @@ it('opens the personal vault of an account without a team', () => {
   expect(screen.getByText('The vault')).toBeTruthy();
   expect(screen.queryByTestId('blocked')).toBeNull();
   expect(fixture.createSource).toHaveBeenCalledExactlyOnceWith(
-    personalVaultId(VIEWER.userId),
+    PERSONAL_VAULT,
     expect.anything()
   );
 });
 
-it('gives each account its own personal vault, the same one on every visit', () => {
-  expect(personalVaultId('macro|Solo@Example.com ')).toBe(
-    personalVaultId('macro|solo@example.com')
-  );
-  expect(personalVaultId('macro|solo@example.com')).not.toBe(
-    personalVaultId('macro|other@example.com')
-  );
+it('waits for the personal vault, and offers a retry when it could not be found', () => {
+  const [vault, setVault] = createSignal<VaultAnswer>({ status: 'pending' });
+  fixture.team = () => ({ status: 'success', data: null });
+  fixture.vault = vault;
+  render(() => <PasswordsRouteView />);
+  expect(screen.getByTestId('loading')).toBeTruthy();
+
+  setVault({ status: 'error' });
+  expect(screen.getByTestId('blocked').dataset.reason).toBe('failed');
+  expect(fixture.createSource).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(fixture.refetchVault).toHaveBeenCalledOnce();
+
+  setVault({ status: 'success', data: PERSONAL_VAULT });
+  expect(screen.getByText('The vault')).toBeTruthy();
+});
+
+it('asks for the personal vault only when the account has no team', () => {
+  const [answer, setAnswer] = createSignal<TeamAnswer>({ status: 'pending' });
+  fixture.team = answer;
+  render(() => <PasswordsRouteView />);
+  expect(fixture.vaultEnabled()).toBe(false);
+
+  setAnswer(team('team-1'));
+  expect(fixture.vaultEnabled()).toBe(false);
+
+  setAnswer({ status: 'success', data: null });
+  expect(fixture.vaultEnabled()).toBe(true);
 });
 
 it('moves from the personal vault to the vault of a team the account joins', () => {
@@ -152,7 +205,7 @@ it('moves from the personal vault to the vault of a team the account joins', () 
   fixture.team = answer;
   render(() => <PasswordsRouteView />);
   expect(fixture.createSource).toHaveBeenCalledExactlyOnceWith(
-    personalVaultId(VIEWER.userId),
+    PERSONAL_VAULT,
     expect.anything()
   );
 
@@ -231,7 +284,7 @@ it('opens the personal vault in place of the team vault when the account leaves 
 
   expect(screen.getByText('The vault')).toBeTruthy();
   expect(fixture.createSource).toHaveBeenLastCalledWith(
-    personalVaultId(VIEWER.userId),
+    PERSONAL_VAULT,
     expect.anything()
   );
   expect(fixture.createSource).toHaveBeenCalledTimes(2);
