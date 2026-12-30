@@ -7,9 +7,11 @@ export {
 export { KbGroup } from './group';
 export {
   type CaptureKbRecordOptions,
+  type CaptureKbSourceOptions,
   type CreateKbSmartGroupOptions,
   KbNamespace,
   type KbSearchPage,
+  type KbSourceCapture,
   type KbWorkspaceState,
   type SearchKbOptions,
 } from './namespace';

@@ -241,7 +241,6 @@ export const authExcluded = [
 export const authBacklog = [
   'createTeamAgent', // Inviting an agent teammate gets it a computer; an admin app flow for now.
   'deleteTeamAgent', // Removing an agent teammate releases its computer; an admin app flow for now.
-  'listTeamAgents', // Agent teammates fit a team entity; wrap with the team namespace later.
   'getTeamAgentVoice', // An agent teammate's call voice is an admin app setting for now.
   'setTeamAgentVoice', // An agent teammate's call voice is an admin app setting for now.
   'getTeamAgentBrowserCountry', // An agent teammate's browser exit country is an admin app setting.
@@ -771,7 +770,6 @@ export const storageExcluded = [
 ] as const satisfies readonly (keyof StorageSdk)[];
 
 export const storageBacklog = [
-  'saveDocumentFile', // Whole-file save of an open document; not wrapped yet.
   // Extension package management (install, enable, consent, safe mode): the
   // web app's extensions surface, not yet wrapped as SDK entities.
   'extensionsAudit',
@@ -793,8 +791,6 @@ export const storageBacklog = [
   'extensionsSafeModeEnter',
   'extensionsSafeModeExit',
   'extensionsUpdate',
-  // Knowledge Base capture of an external source (web page, feed, post, video) into records.
-  'kbCaptureSource',
 ] as const satisfies readonly (keyof StorageSdk)[];
 
 export const unfurlExcluded = [

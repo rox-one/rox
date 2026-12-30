@@ -1,5 +1,6 @@
 import type {
   CaptureSource,
+  KbExternalSourceKind,
   KbSortDirection,
   KbSortField,
 } from '../../../generated/storage/types.gen';
@@ -60,6 +61,36 @@ export interface CaptureKbRecordOptions {
   embedding?: number[];
   /** Existing Rox Document ID to wrap into the Knowledge Base without re-uploading. */
   documentId?: string;
+}
+
+/** Options for `KbNamespace.captureSource`. */
+export interface CaptureKbSourceOptions {
+  /** What the URL points at; `telegram_export` reads `payload` instead. */
+  kind: KbExternalSourceKind;
+  /** Public `http(s)` URL of the page, feed, post, video, paper or thread. */
+  url?: string;
+  /** A Telegram channel or chat JSON export (`telegram_export` only). */
+  payload?: string;
+  /** URL of a timed-text transcript (`youtube` only). */
+  transcriptUrl?: string;
+  /** Target KB database handle (defaults to Universal Inbox). */
+  database?: KbDatabase;
+  /** Destination Group handle (when omitted, records land in the inbox). */
+  group?: KbGroup;
+  /** Tag names applied to every captured record. */
+  tags?: string[];
+}
+
+/** What `KbNamespace.captureSource` stored. */
+export interface KbSourceCapture {
+  /** The records created, in source order. */
+  records: KbRecord[];
+  /** Items the source returned, before duplicates and the limit of 50. */
+  fetchedCount: number;
+  /** Items skipped because their text repeated an earlier item. */
+  duplicateCount: number;
+  /** Items skipped because the source returned more than 50. */
+  truncatedCount: number;
 }
 
 /** Options for searching across accessible Knowledge Base records. */
@@ -139,6 +170,15 @@ const CREATE_RECORD_KEYS: Record<keyof CaptureKbRecordOptions, true> = {
   tags: true,
   embedding: true,
   documentId: true,
+};
+const CAPTURE_SOURCE_KEYS: Record<keyof CaptureKbSourceOptions, true> = {
+  kind: true,
+  url: true,
+  payload: true,
+  transcriptUrl: true,
+  database: true,
+  group: true,
+  tags: true,
 };
 const SEARCH_KEYS: Record<keyof SearchKbOptions, true> = {
   query: true,
@@ -315,6 +355,44 @@ export class KbNamespace {
       }),
     );
     return KbRecord.fromSummary(this.client, summary);
+  }
+
+  /**
+   * Store a public web page, feed, X post, YouTube video, arXiv paper, Reddit
+   * thread or Telegram export as Markdown records, one per item. At most 50
+   * items are stored per call. A second call for the same source stores its
+   * items again. To file text you already have, use `createRecord`.
+   *
+   * @write
+   * @openworld
+   */
+  async captureSource(opts: CaptureKbSourceOptions): Promise<KbSourceCapture> {
+    rejectUnknownOptions(
+      'KbNamespace.captureSource',
+      opts,
+      CAPTURE_SOURCE_KEYS,
+    );
+    const result = unwrap(
+      await this.client.storage.kbCaptureSource({
+        body: {
+          kind: opts.kind,
+          url: opts.url ?? null,
+          payload: opts.payload ?? null,
+          transcriptUrl: opts.transcriptUrl ?? null,
+          databaseId: opts.database?.id ?? null,
+          groupId: opts.group?.id ?? null,
+          tags: opts.tags,
+        },
+      }),
+    );
+    return {
+      records: result.records.map((record) =>
+        KbRecord.fromSummary(this.client, record),
+      ),
+      fetchedCount: result.fetchedCount,
+      duplicateCount: result.duplicateCount,
+      truncatedCount: result.truncatedCount,
+    };
   }
 
   /**

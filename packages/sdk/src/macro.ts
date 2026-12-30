@@ -297,7 +297,11 @@ export type {
   RoutineTemplate,
 } from './entities/routines/routine';
 export type { SimilarTask, Task } from './entities/tasks/task';
-export type { Team, TeamMembership } from './entities/teams/team';
+export type {
+  Team,
+  TeamAgentMembership,
+  TeamMembership,
+} from './entities/teams/team';
 export {
   AppLink,
   UiNamespace,
@@ -820,12 +824,17 @@ export {
 } from './entities/documents/ai-edit';
 export { DocumentAnchor } from './entities/documents/anchor';
 export {
+  FileChangedError,
+  type FileContent,
+  type SaveFileOptions,
+} from './entities/documents/file';
+export {
   DocumentChangedError,
   type DocumentMarkdown,
   type DocumentMarkdownWritten,
   type SetContentOptions,
 } from './entities/documents/markdown';
-export type { FileContent, SkillListing } from './entities/documents/namespace';
+export type { SkillListing } from './entities/documents/namespace';
 export type {
   PresentationRender,
   PresentationRenderImage,
@@ -879,6 +888,7 @@ export type {
 } from './entities/initiatives/namespace';
 export {
   type CaptureKbRecordOptions,
+  type CaptureKbSourceOptions,
   type CreateKbDatabaseOptions,
   type CreateKbGroupOptions,
   type CreateKbSmartGroupOptions,
@@ -899,6 +909,7 @@ export {
   KbSmartRule,
   type KbSmartRuleActionSpec,
   type KbSmartRuleExecution,
+  type KbSourceCapture,
   type KbTagSummary,
   type KbWorkspaceState,
   type SearchKbOptions,
