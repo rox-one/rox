@@ -76,3 +76,15 @@ it('opens nothing in a section someone moved to during the upload', async () => 
   await upload;
   expect(kb.selectedRecordId()).toBeUndefined();
 });
+
+it('opens nothing over a search started during the upload', async () => {
+  const finishRefresh = holdRefresh();
+  const kb = openKb();
+  const upload = kb.captureFiles([file('a.txt')]);
+  await vi.waitFor(() => expect(kbApi.invalidateKbAll).toHaveBeenCalled());
+  kb.handleSearchInput('budget');
+  finishRefresh();
+  await upload;
+  expect(kb.selectedRecordId()).toBeUndefined();
+  expect(kb.searchText()).toBe('budget');
+});

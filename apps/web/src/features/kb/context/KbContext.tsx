@@ -115,8 +115,8 @@ export function createKbContextValue(
   const [selectedRecordId, setSelectedRecordId] = createSignal<
     string | undefined
   >(initial.recordId);
-  // Counts what the person opens, so an upload that finishes later knows that
-  // they have moved on.
+  // Counts what the person opens or searches for, so an upload that finishes
+  // later knows that they have moved on.
   let choices = 0;
   const openRecord = (recordId: string | undefined) => {
     choices += 1;
@@ -295,6 +295,7 @@ export function createKbContextValue(
       toast.failure(t('kb.uriInvalidScheme'));
       return;
     }
+    choices += 1;
     setSearchText(value);
   };
 
