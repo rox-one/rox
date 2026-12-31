@@ -73,3 +73,15 @@ fn deployed_environments_keep_their_default_sender() {
     assert_eq!(address(Environment::Production), "no-reply@rox.one");
     assert_eq!(address(Environment::Develop), "no-reply-dev@rox.one");
 }
+
+#[test]
+fn types_are_turned_off_by_name_and_a_misspelled_one_fails_startup() {
+    assert!(types_off("").unwrap().is_empty());
+    assert_eq!(
+        types_off(" colleague_joined_rox, invite_to_macro,").unwrap(),
+        HashSet::from(["colleague_joined_rox".into(), "invite_to_macro".into()])
+    );
+    for refused in ["colleague_joined", "account_manager_notice"] {
+        assert!(types_off(refused).is_err());
+    }
+}

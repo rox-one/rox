@@ -341,6 +341,7 @@ pub async fn main() -> anyhow::Result<()> {
         rate_limiter: rate_limit_adapter,
         state_machine: egress_state_machine,
         digest_batcher: egress_digest_batcher,
+        email_policy: outgoing_mail::policy(&config)?,
     };
 
     let worker = Arc::new(NotificationWorker::new(egress_service));

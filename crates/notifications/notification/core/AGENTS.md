@@ -35,8 +35,13 @@ Notification models, ports and use-case policy: preferences, mute/snooze, fan-ou
 - Keep trace capture beside queue-message construction. Workers use
   `notification_core::trace_context::link`.
 - `service/egress.rs` defers a failed email (`EMAIL_RETRY_DELAYS`) and returns its
-  rate-limit tickets. It drops the email after the last try or past `EMAIL_MAX_AGE`.
-  It asks for the recipient's opt-outs right before sending, as the email may have waited.
+  rate-limit tickets. Only age (`EMAIL_MAX_AGE`) ends an email; the receive count, which
+  also counts untried ones, picks the wait.
+  It reads the recipient's opt-outs right before sending.
+  `EmailPolicy` caps tries per UTC day (over it they wait for the next
+  day) and drops types that are off.
+- `signing::restore_base_path`: unsubscribe links are signed over the public address, and
+  a proxy may cut the service's prefix off it.
 - `NotificationExtEmail::sender_limit` caps the mail one person causes across types.
 - `EmailContent.send_key` is one per queued email, for relays that refuse a repeat.
 

@@ -1,14 +1,24 @@
-//! How this deployment sends notification emails: from which address, and over SES or SMTP.
+//! How this deployment sends notification emails: from which address, over SES or SMTP, how
+//! many a day, and which types not at all.
 
 #[cfg(test)]
 mod test;
 
 use crate::config::Config;
 use anyhow::Context;
+use email_formatting::EmailDigestNotification;
+use invite_email::{CallInvite, InviteToMacro};
+use model_notifications::{
+    CalendarEventReminderMetadata, ChannelInviteMetadata, ColleagueJoinedMacro,
+    InviteToTeamMetadata,
+};
+use notification_core::models::Notification;
+use notification_core::service::EmailPolicy;
 use notification_outbound::email::EmailTransport;
 use rox_env::Environment;
 use rox_user_id::email::EmailStr;
 use ses_client::SmtpConfig;
+use std::collections::HashSet;
 
 const DEFAULT_SMTP_PORT: u16 = 587;
 
@@ -66,6 +76,48 @@ fn relay(settings: SmtpSettings<'_>) -> anyhow::Result<Option<SmtpConfig>> {
         settings.password,
         settings.tls,
     ))
+}
+
+/// The types whose emails can be turned off. Account manager notices are missing on purpose:
+/// they tell a person who got into their account.
+const TYPES_THAT_CAN_BE_OFF: [&str; 7] = [
+    CalendarEventReminderMetadata::TYPE_NAME,
+    CallInvite::TYPE_NAME,
+    ChannelInviteMetadata::TYPE_NAME,
+    ColleagueJoinedMacro::TYPE_NAME,
+    EmailDigestNotification::TYPE_NAME,
+    InviteToMacro::TYPE_NAME,
+    InviteToTeamMetadata::TYPE_NAME,
+];
+
+/// The daily limit and the types that are off.
+pub(crate) fn policy(config: &Config) -> anyhow::Result<EmailPolicy> {
+    let policy = EmailPolicy {
+        per_day: config.notification_emails_per_day,
+        types_off: types_off(config.notification_emails_off.value().unwrap_or_default())?,
+    };
+    tracing::info!(
+        per_day = policy.per_day,
+        types_off = ?policy.types_off,
+        "notification email limits"
+    );
+    Ok(policy)
+}
+
+fn types_off(configured: &str) -> anyhow::Result<HashSet<String>> {
+    configured
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(|name| {
+            // A misspelled type would go on being sent, unnoticed.
+            anyhow::ensure!(
+                TYPES_THAT_CAN_BE_OFF.contains(&name),
+                "NOTIFICATION_EMAILS_OFF has {name:?}, expected any of {TYPES_THAT_CAN_BE_OFF:?}"
+            );
+            Ok(name.to_owned())
+        })
+        .collect()
 }
 
 /// The address notification emails come from.

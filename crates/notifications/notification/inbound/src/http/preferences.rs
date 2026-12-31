@@ -155,22 +155,26 @@ pub async fn presigned_disable_notification_type<
         .and_then(|value| value.to_str().ok())
         .or_else(|| notification_service_url.host_str())
         .ok_or_else(|| (StatusCode::BAD_REQUEST, Html("Invalid link".to_string())))?;
-    let to_verify = signing::public_request_url(
-        notification_service_url.scheme(),
-        host,
-        original_uri
-            .path_and_query()
-            .map(PathAndQuery::as_str)
-            .unwrap_or("/"),
-    )
-    .map_err(|_| (StatusCode::BAD_REQUEST, Html("Invalid link".to_string())))?;
-
-    let Some(_verified) = SignedUrl::verify(to_verify, state.hmac_signing_key.clone()) else {
+    let requested = original_uri
+        .path_and_query()
+        .map(PathAndQuery::as_str)
+        .unwrap_or("/");
+    // The signature covers the public address. The proxy in front may hand its path over
+    // whole or without the service's prefix, so the link may match either way.
+    let restored = signing::restore_base_path(&notification_service_url, requested);
+    let mut verified = false;
+    for path_and_query in [Some(requested), restored.as_deref()].into_iter().flatten() {
+        let to_verify =
+            signing::public_request_url(notification_service_url.scheme(), host, path_and_query)
+                .map_err(|_| (StatusCode::BAD_REQUEST, Html("Invalid link".to_string())))?;
+        verified |= SignedUrl::verify(to_verify, state.hmac_signing_key.clone()).is_some();
+    }
+    if !verified {
         return Err((
             StatusCode::BAD_REQUEST,
             Html("Invalid signature".to_string()),
         ));
-    };
+    }
 
     disable_notification_type_inner(&state, params.id, notification_event_type.as_str())
         .await

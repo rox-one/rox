@@ -24,7 +24,7 @@ use crate::ports::{
     EmailSender, NotificationEgress, NotificationQueue, NotificationRepository, NotificationSender,
     RateLimitService, RealtimeSender,
 };
-use chrono::Utc;
+use chrono::{DateTime, NaiveTime, Utc};
 use cowlike::CowLike;
 use either::Either;
 use futures::stream::{FuturesUnordered, StreamExt};
@@ -32,6 +32,7 @@ use rate_limit_core::RateLimitOk;
 use rootcause::prelude::ResultExt;
 use rootcause::{Report, report};
 use rox_user_id::user_id::RoxUserIdStr;
+use std::collections::HashSet;
 use std::time::Duration;
 
 /// Maximum time to wait for a single notification delivery before timing out.
@@ -41,9 +42,8 @@ pub(crate) const DELIVERY_TIMEOUT: Duration = Duration::from_secs(15);
 /// it leaves an email time to give its rate limit tickets back.
 const OPT_OUT_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// How long an email that could not be sent waits before each next try. After the last one
-/// it is dropped: a mail provider counts every try, also for an address it always refuses.
-/// Together they outlast most of a provider's daily limit.
+/// How long an email that could not be sent waits before each next try. They grow because a
+/// mail provider counts every try, also for an address it always refuses.
 pub(crate) const EMAIL_RETRY_DELAYS: [Duration; 6] = [
     Duration::from_mins(5),
     Duration::from_mins(15),
@@ -53,14 +53,69 @@ pub(crate) const EMAIL_RETRY_DELAYS: [Duration; 6] = [
     Duration::from_hours(10),
 ];
 
-/// The wait after an email's `tries`-th failed try, or `None` when it is to be given up.
-fn email_retry_delay(tries: u32) -> Option<Duration> {
-    let failed_before = usize::try_from(tries.saturating_sub(1)).ok()?;
-    EMAIL_RETRY_DELAYS.get(failed_before).copied()
+/// The last try comes this long before an email is too old to send.
+const LAST_TRY_MARGIN: Duration = Duration::from_mins(5);
+
+/// The wait after a failed try of an email of this `age`, or `None` when it is to be given up.
+///
+/// Only the age ends an email. `receives` counts every time the queue handed it out, also
+/// when it was not tried (the daily limit, a crash), so it only picks the wait.
+pub(crate) fn email_retry_delay(receives: u32, age: Option<chrono::Duration>) -> Option<Duration> {
+    let failed_before = usize::try_from(receives.saturating_sub(1)).unwrap_or(usize::MAX);
+    let planned = EMAIL_RETRY_DELAYS.get(failed_before).copied();
+    let Some(age) = age else {
+        // Without an age nothing else would ever end it.
+        return planned;
+    };
+    let [first, .., longest] = EMAIL_RETRY_DELAYS;
+    let until_last_try = (EMAIL_MAX_AGE - age)
+        .to_std()
+        .unwrap_or_default()
+        .saturating_sub(LAST_TRY_MARGIN);
+    (until_last_try >= first).then(|| planned.unwrap_or(longest).min(until_last_try))
 }
 
 /// An email queued longer than this is dropped: its news is old and its links may be dead.
 pub(crate) const EMAIL_MAX_AGE: chrono::Duration = chrono::Duration::hours(24);
+
+/// The longest one wait in the queue: SQS keeps a message hidden for at most 12 hours.
+const MAX_DEFERRAL: Duration = Duration::from_hours(11);
+
+/// What this deployment lets out as email, whoever it is from or for.
+#[derive(Debug, Clone)]
+pub struct EmailPolicy {
+    /// Most tries to send an email in one UTC day, the day mail providers count by. A failed
+    /// try counts too, as it can use up the provider's quota. Security notices are counted
+    /// but never held back.
+    pub per_day: u64,
+    /// Notification types whose emails are dropped unsent.
+    pub types_off: HashSet<String>,
+}
+
+impl EmailPolicy {
+    /// No daily limit, and every type is sent.
+    pub fn unlimited() -> Self {
+        Self {
+            per_day: u64::MAX,
+            types_off: HashSet::new(),
+        }
+    }
+}
+
+/// The counter of one UTC day's emails.
+pub(crate) fn daily_email_key(now: DateTime<Utc>) -> RateLimitKey {
+    RateLimitKey::builder(&"notification_emails_per_day")
+        .append(&now.date_naive().to_string())
+        .finish()
+}
+
+/// How long an email over the daily limit waits: until just after the UTC day ends, or as
+/// long as the queue allows.
+pub(crate) fn wait_for_next_day(now: DateTime<Utc>) -> Duration {
+    let since_midnight = now.time() - NaiveTime::MIN;
+    let left = chrono::Duration::days(1) - since_midnight + chrono::Duration::minutes(1);
+    left.to_std().unwrap_or(MAX_DEFERRAL).min(MAX_DEFERRAL)
+}
 
 /// Wraps a single mobile push notification send for the bulk-digest state machine.
 ///
@@ -273,6 +328,8 @@ pub struct NotificationEgressService<Q, N, RT, M, E, R, S, D> {
     pub state_machine: S,
     /// Digest batcher for claiming ready email digests.
     pub digest_batcher: D,
+    /// The daily limit and the types that are off, for all email.
+    pub email_policy: EmailPolicy,
 }
 
 impl<Q, N, RT, M, E, R, S, D> NotificationEgressService<Q, N, RT, M, E, R, S, D>
@@ -352,6 +409,15 @@ where
                 .deliver_conn_gateway(conn)
                 .await
                 .context(DeliveryFailure::Other)]),
+            NotificationChannel::Email(_)
+                if self.email_policy.types_off.contains(&message_type) =>
+            {
+                tracing::info!(
+                    notification_type = message_type,
+                    "dropping an email of a type this deployment does not send"
+                );
+                return Vec::new();
+            }
             NotificationChannel::Email(email) => {
                 match self.email_turned_off(&message_type, &email.to).await {
                     Ok(true) => {
@@ -513,7 +579,8 @@ where
         Ok(unsubscribed || type_disabled.contains(recipient))
     }
 
-    /// Deliver via email. An email that is not sent counts against no rate limit.
+    /// Deliver via email. An email that is not sent counts against no rate limit but the
+    /// daily one, which counts tries.
     async fn deliver_email(
         &self,
         notification_type: &str,
@@ -559,6 +626,42 @@ where
             sender_limit,
         } = email;
 
+        // First, so that an email that only waits for tomorrow never holds a ticket another
+        // email could be refused, and so deleted, for.
+        let day = self.count_against_the_day(notification_type).await?;
+        let limited = self
+            .take_own_tickets(
+                notification_type,
+                sender_limit,
+                (rate_limit_key, rate_limit_config),
+                tickets,
+            )
+            .await;
+        if let Err(error) = limited {
+            // It was not tried.
+            tickets.extend(day);
+            return Err(error);
+        }
+
+        self.email
+            .send_email(recipient, notification_type, &content)
+            .await
+            .inspect_err(|e| {
+                // The recipient is an email address and the subject can carry the sender's
+                // name, so only the type identifies the email.
+                tracing::error!(error = ?e, notification_type, "Email delivery failed");
+            })
+            .context(DeliveryFailure::Other)
+    }
+
+    /// Count an email against its sender's limit and its own.
+    async fn take_own_tickets(
+        &self,
+        notification_type: &str,
+        sender_limit: Option<SenderLimit>,
+        (key, config): (RateLimitKey, RateLimitConfig),
+        tickets: &mut Vec<RateLimitOk>,
+    ) -> Result<(), Report<DeliveryFailure>> {
         if let Some(SenderLimit { config, key }) = sender_limit {
             let ticket = self.take_ticket(key, config).await.inspect_err(|e| {
                 if matches!(e.current_context(), DeliveryFailure::RateLimit(_)) {
@@ -570,17 +673,37 @@ where
             })?;
             tickets.push(ticket);
         }
-        tickets.push(self.take_ticket(rate_limit_key, rate_limit_config).await?);
+        tickets.push(self.take_ticket(key, config).await?);
+        Ok(())
+    }
 
-        self.email
-            .send_email(recipient, notification_type, &content)
+    /// Count one try to send an email against the deployment's daily limit. There is no ticket
+    /// for a security notice sent over it.
+    async fn count_against_the_day(
+        &self,
+        notification_type: &str,
+    ) -> Result<Option<RateLimitOk>, Report<DeliveryFailure>> {
+        // Read once: the wait must end with the same day the email was counted against.
+        let now = Utc::now();
+        let config = RateLimitConfig {
+            max_count: self.email_policy.per_day,
+            // The key changes at midnight, so the counter only has to outlive its day.
+            window: Duration::from_hours(48),
+        };
+        let counted = self
+            .rate_limiter
+            .check_rate_limit(daily_email_key(now), config)
             .await
-            .inspect_err(|e| {
-                // The recipient is an email address and the subject can carry the sender's
-                // name, so only the type identifies the email.
-                tracing::error!(error = ?e, notification_type, "Email delivery failed");
-            })
-            .context(DeliveryFailure::Other)
+            .context(DeliveryFailure::Other)?;
+        match counted {
+            Err(_) if notification_type != ACCOUNT_MANAGER_NOTICE_EVENT_TYPE => {
+                Err(report!(DeliveryFailure::DailyEmailLimit {
+                    retry_in: wait_for_next_day(now),
+                }))
+            }
+            Err(_) => Ok(None),
+            Ok(ticket) => Ok(Some(ticket)),
+        }
     }
 
     /// Count one email against a rate limit.
@@ -661,7 +784,10 @@ where
             .into_iter()
             .map(async |message| {
                 let receipt_handle = message.receipt_handle;
-                let email_tries = message.body.is_email().then_some(message.tries);
+                let email_tries = message
+                    .body
+                    .is_email()
+                    .then_some((message.tries, message.sent_at));
                 // An email has its own time limit inside; this one only bounds the cleanup.
                 let time_limit = match email_tries {
                     Some(_) => DELIVERY_TIMEOUT * 2,
@@ -695,16 +821,27 @@ where
                 )
             });
 
+            let over_daily_limit = delivery_results.iter().find_map(|e| {
+                match e.as_ref().map_err(Report::current_context) {
+                    Err(DeliveryFailure::DailyEmailLimit { retry_in }) => Some(*retry_in),
+                    _ => None,
+                }
+            });
+
             // Delete from the queue if any delivery succeeded, all failures were
             // mobile push failures, or delivery was rejected by the rate limit. Rate-limit
             // rejection is terminal; retrying the same notification would only
             // deliver stale notifications after the limit window expires.
-            // A failed email waits longer each time, then is given up: the queue's own short
+            // A failed email waits longer each time until it is too old: the queue's own short
             // redelivery would use up the mail provider's quota.
             let settled = if any_succeeded || all_mobile_failed || rate_limited {
                 self.queue.delete_message(&receipt_handle).await
-            } else if let Some(tries) = email_tries {
-                match email_retry_delay(tries) {
+            } else if let Some(delay) = over_daily_limit {
+                // It was not tried, so it is never given up here; its age ends the wait.
+                tracing::warn!(retry_in = ?delay, "daily email limit reached, email waits");
+                self.queue.defer_message(&receipt_handle, delay).await
+            } else if let Some((tries, sent_at)) = email_tries {
+                match email_retry_delay(tries, sent_at.map(|sent_at| Utc::now() - sent_at)) {
                     Some(delay) => {
                         tracing::warn!(tries, retry_in = ?delay, "email not sent, trying again later");
                         self.queue.defer_message(&receipt_handle, delay).await
