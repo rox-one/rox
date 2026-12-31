@@ -40,8 +40,25 @@ impl S3Client {
         Ok(rox_aws_config::transform_aws_url(presigned_url.uri()))
     }
 
+    /// Deletes every version of an object. Storage without versions, or that
+    /// can't list them, deletes the one object it has.
     #[tracing::instrument(skip(self))]
     pub async fn hard_delete_object(&self, key: String) -> Result<()> {
+        let version_ids = self.version_ids(&key).await.unwrap_or_else(|error| {
+            tracing::warn!(error=?error, "could not list object versions, deleting the current one");
+            Vec::new()
+        });
+        if version_ids.is_empty() {
+            return self.delete_object_version(&key, None).await;
+        }
+        for version_id in version_ids {
+            self.delete_object_version(&key, version_id.as_deref())
+                .await?;
+        }
+        Ok(())
+    }
+
+    async fn version_ids(&self, key: &str) -> Result<Vec<Option<String>>> {
         let mut key_marker = None;
         let mut version_id_marker = None;
         let mut version_ids = Vec::new();
@@ -51,7 +68,7 @@ impl S3Client {
                 .inner
                 .list_object_versions()
                 .bucket(&self.storage_bucket)
-                .prefix(&key)
+                .prefix(key)
                 .set_key_marker(key_marker)
                 .set_version_id_marker(version_id_marker)
                 .send()
@@ -61,14 +78,14 @@ impl S3Client {
             for version in response
                 .versions()
                 .iter()
-                .filter(|version| version.key() == Some(key.as_str()))
+                .filter(|version| version.key() == Some(key))
             {
                 version_ids.push(version.version_id().map(str::to_string));
             }
             for marker in response
                 .delete_markers()
                 .iter()
-                .filter(|marker| marker.key() == Some(key.as_str()))
+                .filter(|marker| marker.key() == Some(key))
             {
                 version_ids.push(marker.version_id().map(str::to_string));
             }
@@ -80,11 +97,7 @@ impl S3Client {
             version_id_marker = response.next_version_id_marker().map(str::to_string);
         }
 
-        for version_id in version_ids {
-            self.delete_object_version(&key, version_id.as_deref())
-                .await?;
-        }
-        Ok(())
+        Ok(version_ids)
     }
 
     #[tracing::instrument(skip(self))]

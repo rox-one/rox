@@ -80,10 +80,7 @@ pub async fn handle_delete_file(
         return Err((StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response());
     }
 
-    if let Err(error) = metadata_client
-        .delete_metadata(&metadata)
-        .await
-    {
+    if let Err(error) = metadata_client.delete_metadata(&metadata).await {
         metadata_client
             .cancel_delete(&metadata.file_id)
             .await

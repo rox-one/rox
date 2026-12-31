@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use aws_sdk_dynamodb::{Client, types::AttributeValue};
+use aws_sdk_dynamodb::{Client, error::ProvideErrorMetadata as _, types::AttributeValue};
 
 pub async fn mark_uploaded(
     client: &Client,
@@ -20,7 +20,8 @@ pub async fn mark_uploaded(
         .condition_expression(
             "attribute_exists(file_id) AND \
              (attribute_not_exists(is_deleting) OR is_deleting = :false) AND s3_key = :key AND \
-             ((is_uploaded = :false AND reserved_bytes = :size) OR \
+             ((is_uploaded = :false AND \
+               (attribute_not_exists(reserved_bytes) OR reserved_bytes = :size)) OR \
               (is_uploaded = :true AND uploaded_version_id = :version) OR \
               (is_uploaded = :true AND attribute_not_exists(reserved_bytes) AND \
                attribute_not_exists(uploaded_version_id)))",

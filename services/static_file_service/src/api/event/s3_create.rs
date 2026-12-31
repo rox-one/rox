@@ -15,11 +15,13 @@ pub async fn handle_s3_create(
         return Ok(());
     }
 
-    let key = s3_key::StaticFileKey::from_s3_key(&event.s3.object.key)
-        .inspect_err(
-            |err| tracing::error!(error=?err, key=%event.s3.object.key, "unexpected s3 key format"),
-        )
-        .context("failed to parse file_id from s3 key")?;
+    let key = match s3_key::StaticFileKey::from_s3_key(&event.s3.object.key) {
+        Ok(key) => key,
+        Err(err) => {
+            tracing::error!(error=?err, key=%event.s3.object.key, "unexpected s3 key format");
+            return Ok(());
+        }
+    };
     let file_id = key.file_id();
     let size =
         u64::try_from(event.s3.object.size).context("uploaded object size is out of range")?;
@@ -30,10 +32,7 @@ pub async fn handle_s3_create(
         .context("could not mark file uploaded")?;
     if !accepted {
         storage_client
-            .delete_object_version(
-                &event.s3.object.key,
-                event.s3.object.version_id.as_deref(),
-            )
+            .delete_object_version(&event.s3.object.key, event.s3.object.version_id.as_deref())
             .await
             .context("could not remove an unreserved upload")?;
     }

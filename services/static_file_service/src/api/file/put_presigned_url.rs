@@ -1,11 +1,8 @@
 use std::str::FromStr;
 
 use crate::api::context::{AppState, AuthorizationService};
-use crate::api::ROX_INTERNAL_USER_ID;
 use crate::model::api::*;
-use crate::service::dynamodb::model::{
-    MetadataObject, PutMetadataError, UploadReservationLimits,
-};
+use crate::service::dynamodb::model::{MetadataObject, PutMetadataError, UploadReservationLimits};
 use axum::extract::{Json, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -21,9 +18,11 @@ pub const MAX_UPLOAD_SIZE_BYTES: u64 = 300 * 1024 * 1024;
 const USER_STORAGE_QUOTA_BYTES: u64 = 20 * 1024 * 1024 * 1024;
 const USER_MAX_OBJECTS: u64 = 10_000;
 const USER_UPLOADS_PER_MINUTE: u64 = 120;
-const INTERNAL_STORAGE_QUOTA_BYTES: u64 = 1024 * 1024 * 1024 * 1024;
-const INTERNAL_MAX_OBJECTS: u64 = 1_000_000;
-const INTERNAL_UPLOADS_PER_MINUTE: u64 = 10_000;
+const USER_LIMITS: UploadReservationLimits = UploadReservationLimits {
+    storage_bytes: USER_STORAGE_QUOTA_BYTES,
+    object_count: USER_MAX_OBJECTS,
+    uploads_per_minute: USER_UPLOADS_PER_MINUTE,
+};
 
 #[utoipa::path(
   put,
@@ -76,20 +75,6 @@ pub async fn put_presigned_url(
     let permalink = format!("{}/{}", ctx.public_url, s3_key);
 
     let owner_id = user.authorization.user.rox_user_id.as_ref().to_string();
-    let limits = if owner_id == ROX_INTERNAL_USER_ID {
-        UploadReservationLimits {
-            storage_bytes: INTERNAL_STORAGE_QUOTA_BYTES,
-            object_count: INTERNAL_MAX_OBJECTS,
-            uploads_per_minute: INTERNAL_UPLOADS_PER_MINUTE,
-        }
-    } else {
-        UploadReservationLimits {
-            storage_bytes: USER_STORAGE_QUOTA_BYTES,
-            object_count: USER_MAX_OBJECTS,
-            uploads_per_minute: USER_UPLOADS_PER_MINUTE,
-        }
-    };
-
     let metadata = MetadataObject {
         file_id: id.clone(),
         content_type: content_type.clone(),
@@ -105,7 +90,7 @@ pub async fn put_presigned_url(
     };
 
     ctx.metadata_client
-        .put_metadata(&metadata, limits)
+        .put_metadata(&metadata, USER_LIMITS)
         .await
         .map_err(|err| match err {
             PutMetadataError::LimitExceeded => {
@@ -140,7 +125,7 @@ pub async fn put_presigned_url(
                     .ok();
             }
             return Err(
-                (StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response(),
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response()
             );
         }
     };

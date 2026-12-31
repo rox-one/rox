@@ -1,9 +1,7 @@
 use super::delete_item::{begin_delete, cancel_delete, delete_item};
 use super::get_item;
 use super::mark_uploaded;
-use super::model::{
-    DeleteError, MetadataObject, PutMetadataError, UploadReservationLimits,
-};
+use super::model::{DeleteError, MetadataObject, PutMetadataError, UploadReservationLimits};
 use super::put_item;
 use anyhow::{Context, Result, format_err};
 use aws_sdk_dynamodb::Client;
@@ -30,10 +28,11 @@ impl DynamodbClient {
         metadata: &MetadataObject,
         limits: UploadReservationLimits,
     ) -> Result<(), PutMetadataError> {
-        let reserved_bytes = metadata
-            .reserved_bytes
-            .ok_or_else(|| anyhow::anyhow!("new metadata has no quota reservation"))?;
         let item: Item = to_item(metadata).context("failed to convert metadata object")?;
+        let Some(reserved_bytes) = metadata.quota_bytes() else {
+            put_item::put_item(&self.client, &self.table, item).await?;
+            return Ok(());
+        };
         put_item::put_item_with_reservation(
             &self.client,
             &self.table,
@@ -142,7 +141,7 @@ impl DynamodbClient {
         Ok(all_results)
     }
 
-    #[tracing::instrument(skip(self), fields(count = file_ids.len()))]
+    #[tracing::instrument(skip_all, fields(count = metadata.len()))]
     pub async fn bulk_delete_metadata(
         &self,
         metadata: &[&MetadataObject],

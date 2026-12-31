@@ -108,6 +108,7 @@ async function uploadStaticFile(
   const result = await staticFileClient.makePresignedUrl({
     file_name: file.name,
     content_type: contentType,
+    content_length: file.size,
   });
   fireAndForget(invalidateUserQuota(), 'file-upload');
   if (result.isErr()) throw new ThrownResultError(result.error);

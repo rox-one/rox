@@ -206,9 +206,9 @@ pub async fn handle_bulk_delete_file(
     if !successful_indices_and_ids.is_empty() {
         let metadata_to_delete: Vec<&crate::service::dynamodb::model::MetadataObject> =
             successful_indices_and_ids
-            .iter()
-            .filter_map(|(_, id)| metadata_results.get(id))
-            .collect();
+                .iter()
+                .filter_map(|(_, id)| metadata_results.get(id))
+                .collect();
         let db_results = metadata_client
             .bulk_delete_metadata(&metadata_to_delete)
             .await;

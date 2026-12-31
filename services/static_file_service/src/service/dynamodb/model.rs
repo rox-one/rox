@@ -1,3 +1,4 @@
+use crate::api::ROX_INTERNAL_USER_ID;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -56,12 +57,22 @@ pub struct MetadataObject {
     pub file_name: String,
     /// s3 key
     pub s3_key: String,
-    /// Bytes reserved against the owner's quota. Legacy rows predate quotas.
+    /// Exact size the upload was signed for. Legacy rows predate it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reserved_bytes: Option<u64>,
     /// S3 version accepted for this reservation. Repeated event delivery is idempotent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uploaded_version_id: Option<String>,
+}
+
+impl MetadataObject {
+    /// Bytes this file takes from its owner's quota. Files of the services
+    /// themselves take none: one row for all of them would only slow every
+    /// upload down, and no user can reach it.
+    pub fn quota_bytes(&self) -> Option<u64> {
+        self.reserved_bytes
+            .filter(|_| self.owner_id != ROX_INTERNAL_USER_ID)
+    }
 }
 
 mod datetime_format {

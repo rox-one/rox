@@ -25,4 +25,4 @@ test-upload:
 	  -H 'accept: application/json' \
 	  -H "Authorization: Bearer $(cat access_token)" \
 	  -H 'Content-Type: application/json' \
-	  -d '{ "content_type": "text/plain", "extension_data": "txt", "file_name": "localhost:8081/A.txt" }'
+	  -d '{ "content_type": "text/plain", "extension_data": "txt", "file_name": "localhost:8081/A.txt", "content_length": 5 }'

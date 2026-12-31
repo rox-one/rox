@@ -13,6 +13,10 @@ file is attached to belongs to callers (`models_sfs` references).
   signs that exact size into the URL. DynamoDB atomically reserves owner quota
   and an issuance ticket before the URL is created. The S3 event worker accepts
   one matching version and removes replays or uploads whose reservation vanished.
+  Files of the services themselves (`ROX_INTERNAL_USER_ID`) take no quota.
+- Uploads by one owner meet on one quota row: write it only through
+  `dynamodb/transaction.rs`, which retries a conflict and never reports it as a
+  reached limit.
 - Every route runs behind `agent_correlation_inbound::propagate`: a code-mode or
   routine dry-run credential is refused (403) outside its session's scope, and a
   personal bot's request goes by its owner's action modes, so a paused bot stores

@@ -55,6 +55,36 @@
               }
             }
           },
+          "413": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "500": {
             "description": "",
             "content": {
@@ -408,12 +438,13 @@
       },
       "PutFileRequest": {
         "type": "object",
-        "required": ["file_name"],
+        "required": ["file_name", "content_length"],
         "properties": {
           "content_length": {
-            "type": ["integer", "null"],
+            "type": "integer",
             "format": "int64",
-            "description": "Exact size of the upload in bytes. When set, it is signed into the upload\nURL, so storage rejects a body of any other size.",
+            "description": "Exact size of the upload in bytes, up to 300 MiB. It is signed into the\nupload URL, so storage rejects a body of any other size.",
+            "maximum": 314572800,
             "minimum": 0
           },
           "content_type": {
