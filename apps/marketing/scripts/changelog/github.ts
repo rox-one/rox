@@ -93,6 +93,24 @@ export function moscowDay(time: number): string {
   return MOSCOW_DAY.format(new Date(time));
 }
 
+/**
+ * The day a build is listed under. The app knows only when it was built, so a
+ * build that went live later is dated by hand.
+ */
+export function dayOfRelease(built: string, released?: string): string {
+  if (released === undefined) return built;
+  const time = Date.parse(`${released}T00:00:00Z`);
+  const real =
+    !Number.isNaN(time) && new Date(time).toISOString().startsWith(released);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(released) || !real)
+    throw new Error(`--released needs a day like 2026-12-30, not ${released}`);
+  if (released < built || released > moscowDay(Date.now()))
+    throw new Error(
+      `--released ${released} is not between the build of ${built} and today`
+    );
+  return released;
+}
+
 export async function readLiveManifest(
   fetchJson: FetchJson,
   url: string

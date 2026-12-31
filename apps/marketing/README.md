@@ -433,7 +433,9 @@ A new entry is published when all of this holds:
    notes of that pull request, and the report names it.
 
 After a release is live, run `bun run changelog`, read its report and the diff
-of `src/features/changelog/data/changelog.json`, and open a pull request. A pull
+of `src/features/changelog/data/changelog.json`, and open a pull request. The app
+knows the day of its build, not of its release: if it went live on a later day, add
+`--released 2026-12-30` with the day in Moscow time. A pull
 request description can be edited after the merge, so this diff is the review.
 The command reads public pages and needs no token; `GITHUB_TOKEN` is only for
 the hourly limit of anonymous requests. To see which entries a commit would
@@ -477,9 +479,19 @@ the package, when it finds a permission without a text (`PERMISSIONS` in
 (`GROUP_CATEGORIES` and `PLACED` in `scripts/plugins/build.ts`), or no Russian
 card, description, icon or bot template.
 
-The pages have `noindex`, the site menu and rox.directory link to them: a package in the
-list may not work in the released app yet. Remove `noindex` in `PluginsPage.tsx`
-once the list holds only packages that are known to work there.
+`scripts/plugins/display.ts` holds what the page says on top of the signed list,
+which the app shows word for word:
+
+- `READY`: packages that do their job on app.rox.one. The page marks all others
+  «Скоро» and shows them after these. Installing is not proof: most of the list
+  installs, while much of it waits for a part that is not switched on there
+  (programs on a person's computer, stored keys, connected services, speech).
+  Add a package after trying it on app.rox.one, and take it out if it stops working.
+- `TEXTS`: a plain summary and description of every extension. A test asks for
+  one; check it when a new version of the package changes what it does.
+
+The pages have `noindex` while most of the list is marked «Скоро»; the site menu and
+rox.directory link to them.
 
 ## Plans and prices
 

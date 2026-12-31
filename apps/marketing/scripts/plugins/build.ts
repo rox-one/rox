@@ -9,6 +9,7 @@ import {
   type Platform,
   packageSlug,
 } from '../../src/features/plugins/core/catalog';
+import type { DisplayText } from './display';
 
 interface IndexRelease {
   version: string;
@@ -47,6 +48,10 @@ export interface CatalogSources {
   botServices: (id: string) => string[] | undefined;
   /** SVG path data for an icon name of the card, if there is such an icon. */
   icon: (name: string) => string | undefined;
+  /** Packages that do their job in the released app, from `display.ts`. */
+  ready: readonly string[];
+  /** Plainer card texts by package ID, from `display.ts`. */
+  texts: Readonly<Record<string, DisplayText>>;
 }
 
 /** The first group with a category of the package wins. */
@@ -125,6 +130,7 @@ export function buildCatalog(sources: CatalogSources): Catalog {
   const problems: string[] = [];
   const packages: CatalogPackage[] = [];
   const icons: Record<string, string> = {};
+  const ready = new Set(sources.ready);
   const revoked = new Set(
     sources.revocations.map(({ id, version }) => `${id} ${version}`)
   );
@@ -138,12 +144,16 @@ export function buildCatalog(sources: CatalogSources): Catalog {
     const text = item.card.locales.ru;
     // Text files do not carry the package ID, and a name can change after the
     // list is signed.
+    const own = Object.hasOwn(sources.texts, item.id)
+      ? sources.texts[item.id]
+      : undefined;
     const description =
-      text &&
-      sources.locales.find(
-        (file) =>
-          file.card_name === text.name || file.card_summary === text.summary
-      )?.card_description;
+      own?.description ??
+      (text &&
+        sources.locales.find(
+          (file) =>
+            file.card_name === text.name || file.card_summary === text.summary
+        )?.card_description);
     const group = groupOf(item);
     const icon = item.card.icon;
     const drawing = icon && sources.icon(icon);
@@ -188,8 +198,9 @@ export function buildCatalog(sources: CatalogSources): Catalog {
     packages.push({
       id: item.id,
       name: text.name,
-      summary: text.summary,
+      summary: own?.summary ?? text.summary,
       description,
+      ready: ready.has(item.id),
       group,
       icon,
       version: release.version,
@@ -202,6 +213,10 @@ export function buildCatalog(sources: CatalogSources): Catalog {
       ...(services?.length ? { services } : {}),
     });
   }
+  const listed = new Set(packages.map(({ id }) => id));
+  for (const id of new Set([...sources.ready, ...Object.keys(sources.texts)]))
+    if (!listed.has(id) && !problems.some((text) => text.startsWith(`${id}:`)))
+      problems.push(`${id}: named in display.ts but not in the list`);
   if (problems.length)
     throw new Error(`The catalog is incomplete:\n${problems.join('\n')}`);
 
@@ -209,6 +224,7 @@ export function buildCatalog(sources: CatalogSources): Catalog {
   packages.sort(
     (a, b) =>
       order.indexOf(a.group) - order.indexOf(b.group) ||
+      Number(b.ready) - Number(a.ready) ||
       a.name.localeCompare(b.name, 'ru')
   );
   return {

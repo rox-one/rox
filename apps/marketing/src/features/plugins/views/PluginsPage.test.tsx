@@ -52,6 +52,27 @@ describe('PluginsPage', () => {
     expect(robots()).toContain('noindex');
   });
 
+  it('marks what does not work yet and can hide it', async () => {
+    const ready = packages.filter((item) => item.ready).length;
+    const history = open('/plugins');
+    const only = await screen.findByLabelText('Уже работают');
+    expect(screen.getAllByText('Скоро')).toHaveLength(packages.length - ready);
+    fireEvent.click(only);
+    await waitFor(() => expect(status()).toContain(`${ready} `));
+    expect(screen.queryByText('Скоро')).toBeNull();
+    expect(history.get()).toBe('/plugins?ready=1');
+  });
+
+  it('offers to open Rox only for a package that works', async () => {
+    open('/plugins/rox-xcode');
+    await screen.findByText(/^Пока не работает/);
+    expect(screen.queryByRole('link', { name: 'Открыть Rox' })).toBeNull();
+    cleanup();
+    open('/plugins/rox-team-tasks');
+    await screen.findByRole('link', { name: 'Открыть Rox' });
+    expect(screen.queryByText(/^Пока не работает/)).toBeNull();
+  });
+
   it('keeps the filter in the address', async () => {
     const history = open('/plugins?type=bot');
     const search = await screen.findByRole('searchbox');

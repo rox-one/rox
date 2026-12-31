@@ -56,8 +56,7 @@ import './plugins.css';
 const { packages, icons } = published as Catalog;
 
 const LIST_PATH = '/plugins';
-const NOTE =
-  'Каталог готовится: часть пакетов может ещё не работать в приложении.';
+const READY_COUNT = packages.filter((item) => item.ready).length;
 const APP_URL = 'https://app.rox.one/';
 const GROUP_CHOICES: { id?: GroupId; title: string }[] = [
   { title: 'Все' },
@@ -106,7 +105,12 @@ function Cards(props: { packages: CatalogPackage[]; onOpen?: () => void }) {
               <PackageIcon name={item.icon} />
               <h3>{item.name}</h3>
               <p>{item.summary}</p>
-              <small>{accessSummary(item)}</small>
+              <small>
+                {accessSummary(item)}
+                <Show when={!item.ready}>
+                  <span class="plugins-soon">Скоро</span>
+                </Show>
+              </small>
             </A>
           </li>
         )}
@@ -229,6 +233,7 @@ function PackageList(props: { onOpen: () => void }) {
     if (next.type) params.set('type', next.type);
     if (next.platform) params.set('platform', next.platform);
     if (next.free) params.set('free', '1');
+    if (next.ready) params.set('ready', '1');
     const query = params.toString();
     go(query ? `${LIST_PATH}?${query}` : LIST_PATH);
   };
@@ -256,7 +261,11 @@ function PackageList(props: { onOpen: () => void }) {
           Расширения и боты для почты, документов, задач и кода. У каждого
           заранее видно, к чему он получит доступ.
         </p>
-        <p class="plugins-note">{NOTE}</p>
+        <p class="plugins-note">
+          Сейчас работают {countPackages(READY_COUNT)} из {packages.length}.
+          Остальные отмечены «Скоро»: в приложении они видны, но своё дело пока
+          не делают.
+        </p>
         <div class="plugins-search">
           <IconSearch aria-hidden="true" />
           <input
@@ -362,6 +371,16 @@ function PackageList(props: { onOpen: () => void }) {
             <label>
               <input
                 type="checkbox"
+                checked={filter().ready}
+                onChange={(event) =>
+                  apply({ ready: event.currentTarget.checked })
+                }
+              />
+              Уже работают
+            </label>
+            <label>
+              <input
+                type="checkbox"
                 checked={filter().free}
                 onChange={(event) =>
                   apply({ free: event.currentTarget.checked })
@@ -447,11 +466,21 @@ function PackageDetails(props: { item: CatalogPackage; listPath: string }) {
           </h1>
           <p>{props.item.summary}</p>
         </div>
-        <a class="plugins-pill is-dark" href={APP_URL}>
-          Открыть Rox
-        </a>
+        <Show
+          when={props.item.ready}
+          fallback={<span class="plugins-soon">Скоро</span>}
+        >
+          <a class="plugins-pill is-dark" href={APP_URL}>
+            Открыть Rox
+          </a>
+        </Show>
       </header>
-      <p class="plugins-note">{NOTE}</p>
+      <Show when={!props.item.ready}>
+        <p class="plugins-note">
+          Пока не работает. Пакет виден в приложении, но Rox ещё не даёт ему
+          всего, что нужно для описанного ниже.
+        </p>
+      </Show>
 
       <div class="plugins-columns">
         <div>
@@ -573,8 +602,7 @@ export default function PluginsPage() {
 
   createRenderEffect(() => {
     const current = item();
-    // Not in search results until the list is limited to packages that are
-    // known to work in the released app.
+    // Not in search results while most of the list is marked «Скоро».
     const noindex = true;
     if (current)
       setPageSeo({

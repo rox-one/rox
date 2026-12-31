@@ -63,6 +63,8 @@ const build = (
     })),
     botServices: () => [],
     icon: (name) => (name === 'bug' ? 'M0,0' : undefined),
+    ready: [],
+    texts: {},
     ...change,
   });
 
@@ -75,6 +77,7 @@ describe('buildCatalog', () => {
           name: 'acme.one',
           summary: 'Кратко acme.one',
           description: 'Подробно acme.one',
+          ready: false,
           group: 'dev',
           icon: 'bug',
           version: '1.0.0',
@@ -100,6 +103,22 @@ describe('buildCatalog', () => {
       'Ёлка',
       'Яблоко',
     ]);
+  });
+
+  it('takes the plain text and the state from display.ts', () => {
+    const { packages } = build([listed('acme.a'), listed('acme.b')], {
+      ready: ['acme.b'],
+      texts: { 'acme.b': { summary: 'Просто', description: 'Просто и ясно' } },
+    });
+    // The package that works stands before the one that comes first by name.
+    expect(packages).toMatchObject([
+      { id: 'acme.b', ready: true, summary: 'Просто' },
+      { id: 'acme.a', ready: false, summary: 'Кратко acme.a' },
+    ]);
+    expect(packages[0].description).toBe('Просто и ясно');
+    expect(() => build([listed('acme.a')], { ready: ['acme.gone'] })).toThrow(
+      'acme.gone: named in display.ts but not in the list'
+    );
   });
 
   it('shows the highest release that is not withdrawn', () => {
@@ -225,6 +244,14 @@ describe('published catalog', () => {
     );
   });
 
+  it('has a plain text for every extension', () => {
+    const { texts } = readCatalogSources();
+    const missing = packages.filter(
+      ({ id, group }) => group !== 'bots' && !Object.hasOwn(texts, id)
+    );
+    expect(missing.map(({ id }) => id)).toEqual([]);
+  });
+
   it('has a drawing for every package', () => {
     for (const item of packages) expect(icons[item.icon]).toMatch(/^M/);
   });
@@ -235,6 +262,7 @@ const entry = (change: Partial<CatalogPackage>): CatalogPackage => ({
   name: 'Одно',
   summary: '',
   description: '',
+  ready: false,
   group: 'dev',
   icon: 'bug',
   version: '1.0.0',
@@ -251,6 +279,7 @@ describe('catalog filter', () => {
   const mail = entry({
     id: 'acme.mail',
     name: 'Письма',
+    ready: true,
     platforms: ['web', 'ios'],
     permissions: [],
   });
@@ -261,7 +290,12 @@ describe('catalog filter', () => {
     permissions: [],
   });
   const find = (change: Partial<CatalogFilter>) =>
-    matchPackages([calls, mail, bot], { query: '', free: false, ...change });
+    matchPackages([calls, mail, bot], {
+      query: '',
+      free: false,
+      ready: false,
+      ...change,
+    });
 
   it('finds every word, in any order and with either spelling of ё', () => {
     expect(find({ query: '  ЗВОНКОВ учет ' })).toEqual([calls]);
@@ -275,6 +309,7 @@ describe('catalog filter', () => {
     expect(find({ type: 'extension' })).toEqual([calls, mail]);
     expect(find({ platform: 'ios' })).toEqual([mail]);
     expect(find({ free: true })).toEqual([mail]);
+    expect(find({ ready: true })).toEqual([mail]);
   });
 
   it('does not apply the group, which the list of groups counts', () => {
@@ -283,17 +318,18 @@ describe('catalog filter', () => {
 
   it('reads the address and ignores unknown values', () => {
     expect(
-      parseFilter('?q=a+b&group=dev&type=bot&platform=ios&free=1')
+      parseFilter('?q=a+b&group=dev&type=bot&platform=ios&free=1&ready=1')
     ).toEqual({
       query: 'a b',
       group: 'dev',
       type: 'bot',
       platform: 'ios',
       free: true,
+      ready: true,
     });
     expect(
       parseFilter('?group=toString&type=x&platform=constructor&free=yes')
-    ).toEqual({ query: '', free: false });
+    ).toEqual({ query: '', free: false, ready: false });
   });
 });
 

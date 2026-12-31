@@ -1,6 +1,6 @@
 /* Colors come from light-page.css. The cards need more room than an article. */
 html:has(.plugins) {
-	--light-page: #fff;
+	--light-page: var(--rx-bg);
 	--page-max: 1200px;
 	--plugins-tick: #aebac6;
 }
@@ -15,6 +15,9 @@ html:has(.plugins) {
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+.plugins :is(h1, h2) {
+	font-weight: var(--rx-heading);
 }
 .plugins h2 {
 	font-size: 21px;
@@ -81,8 +84,8 @@ html:has(.plugins) {
 	flex: 1;
 	min-width: 0;
 	--mark: color-mix(in oklab, var(--tone) 46%, #fff);
-	background: linear-gradient(var(--mark), var(--mark))
-		center / 2px 100% no-repeat;
+	background:
+		linear-gradient(var(--mark), var(--mark)) center / 2px 100% no-repeat;
 	transform: scaleY(calc(1 + var(--near, 0) * 0.34));
 	transform-origin: bottom;
 	transition:
@@ -160,9 +163,7 @@ html:has(.plugins) {
 #app-scroll-root .plugins-groups button {
 	color: var(--light-muted);
 }
-#app-scroll-root
-	.plugins-groups
-	button:is(:hover, [aria-pressed="true"]) {
+#app-scroll-root .plugins-groups button:is(:hover, [aria-pressed="true"]) {
 	color: var(--light-ink);
 }
 .plugins-groups:not([data-sliding]) [aria-pressed="true"] {
@@ -295,10 +296,29 @@ html:has(.plugins) {
 	line-height: 1.5;
 }
 .plugins-cards small {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
 	margin-top: auto;
 	padding-top: 16px;
 	color: var(--light-muted);
 	font-size: 13px;
+}
+
+.plugins-soon {
+	flex: none;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: #fff;
+	color: var(--light-muted);
+	font-size: 13px;
+	line-height: 1.4;
+}
+.plugins-package > header .plugins-soon {
+	padding: 8px 16px;
+	background: var(--light-raised);
+	font-size: 15px;
 }
 
 .plugins-empty {
@@ -531,6 +551,10 @@ html:has(.plugins) {
 	.plugins-package > header .plugins-pill {
 		grid-column: 1 / -1;
 	}
+	.plugins-package > header .plugins-soon {
+		grid-column: 1 / -1;
+		justify-self: start;
+	}
 	.plugins-columns {
 		margin-top: 28px;
 	}
@@ -546,4 +570,3 @@ html:has(.plugins) {
 		min-height: 44px;
 	}
 }
-
