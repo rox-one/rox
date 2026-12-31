@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 442
 title: "fix(routines): count a free run's requests to every service"
 date: 2026-12-31
 area: "routines"
@@ -21,7 +21,7 @@ source: written
 
 # fix(routines): count a free run's requests to every service
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#442](https://github.com/rox-one/rox/pull/442).
 
 ## Symptom
 
