@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ImageIcon from '@icon/system/regular/image.svg';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
 import type {
@@ -129,15 +130,21 @@ export function SheetDrawingLayer(props: {
         const label = () => {
           const value = drawing();
           if (!value) return '';
-          if (value.type === 'chart')
-            return `Chart${value.chart.title ? `: ${value.chart.title}` : value.name ? `: ${value.name}` : ''}`;
+          if (value.type === 'chart') {
+            const name = value.chart.title || value.name;
+            return name
+              ? t('spreadsheetEditor.chartNamed', { name })
+              : t('spreadsheetEditor.chart');
+          }
           if (value.type === 'shape')
             return (
               shapeText(value.shape, props.cellText).slice(0, 200) ||
               value.name ||
-              'Shape'
+              t('spreadsheetEditor.shape')
             );
-          return value.description ?? value.name ?? 'Image';
+          return (
+            value.description ?? value.name ?? t('spreadsheetEditor.image')
+          );
         };
         // Lines may have no height or width; they are pressed in a margin.
         const target = () => {
@@ -397,8 +404,8 @@ export function SheetDrawingLayer(props: {
                   <Show when={drawing()?.type === 'chart'}>
                     <button
                       type="button"
-                      aria-label="Edit chart"
-                      title="Edit chart (Enter)"
+                      aria-label={t('spreadsheetEditor.editChart')}
+                      title={t('spreadsheetEditor.editChartTip')}
                       class="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-md border border-edge-muted bg-surface text-ink-muted hover:text-ink"
                       onPointerDown={(event) => event.stopPropagation()}
                       onClick={(event) => {

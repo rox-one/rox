@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { createOfficeImageDrop } from '@core/component/OfficeImageDrop/create-office-image-drop';
 import { OfficeImageDropOverlay } from '@core/component/OfficeImageDrop/OfficeImageDropOverlay';
 import { readAsyncClipboardImages } from '@core/component/OfficeImageDrop/office-image-clipboard';
@@ -84,6 +85,7 @@ import {
   validateInput,
   validationAt,
 } from '../core/sheet-validation';
+import { shownMessage } from '../core/shown-message';
 import type { SpreadsheetCommentAnchor } from '../core/spreadsheet-comments';
 import {
   SPREADSHEET_MAX_COLUMNS,
@@ -419,11 +421,18 @@ export function SpreadsheetEditor(props: {
         : undefined;
     if (date || activeValidation()?.type === 'date') return { date };
   });
+  const addRowsLabel = () =>
+    t('spreadsheetEditor.addRowCount', {
+      count: Math.min(100, SPREADSHEET_MAX_ROWS - props.store.rowCount()),
+    });
   const footerNotice = () =>
-    workbookActions.busy() ||
-    workbookActions.notice() ||
-    actions.notice() ||
-    grid.notice();
+    shownMessage(
+      workbookActions.busy() ||
+        workbookActions.notice() ||
+        actions.notice() ||
+        grid.notice() ||
+        ''
+    );
   let pendingMenuAction: SpreadsheetCommand | undefined;
   /** A dialog a grid menu chose, opened once the menu returns focus. */
   let pendingDialog: (() => void) | undefined;
@@ -553,9 +562,8 @@ export function SpreadsheetEditor(props: {
       editor?.focus({ preventScroll: true });
     } else if (grid.editing() === 'formula') {
       const editor = editorElement.querySelector<HTMLElement>(
-        // The input, or the mention editor a text draft uses; not the View
-        // tab's toggle of the same name.
-        '[aria-label="Formula bar"]:not(button)'
+        // The input, or the mention editor a text draft uses.
+        '[data-formula-bar] :is(textarea, [contenteditable="true"])'
       );
       editor?.focus({ preventScroll: true });
       if (editor instanceof HTMLTextAreaElement)
@@ -946,7 +954,7 @@ export function SpreadsheetEditor(props: {
       command('find');
       queueMicrotask(() => {
         const input = editorElement.querySelector<HTMLInputElement>(
-          '[aria-label="Find in sheet"]'
+          '[data-find-bar] input'
         );
         input?.focus();
         input?.select();
@@ -1081,7 +1089,7 @@ export function SpreadsheetEditor(props: {
         imageDrop.guardRef(el);
       }}
       class="flex size-full min-h-0 min-w-0 flex-col overflow-hidden bg-panel text-ink"
-      aria-label={`${props.name} spreadsheet`}
+      aria-label={t('spreadsheetEditor.spreadsheetNamed', { name: props.name })}
     >
       <SpreadsheetDialog
         open={!!resize()}
@@ -1101,13 +1109,15 @@ export function SpreadsheetEditor(props: {
           onKeyDown={(event) => event.stopPropagation()}
         >
           <SpreadsheetDialog.Title class="font-semibold">
-            Resize {resize()?.axis}s
+            {resize()?.axis === 'row'
+              ? t('spreadsheetEditor.resizeRows')
+              : t('spreadsheetEditor.resizeColumns')}
           </SpreadsheetDialog.Title>
           <SpreadsheetDialog.Description class="my-3 text-ink-muted">
-            Enter the size in pixels.
+            {t('spreadsheetEditor.sizeInPixelsHint')}
           </SpreadsheetDialog.Description>
           <input
-            aria-label="Size in pixels"
+            aria-label={t('spreadsheetEditor.sizeInPixels')}
             type="number"
             required
             min={resize()?.axis === 'row' ? 21 : 64}
@@ -1123,10 +1133,10 @@ export function SpreadsheetEditor(props: {
               type="button"
               onClick={() => setResize(undefined)}
             >
-              Cancel
+              {t('spreadsheetEditor.cancel')}
             </Button>
             <Button type="submit" variant="secondary">
-              Apply
+              {t('spreadsheetEditor.apply')}
             </Button>
           </div>
         </form>
@@ -1137,7 +1147,7 @@ export function SpreadsheetEditor(props: {
             role="alert"
             class="border-y border-failure/20 bg-failure-bg px-4 py-2 text-xs text-failure"
           >
-            {error()}
+            {shownMessage(error())}
           </div>
         )}
       </Show>
@@ -1147,17 +1157,21 @@ export function SpreadsheetEditor(props: {
             role="alert"
             class="flex items-center gap-3 border-y border-failure/20 bg-failure-bg px-4 py-2 text-xs text-failure"
           >
-            <span>Calculation is unavailable: {error()}</span>
+            <span>
+              {t('spreadsheetEditor.calculationUnavailable', {
+                message: shownMessage(error()),
+              })}
+            </span>
             <Button
               variant="ghost"
-              aria-label="Retry calculation"
-              tooltip="Retry calculation"
+              aria-label={t('spreadsheetEditor.retryCalculation')}
+              tooltip={t('spreadsheetEditor.retryCalculation')}
               size="sm"
               onClick={() => {
                 calculation.retry();
               }}
             >
-              Retry
+              {t('spreadsheetEditor.retry')}
             </Button>
           </div>
         )}
@@ -1170,7 +1184,7 @@ export function SpreadsheetEditor(props: {
         type="file"
         accept="image/png,image/jpeg,image/gif,image/webp,image/bmp"
         class="hidden"
-        aria-label="Insert image file"
+        aria-label={t('spreadsheetEditor.insertImageFile')}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
@@ -1186,7 +1200,7 @@ export function SpreadsheetEditor(props: {
         type="file"
         accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"
         class="hidden"
-        aria-label="Import spreadsheet file"
+        aria-label={t('spreadsheetEditor.importFile')}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
@@ -1512,18 +1526,20 @@ export function SpreadsheetEditor(props: {
                 }
               : undefined
           }
-          addRowsLabel={`Add ${Math.min(100, SPREADSHEET_MAX_ROWS - props.store.rowCount())} rows`}
+          addRowsLabel={addRowsLabel()}
         />
         <span class="hidden shrink-0 whitespace-nowrap xl:inline">
-          {props.store.rowCount().toLocaleString('en-US')} rows ×{' '}
-          {props.store.columnCount().toLocaleString('en-US')} columns
+          {t('spreadsheetEditor.sheetSize', {
+            rows: props.store.rowCount(),
+            columns: props.store.columnCount(),
+          })}
         </span>
         <Show
           when={editable() && props.store.rowCount() < SPREADSHEET_MAX_ROWS}
         >
           <Button
             variant="ghost"
-            aria-label={`Add ${Math.min(100, SPREADSHEET_MAX_ROWS - props.store.rowCount())} rows`}
+            aria-label={addRowsLabel()}
             size="sm"
             class="max-sm:hidden touch:min-h-[44px]"
             onClick={() => {
@@ -1532,8 +1548,7 @@ export function SpreadsheetEditor(props: {
               focusGrid();
             }}
           >
-            + Add {Math.min(100, SPREADSHEET_MAX_ROWS - props.store.rowCount())}{' '}
-            rows
+            + {addRowsLabel()}
           </Button>
         </Show>
         <Show
@@ -1543,7 +1558,7 @@ export function SpreadsheetEditor(props: {
         >
           <Button
             variant="ghost"
-            aria-label="Add 26 columns"
+            aria-label={t('spreadsheetEditor.addColumnCount', { count: 26 })}
             size="sm"
             class="max-sm:hidden touch:min-h-[44px]"
             onClick={() => {
@@ -1552,11 +1567,11 @@ export function SpreadsheetEditor(props: {
               focusGrid();
             }}
           >
-            + Add 26 columns
+            + {t('spreadsheetEditor.addColumnCount', { count: 26 })}
           </Button>
         </Show>
         <span role="status" class="w-18 min-w-0 truncate max-sm:sr-only">
-          {showCalculationStatus() ? 'Calculating…' : ''}
+          {showCalculationStatus() ? t('spreadsheetEditor.calculating') : ''}
         </span>
         <Show
           when={
@@ -1566,8 +1581,8 @@ export function SpreadsheetEditor(props: {
         >
           <span role="status" class="max-sm:order-2 max-sm:w-full max-sm:py-1">
             {props.store.status() === 'offline'
-              ? 'Offline · reconnecting'
-              : 'Connecting…'}
+              ? t('spreadsheetEditor.offlineReconnecting')
+              : t('spreadsheetEditor.connecting')}
           </span>
         </Show>
         <Show when={remoteCursors().length > 0}>
@@ -1601,7 +1616,7 @@ export function SpreadsheetEditor(props: {
               <>
                 <Show when={statistics().count > 1}>
                   <span>
-                    Count{' '}
+                    {t('spreadsheetEditor.count')}{' '}
                     <strong class="font-medium text-ink">
                       {statistics().count}
                     </strong>
@@ -1609,13 +1624,13 @@ export function SpreadsheetEditor(props: {
                 </Show>
                 <Show when={statistics().numericCount > 1}>
                   <span class="hidden sm:inline">
-                    Average{' '}
+                    {t('spreadsheetEditor.average')}{' '}
                     <strong class="font-medium text-ink">
                       {statistics().average}
                     </strong>
                   </span>
                   <span>
-                    Sum{' '}
+                    {t('spreadsheetEditor.sum')}{' '}
                     <strong class="font-medium text-ink">
                       {statistics().sum}
                     </strong>
@@ -1624,8 +1639,8 @@ export function SpreadsheetEditor(props: {
                 <Show when={statistics().count <= 1}>
                   <span class="hidden sm:inline">
                     {editable()
-                      ? 'Type to edit · Shift + click to select'
-                      : 'Select cells to explore'}
+                      ? t('spreadsheetEditor.typeToEdit')
+                      : t('spreadsheetEditor.selectToExplore')}
                   </span>
                 </Show>
               </>

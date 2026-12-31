@@ -37,19 +37,6 @@ import {
 import { hasThisRowReference } from './structured-references';
 import type { WorkbookSheetMetadata } from './workbook-metadata';
 
-export const TABLE_COLUMN_TYPE_LABELS: Record<TableColumnType, string> = {
-  text: 'Text',
-  number: 'Number',
-  percent: 'Percent',
-  currency: 'Currency',
-  date: 'Date',
-  datetime: 'Date time',
-  time: 'Time',
-  checkbox: 'Checkbox',
-  dropdown: 'Dropdown',
-  person: 'People',
-};
-
 const PLAIN: SpreadsheetCellStyle = {
   format: 'general',
   numberFormat: '',

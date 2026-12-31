@@ -1,6 +1,7 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { LoroDoc } from 'loro-crdt';
 import { createRoot, createSignal } from 'solid-js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { CellCopy } from '../core/calculation';
 import type { CellSelection } from '../core/grid-selection';
 import {
@@ -10,6 +11,8 @@ import {
 } from '../core/spreadsheet-document';
 import { createSpreadsheetStore } from './create-spreadsheet-store';
 import { createTableActions } from './create-table-actions';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {

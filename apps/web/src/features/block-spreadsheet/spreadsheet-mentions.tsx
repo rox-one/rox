@@ -1,5 +1,6 @@
 import { CellMentionEditor } from '@app/components/cell-text-editor/CellMentionEditor';
 import type { CellTextEditorProps } from '@app/components/cell-text-editor/types';
+import { t } from '@app/lib/i18n';
 import {
   type RoxMentionLinkResolver,
   useMacroMentionLinkResolver,
@@ -108,7 +109,7 @@ function CellMentions(props: { value: string }) {
               fallback={
                 mention.type === 'user'
                   ? mention.email
-                  : mention.documentName || 'Linked item'
+                  : mention.documentName || t('spreadsheetEditor.linkedItem')
               }
             >
               {mention.type === 'user' ? (

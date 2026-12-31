@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { ChartData } from './chart-data';
 import { chartScene } from './chart-scene';
 import type { ChartShape } from './chart-shapes';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const PALETTE = [
   '#4472C4',

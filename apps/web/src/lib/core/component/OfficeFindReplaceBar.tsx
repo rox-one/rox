@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import CaretUp from '@icon/system/regular/caret-up.svg';
 import MagnifyingGlass from '@icon/system/regular/magnifying-glass.svg';
@@ -141,13 +142,14 @@ export function OfficeFindReplaceBar(props: OfficeFindReplaceBarProps) {
       .exhaustive();
   };
 
-  const prevLabel = () => props.prevLabel ?? 'Previous match';
-  const nextLabel = () => props.nextLabel ?? 'Next match';
-  const closeLabel = () => props.closeLabel ?? 'Close find bar';
+  const prevLabel = () => props.prevLabel ?? t('officeTools.previousMatch');
+  const nextLabel = () => props.nextLabel ?? t('officeTools.nextMatch');
+  const closeLabel = () => props.closeLabel ?? t('officeTools.closeFind');
   const replaceToggleLabel = () =>
-    props.replacing ? 'Hide replace' : 'Replace';
-  const findPlaceholder = () => props.findPlaceholder ?? 'Find';
-  const replacePlaceholder = () => props.replacePlaceholder ?? 'Replace with';
+    props.replacing ? t('officeTools.hideReplace') : t('officeTools.replace');
+  const findPlaceholder = () => props.findPlaceholder ?? t('officeTools.find');
+  const replacePlaceholder = () =>
+    props.replacePlaceholder ?? t('officeTools.replaceWith');
 
   return (
     <Toolbar
@@ -155,7 +157,7 @@ export function OfficeFindReplaceBar(props: OfficeFindReplaceBarProps) {
       orientation="vertical"
       role="search"
       aria-orientation={undefined}
-      aria-label={props.ariaLabel ?? 'Find and replace'}
+      aria-label={props.ariaLabel ?? t('officeTools.findAndReplace')}
       data-find-bar=""
       data-testid={props.testIds?.root}
       class={cn(
@@ -277,7 +279,7 @@ export function OfficeFindReplaceBar(props: OfficeFindReplaceBarProps) {
             onClick={() => props.onReplace?.()}
             {...props.replaceButtonAttrs}
           >
-            {props.replaceButtonLabel ?? 'Replace'}
+            {props.replaceButtonLabel ?? t('officeTools.replace')}
           </Toolbar.Button>
           <Toolbar.Button
             size="sm"
@@ -287,7 +289,7 @@ export function OfficeFindReplaceBar(props: OfficeFindReplaceBarProps) {
             onClick={() => props.onReplaceAll?.()}
             {...props.replaceAllButtonAttrs}
           >
-            {props.replaceAllButtonLabel ?? 'All'}
+            {props.replaceAllButtonLabel ?? t('officeTools.all')}
           </Toolbar.Button>
         </div>
       </Show>

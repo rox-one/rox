@@ -40,6 +40,7 @@ import {
 } from '../core/grid-selection';
 import { selectionToggleStyles } from '../core/selection-formatting';
 import type { ValidationOutcome } from '../core/sheet-validation';
+import { shownMessage } from '../core/shown-message';
 import {
   SPREADSHEET_DEFAULT_STYLE,
   SPREADSHEET_MAX_CELL_LENGTH,
@@ -300,7 +301,7 @@ export function createGridController(source: GridSource) {
       if (outcome && !outcome.valid) {
         alert(
           outcome.title
-            ? `${outcome.title}: ${outcome.message}`
+            ? `${outcome.title}: ${shownMessage(outcome.message)}`
             : outcome.message
         );
         // A stop alert rejects the entry; warnings and information allow it.

@@ -1,8 +1,11 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { SheetChart } from '@rox-one/spreadsheet/sheet-drawings';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { type ChartData, type ChartReader, chartData } from './chart-data';
 import { chartScene } from './chart-scene';
 import type { ChartShape } from './chart-shapes';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const months = ['Jan', 'Feb', 'Mar'];
 const data = (plots: ChartData['plots'], extra: Partial<ChartData> = {}) => ({

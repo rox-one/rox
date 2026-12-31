@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Download from '@icon/system/regular/download-simple.svg';
 import FileCsv from '@icon/system/regular/file-csv.svg';
 import FileXls from '@icon/system/regular/file-xls.svg';
@@ -55,8 +56,8 @@ export function SpreadsheetImportButton(props: {
 }) {
   return (
     <Button
-      aria-label="Import"
-      tooltip="Import"
+      aria-label={t('spreadsheetEditor.import')}
+      tooltip={t('spreadsheetEditor.import')}
       size="icon-sm"
       variant="ghost"
       disabled={props.disabled}
@@ -76,7 +77,7 @@ export function SpreadsheetFileMenu(props: {
 }) {
   return (
     <ActionMenu
-      label="Download"
+      label={t('spreadsheetEditor.download')}
       icon={<Download class="size-[18px]" />}
       placement="top-end"
       onRestoreFocus={props.onRestoreFocus}
@@ -88,7 +89,7 @@ export function SpreadsheetFileMenu(props: {
           onSelect={() => props.onCommand('export-xlsx')}
         >
           <FileXls class="size-4" />
-          Download as Excel (.xlsx)
+          {t('spreadsheetEditor.downloadExcel')}
         </Dropdown.Item>
         <Dropdown.Item
           closeOnSelect
@@ -96,7 +97,7 @@ export function SpreadsheetFileMenu(props: {
           onSelect={() => props.onCommand('export-csv')}
         >
           <FileCsv class="size-4" />
-          Download as CSV
+          {t('spreadsheetEditor.downloadCsv')}
         </Dropdown.Item>
       </Dropdown.Group>
     </ActionMenu>

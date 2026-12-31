@@ -68,23 +68,23 @@ export type SpreadsheetToolbarProps = {
 export const SPREADSHEET_ZOOM_LEVELS = [50, 75, 90, 100, 125, 150, 200];
 
 export const SPREADSHEET_FUNCTIONS = [
-  { name: 'SUM', command: 'insert-sum', description: 'Add values' },
-  { name: 'AVERAGE', command: 'insert-average', description: 'Mean of values' },
-  { name: 'COUNT', command: 'insert-count', description: 'Count numbers' },
-  { name: 'MIN', command: 'insert-min', description: 'Smallest value' },
-  { name: 'MAX', command: 'insert-max', description: 'Largest value' },
+  { name: 'SUM', command: 'insert-sum' },
+  { name: 'AVERAGE', command: 'insert-average' },
+  { name: 'COUNT', command: 'insert-count' },
+  { name: 'MIN', command: 'insert-min' },
+  { name: 'MAX', command: 'insert-max' },
 ] as const;
 
 export const SPREADSHEET_NUMBER_FORMATS = [
-  { value: 'general', label: 'Automatic', example: '1,234.5' },
-  { value: 'number', label: 'Number', example: '1,234.00' },
-  { value: 'currency', label: 'Currency', example: '$1,234.00' },
-  { value: 'accounting', label: 'Accounting', example: '$ (1,234.00)' },
-  { value: 'percent', label: 'Percent', example: '12.50%' },
-  { value: 'date', label: 'Date', example: '9/17/2026' },
-  { value: 'time', label: 'Time', example: '12:30 PM' },
-  { value: 'scientific', label: 'Scientific', example: '1.23E+03' },
-  { value: 'text', label: 'Plain text', example: '1234' },
+  { value: 'general', example: '1,234.5' },
+  { value: 'number', example: '1,234.00' },
+  { value: 'currency', example: '$1,234.00' },
+  { value: 'accounting', example: '$ (1,234.00)' },
+  { value: 'percent', example: '12.50%' },
+  { value: 'date', example: '9/17/2026' },
+  { value: 'time', example: '12:30 PM' },
+  { value: 'scientific', example: '1.23E+03' },
+  { value: 'text', example: '1234' },
 ] as const;
 
 /** Excel date codes offered beside the default Date format, with how each

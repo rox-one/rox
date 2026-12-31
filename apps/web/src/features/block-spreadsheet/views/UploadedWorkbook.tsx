@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { useBlockId } from '@core/block';
 import { toast } from '@core/component/Toast/Toast';
@@ -10,6 +11,7 @@ import { createQuery } from '@tanstack/solid-query';
 import { Button } from '@ui';
 import { createSignal, onCleanup, Show } from 'solid-js';
 import { SpreadsheetSkeleton } from '../components/SpreadsheetSkeleton';
+import { shownMessage } from '../core/shown-message';
 import {
   prepareSpreadsheetImport,
   registerSpreadsheetImport,
@@ -30,7 +32,7 @@ import { SpreadsheetEditor } from './SpreadsheetEditor';
 /** Read-only preview and conversion for uploaded CSV files. */
 export default function UploadedWorkbook() {
   const id = useBlockId();
-  const name = useBlockDocumentName('Imported spreadsheet');
+  const name = useBlockDocumentName(t('spreadsheetEditor.importedSpreadsheet'));
   return (
     <UploadedWorkbookFile
       id={id}
@@ -66,9 +68,11 @@ export function UploadedWorkbookFile(props: {
             role="status"
           >
             <span>
-              {query.error instanceof Error
-                ? query.error.message
-                : 'Unable to open this workbook.'}
+              {shownMessage(
+                query.error instanceof Error
+                  ? query.error.message
+                  : 'Unable to open this workbook.'
+              )}
             </span>
             <Button
               variant="ghost"
@@ -77,7 +81,7 @@ export function UploadedWorkbookFile(props: {
                 fireAndForget(query.refetch(), 'uploaded-workbook')
               }
             >
-              Try again
+              {t('spreadsheetEditor.tryAgain')}
             </Button>
           </div>
         </Show>
@@ -140,7 +144,7 @@ function UploadedWorkbookImport(props: {
             class="flex size-full items-center justify-center p-6 text-sm text-ink-muted"
             role="status"
           >
-            {error()}
+            {shownMessage(error())}
           </div>
         </Show>
       }
@@ -180,24 +184,23 @@ function UploadedWorkbookPreview(props: {
         referredFrom: 'entity-actions-menu',
       }),
     onSaveFailure: () =>
-      toast.failure('Could not save spreadsheet', {
-        subtext: 'Your original file is unchanged. Try converting again.',
+      toast.failure(t('spreadsheetEditor.saveFailed'), {
+        subtext: t('spreadsheetEditor.originalUnchanged'),
       }),
   });
   return (
     <div class="flex size-full min-h-0 flex-col">
       <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-edge-muted px-3 py-2 text-xs text-ink-muted">
-        <span>
-          Uploaded CSV · Convert to edit and collaborate. The original file
-          stays available.
-        </span>
+        <span>{t('spreadsheetEditor.uploadedCsvHint')}</span>
         <Button
           size="sm"
           variant="primary"
           disabled={!!actions.pending()}
           onClick={() => fireAndForget(actions.edit(), 'uploaded-workbook')}
         >
-          {actions.pending() ? 'Saving…' : 'Edit in Rox'}
+          {actions.pending()
+            ? t('spreadsheetEditor.saving')
+            : t('spreadsheetEditor.editInRox')}
         </Button>
       </div>
       <SpreadsheetEditor

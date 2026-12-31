@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -6,11 +7,21 @@ import {
   waitFor,
 } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import {
   SpreadsheetSheetTabs,
   type SpreadsheetSheetTabsProps,
 } from './SpreadsheetSheetTabs';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 vi.mock('@core/mobile/mobileWidth', () => ({ isMobileWidth: () => true }));
 

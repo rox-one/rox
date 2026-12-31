@@ -2,6 +2,7 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/roboto-mono';
 import '../../../index.css';
 import { CellMentionEditor } from '@app/components/cell-text-editor/CellMentionEditor';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { useAppSquishHandlers } from '@components/app/useAppSquishHandlers';
 import { registerHotkey, useHotKeyRoot } from '@core/hotkey/hotkeys';
 import { isMobile } from '@core/mobile/isMobile';
@@ -27,6 +28,8 @@ import { createSpreadsheetStore } from '../primitives/create-spreadsheet-store';
 import { createSpreadsheetSession } from '../queries/spreadsheet-session';
 import { DateMentionMenu } from '../views/DateMentionMenu';
 import { SpreadsheetEditor } from '../views/SpreadsheetEditor';
+
+setInterfaceLanguage('en');
 
 declare global {
   interface Window {

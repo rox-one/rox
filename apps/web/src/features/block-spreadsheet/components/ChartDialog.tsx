@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Button } from '@ui/components/Button';
 import { OptionSelect } from '@ui/components/OptionSelect';
 import { createSignal, createUniqueId, For, Show } from 'solid-js';
@@ -6,15 +7,17 @@ import {
   type ChartSettings,
   type ChartTypeId,
 } from '../core/chart-builder';
+import { shownMessage } from '../core/shown-message';
+import { chartTypeLabel } from '../core/spreadsheet-labels';
 import { SpreadsheetDialog as Dialog } from './SpreadsheetDialog';
 
-const LEGENDS = [
-  { value: 'none', label: 'None' },
-  { value: 'bottom', label: 'Bottom' },
-  { value: 'right', label: 'Right' },
-  { value: 'top', label: 'Top' },
-  { value: 'left', label: 'Left' },
-] as const;
+const legends = () => [
+  { value: 'none' as const, label: t('spreadsheetEditor.legendNone') },
+  { value: 'bottom' as const, label: t('spreadsheetEditor.bottom') },
+  { value: 'right' as const, label: t('spreadsheetEditor.right') },
+  { value: 'top' as const, label: t('spreadsheetEditor.top') },
+  { value: 'left' as const, label: t('spreadsheetEditor.left') },
+];
 
 const FIELD =
   'h-9 w-full touch:h-[44px] touch:text-[max(16px,1rem)] rounded-md border border-edge-muted bg-input px-3 text-sm text-ink outline-none focus:border-accent';
@@ -41,24 +44,30 @@ function ChartForm(props: {
         else props.onClose();
       }}
     >
-      <Dialog.Title class="mb-2 text-sm font-semibold">Edit chart</Dialog.Title>
+      <Dialog.Title class="mb-2 text-sm font-semibold">
+        {t('spreadsheetEditor.editChart')}
+      </Dialog.Title>
       <Dialog.Description class="mb-4 text-xs text-ink-muted">
-        Charts redraw as their cells change. Rox writes edited charts in Excel
-        downloads with its own formatting.
+        {t('spreadsheetEditor.chartHint')}
       </Dialog.Description>
       <div class="grid grid-cols-2 gap-3 text-xs">
         <label class="block">
-          <span class="mb-1.5 block">Type</span>
+          <span class="mb-1.5 block">{t('spreadsheetEditor.type')}</span>
           <OptionSelect<ChartTypeId | ''>
-            label="Type"
+            label={t('spreadsheetEditor.type')}
             size="row"
             options={[
               ...(settings().type
                 ? []
-                : [{ value: '' as const, label: 'Keep the current type' }]),
+                : [
+                    {
+                      value: '' as const,
+                      label: t('spreadsheetEditor.keepChartType'),
+                    },
+                  ]),
               ...CHART_TYPES.map((type) => ({
                 value: type.id,
-                label: type.label,
+                label: chartTypeLabel(type.id),
               })),
             ]}
             value={settings().type ?? ''}
@@ -66,27 +75,27 @@ function ChartForm(props: {
           />
         </label>
         <label class="block">
-          <span class="mb-1.5 block">Legend</span>
+          <span class="mb-1.5 block">{t('spreadsheetEditor.legend')}</span>
           <OptionSelect
-            label="Legend"
+            label={t('spreadsheetEditor.legend')}
             size="row"
-            options={LEGENDS}
+            options={legends()}
             value={settings().legend}
             onChange={(legend) => change({ legend })}
           />
         </label>
         <label class="col-span-2 block">
-          <span class="mb-1.5 block">Title</span>
+          <span class="mb-1.5 block">{t('spreadsheetEditor.title')}</span>
           <input
             class={FIELD}
             value={settings().title}
             maxLength={1_000}
-            placeholder="No title"
+            placeholder={t('spreadsheetEditor.noTitle')}
             onInput={(event) => change({ title: event.currentTarget.value })}
           />
         </label>
         <label class="col-span-2 block">
-          <span class="mb-1.5 block">Data</span>
+          <span class="mb-1.5 block">{t('spreadsheetEditor.data')}</span>
           <input
             class={FIELD}
             value={settings().range}
@@ -98,11 +107,11 @@ function ChartForm(props: {
             onInput={(event) => change({ range: event.currentTarget.value })}
           />
           <span id={`${id}-range`} class="mt-1 block text-ink-muted">
-            The cells to chart, such as A1:C7 or 'Sales'!A1:C7.
+            {t('spreadsheetEditor.chartRangeHint')}
           </span>
         </label>
         <fieldset class="col-span-2">
-          <legend class="mb-1.5">Series</legend>
+          <legend class="mb-1.5">{t('spreadsheetEditor.series')}</legend>
           <div class="flex gap-4">
             <For each={['columns', 'rows'] as const}>
               {(orientation) => (
@@ -114,7 +123,9 @@ function ChartForm(props: {
                     checked={settings().orientation === orientation}
                     onChange={() => change({ orientation })}
                   />
-                  In {orientation}
+                  {orientation === 'columns'
+                    ? t('spreadsheetEditor.seriesInColumns')
+                    : t('spreadsheetEditor.seriesInRows')}
                 </label>
               )}
             </For>
@@ -129,8 +140,9 @@ function ChartForm(props: {
               change({ firstRow: event.currentTarget.checked })
             }
           />
-          First row is{' '}
-          {settings().orientation === 'columns' ? 'series names' : 'labels'}
+          {settings().orientation === 'columns'
+            ? t('spreadsheetEditor.firstRowNames')
+            : t('spreadsheetEditor.firstRowLabels')}
         </label>
         <label class="col-span-2 flex items-center gap-2 touch:min-h-[44px]">
           <input
@@ -141,21 +153,22 @@ function ChartForm(props: {
               change({ firstColumn: event.currentTarget.checked })
             }
           />
-          First column is{' '}
-          {settings().orientation === 'columns' ? 'labels' : 'series names'}
+          {settings().orientation === 'columns'
+            ? t('spreadsheetEditor.firstColumnLabels')
+            : t('spreadsheetEditor.firstColumnNames')}
         </label>
       </div>
       <Show when={error()}>
         <p id={`${id}-error`} role="alert" class="mt-3 text-xs text-failure">
-          {error()}
+          {shownMessage(error())}
         </p>
       </Show>
       <div class="mt-5 flex justify-end gap-2">
         <Button variant="ghost" size="sm" type="button" onClick={props.onClose}>
-          Cancel
+          {t('spreadsheetEditor.cancel')}
         </Button>
         <Button size="sm" variant="primary" type="submit">
-          Apply
+          {t('spreadsheetEditor.apply')}
         </Button>
       </div>
     </form>

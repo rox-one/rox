@@ -114,6 +114,7 @@ import myBots from './ru/my-bots';
 import nav from './ru/nav';
 import notificationText from './ru/notification-text';
 import notificationsInbox from './ru/notifications-inbox';
+import officeTools from './ru/office-tools';
 import onboardingPlans from './ru/onboarding-plans';
 import onboardingSteps from './ru/onboarding-steps';
 import passwords from './ru/passwords';
@@ -172,6 +173,8 @@ import signIn from './ru/sign-in';
 import skills from './ru/skills';
 import slashMenu from './ru/slash-menu';
 import splitMenu from './ru/split-menu';
+import spreadsheetEditor from './ru/spreadsheet-editor';
+import spreadsheetMessages from './ru/spreadsheet-messages';
 import subRoutines from './ru/sub-routines';
 import suggestions from './ru/suggestions';
 import supportDesk from './ru/support-desk';
@@ -205,6 +208,7 @@ export default {
   emailMessage,
   crmExtra,
   formEditor,
+  officeTools,
   schedulingExtra,
   calendarExtra,
   meetings,
@@ -280,6 +284,8 @@ export default {
   connectorRemoval,
   create,
   contacts,
+  spreadsheetEditor,
+  spreadsheetMessages,
   supportDesk,
   crm,
   crmRecord,

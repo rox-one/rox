@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { cellPlainText } from '@rox-one/spreadsheet/cell-mentions';
 import {
   type CellSelection,
@@ -14,7 +15,6 @@ import {
   setTableTotalsRow,
   sheetTableLayouts,
   TABLE_TOTALS,
-  TABLE_TOTALS_LABELS,
   type TableColumnFilter,
   type TableColumnType,
   type TableTotalsFunction,
@@ -52,6 +52,7 @@ import {
   formatCellAddress,
   type SpreadsheetCellEdits,
 } from '../core/spreadsheet-document';
+import { summaryLabel } from '../core/spreadsheet-labels';
 import type {
   TableDialogInput,
   TableDialogState,
@@ -478,14 +479,17 @@ export function createTableActions(options: {
     const value = store.cells()[formatCellAddress(row, column)]?.value;
     if (!total || !value?.startsWith('=')) return;
     const aggregate = totalsFunction(value, total.column, total.table.name);
-    return aggregate && TABLE_TOTALS_LABELS[aggregate];
+    return aggregate && summaryLabel(aggregate);
   }
 
   /** The aggregates the active total row cell offers. */
   const totalChoices = () => {
     const { anchor } = options.selection();
     return totalAt(anchor.row, anchor.column)
-      ? ['None', ...TABLE_TOTALS.map((key) => TABLE_TOTALS_LABELS[key])]
+      ? [
+          t('spreadsheetEditor.legendNone'),
+          ...TABLE_TOTALS.map((key) => summaryLabel(key)),
+        ]
       : undefined;
   };
 
@@ -496,9 +500,9 @@ export function createTableActions(options: {
     const total = totalAt(anchor.row, anchor.column);
     if (!total || !options.canEdit()) return false;
     const aggregate: TableTotalsFunction | undefined = TABLE_TOTALS.find(
-      (key) => TABLE_TOTALS_LABELS[key] === label
+      (key) => summaryLabel(key) === label
     );
-    if (!aggregate && label !== 'None') return false;
+    if (!aggregate && label !== t('spreadsheetEditor.legendNone')) return false;
     const above =
       store.cells()[
         formatCellAddress(tableDataRows(total.table).first, anchor.column)

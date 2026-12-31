@@ -1,7 +1,9 @@
+import { t } from '@app/lib/i18n';
 import X from '@icon/system/regular/x.svg';
 import type { GoalSeekSolution } from '@rox-one/spreadsheet/goal-seek';
 import { Button } from '@ui/components/Button';
 import { Show } from 'solid-js';
+import { shownMessage } from '../core/shown-message';
 import { SpreadsheetDialog as Dialog } from './SpreadsheetDialog';
 
 function formatGoalNumber(value: number) {
@@ -48,11 +50,13 @@ export function SpreadsheetGoalSeekDialog(props: {
         onKeyDown={(event) => event.stopPropagation()}
       >
         <div class="mb-4 flex items-center justify-between">
-          <Dialog.Title class="text-sm font-semibold">Goal Seek</Dialog.Title>
+          <Dialog.Title class="text-sm font-semibold">
+            {t('spreadsheetEditor.goalSeek')}
+          </Dialog.Title>
           <Button
             variant="ghost"
-            aria-label="Close Goal Seek"
-            tooltip="Close Goal Seek"
+            aria-label={t('spreadsheetEditor.closeGoalSeek')}
+            tooltip={t('spreadsheetEditor.closeGoalSeek')}
             type="button"
             size="icon-sm"
             class="order-last text-ink-muted"
@@ -63,12 +67,12 @@ export function SpreadsheetGoalSeekDialog(props: {
           </Button>
         </div>
         <Dialog.Description class="mb-4 text-xs text-ink-muted">
-          Finds the number in one cell that makes a formula cell reach a value.
+          {t('spreadsheetEditor.goalSeekHint')}
         </Dialog.Description>
         <label class="mb-3 block text-xs">
-          <span class="mb-1.5 block">Set cell</span>
+          <span class="mb-1.5 block">{t('spreadsheetEditor.setCell')}</span>
           <input
-            aria-label="Set cell"
+            aria-label={t('spreadsheetEditor.setCell')}
             value={props.setCell}
             disabled={locked()}
             onInput={(event) => props.onSetCell(event.currentTarget.value)}
@@ -76,9 +80,9 @@ export function SpreadsheetGoalSeekDialog(props: {
           />
         </label>
         <label class="mb-3 block text-xs">
-          <span class="mb-1.5 block">To value</span>
+          <span class="mb-1.5 block">{t('spreadsheetEditor.toValue')}</span>
           <input
-            aria-label="To value"
+            aria-label={t('spreadsheetEditor.toValue')}
             value={props.goal}
             disabled={locked()}
             onInput={(event) => props.onGoal(event.currentTarget.value)}
@@ -86,9 +90,11 @@ export function SpreadsheetGoalSeekDialog(props: {
           />
         </label>
         <label class="mb-4 block text-xs">
-          <span class="mb-1.5 block">By changing cell</span>
+          <span class="mb-1.5 block">
+            {t('spreadsheetEditor.byChangingCell')}
+          </span>
           <input
-            aria-label="By changing cell"
+            aria-label={t('spreadsheetEditor.byChangingCell')}
             value={props.changingCell}
             disabled={locked()}
             onInput={(event) => props.onChangingCell(event.currentTarget.value)}
@@ -96,18 +102,28 @@ export function SpreadsheetGoalSeekDialog(props: {
           />
         </label>
         <p role="status" class="min-h-10 py-3 text-xs text-ink-muted">
-          <Show when={props.seeking}>Seeking a solution…</Show>
+          <Show when={props.seeking}>
+            {t('spreadsheetEditor.seekingSolution')}
+          </Show>
           <Show when={props.solution} keyed>
             {(found) =>
               found.status === 'found'
-                ? `Goal Seek found a solution. ${found.changeAddress} becomes ${formatGoalNumber(found.value)}, and ${found.setAddress} equals ${formatGoalNumber(found.result)}.`
-                : `Goal Seek could not reach the goal. The closest result is ${formatGoalNumber(found.result)} when ${found.changeAddress} is ${formatGoalNumber(found.value)}.`
+                ? t('spreadsheetEditor.goalFound', {
+                    changed: found.changeAddress,
+                    value: formatGoalNumber(found.value),
+                    cell: found.setAddress,
+                    result: formatGoalNumber(found.result),
+                  })
+                : t('spreadsheetEditor.goalClosest', {
+                    result: formatGoalNumber(found.result),
+                    changed: found.changeAddress,
+                    value: formatGoalNumber(found.value),
+                  })
             }
           </Show>
           <Show when={props.message}>
-            {props.seeking || props.solution
-              ? ` ${props.message}`
-              : props.message}
+            {props.seeking || props.solution ? ' ' : ''}
+            {shownMessage(props.message ?? '')}
           </Show>
         </p>
         <div class="flex flex-wrap justify-end gap-2 border-t border-edge-muted pt-3">
@@ -120,7 +136,9 @@ export function SpreadsheetGoalSeekDialog(props: {
                 variant="primary"
                 disabled={props.seeking}
               >
-                {props.seeking ? 'Seeking…' : 'OK'}
+                {props.seeking
+                  ? t('spreadsheetEditor.seeking')
+                  : t('spreadsheetEditor.ok')}
               </Button>
             }
           >
@@ -130,10 +148,12 @@ export function SpreadsheetGoalSeekDialog(props: {
               size="sm"
               onClick={props.onEdit}
             >
-              Change cells
+              {t('spreadsheetEditor.changeCells')}
             </Button>
             <Button type="submit" size="sm" variant="primary">
-              {props.solution?.status === 'found' ? 'OK' : 'Use closest value'}
+              {props.solution?.status === 'found'
+                ? t('spreadsheetEditor.ok')
+                : t('spreadsheetEditor.useClosestValue')}
             </Button>
           </Show>
         </div>

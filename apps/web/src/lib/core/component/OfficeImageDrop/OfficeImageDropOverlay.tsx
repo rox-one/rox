@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ImageIcon from '@icon/system/regular/image.svg';
 import { Show } from 'solid-js';
 
@@ -20,7 +21,9 @@ export function OfficeImageDropOverlay(props: {
       >
         <div class="max-w-[min(28rem,calc(100%-3rem))] min-w-0 flex items-center gap-2 rounded-full border border-edge bg-surface px-4 py-2 font-sans text-xs font-medium text-ink shadow-lg shadow-drop-shadow">
           <ImageIcon class="size-4 shrink-0 text-accent" />
-          <span class="truncate">{props.label ?? 'Drop image to insert'}</span>
+          <span class="truncate">
+            {props.label ?? t('officeTools.dropImage')}
+          </span>
         </div>
       </div>
     </Show>

@@ -3,6 +3,7 @@
  * groups, and re-exports of the shared popover and field primitives.
  */
 
+import { t } from '@app/lib/i18n';
 import ArrowUpRight from '@icon/system/regular/arrow-up-right.svg';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import SquaresFour from '@icon/system/regular/squares-four.svg';
@@ -381,8 +382,8 @@ export function SizeFields(props: {
   return (
     <RibbonStack>
       <div class="flex items-center gap-1.5 text-ink-muted text-xs">
-        <span class="w-11" aria-hidden="true">
-          Height
+        <span class="w-12" aria-hidden="true">
+          {t('officeTools.height')}
         </span>
         <NumberField
           label={props.heightLabel}
@@ -397,8 +398,8 @@ export function SizeFields(props: {
         />
       </div>
       <div class="flex items-center gap-1.5 text-ink-muted text-xs">
-        <span class="w-11" aria-hidden="true">
-          Width
+        <span class="w-12" aria-hidden="true">
+          {t('officeTools.width')}
         </span>
         <NumberField
           label={props.widthLabel}

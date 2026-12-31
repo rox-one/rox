@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { scaleLinear } from 'd3-scale';
 import { arc, pie } from 'd3-shape';
 import {
@@ -1050,7 +1051,11 @@ function stocks(
         d: `M${x},${scale(high)}V${scale(low)}`,
         stroke: 'var(--color-ink-muted)',
         strokeWidth: zoom,
-        tip: `${label}: high ${format(high)}, low ${format(low)}`,
+        tip: t('spreadsheetEditor.tipHighLow', {
+          name: label,
+          high: format(high),
+          low: format(low),
+        }),
       });
     const open = first?.values[index] ?? null;
     const close = last?.values[index] ?? null;
@@ -1063,7 +1068,11 @@ function stocks(
         fill: close >= open ? 'var(--color-surface)' : 'var(--color-ink)',
         stroke: 'var(--color-ink)',
         strokeWidth: zoom,
-        tip: `${label}: open ${format(open)}, close ${format(close)}`,
+        tip: t('spreadsheetEditor.tipOpenClose', {
+          name: label,
+          open: format(open),
+          close: format(close),
+        }),
       });
     } else if (close !== null)
       shapes.push({
@@ -1071,7 +1080,7 @@ function stocks(
         d: `M${x},${scale(close)}H${x + width / 2}`,
         stroke: 'var(--color-ink)',
         strokeWidth: 1.5 * zoom,
-        tip: `${last?.name ?? 'Close'} · ${label}: ${format(close)}`,
+        tip: `${last?.name ?? t('spreadsheetEditor.chartClose')} · ${label}: ${format(close)}`,
       });
   }
 }
