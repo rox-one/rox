@@ -1750,6 +1750,150 @@ async fn owner_scoped_bot_can_edit_and_toggle_explicit_team_sharing() {
     }
 }
 
+fn rename_args() -> EditDocumentServiceArgs {
+    EditDocumentServiceArgs {
+        document_name: Some("renamed".to_string()),
+        project_id: None,
+        file_type: None,
+        share_permission: None,
+    }
+}
+
+fn public_link_args() -> EditDocumentServiceArgs {
+    use permissions_types::share_permission::access_level::AccessLevel;
+    EditDocumentServiceArgs {
+        document_name: None,
+        project_id: None,
+        file_type: None,
+        share_permission: Some(UpdateSharePermissionRequestV2 {
+            team_share_access_level: None,
+            link_share: Some(Some(LinkShare::Public)),
+            link_share_access_level: Some(Some(AccessLevel::View)),
+            channel_share_permissions: None,
+        }),
+    }
+}
+
+fn user_bot_receipt(
+    acting_user: &str,
+    access_level: permissions_types::share_permission::access_level::AccessLevel,
+) -> EntityAccessReceipt<EditAccessLevel> {
+    use entity_access_core::models::{Entity, EntityPermission};
+    EntityAccessReceipt::try_new_bot(
+        bot_id().into_storage_id(),
+        BotReceiptScope::User {
+            acting_user: rox_user_id::user_id::RoxUserIdStr::parse_from_str(acting_user)
+                .unwrap()
+                .into_owned(),
+        },
+        Entity {
+            entity_id: "doc-1".to_string(),
+            entity_type: EntityType::Document,
+        },
+        EntityPermission::AccessLevel { access_level },
+    )
+    .unwrap()
+}
+
+#[tokio::test]
+async fn bot_edits_are_audited_as_the_person_and_published_as_the_bot() {
+    use permissions_types::share_permission::access_level::AccessLevel;
+    // An owner's bot may rename and open a link; an editor's may rename.
+    for (acting_user, access_level, args) in [
+        ("macro|owner@user.com", AccessLevel::Owner, rename_args()),
+        (
+            "macro|owner@user.com",
+            AccessLevel::Owner,
+            public_link_args(),
+        ),
+        ("macro|editor@user.com", AccessLevel::Edit, rename_args()),
+    ] {
+        let mut repo = make_mock_repo();
+        repo.expect_edit_document()
+            .times(1)
+            .withf(move |args| args.actor_id == acting_user)
+            .returning(|_| Box::pin(async { Ok(()) }));
+        let (service, broker) = make_test_service_with_event_broker(repo);
+        service
+            .edit_document(
+                user_bot_receipt(acting_user, access_level),
+                task_document_context("doc-1"),
+                args,
+            )
+            .await
+            .unwrap();
+
+        let published = broker.published();
+        let published = published.lock().unwrap();
+        let metadata = &published[0].payload["metadata"];
+        assert_eq!(
+            metadata["actor"],
+            "bot|00000000-0000-0000-0000-000000000123"
+        );
+        assert_eq!(metadata["on_behalf_of"], acting_user);
+        assert!(metadata.get("actor_user_id").is_none_or(|id| id.is_null()));
+    }
+}
+
+#[tokio::test]
+async fn bot_for_an_editor_cannot_share_or_move_the_document() {
+    use permissions_types::share_permission::access_level::AccessLevel;
+    let move_args = EditDocumentServiceArgs {
+        project_id: Some("project-1".to_string()),
+        ..rename_args()
+    };
+    for args in [
+        public_link_args(),
+        move_args,
+        team_edit_args(Some(AccessLevel::View)),
+    ] {
+        // No edit is expected, so a write would panic.
+        let mut repo = make_mock_repo();
+        repo.expect_get_team_share_facts()
+            .returning(|_| Box::pin(async { Ok(team_share_facts()) }));
+        let (service, broker) = make_test_service_with_event_broker(repo);
+        assert!(matches!(
+            service
+                .edit_document(
+                    user_bot_receipt("macro|editor@user.com", AccessLevel::Edit),
+                    task_document_context("doc-1"),
+                    args,
+                )
+                .await,
+            Err(DocumentError::Unauthorized)
+        ));
+        assert!(broker.published().lock().unwrap().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn edits_with_no_person_behind_them_are_refused() {
+    // A team's bot, an internal caller, and a signed-out one.
+    let mut nobody = team_policy_receipts()
+        .into_iter()
+        .filter(|receipt| receipt.acting_user_id().is_none())
+        .collect::<Vec<_>>();
+    assert_eq!(nobody.len(), 3);
+    nobody.push(EntityAccessReceipt::dangerously_assert_bot(
+        bot_id().into_storage_id(),
+        BotReceiptScope::Channel {
+            channel_id: uuid::Uuid::from_u128(7),
+        },
+        "doc-1",
+        EntityType::Document,
+    ));
+    for receipt in nobody {
+        let (service, broker) = make_test_service_with_event_broker(make_mock_repo());
+        assert!(matches!(
+            service
+                .edit_document(receipt, task_document_context("doc-1"), rename_args())
+                .await,
+            Err(DocumentError::Unauthorized)
+        ));
+        assert!(broker.published().lock().unwrap().is_empty());
+    }
+}
+
 #[tokio::test]
 async fn team_edit_conflict_does_not_publish_success() {
     let mut repo = make_mock_repo();

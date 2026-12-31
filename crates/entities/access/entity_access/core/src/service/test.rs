@@ -2284,6 +2284,23 @@ async fn user_scoped_bot_delegates_to_the_acting_user() {
 }
 
 #[tokio::test]
+async fn user_scoped_bot_cannot_edit_what_the_acting_user_only_views() {
+    let repo = MockRepo::new().with_document_access(AccessLevel::View);
+    let service = EntityAccessServiceImpl::new(repo);
+
+    let result = service
+        .generate_bot_entity_access_receipt::<EditAccessLevel>(
+            test_bot_id(),
+            test_user_bot_scope(None),
+            "doc-1",
+            EntityType::Document,
+        )
+        .await;
+
+    assert!(matches!(result, Err(AccessError::Unauthorized)));
+}
+
+#[tokio::test]
 async fn user_scoped_bot_preserves_the_acting_users_organization() {
     let repo = MockRepo::new().with_channel_role(ChannelRoleResult::Role(ParticipantRole::Member));
     let request = repo.last_channel_role_request.clone();
