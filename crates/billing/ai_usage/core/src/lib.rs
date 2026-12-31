@@ -33,7 +33,8 @@ pub use call_diagnostics::{
     ServiceTier,
 };
 pub use counting::{
-    AiUsageEnforcement, FREE_RUN_AI_USD, NON_BILLABLE_AI_FEATURES, is_billable_feature,
+    AiUsageEnforcement, FREE_RUN_AI_USD, NON_BILLABLE_AI_FEATURES, free_run_spend,
+    is_billable_feature,
 };
 pub use ports::{
     AiFeature, BROWSER_TIME, CompletionUsage, DEFAULT_LEDGER_LIMIT, FeatureUsage, FinancialFuture,

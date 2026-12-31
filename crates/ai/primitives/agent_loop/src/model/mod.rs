@@ -1,6 +1,7 @@
 //! Models are strings
 //! AgentModel exists to help the backend use AI
 //! Model routing takes a string and returns the appropriate client
+mod call_usage;
 mod channels;
 mod predefined_model;
 mod reasoning_effort;

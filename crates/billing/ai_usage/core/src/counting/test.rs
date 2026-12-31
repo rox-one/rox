@@ -1,4 +1,5 @@
 use super::*;
+use crate::ports::Usage;
 
 const FEATURES: [(AiFeature, bool); 25] = [
     (AiFeature::Chat, true),
@@ -62,5 +63,44 @@ fn counting_requires_enabled_policy_billable_feature_and_real_user() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn only_billable_calls_no_own_key_paid_for_use_up_a_free_run() {
+    let usage = |feature, own_key: Option<rox_uuid::Uuid>, user: &str| CompletionUsage {
+        feature,
+        user: RoxUserIdStr::try_from(user.to_owned()).unwrap(),
+        entity: None,
+        agent_api_key_id: own_key,
+        agent_session_id: None,
+        agent_user_id: None,
+        bot_id: None,
+        routine: None,
+        sponsorship_hold_id: None,
+        cost: Usage {
+            amount: UsageAmount::Tokens {
+                input: 500_000,
+                output: 500_000,
+                cache_read: 250_000,
+                cache_write: 250_000,
+            },
+            model: "unpriced".to_owned(),
+            price: None,
+            created_at: chrono::Utc::now(),
+        },
+    };
+    let person = "macro|free-run@example.com";
+
+    let spend = free_run_spend(&usage(AiFeature::AgentSession, None, person)).unwrap();
+    assert!((spend - 1.2).abs() < 1e-9, "{spend}");
+
+    let own_key = Some(rox_uuid::Uuid::nil());
+    for free in [
+        usage(AiFeature::AgentSession, own_key, person),
+        usage(AiFeature::ChatRename, None, person),
+        usage(AiFeature::AgentSession, None, SYSTEM_USER_ID.as_ref()),
+    ] {
+        assert_eq!(free_run_spend(&free), None);
     }
 }

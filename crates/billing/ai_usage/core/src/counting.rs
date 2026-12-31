@@ -2,7 +2,7 @@
 
 use rox_user_id::user_id::RoxUserIdStr;
 
-use super::ports::{AiFeature, SYSTEM_USER_ID};
+use super::ports::{AiFeature, CompletionUsage, SYSTEM_USER_ID, UsageAmount};
 
 #[cfg(test)]
 mod test;
@@ -49,6 +49,44 @@ impl AiUsageEnforcement {
 /// (`scheduled_action_run.free_ai`). The call that reaches it is still free
 /// whole; the run's later calls use its owner's allowance.
 pub const FREE_RUN_AI_USD: f64 = 1.0;
+
+/// What a call of a model without a price counts for toward
+/// [`FREE_RUN_AI_USD`], in USD per million prompt and output tokens. Without
+/// it such a call costs nothing on record and a run of such a model never
+/// ends. The rates are the published ones of Rox Cyber
+/// (`apps/docs/developers/api.mdx`), the only Rox model sold by use. They
+/// weigh a run only: `ai_usage` still records the call as unpriced.
+const UNPRICED_PROMPT_USD: f64 = 0.60;
+const UNPRICED_OUTPUT_USD: f64 = 1.20;
+
+/// What `usage` takes from the free AI of the routine run that made it, in
+/// USD, or `None` for a call that takes nothing: one nobody is billed for, or
+/// one an agent's own key paid for. Whether enforcement is on has no say, as
+/// the bound on a run protects who pays for the model, not an allowance.
+pub fn free_run_spend(usage: &CompletionUsage) -> Option<f64> {
+    if usage.agent_api_key_id.is_some()
+        || !AiUsageEnforcement::Enabled.should_count(&usage.user, usage.feature)
+    {
+        return None;
+    }
+    if let Some(price) = usage.cost.price {
+        return Some(f64::from(price.total));
+    }
+    Some(match usage.cost.amount {
+        UsageAmount::Tokens {
+            input,
+            output,
+            cache_read,
+            cache_write,
+        } => {
+            // Whether an unknown model discounts cached input is unknown too.
+            let prompt = input.saturating_add(cache_read).saturating_add(cache_write);
+            (prompt as f64 * UNPRICED_PROMPT_USD + output as f64 * UNPRICED_OUTPUT_USD) / 1e6
+        }
+        // Sold by the minute or by the vendor's credit: tokens say nothing.
+        UsageAmount::Audio { .. } | UsageAmount::ProviderCredits { .. } => 0.0,
+    })
+}
 
 /// Features whose provider costs are recorded but never consume allowances,
 /// prepaid credits, or overage. Dictation is the Whispr transcription feature;

@@ -7,7 +7,8 @@ mod test;
 use crate::usage_changes;
 use ai_usage_core::{
     AiFeature, CompletionUsage, FREE_RUN_AI_USD, ModelPricing, Price, Result, Usage, UsageAmount,
-    UsageApiParams, UsageError, UsageLedgerEntry, UsageLedgerParams, UsageRepo, normalize_model_id,
+    UsageApiParams, UsageError, UsageLedgerEntry, UsageLedgerParams, UsageRepo, free_run_spend,
+    normalize_model_id,
 };
 use chrono::{DateTime, Utc};
 use rox_user_id::user_id::RoxUserIdStr;
@@ -101,7 +102,8 @@ impl PgUsageRepo {
     /// run whose AI is free (`scheduled_action_run.free_ai`) made the call and
     /// had not spent [`FREE_RUN_AI_USD`] yet. Past that sum a run whose owner
     /// agreed to pay for nothing is stopped, and what it still had in flight
-    /// isn't charged either. The run's row adds the call up in
+    /// isn't charged either. The run's row adds the call up
+    /// ([`free_run_spend`], also when `count_usage` is false) in
     /// the same statement, so its lock orders calls recorded at once. A
     /// call is a run's when it is stamped with it, or when the run's agent
     /// session, which has the run's id, made it before the run ended: later
@@ -197,8 +199,8 @@ impl PgUsageRepo {
             r#"
             WITH free AS (
                 UPDATE scheduled_action_run AS run
-                SET free_ai_spent_usd = run.free_ai_spent_usd + COALESCE($18::real, 0)
-                WHERE $19::boolean
+                SET free_ai_spent_usd = run.free_ai_spent_usd + $31::float8
+                WHERE $31::float8 IS NOT NULL
                   AND run.run_id = COALESCE($25::uuid, $21::uuid) AND run.free_ai
                   AND (
                       run.free_ai_spent_usd < $30
@@ -273,6 +275,7 @@ impl PgUsageRepo {
             usage.bot_id,
             FREE_RUN_GRACE_SECS,
             FREE_RUN_AI_USD,
+            free_run_spend(usage),
         )
         .fetch_one(db)
         .await

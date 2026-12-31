@@ -5,6 +5,7 @@
 
 mod util;
 
+mod test_call_usage;
 mod test_cooperative_cancellation;
 mod test_direct;
 mod test_eager_tools;
