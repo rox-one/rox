@@ -12,9 +12,9 @@ const MAX_INITIAL_BUFFER_BYTES: usize = 1024 * 1024;
 
 fn check_size(current: u64, additional: usize, max_bytes: u64) -> anyhow::Result<u64> {
     let additional = u64::try_from(additional).context("S3 chunk size does not fit in u64")?;
-    let attempted = current.checked_add(additional).ok_or_else(|| {
-        anyhow::Error::new(TransferLimitExceeded::new(u64::MAX, max_bytes))
-    })?;
+    let attempted = current
+        .checked_add(additional)
+        .ok_or_else(|| anyhow::Error::new(TransferLimitExceeded::new(u64::MAX, max_bytes)))?;
     if attempted > max_bytes {
         return Err(TransferLimitExceeded::new(attempted, max_bytes).into());
     }

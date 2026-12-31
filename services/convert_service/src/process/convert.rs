@@ -726,7 +726,7 @@ pub(crate) async fn run_lok_conversion(
                 if nix::libc::setrlimit(nix::libc::RLIMIT_FSIZE, &file_limit) != 0 {
                     return Err((
                         EXIT_LOK_INIT_FAILED,
-                        std::io::Error::last_os_error()
+                        anyhow::Error::new(std::io::Error::last_os_error())
                             .context("unable to set conversion file size limit"),
                     ));
                 }
