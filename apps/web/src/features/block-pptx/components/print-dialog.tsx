@@ -5,6 +5,7 @@
  * browser or written to a PDF.
  */
 
+import { t } from '@app/lib/i18n';
 import type { DeckOutline } from '@core/pptx-engine/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import FilePdf from '@icon/system/regular/file-pdf.svg';
@@ -37,10 +38,30 @@ import {
 const DPI = 150;
 
 const LAYOUTS: { id: PrintLayout; label: string }[] = [
-  { id: 'slides', label: 'Full page slides' },
-  { id: 'notes', label: 'Notes pages' },
-  { id: 'handouts3', label: 'Handouts (3 slides per page)' },
-  { id: 'handouts6', label: 'Handouts (6 slides per page)' },
+  {
+    id: 'slides',
+    get label() {
+      return t('presentationEditor.fullPageSlides');
+    },
+  },
+  {
+    id: 'notes',
+    get label() {
+      return t('presentationEditor.notesPages');
+    },
+  },
+  {
+    id: 'handouts3',
+    get label() {
+      return t('presentationEditor.handouts3SlidesPerPage');
+    },
+  },
+  {
+    id: 'handouts6',
+    get label() {
+      return t('presentationEditor.handouts6SlidesPerPage');
+    },
+  },
 ];
 
 /** Wraps text to `width` pixels, keeping paragraph breaks. */
@@ -75,7 +96,7 @@ async function composePage(
   canvas.width = Math.round(spec.width * k);
   canvas.height = Math.round(spec.height * k);
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D is unavailable.');
+  if (!ctx) throw new Error(t('presentationEditor.canvas2dIsUnavailable'));
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   for (const [n, index] of indexes.entries()) {
@@ -132,7 +153,10 @@ async function composePage(
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
   new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('Could not encode a page.'))),
+      (b) =>
+        b
+          ? resolve(b)
+          : reject(new Error(t('presentationEditor.couldNotEncodeAPage'))),
       type,
       quality
     )
@@ -154,7 +178,8 @@ async function printImages(urls: string[], spec: PageSpec) {
   document.body.append(frame);
   const doc = frame.contentDocument;
   const win = frame.contentWindow;
-  if (!doc || !win) throw new Error('Printing is unavailable.');
+  if (!doc || !win)
+    throw new Error(t('presentationEditor.printingIsUnavailable'));
   const style = doc.createElement('style');
   style.textContent = `@page { size: ${spec.width}pt ${spec.height}pt; margin: 0 }
 html, body { margin: 0; padding: 0 }
@@ -215,13 +240,13 @@ export function PrintDialog(props: {
         : which() === 'range'
           ? parseSlideRange(range(), count)
           : all;
-    if (!picked) return `Enter slides like 1-3, 5 (1 to ${count}).`;
+    if (!picked) return t('presentationEditor.slideRangeHint', { count });
     // Hidden slides print only when asked for, or picked one by one.
     const list =
       hidden() || which() === 'current'
         ? picked
         : picked.filter((i) => !props.deck.slides[i]?.hidden);
-    return list.length > 0 ? list : 'No slides to print.';
+    return list.length > 0 ? list : t('presentationEditor.noSlidesToPrint');
   };
   const pages = () => {
     const c = chosen();
@@ -235,7 +260,12 @@ export function PrintDialog(props: {
   ) => {
     const list = pages();
     for (const [i, indexes] of list.entries()) {
-      setProgress(`Preparing page ${i + 1} of ${list.length}…`);
+      setProgress(
+        t('presentationEditor.preparingPage', {
+          page: i + 1,
+          count: list.length,
+        })
+      );
       const canvas = await composePage(
         props.engine,
         props.deck,
@@ -284,7 +314,9 @@ export function PrintDialog(props: {
           pixelHeight: canvas.height,
         });
       });
-      const base = props.fileName.replace(/\.pptx?$/i, '') || 'Presentation';
+      const base =
+        props.fileName.replace(/\.pptx?$/i, '') ||
+        t('presentationEditor.presentation');
       props.download(
         buildImagePdf(out, base),
         `${base}.pdf`,
@@ -302,11 +334,11 @@ export function PrintDialog(props: {
         <div class="flex items-center justify-between">
           <h2 class="flex items-center gap-2 font-semibold text-ink text-sm">
             <Printer class="size-4" />
-            Print
+            {t('presentationEditor.print')}
           </h2>
           <Button
-            aria-label="Close"
-            tooltip="Close"
+            aria-label={t('presentationEditor.close')}
+            tooltip={t('presentationEditor.close')}
             size="icon-sm"
             variant="ghost"
             onClick={props.onClose}
@@ -316,10 +348,10 @@ export function PrintDialog(props: {
         </div>
         <fieldset class="flex flex-col gap-1.5">
           <legend class="mb-1 font-medium text-ink-muted text-xs">
-            Layout
+            {t('presentationEditor.layout')}
           </legend>
           <DialogRadioGroup
-            label="Layout"
+            label={t('presentationEditor.layout')}
             value={layout()}
             onChange={(v) => setLayout(v as PrintLayout)}
           >
@@ -336,24 +368,29 @@ export function PrintDialog(props: {
         </fieldset>
         <fieldset class="flex flex-col gap-1.5">
           <legend class="mb-1 font-medium text-ink-muted text-xs">
-            Slides
+            {t('presentationEditor.slides')}
           </legend>
           <DialogRadioGroup
-            label="Slides"
+            label={t('presentationEditor.slides')}
             value={which()}
             onChange={(v) => setWhich(v as 'all' | 'current' | 'range')}
           >
-            <DialogRadio value="all" label="All slides" />
+            <DialogRadio
+              value="all"
+              label={t('presentationEditor.allSlides')}
+            />
             <DialogRadio
               value="current"
-              label={`Current slide (${props.current + 1})`}
+              label={t('presentationEditor.currentSlideN', {
+                number: props.current + 1,
+              })}
             />
-            <DialogRadio value="range" label="Slides">
+            <DialogRadio value="range" label={t('presentationEditor.slides')}>
               <Input
                 size="sm"
                 class="w-32"
-                aria-label="Slide numbers"
-                placeholder="e.g. 1-3, 5"
+                aria-label={t('presentationEditor.slideNumbers')}
+                placeholder={t('presentationEditor.slideRangePlaceholder')}
                 data-testid="pptx-print-range"
                 value={range()}
                 onFocus={() => setWhich('range')}
@@ -364,22 +401,22 @@ export function PrintDialog(props: {
         </fieldset>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
           <DialogCheckbox
-            label="Print hidden slides"
+            label={t('presentationEditor.printHiddenSlides')}
             checked={hidden()}
             onChange={setHidden}
           />
           <Show when={layout() === 'slides'}>
             <DialogCheckbox
-              label="Frame slides"
+              label={t('presentationEditor.frameSlides')}
               checked={frame()}
               onChange={setFrame}
             />
           </Show>
           <Show when={layout() !== 'slides'}>
             <div class="flex items-center gap-2 text-ink text-sm">
-              Paper
+              {t('presentationEditor.paper')}
               <DialogSelect
-                label="Paper"
+                label={t('presentationEditor.paper')}
                 class="w-28"
                 options={[
                   { value: 'letter', label: 'Letter' },
@@ -399,7 +436,7 @@ export function PrintDialog(props: {
             {progress() ??
               (typeof chosen() === 'string'
                 ? (chosen() as string)
-                : `${pages().length} page${pages().length === 1 ? '' : 's'}`)}
+                : t('presentationEditor.pageCount', { count: pages().length }))}
           </span>
           <Button
             size="sm"
@@ -409,7 +446,7 @@ export function PrintDialog(props: {
             onClick={() => fireAndForget(savePdf(), 'pptx-print')}
           >
             <FilePdf class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-            Save as PDF
+            {t('presentationEditor.saveAsPdf')}
           </Button>
           <Button
             size="sm"
@@ -419,7 +456,7 @@ export function PrintDialog(props: {
             onClick={() => fireAndForget(print(), 'pptx-print')}
           >
             <Printer class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-            Print
+            {t('presentationEditor.print')}
           </Button>
         </div>
       </div>

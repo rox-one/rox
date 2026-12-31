@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type {
   CollabChange,
   CollabEntries,
@@ -13,7 +14,7 @@ import { InMemoryWALStore } from '@rox-one/collaboration/collab/wal';
 import { LoroDoc } from 'loro-crdt';
 import { okAsync } from 'neverthrow';
 import { createRoot } from 'solid-js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createMediaUrls } from '../primitives/create-media-urls';
 import { createPresentationCollabSession } from '../queries/presentation-collab';
 import {
@@ -33,6 +34,8 @@ import {
   readTextEntry,
   writeEntryChanges,
 } from './collab-entries';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('collab entries', () => {
   it('writes, reads, and reports changes between peers', () => {

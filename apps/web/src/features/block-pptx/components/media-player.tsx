@@ -4,6 +4,7 @@
  * browser cannot play offer their address instead.
  */
 
+import { t } from '@app/lib/i18n';
 import type { MediaOutline } from '@core/pptx-engine/types';
 import Play from '@icon/system/fill/play-fill.svg';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
@@ -61,7 +62,10 @@ export function MediaPlayer(props: {
           }
         >
           <div class="flex size-full min-h-10 items-center justify-center bg-[black]/70 p-2 text-center text-[white] text-xs">
-            <Show when={link()} fallback="This clip can't be played here.">
+            <Show
+              when={link()}
+              fallback={t('presentationEditor.thisClipCantBePlayedHere')}
+            >
               {(url) => (
                 <a
                   href={url()}
@@ -70,7 +74,7 @@ export function MediaPlayer(props: {
                   class="inline-flex items-center gap-1 underline"
                 >
                   <ArrowSquareOut class="size-3.5" />
-                  Open the linked clip
+                  {t('presentationEditor.openTheLinkedClip')}
                 </a>
               )}
             </Show>
@@ -119,8 +123,16 @@ export function MediaPlayButton(props: {
         left: `${props.box.x + 8}px`,
         top: `${Math.max(props.box.y, props.box.y + props.box.h - 40)}px`,
       }}
-      aria-label={props.kind === 'video' ? 'Play video' : 'Play audio'}
-      title={props.kind === 'video' ? 'Play video' : 'Play audio'}
+      aria-label={
+        props.kind === 'video'
+          ? t('presentationEditor.playVideo')
+          : t('presentationEditor.playAudio')
+      }
+      title={
+        props.kind === 'video'
+          ? t('presentationEditor.playVideo')
+          : t('presentationEditor.playAudio')
+      }
       data-testid="pptx-media-play"
       onPointerDown={stop}
       onMouseDown={stop}

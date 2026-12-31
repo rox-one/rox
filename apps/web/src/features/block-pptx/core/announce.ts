@@ -3,32 +3,38 @@
  * announcement of the selection (or, with nothing selected, the slide).
  */
 
+import { t } from '@app/lib/i18n';
 import type { ShapeKind, ShapeOutline } from '@core/pptx-engine/types';
 import { match } from 'ts-pattern';
 
 /** How a shape kind is spoken. */
 export function kindName(kind: ShapeKind): string {
   return match(kind)
-    .with('text', () => 'text box')
-    .with('shape', () => 'shape')
-    .with('connector', () => 'connector')
-    .with('picture', () => 'picture')
-    .with('table', () => 'table')
-    .with('chart', () => 'chart')
-    .with('diagram', () => 'SmartArt graphic')
-    .with('group', () => 'group')
-    .with('object', 'other', () => 'object')
+    .with('text', () => t('presentationEditor.kindTextBox'))
+    .with('shape', () => t('presentationEditor.kindShape'))
+    .with('connector', () => t('presentationEditor.kindConnector'))
+    .with('picture', () => t('presentationEditor.kindPicture'))
+    .with('table', () => t('presentationEditor.kindTable'))
+    .with('chart', () => t('presentationEditor.kindChart'))
+    .with('diagram', () => t('presentationEditor.kindSmartArt'))
+    .with('group', () => t('presentationEditor.kindGroup'))
+    .with('object', 'other', () => t('presentationEditor.kindObject'))
     .exhaustive();
 }
 
-/** "Slide 2 of 8: Agenda" (a master view passes its own noun). */
+/** "Slide 2 of 8: Agenda" (a master view names its layouts). */
 export function slideName(
   index: number,
   count: number,
   title?: string,
-  noun = 'Slide'
+  page: 'slide' | 'layout' = 'slide'
 ): string {
-  const base = `${noun} ${index + 1} of ${count}`;
+  const base = t(
+    page === 'slide'
+      ? 'presentationEditor.slideNOfM'
+      : 'presentationEditor.layoutNOfM',
+    { number: index + 1, count }
+  );
   return title ? `${base}: ${title}` : base;
 }
 
@@ -41,8 +47,11 @@ export function selectionAnnouncement(
   slide: string
 ): string {
   if (selected.length === 0) return slide;
-  if (selected.length > 1) return `${selected.length} objects selected`;
+  if (selected.length > 1)
+    return t('presentationEditor.objectsSelected', { count: selected.length });
   const shape = selected[0];
   const alt = shape.altText ? `, ${shape.altText}` : '';
-  return `${shape.name}, ${kindName(shape.kind)}${alt}, selected`;
+  return t('presentationEditor.selectedObject', {
+    item: `${shape.name}, ${kindName(shape.kind)}${alt}`,
+  });
 }

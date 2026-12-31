@@ -3,6 +3,7 @@
  * Layout, Change Colors, Reset Graphic, and Convert to Shapes or Text.
  */
 
+import { t } from '@app/lib/i18n';
 import { MenuItem } from '@core/component/ContextMenu';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowCounterClockwise from '@icon/system/regular/arrow-counter-clockwise.svg';
@@ -12,16 +13,42 @@ import Swap from '@icon/system/regular/swap.svg';
 import TextAa from '@icon/system/regular/text-aa.svg';
 import TreeStructure from '@icon/system/regular/tree-structure.svg';
 import { For } from 'solid-js';
+import { smartArtName } from '../../core/engine-names';
 import { colorGroups, shortId } from '../../core/smartart';
 import type { SmartArtState } from '../../primitives/create-smart-art';
 import { MenuSub } from '../menu';
 
 const ADD = [
-  { position: 'after', text: 'Add Shape After' },
-  { position: 'before', text: 'Add Shape Before' },
-  { position: 'above', text: 'Add Shape Above' },
-  { position: 'below', text: 'Add Shape Below' },
-  { position: 'assistant', text: 'Add Assistant' },
+  {
+    position: 'after',
+    get text() {
+      return t('presentationEditor.addShapeAfter');
+    },
+  },
+  {
+    position: 'before',
+    get text() {
+      return t('presentationEditor.addShapeBefore');
+    },
+  },
+  {
+    position: 'above',
+    get text() {
+      return t('presentationEditor.addShapeAbove');
+    },
+  },
+  {
+    position: 'below',
+    get text() {
+      return t('presentationEditor.addShapeBelow');
+    },
+  },
+  {
+    position: 'assistant',
+    get text() {
+      return t('presentationEditor.addAssistant');
+    },
+  },
 ] as const;
 
 export function SmartArtMenuItems(props: {
@@ -37,7 +64,7 @@ export function SmartArtMenuItems(props: {
   return (
     <>
       <MenuSub
-        text="Add Shape"
+        text={t('presentationEditor.addShape')}
         icon={<PlusSquare class="size-4" />}
         disabled={ro() || !supported()}
       >
@@ -59,14 +86,14 @@ export function SmartArtMenuItems(props: {
         </For>
       </MenuSub>
       <MenuSub
-        text="Change Layout"
+        text={t('presentationEditor.changeLayout')}
         icon={<TreeStructure class="size-4" />}
         disabled={ro()}
       >
         <For each={catalog()?.layouts ?? []}>
           {(layout) => (
             <MenuItem
-              text={layout.name}
+              text={smartArtName(layout.name)}
               selectorType="radio"
               value={layout.short}
               groupValue={shortId(outline()?.layout.id ?? '')}
@@ -78,7 +105,7 @@ export function SmartArtMenuItems(props: {
         </For>
       </MenuSub>
       <MenuSub
-        text="Change Colors"
+        text={t('presentationEditor.changeColorsTitle')}
         icon={<Palette class="size-4" />}
         disabled={ro()}
         class="max-h-[60vh] overflow-y-auto"
@@ -92,7 +119,7 @@ export function SmartArtMenuItems(props: {
               <For each={group.items}>
                 {(item) => (
                   <MenuItem
-                    text={item.name}
+                    text={smartArtName(item.name)}
                     selectorType="radio"
                     value={item.short}
                     groupValue={shortId(outline()?.colors ?? '')}
@@ -107,19 +134,19 @@ export function SmartArtMenuItems(props: {
         </For>
       </MenuSub>
       <MenuItem
-        text="Reset Graphic"
+        text={t('presentationEditor.resetGraphic')}
         icon={ArrowCounterClockwise}
         disabled={ro() || !supported()}
         onClick={() => fireAndForget(s().reset(), 'pptx-editor')}
       />
       <MenuItem
-        text="Convert to Shapes"
+        text={t('presentationEditor.convertToShapes')}
         icon={Swap}
         disabled={ro()}
         onClick={() => fireAndForget(s().convert('shapes'), 'pptx-editor')}
       />
       <MenuItem
-        text="Convert to Text"
+        text={t('presentationEditor.convertToText')}
         icon={TextAa}
         disabled={ro()}
         onClick={() => fireAndForget(s().convert('text'), 'pptx-editor')}

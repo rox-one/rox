@@ -4,6 +4,7 @@
  * slide play.
  */
 
+import { t } from '@app/lib/i18n';
 import type {
   MediaOutline,
   ShapeOutline,
@@ -54,12 +55,14 @@ export function mediaType(
     return {
       error:
         kind === 'video'
-          ? 'Choose an MP4, MOV, M4V, WebM, WMV, or AVI video.'
-          : 'Choose an MP3, M4A, WAV, or OGG audio file.',
+          ? t('presentationEditor.chooseAnMp4MovM4vWebmWmv')
+          : t('presentationEditor.chooseAnMp3M4aWavOrOgg'),
     };
   if (file.size === 0 || file.size > MAX_MEDIA_BYTES)
     return {
-      error: `Media files can be up to ${MAX_MEDIA_BYTES / (1024 * 1024)} MB.`,
+      error: t('presentationEditor.mediaTooLarge', {
+        size: MAX_MEDIA_BYTES / (1024 * 1024),
+      }),
     };
   return { type };
 }

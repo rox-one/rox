@@ -4,6 +4,7 @@
  * with its "ab" picture, and Text Options… for the Format pane.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   PopoverItem,
   RibbonPopover,
@@ -105,7 +106,7 @@ export function TextDirectionMenu(props: {
 }) {
   return (
     <RibbonPopover
-      label="Text Direction"
+      label={t('presentationEditor.textDirection')}
       icon={<TextDirectionIcon direction="vert" class="size-3.5" />}
       disabled={props.disabled}
       testId={props.testId}
@@ -128,7 +129,7 @@ export function TextDirectionMenu(props: {
           </For>
           <div class="my-1 border-edge-muted border-t" />
           <PopoverItem
-            label="More Options…"
+            label={t('presentationEditor.moreOptions')}
             testId={`${props.testId}-more`}
             onClick={() => {
               close();

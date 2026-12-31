@@ -5,6 +5,7 @@
  * shows the same fields while nothing is selected, as PowerPoint's does.
  */
 
+import { t } from '@app/lib/i18n';
 import X from '@icon/system/regular/x.svg';
 import { Button } from '@ui/components/Button';
 import { Dialog } from '@ui/components/Dialog';
@@ -69,7 +70,7 @@ export function ApplyBackgroundToAll(props: { env: RibbonEnv }) {
       data-testid="pptx-background-apply-all"
       onClick={() => props.env.commands.applyBackgroundToAll()}
     >
-      Apply to all
+      {t('presentationEditor.applyToAll')}
     </Button>
   );
 }
@@ -89,7 +90,7 @@ export function BackgroundDialog(props: {
         data-testid="pptx-background-dialog"
       >
         <Dialog.Title class="font-semibold text-ink text-sm">
-          Format background
+          {t('presentationEditor.formatBackgroundTitle')}
         </Dialog.Title>
         <BackgroundFields env={props.env} />
         <div class="flex justify-end gap-2">
@@ -100,15 +101,15 @@ export function BackgroundDialog(props: {
             data-testid="pptx-background-done"
             onClick={props.onClose}
           >
-            Done
+            {t('presentationEditor.done')}
           </Button>
         </div>
         {/* The shared close button, which a phone's drawer leaves out: it
             closes by its handle. */}
         <Dialog.CloseButton
           as={Button}
-          aria-label="Close"
-          tooltip="Close"
+          aria-label={t('presentationEditor.close')}
+          tooltip={t('presentationEditor.close')}
           size="icon-sm"
           variant="ghost"
           class="absolute top-3 right-3"

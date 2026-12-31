@@ -4,6 +4,7 @@
  * PowerPoint.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   PopoverItem,
   PopoverLabel,
@@ -96,11 +97,36 @@ function MergeIcon(props: { mode: MergeMode }) {
 }
 
 const MERGES: { mode: MergeMode; label: string }[] = [
-  { mode: 'union', label: 'Union' },
-  { mode: 'combine', label: 'Combine' },
-  { mode: 'fragment', label: 'Fragment' },
-  { mode: 'intersect', label: 'Intersect' },
-  { mode: 'subtract', label: 'Subtract' },
+  {
+    mode: 'union',
+    get label() {
+      return t('presentationEditor.union');
+    },
+  },
+  {
+    mode: 'combine',
+    get label() {
+      return t('presentationEditor.combine');
+    },
+  },
+  {
+    mode: 'fragment',
+    get label() {
+      return t('presentationEditor.fragment');
+    },
+  },
+  {
+    mode: 'intersect',
+    get label() {
+      return t('presentationEditor.intersect');
+    },
+  },
+  {
+    mode: 'subtract',
+    get label() {
+      return t('presentationEditor.subtract');
+    },
+  },
 ];
 
 /** Edit Shape: Change Shape (the preset gallery) and Edit Points. */
@@ -117,8 +143,8 @@ export function EditShapeMenu() {
   };
   return (
     <RibbonPopover
-      label="Edit Shape"
-      text="Edit Shape"
+      label={t('presentationEditor.editShape')}
+      text={t('presentationEditor.editShape')}
       icon={<PencilSimple class="size-3.5" />}
       disabled={!canChange()}
       testId="pptx-edit-shape"
@@ -132,14 +158,14 @@ export function EditShapeMenu() {
             fallback={
               <div class="flex min-w-48 flex-col">
                 <PopoverItem
-                  label="Change Shape"
+                  label={t('presentationEditor.changeShape')}
                   icon={<ShapesIcon />}
                   hint="▸"
                   testId="pptx-change-shape"
                   onClick={() => setGallery(true)}
                 />
                 <PopoverItem
-                  label="Edit Points"
+                  label={t('presentationEditor.editPoints')}
                   icon={<PencilSimple />}
                   checkbox
                   active={!!geometry()?.editingPoints()}
@@ -156,12 +182,12 @@ export function EditShapeMenu() {
             <ShapeGallery
               load={env.presetPaths}
               categories={[
-                'Rectangles',
-                'Basic shapes',
-                'Block arrows',
-                'Flowchart',
-                'Stars and banners',
-                'Callouts',
+                'rectangles',
+                'basicShapes',
+                'blockArrows',
+                'flowchart',
+                'starsAndBanners',
+                'callouts',
               ]}
               onPick={(preset) => {
                 close();
@@ -189,15 +215,15 @@ export function MergeShapesMenu() {
   };
   return (
     <RibbonPopover
-      label="Merge Shapes"
-      text="Merge Shapes"
+      label={t('presentationEditor.mergeShapes')}
+      text={t('presentationEditor.mergeShapes')}
       icon={<MergeIcon mode="union" />}
       disabled={!enabled()}
       testId="pptx-merge-shapes"
     >
       {(close) => (
         <div class="flex min-w-44 flex-col">
-          <PopoverLabel>Merge Shapes</PopoverLabel>
+          <PopoverLabel>{t('presentationEditor.mergeShapes')}</PopoverLabel>
           <For each={MERGES}>
             {(m) => (
               <PopoverItem

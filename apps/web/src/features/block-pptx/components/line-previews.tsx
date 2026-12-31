@@ -3,6 +3,7 @@
  * Format pane's Dash type and arrow pickers in place of their names alone.
  */
 
+import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 
 /** Dash and gap lengths, in multiples of the line width (as the engine's presets). */
@@ -22,28 +23,113 @@ const DASH_PATTERNS: Record<string, number[]> = {
 
 /** The outline dash presets, in PowerPoint's order. */
 export const DASH_OPTIONS = [
-  { value: 'solid', label: 'Solid' },
-  { value: 'sysDot', label: 'Round dot' },
-  { value: 'sysDash', label: 'Square dot' },
-  { value: 'dash', label: 'Dash' },
-  { value: 'dashDot', label: 'Dash dot' },
-  { value: 'lgDash', label: 'Long dash' },
-  { value: 'lgDashDot', label: 'Long dash dot' },
-  { value: 'lgDashDotDot', label: 'Long dash dot dot' },
+  {
+    value: 'solid',
+    get label() {
+      return t('presentationEditor.solid');
+    },
+  },
+  {
+    value: 'sysDot',
+    get label() {
+      return t('presentationEditor.roundDot');
+    },
+  },
+  {
+    value: 'sysDash',
+    get label() {
+      return t('presentationEditor.squareDot');
+    },
+  },
+  {
+    value: 'dash',
+    get label() {
+      return t('presentationEditor.dash');
+    },
+  },
+  {
+    value: 'dashDot',
+    get label() {
+      return t('presentationEditor.dashDot');
+    },
+  },
+  {
+    value: 'lgDash',
+    get label() {
+      return t('presentationEditor.longDash');
+    },
+  },
+  {
+    value: 'lgDashDot',
+    get label() {
+      return t('presentationEditor.longDashDot');
+    },
+  },
+  {
+    value: 'lgDashDotDot',
+    get label() {
+      return t('presentationEditor.longDashDotDot');
+    },
+  },
   // Presets PowerPoint reads but no longer offers.
-  { value: 'dot', label: 'Dot' },
-  { value: 'sysDashDot', label: 'Square dash dot' },
-  { value: 'sysDashDotDot', label: 'Square dash dot dot' },
+  {
+    value: 'dot',
+    get label() {
+      return t('presentationEditor.dot');
+    },
+  },
+  {
+    value: 'sysDashDot',
+    get label() {
+      return t('presentationEditor.squareDashDot');
+    },
+  },
+  {
+    value: 'sysDashDotDot',
+    get label() {
+      return t('presentationEditor.squareDashDotDot');
+    },
+  },
 ];
 
 /** Arrowheads `setLine` takes. */
 export const ARROW_OPTIONS = [
-  { value: 'none', label: 'None' },
-  { value: 'triangle', label: 'Arrow' },
-  { value: 'arrow', label: 'Open arrow' },
-  { value: 'stealth', label: 'Stealth arrow' },
-  { value: 'diamond', label: 'Diamond' },
-  { value: 'oval', label: 'Oval' },
+  {
+    value: 'none',
+    get label() {
+      return t('presentationEditor.none');
+    },
+  },
+  {
+    value: 'triangle',
+    get label() {
+      return t('presentationEditor.arrow');
+    },
+  },
+  {
+    value: 'arrow',
+    get label() {
+      return t('presentationEditor.openArrow');
+    },
+  },
+  {
+    value: 'stealth',
+    get label() {
+      return t('presentationEditor.stealthArrow');
+    },
+  },
+  {
+    value: 'diamond',
+    get label() {
+      return t('presentationEditor.diamond');
+    },
+  },
+  {
+    value: 'oval',
+    get label() {
+      return t('presentationEditor.oval');
+    },
+  },
 ];
 
 const STROKE = 2;

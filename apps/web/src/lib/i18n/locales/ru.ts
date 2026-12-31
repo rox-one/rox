@@ -120,6 +120,8 @@ import onboardingSteps from './ru/onboarding-steps';
 import passwords from './ru/passwords';
 import planRaise from './ru/plan-raise';
 import prPage from './ru/pr-page';
+import presentationEditor from './ru/presentation-editor';
+import presentationShapes from './ru/presentation-shapes';
 import promptBlock from './ru/prompt-block';
 import propertyPopover from './ru/property-popover';
 import reconnectPrompt from './ru/reconnect-prompt';
@@ -209,6 +211,8 @@ export default {
   crmExtra,
   formEditor,
   officeTools,
+  presentationEditor,
+  presentationShapes,
   schedulingExtra,
   calendarExtra,
   meetings,

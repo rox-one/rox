@@ -4,6 +4,7 @@
  * Format Background dialog.
  */
 
+import { t } from '@app/lib/i18n';
 import type { FillKind } from '@core/pptx-engine/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Show } from 'solid-js';
@@ -63,24 +64,26 @@ export function FillControls(props: {
   return (
     <>
       <PaneChoice<FillChoice>
-        label="Fill"
+        label={t('presentationEditor.fill')}
         value={fillChoice(props.kind)}
         disabled={props.disabled}
         options={[
-          { value: 'none', label: 'No fill' },
-          { value: 'solid', label: 'Solid' },
-          { value: 'gradient', label: 'Gradient' },
+          { value: 'none', label: t('presentationEditor.noFill') },
+          { value: 'solid', label: t('presentationEditor.solidFill') },
+          { value: 'gradient', label: t('presentationEditor.gradient') },
         ]}
         onChange={(kind) => run({ kind })}
       />
       <Show when={props.kind === 'picture' || props.kind === 'pattern'}>
         <p class="text-ink-muted text-xs">
-          {props.kind === 'picture' ? 'Picture fill' : 'Pattern fill'}
+          {props.kind === 'picture'
+            ? t('presentationEditor.pictureFill')
+            : t('presentationEditor.patternFill')}
         </p>
       </Show>
       <Show when={props.allowReset}>
         <PaneCheckbox
-          label="Follow the layout's background"
+          label={t('presentationEditor.followTheLayoutsBackground')}
           checked={!!props.inherited}
           disabled={props.disabled || props.inherited}
           testId="pptx-background-reset"
@@ -91,7 +94,7 @@ export function FillControls(props: {
       </Show>
       <Show when={props.kind === 'solid'}>
         <PaneColor
-          label="Color"
+          label={t('presentationEditor.color')}
           value={props.color}
           colors={props.colors}
           disabled={props.disabled}
@@ -99,7 +102,7 @@ export function FillControls(props: {
           onPick={(color) => run({ kind: 'solid', color })}
         />
         <PaneSlider
-          label="Transparency"
+          label={t('presentationEditor.transparency')}
           value={props.transparency}
           min={0}
           max={100}
@@ -113,11 +116,13 @@ export function FillControls(props: {
         />
       </Show>
       <Show when={props.kind === 'gradient' && !props.gradient.linear}>
-        <p class="text-ink-muted text-xs">Radial gradient</p>
+        <p class="text-ink-muted text-xs">
+          {t('presentationEditor.radialGradient')}
+        </p>
       </Show>
       <Show when={props.kind === 'gradient' && props.gradient.linear}>
         <PaneColor
-          label="Start color"
+          label={t('presentationEditor.startColor')}
           value={props.gradient.start}
           colors={props.colors}
           disabled={props.disabled}
@@ -126,7 +131,7 @@ export function FillControls(props: {
           }
         />
         <PaneColor
-          label="End color"
+          label={t('presentationEditor.endColor')}
           value={props.gradient.end}
           colors={props.colors}
           disabled={props.disabled}
@@ -135,7 +140,7 @@ export function FillControls(props: {
           }
         />
         <PaneNumber
-          label="Angle"
+          label={t('presentationEditor.angle')}
           unit="°"
           value={props.gradient.angle}
           min={0}

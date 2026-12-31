@@ -387,7 +387,7 @@ export function SizeFields(props: {
         </span>
         <NumberField
           label={props.heightLabel}
-          unit="pt"
+          unit={t('officeTools.points')}
           value={props.height}
           min={1}
           max={10000}
@@ -403,7 +403,7 @@ export function SizeFields(props: {
         </span>
         <NumberField
           label={props.widthLabel}
-          unit="pt"
+          unit={t('officeTools.points')}
           value={props.width}
           min={1}
           max={10000}
@@ -520,8 +520,10 @@ export function RibbonGroup(props: {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                aria-label={`${props.label} options`}
-                tooltip={`${props.label} options`}
+                aria-label={t('officeTools.groupOptions', {
+                  name: props.label,
+                })}
+                tooltip={t('officeTools.groupOptions', { name: props.label })}
                 class="absolute right-0 size-4 rounded-sm"
                 onClick={() => launch()()}
               >

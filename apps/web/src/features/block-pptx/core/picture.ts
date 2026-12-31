@@ -5,6 +5,7 @@
  * pixel math of those adjustments for gallery previews.
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type {
   CropOutline,
   EditOp,
@@ -234,9 +235,16 @@ export interface AspectRatio {
 }
 
 export const ASPECT_RATIOS: { group: string; ratios: AspectRatio[] }[] = [
-  { group: 'Square', ratios: [{ label: '1:1', w: 1, h: 1 }] },
   {
-    group: 'Portrait',
+    get group() {
+      return t('presentationEditor.square');
+    },
+    ratios: [{ label: '1:1', w: 1, h: 1 }],
+  },
+  {
+    get group() {
+      return t('presentationEditor.portrait');
+    },
     ratios: [
       { label: '2:3', w: 2, h: 3 },
       { label: '3:4', w: 3, h: 4 },
@@ -246,7 +254,9 @@ export const ASPECT_RATIOS: { group: string; ratios: AspectRatio[] }[] = [
     ],
   },
   {
-    group: 'Landscape',
+    get group() {
+      return t('presentationEditor.landscape');
+    },
     ratios: [
       { label: '3:2', w: 3, h: 2 },
       { label: '4:3', w: 4, h: 3 },
@@ -353,42 +363,91 @@ export interface RecolorPreset {
   label: string;
 }
 
-const DARK_SLOTS: [string, string][] = [
-  ['tx2', 'Text color 2'],
-  ['accent1', 'Accent color 1'],
-  ['accent2', 'Accent color 2'],
-  ['accent3', 'Accent color 3'],
-  ['accent4', 'Accent color 4'],
-  ['accent5', 'Accent color 5'],
-  ['accent6', 'Accent color 6'],
+const DARK_SLOTS: [string, TranslationKey][] = [
+  ['tx2', 'presentationEditor.textColor2'],
+  ['accent1', 'presentationEditor.accentColor1'],
+  ['accent2', 'presentationEditor.accentColor2'],
+  ['accent3', 'presentationEditor.accentColor3'],
+  ['accent4', 'presentationEditor.accentColor4'],
+  ['accent5', 'presentationEditor.accentColor5'],
+  ['accent6', 'presentationEditor.accentColor6'],
 ];
 
 /** PowerPoint's Recolor gallery: seven presets a row. */
 export const RECOLOR_ROWS: { label: string; presets: RecolorPreset[] }[] = [
   {
-    label: 'Recolor',
+    get label() {
+      return t('presentationEditor.recolor');
+    },
     presets: [
-      { value: 'none', label: 'No Recolor' },
-      { value: 'grayscale', label: 'Grayscale' },
-      { value: 'sepia', label: 'Sepia' },
-      { value: 'washout', label: 'Washout' },
-      { value: 'blackWhite25', label: 'Black and White: 25%' },
-      { value: 'blackWhite', label: 'Black and White: 50%' },
-      { value: 'blackWhite75', label: 'Black and White: 75%' },
+      {
+        value: 'none',
+        get label() {
+          return t('presentationEditor.noRecolor');
+        },
+      },
+      {
+        value: 'grayscale',
+        get label() {
+          return t('presentationEditor.grayscale');
+        },
+      },
+      {
+        value: 'sepia',
+        get label() {
+          return t('presentationEditor.sepia');
+        },
+      },
+      {
+        value: 'washout',
+        get label() {
+          return t('presentationEditor.washout');
+        },
+      },
+      {
+        value: 'blackWhite25',
+        get label() {
+          return t('presentationEditor.blackAndWhite25Percent');
+        },
+      },
+      {
+        value: 'blackWhite',
+        get label() {
+          return t('presentationEditor.blackAndWhite50Percent');
+        },
+      },
+      {
+        value: 'blackWhite75',
+        get label() {
+          return t('presentationEditor.blackAndWhite75Percent');
+        },
+      },
     ],
   },
   {
-    label: 'Dark variations',
+    get label() {
+      return t('presentationEditor.darkVariations');
+    },
     presets: DARK_SLOTS.map(([slot, name]) => ({
       value: `duotone:${slot}` as PictureRecolor,
-      label: `${name} Dark`,
+      get label() {
+        return t('presentationEditor.recolorDark', { color: t(name) });
+      },
     })),
   },
   {
-    label: 'Light variations',
+    get label() {
+      return t('presentationEditor.lightVariations');
+    },
     presets: DARK_SLOTS.map(([slot, name]) => ({
       value: `duotoneLight:${slot === 'tx2' ? 'bg2' : slot}` as PictureRecolor,
-      label: `${slot === 'tx2' ? 'Background color 2' : name} Light`,
+      get label() {
+        return t('presentationEditor.recolorLight', {
+          color: t(
+            slot === 'tx2' ? 'presentationEditor.backgroundColor2' : name
+          ),
+        });
+      },
     })),
   },
 ];
@@ -402,7 +461,9 @@ export function recolorKey(recolor: PictureRecolor): string {
 export function recolorLabel(recolor: PictureRecolor): string {
   for (const row of RECOLOR_ROWS)
     for (const p of row.presets) if (p.value === recolor) return p.label;
-  return recolor.startsWith('duotone') ? 'Duotone' : recolor;
+  return recolor.startsWith('duotone')
+    ? t('presentationEditor.duotone')
+    : recolor;
 }
 
 // ---- pixel math (previews) --------------------------------------------------

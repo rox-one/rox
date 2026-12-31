@@ -12,6 +12,7 @@
  * layouts (read by id), so the slide editor edits them as it edits slides.
  */
 
+import { t } from '@app/lib/i18n';
 import type {
   DeckOutline,
   EditOp,
@@ -269,7 +270,9 @@ export function createPresentationSession(
       return await settle(await action());
     } catch (error) {
       options.notifyError(
-        error instanceof Error ? error.message : 'The change could not be made.'
+        error instanceof Error
+          ? error.message
+          : t('presentationEditor.theChangeCouldNotBeMade')
       );
       return null;
     }

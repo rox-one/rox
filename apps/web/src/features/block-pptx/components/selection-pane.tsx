@@ -5,6 +5,7 @@
  * dragging or the arrows reorder.
  */
 
+import { t } from '@app/lib/i18n';
 import { PaneShell } from '@core/component/OfficeSidePane/frame';
 import type { ShapeOutline, SlideOutline } from '@core/pptx-engine/types';
 import ArrowDown from '@icon/system/regular/arrow-down.svg';
@@ -147,7 +148,11 @@ export function SelectionPane(props: {
               <button
                 type="button"
                 class="rounded p-0.5 hover:text-ink"
-                aria-label={open() ? 'Collapse group' : 'Expand group'}
+                aria-label={
+                  open()
+                    ? t('presentationEditor.collapseGroup')
+                    : t('presentationEditor.expandGroup')
+                }
                 onClick={(e) => {
                   e.stopPropagation();
                   setCollapsed((c) =>
@@ -183,7 +188,7 @@ export function SelectionPane(props: {
               }}
               class="h-6 min-w-0 flex-1 rounded border border-accent bg-input px-1 text-ink text-xs outline-none"
               value={s().name}
-              aria-label="Shape name"
+              aria-label={t('presentationEditor.shapeName')}
               data-testid="pptx-selection-rename"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
@@ -197,7 +202,11 @@ export function SelectionPane(props: {
           <button
             type="button"
             class="shrink-0 rounded p-1 text-ink-muted hover:text-ink disabled:opacity-50"
-            aria-label={s().hidden ? 'Show' : 'Hide'}
+            aria-label={
+              s().hidden
+                ? t('presentationEditor.show')
+                : t('presentationEditor.hide')
+            }
             aria-pressed={s().hidden}
             data-testid="pptx-selection-eye"
             disabled={ro()}
@@ -222,7 +231,7 @@ export function SelectionPane(props: {
 
   return (
     <PaneShell
-      title="Selection"
+      title={t('presentationEditor.selection')}
       testId="pptx-selection-pane"
       onClose={props.onClose}
     >
@@ -234,7 +243,7 @@ export function SelectionPane(props: {
           disabled={ro()}
           onClick={() => props.onHide(allIds(props.slide.shapes), false)}
         >
-          Show All
+          {t('presentationEditor.showAll')}
         </Button>
         <Button
           size="sm"
@@ -243,14 +252,14 @@ export function SelectionPane(props: {
           disabled={ro()}
           onClick={() => props.onHide(allIds(props.slide.shapes), true)}
         >
-          Hide All
+          {t('presentationEditor.hideAll')}
         </Button>
         <div class="flex-1" />
         <Button
-          aria-label="Bring forward"
+          aria-label={t('presentationEditor.bringForward')}
           size="icon-sm"
           variant="ghost"
-          tooltip="Bring Forward"
+          tooltip={t('presentationEditor.bringForwardTitle')}
           data-testid="pptx-selection-forward"
           disabled={
             ro() ||
@@ -265,10 +274,10 @@ export function SelectionPane(props: {
           <ArrowUp class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
         </Button>
         <Button
-          aria-label="Send backward"
+          aria-label={t('presentationEditor.sendBackward')}
           size="icon-sm"
           variant="ghost"
-          tooltip="Send Backward"
+          tooltip={t('presentationEditor.sendBackwardTitle')}
           data-testid="pptx-selection-backward"
           disabled={ro() || !position() || position()!.index === 0}
           onClick={() => {
@@ -282,12 +291,14 @@ export function SelectionPane(props: {
       <div
         class="min-h-0 flex-1 overflow-y-auto p-1"
         role="tree"
-        aria-label="Objects on this slide"
+        aria-label={t('presentationEditor.objectsOnThisSlide')}
       >
         <Show
           when={props.slide.shapes.length > 0}
           fallback={
-            <p class="p-3 text-ink-muted text-xs">This slide has no objects.</p>
+            <p class="p-3 text-ink-muted text-xs">
+              {t('presentationEditor.thisSlideHasNoObjects')}
+            </p>
           }
         >
           <For each={[...props.slide.shapes].reverse()}>

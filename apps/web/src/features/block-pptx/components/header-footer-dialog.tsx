@@ -6,6 +6,7 @@
  * later.
  */
 
+import { t } from '@app/lib/i18n';
 import type { DeckOutline, SlideOutline } from '@core/pptx-engine/types';
 import X from '@icon/system/regular/x.svg';
 import { Button } from '@ui/components/Button';
@@ -91,26 +92,28 @@ export function HeaderFooterDialog(props: {
         class="relative flex flex-col gap-3 p-4"
         data-testid="pptx-header-footer"
       >
-        <h2 class="font-semibold text-ink text-sm">Header and Footer</h2>
+        <h2 class="font-semibold text-ink text-sm">
+          {t('presentationEditor.headerAndFooterTitle')}
+        </h2>
         <div class="flex border-edge-muted border-b text-xs">
           <span class="-mb-px border-accent border-b-2 px-2 pb-1.5 font-medium text-ink">
-            Slide
+            {t('presentationEditor.slide')}
           </span>
         </div>
         <div class="flex gap-5">
           <fieldset class="flex min-w-0 flex-1 flex-col gap-2">
             <legend class="mb-2 font-medium text-ink-muted text-xs">
-              Include on slide
+              {t('presentationEditor.includeOnSlide')}
             </legend>
             <DialogCheckbox
-              label="Date and time"
+              label={t('presentationEditor.dateAndTimeTitle')}
               checked={form.date}
               disabled={ro()}
               testId="pptx-hf-date"
               onChange={(v) => setForm('date', v)}
             />
             <DialogRadioGroup
-              label="Date and time"
+              label={t('presentationEditor.dateAndTimeTitle')}
               class="ml-5.5"
               value={form.dateMode}
               disabled={ro() || !form.date}
@@ -120,11 +123,11 @@ export function HeaderFooterDialog(props: {
             >
               <DialogRadio
                 value="auto"
-                label="Update automatically"
+                label={t('presentationEditor.updateAutomatically')}
                 testId="pptx-hf-date-auto"
               />
               <DialogSelect
-                label="Date format"
+                label={t('presentationEditor.dateFormat')}
                 testId="pptx-hf-date-format"
                 class="ml-5.5 w-[calc(100%-1.375rem)]"
                 disabled={ro() || !form.date || form.dateMode !== 'auto'}
@@ -139,13 +142,13 @@ export function HeaderFooterDialog(props: {
               />
               <DialogRadio
                 value="fixed"
-                label="Fixed"
+                label={t('presentationEditor.fixed')}
                 testId="pptx-hf-date-fixed"
               />
               <Input
                 size="sm"
                 class="ml-5.5 w-[calc(100%-1.375rem)] text-sm"
-                aria-label="Fixed date"
+                aria-label={t('presentationEditor.fixedDate')}
                 data-testid="pptx-hf-date-fixed-text"
                 disabled={ro() || !form.date || form.dateMode !== 'fixed'}
                 value={form.dateText}
@@ -153,14 +156,14 @@ export function HeaderFooterDialog(props: {
               />
             </DialogRadioGroup>
             <DialogCheckbox
-              label="Slide number"
+              label={t('presentationEditor.slideNumberTitle')}
               checked={form.slideNumber}
               disabled={ro()}
               testId="pptx-hf-slide-number"
               onChange={(v) => setForm('slideNumber', v)}
             />
             <DialogCheckbox
-              label="Footer"
+              label={t('presentationEditor.footer')}
               checked={form.footer}
               disabled={ro()}
               testId="pptx-hf-footer"
@@ -169,7 +172,7 @@ export function HeaderFooterDialog(props: {
             <Input
               size="sm"
               class="ml-5.5 w-[calc(100%-1.375rem)] text-sm"
-              aria-label="Footer text"
+              aria-label={t('presentationEditor.footerText')}
               data-testid="pptx-hf-footer-text"
               disabled={ro() || !form.footer}
               value={form.footerText}
@@ -177,7 +180,7 @@ export function HeaderFooterDialog(props: {
             />
             <div class="mt-2">
               <DialogCheckbox
-                label="Don't show on title slide"
+                label={t('presentationEditor.dontShowOnTitleSlide')}
                 checked={form.notOnTitle}
                 disabled={ro()}
                 testId="pptx-hf-not-on-title"
@@ -186,7 +189,9 @@ export function HeaderFooterDialog(props: {
             </div>
           </fieldset>
           <div class="flex w-40 shrink-0 flex-col gap-2">
-            <span class="font-medium text-ink-muted text-xs">Preview</span>
+            <span class="font-medium text-ink-muted text-xs">
+              {t('presentationEditor.preview')}
+            </span>
             <Preview
               form={form}
               aspect={props.deck.height / props.deck.width}
@@ -195,7 +200,7 @@ export function HeaderFooterDialog(props: {
         </div>
         <div class="flex items-center justify-end gap-2 pt-1">
           <Button size="sm" variant="ghost" onClick={props.onClose}>
-            Cancel
+            {t('presentationEditor.cancel')}
           </Button>
           <Button
             size="sm"
@@ -204,12 +209,14 @@ export function HeaderFooterDialog(props: {
             disabled={ro()}
             tooltip={
               props.selectedCount > 1
-                ? `Apply to the ${props.selectedCount} selected slides`
-                : 'Apply to this slide'
+                ? t('presentationEditor.applyToSelectedSlides', {
+                    total: props.selectedCount,
+                  })
+                : t('presentationEditor.applyToThisSlide')
             }
             onClick={() => apply(false)}
           >
-            Apply
+            {t('presentationEditor.apply')}
           </Button>
           <Button
             size="sm"
@@ -218,12 +225,12 @@ export function HeaderFooterDialog(props: {
             disabled={ro()}
             onClick={() => apply(true)}
           >
-            Apply to All
+            {t('presentationEditor.applyToAllLabel')}
           </Button>
         </div>
         <Button
-          aria-label="Close"
-          tooltip="Close"
+          aria-label={t('presentationEditor.close')}
+          tooltip={t('presentationEditor.close')}
           size="icon-sm"
           variant="ghost"
           class="absolute top-3 right-3"

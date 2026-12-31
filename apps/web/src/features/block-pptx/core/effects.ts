@@ -4,6 +4,7 @@
  * the CSS that previews them on small gallery tiles.
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type {
   ReflectionPreset,
   ShadowOutline,
@@ -30,12 +31,14 @@ export interface ShadowPresetInfo {
 
 const outer = (
   id: ShadowPreset,
-  label: string,
+  label: TranslationKey,
   angleDeg: number,
   align: string
 ): ShadowPresetInfo => ({
   id,
-  label: `Offset: ${label}`,
+  get label() {
+    return t(label);
+  },
   kind: 'outer',
   blurPt: 4,
   distancePt: 3,
@@ -49,11 +52,13 @@ const outer = (
 
 const inner = (
   id: ShadowPreset,
-  label: string,
+  label: TranslationKey,
   angleDeg: number
 ): ShadowPresetInfo => ({
   id,
-  label: `Inside: ${label}`,
+  get label() {
+    return t(label);
+  },
   kind: 'inner',
   blurPt: 5,
   distancePt: 4,
@@ -67,14 +72,16 @@ const inner = (
 
 const perspective = (
   id: ShadowPreset,
-  label: string,
+  label: TranslationKey,
   [blurPt, distancePt, angleDeg]: [number, number, number],
   [sx, sy, kx]: [number, number, number],
   align: string,
   alpha: number
 ): ShadowPresetInfo => ({
   id,
-  label: `Perspective: ${label}`,
+  get label() {
+    return t(label);
+  },
   kind: 'perspective',
   blurPt,
   distancePt,
@@ -89,50 +96,79 @@ const perspective = (
 /** The Shadow gallery: Outer and Inner (3 × 3) and Perspective. */
 export const SHADOW_GROUPS: { label: string; presets: ShadowPresetInfo[] }[] = [
   {
-    label: 'Outer',
+    get label() {
+      return t('presentationEditor.outer');
+    },
     presets: [
-      outer('outerBottomRight', 'Bottom Right', 45, 'tl'),
-      outer('outerBottom', 'Bottom', 90, 't'),
-      outer('outerBottomLeft', 'Bottom Left', 135, 'tr'),
-      outer('outerRight', 'Right', 0, 'l'),
-      {
-        ...outer('outerCenter', 'Center', 0, 'ctr'),
-        blurPt: 5,
-        distancePt: 0,
-        sx: 102,
-        sy: 102,
-      },
-      outer('outerLeft', 'Left', 180, 'r'),
-      outer('outerTopRight', 'Top Right', 315, 'bl'),
-      outer('outerTop', 'Top', 270, 'b'),
-      outer('outerTopLeft', 'Top Left', 225, 'br'),
+      outer(
+        'outerBottomRight',
+        'presentationEditor.shadowOuterBottomRight',
+        45,
+        'tl'
+      ),
+      outer('outerBottom', 'presentationEditor.shadowOuterBottom', 90, 't'),
+      outer(
+        'outerBottomLeft',
+        'presentationEditor.shadowOuterBottomLeft',
+        135,
+        'tr'
+      ),
+      outer('outerRight', 'presentationEditor.shadowOuterRight', 0, 'l'),
+      Object.assign(
+        outer('outerCenter', 'presentationEditor.shadowOuterCenter', 0, 'ctr'),
+        {
+          blurPt: 5,
+          distancePt: 0,
+          sx: 102,
+          sy: 102,
+        }
+      ),
+      outer('outerLeft', 'presentationEditor.shadowOuterLeft', 180, 'r'),
+      outer(
+        'outerTopRight',
+        'presentationEditor.shadowOuterTopRight',
+        315,
+        'bl'
+      ),
+      outer('outerTop', 'presentationEditor.shadowOuterTop', 270, 'b'),
+      outer('outerTopLeft', 'presentationEditor.shadowOuterTopLeft', 225, 'br'),
     ],
   },
   {
-    label: 'Inner',
+    get label() {
+      return t('presentationEditor.inner');
+    },
     presets: [
-      inner('innerTopLeft', 'Top Left', 45),
-      inner('innerTop', 'Top', 90),
-      inner('innerTopRight', 'Top Right', 135),
-      inner('innerLeft', 'Left', 0),
-      {
-        ...inner('innerCenter', 'Center', 0),
-        blurPt: 9,
-        distancePt: 0,
-        alpha: 1,
-      },
-      inner('innerRight', 'Right', 180),
-      inner('innerBottomLeft', 'Bottom Left', 315),
-      inner('innerBottom', 'Bottom', 270),
-      inner('innerBottomRight', 'Bottom Right', 225),
+      inner('innerTopLeft', 'presentationEditor.shadowInnerTopLeft', 45),
+      inner('innerTop', 'presentationEditor.shadowInnerTop', 90),
+      inner('innerTopRight', 'presentationEditor.shadowInnerTopRight', 135),
+      inner('innerLeft', 'presentationEditor.shadowInnerLeft', 0),
+      Object.assign(
+        inner('innerCenter', 'presentationEditor.shadowInnerCenter', 0),
+        {
+          blurPt: 9,
+          distancePt: 0,
+          alpha: 1,
+        }
+      ),
+      inner('innerRight', 'presentationEditor.shadowInnerRight', 180),
+      inner('innerBottomLeft', 'presentationEditor.shadowInnerBottomLeft', 315),
+      inner('innerBottom', 'presentationEditor.shadowInnerBottom', 270),
+      inner(
+        'innerBottomRight',
+        'presentationEditor.shadowInnerBottomRight',
+        225
+      ),
     ],
   },
   {
-    label: 'Perspective',
+    get label() {
+      return t('presentationEditor.perspective');
+    },
     presets: [
       perspective(
         'perspectiveUpperLeft',
-        'Upper Left',
+        'presentationEditor.shadowPerspectiveUpperLeft',
         [6, 0, 225],
         [100, 23, 20],
         'br',
@@ -140,7 +176,7 @@ export const SHADOW_GROUPS: { label: string; presets: ShadowPresetInfo[] }[] = [
       ),
       perspective(
         'perspectiveUpperRight',
-        'Upper Right',
+        'presentationEditor.shadowPerspectiveUpperRight',
         [6, 0, 315],
         [100, 23, -20],
         'bl',
@@ -148,7 +184,7 @@ export const SHADOW_GROUPS: { label: string; presets: ShadowPresetInfo[] }[] = [
       ),
       perspective(
         'perspectiveBelow',
-        'Below',
+        'presentationEditor.shadowPerspectiveBelow',
         [12, 25, 90],
         [90, -19, 0],
         'b',
@@ -156,7 +192,7 @@ export const SHADOW_GROUPS: { label: string; presets: ShadowPresetInfo[] }[] = [
       ),
       perspective(
         'perspectiveLowerLeft',
-        'Lower Left',
+        'presentationEditor.shadowPerspectiveLowerLeft',
         [6, 1, 135],
         [100, -23, 13.34],
         'bl',
@@ -164,7 +200,7 @@ export const SHADOW_GROUPS: { label: string; presets: ShadowPresetInfo[] }[] = [
       ),
       perspective(
         'perspectiveLowerRight',
-        'Lower Right',
+        'presentationEditor.shadowPerspectiveLowerRight',
         [6, 1, 45],
         [100, -23, -13.34],
         'br',
@@ -189,26 +225,42 @@ export interface ReflectionPresetInfo {
   distancePt: number;
 }
 
-const REFLECTION_KINDS: [string, string, number][] = [
-  ['tight', 'Tight Reflection', 35],
-  ['half', 'Half Reflection', 55],
-  ['full', 'Full Reflection', 90],
+const REFLECTION_KINDS: [string, number][] = [
+  ['tight', 35],
+  ['half', 55],
+  ['full', 90],
 ];
-const REFLECTION_GAPS: [string, string, number][] = [
-  ['Touching', 'Touching', 0],
-  ['4pt', '4 pt offset', 4],
-  ['8pt', '8 pt offset', 8],
+const REFLECTION_GAPS: [string, number][] = [
+  ['Touching', 0],
+  ['4pt', 4],
+  ['8pt', 8],
 ];
+const REFLECTION_LABELS: Record<ReflectionPreset, TranslationKey> = {
+  tightTouching: 'presentationEditor.reflectionTightTouching',
+  halfTouching: 'presentationEditor.reflectionHalfTouching',
+  fullTouching: 'presentationEditor.reflectionFullTouching',
+  tight4pt: 'presentationEditor.reflectionTight4pt',
+  half4pt: 'presentationEditor.reflectionHalf4pt',
+  full4pt: 'presentationEditor.reflectionFull4pt',
+  tight8pt: 'presentationEditor.reflectionTight8pt',
+  half8pt: 'presentationEditor.reflectionHalf8pt',
+  full8pt: 'presentationEditor.reflectionFull8pt',
+};
 
 /** The Reflection gallery: tight, half, and full, touching or 4 or 8 pt away. */
 export const REFLECTION_PRESETS: ReflectionPresetInfo[] =
-  REFLECTION_GAPS.flatMap(([gap, gapLabel, distancePt]) =>
-    REFLECTION_KINDS.map(([kind, kindLabel, sizePct]) => ({
-      id: `${kind}${gap}` as ReflectionPreset,
-      label: `${kindLabel}: ${gapLabel}`,
-      sizePct,
-      distancePt,
-    }))
+  REFLECTION_GAPS.flatMap(([gap, distancePt]) =>
+    REFLECTION_KINDS.map(([kind, sizePct]) => {
+      const id = `${kind}${gap}` as ReflectionPreset;
+      return {
+        id,
+        get label() {
+          return t(REFLECTION_LABELS[id]);
+        },
+        sizePct,
+        distancePt,
+      };
+    })
   );
 
 /** Glow sizes of the Glow gallery, in points (rows). */

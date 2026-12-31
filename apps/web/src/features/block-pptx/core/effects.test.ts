@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   GLOW_COLORS,
   GLOW_SIZES,
@@ -13,6 +14,8 @@ import {
   shadowPreset,
 } from './effects';
 import { modulate, themeGrid } from './palette';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('effect galleries', () => {
   it('lists PowerPoint’s shadow presets in gallery order', () => {

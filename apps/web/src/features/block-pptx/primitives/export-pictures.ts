@@ -4,6 +4,7 @@
  * transparency).
  */
 
+import { t } from '@app/lib/i18n';
 import type { ShapeOutline } from '@core/pptx-engine/types';
 import type { PresentationEngine } from '../context/pptx-editor-context';
 import { cropBox, type ImageFormat } from '../core/export-images';
@@ -20,7 +21,7 @@ async function encode(
   canvas.width = area.w;
   canvas.height = area.h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas is unavailable.');
+  if (!ctx) throw new Error(t('presentationEditor.canvasIsUnavailable'));
   if (format === 'jpeg') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, area.w, area.h);
@@ -29,7 +30,8 @@ async function encode(
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, format === 'png' ? 'image/png' : 'image/jpeg', 0.92)
   );
-  if (!blob) throw new Error('The picture could not be encoded.');
+  if (!blob)
+    throw new Error(t('presentationEditor.thePictureCouldNotBeEncoded'));
   return new Uint8Array(await blob.arrayBuffer());
 }
 
@@ -60,7 +62,7 @@ export async function shapePicture(
   scale = 2
 ): Promise<Uint8Array> {
   const bounds = unionBounds([boxOf(shape)]);
-  if (!bounds) throw new Error('The shape has no size.');
+  if (!bounds) throw new Error(t('presentationEditor.theShapeHasNoSize'));
   const width = Math.round(slideWidth * scale);
   const bitmap = await engine.renderLayer(index, width, 'only', shape.id, {
     purpose: 'export',

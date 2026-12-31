@@ -4,6 +4,7 @@
  * downloads as a picture; several download as a zip of `SlideN` pictures.
  */
 
+import { t } from '@app/lib/i18n';
 import type { DeckOutline } from '@core/pptx-engine/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import X from '@icon/system/regular/x.svg';
@@ -81,7 +82,7 @@ export function ExportDialog(props: {
       }
       props.onClose();
     } catch {
-      props.notifyError('The slides could not be exported.');
+      props.notifyError(t('presentationEditor.theSlidesCouldNotBeExported'));
       setProgress(undefined);
     }
   };
@@ -93,13 +94,15 @@ export function ExportDialog(props: {
       class="w-[min(420px,94vw)]"
     >
       <div class="relative flex flex-col gap-4 p-4" data-testid="pptx-export">
-        <h2 class="font-semibold text-ink text-sm">Export as pictures</h2>
+        <h2 class="font-semibold text-ink text-sm">
+          {t('presentationEditor.exportAsPictures')}
+        </h2>
         <fieldset class="flex flex-col gap-1.5">
           <legend class="mb-1.5 font-medium text-ink-muted text-xs">
-            File type
+            {t('presentationEditor.fileType')}
           </legend>
           <DialogRadioGroup
-            label="File type"
+            label={t('presentationEditor.fileType')}
             value={format()}
             onChange={(v) => setFormat(v as ImageFormat)}
           >
@@ -117,35 +120,39 @@ export function ExportDialog(props: {
         </fieldset>
         <fieldset class="flex flex-col gap-1.5">
           <legend class="mb-1.5 font-medium text-ink-muted text-xs">
-            Slides
+            {t('presentationEditor.slides')}
           </legend>
           <DialogRadioGroup
-            label="Slides"
+            label={t('presentationEditor.slides')}
             value={scope()}
             onChange={(v) => setScope(v as ExportScope)}
           >
             <DialogRadio
               value="current"
-              label="Just this one"
+              label={t('presentationEditor.justThisOne')}
               testId="pptx-export-current"
             />
             <DialogRadio
               value="selected"
-              label={`Selected slides (${props.selected.length})`}
+              label={t('presentationEditor.selectedSlidesTotal', {
+                total: props.selected.length,
+              })}
               disabled={props.selected.length < 2}
               testId="pptx-export-selected"
             />
             <DialogRadio
               value="all"
-              label={`All slides (${props.deck.slides.length})`}
+              label={t('presentationEditor.allSlidesTotal', {
+                total: props.deck.slides.length,
+              })}
               testId="pptx-export-all"
             />
           </DialogRadioGroup>
         </fieldset>
         <div class="flex items-center justify-between gap-2 text-ink-muted text-xs">
-          Size
+          {t('presentationEditor.size')}
           <DialogSelect
-            label="Size"
+            label={t('presentationEditor.size')}
             testId="pptx-export-width"
             options={EXPORT_WIDTHS.map((w) => ({
               value: String(w.value),
@@ -163,12 +170,15 @@ export function ExportDialog(props: {
                 class="mr-auto text-ink-muted text-xs"
                 data-testid="pptx-export-progress"
               >
-                Exporting {p()[0]} of {p()[1]}…
+                {t('presentationEditor.exportingSlide', {
+                  number: p()[0],
+                  count: p()[1],
+                })}
               </span>
             )}
           </Show>
           <Button size="sm" variant="ghost" onClick={props.onClose}>
-            Cancel
+            {t('presentationEditor.cancel')}
           </Button>
           <Button
             size="sm"
@@ -177,12 +187,12 @@ export function ExportDialog(props: {
             disabled={!!progress() || indexes().length === 0}
             onClick={() => fireAndForget(run(), 'pptx-export')}
           >
-            Export
+            {t('presentationEditor.exportAction')}
           </Button>
         </div>
         <Button
-          aria-label="Close"
-          tooltip="Close"
+          aria-label={t('presentationEditor.close')}
+          tooltip={t('presentationEditor.close')}
           size="icon-sm"
           variant="ghost"
           class="absolute top-3 right-3"

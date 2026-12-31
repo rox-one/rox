@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 /**
  * Design ▸ Slide Size: PowerPoint's named sizes, orientation, lengths in
  * inches or centimeters, and whether a new size needs the Maximize / Ensure
@@ -14,39 +15,110 @@ export interface SlideSizePreset {
 
 /** "Slides sized for", in PowerPoint's order (its `p:sldSz` sizes). */
 export const SLIDE_SIZE_PRESETS: readonly SlideSizePreset[] = [
-  { id: 'screen4x3', label: 'On-screen Show (4:3)', width: 720, height: 540 },
-  { id: 'letter', label: 'Letter Paper (8.5x11 in)', width: 720, height: 540 },
+  {
+    id: 'screen4x3',
+    get label() {
+      return t('presentationEditor.onScreenShow43');
+    },
+    width: 720,
+    height: 540,
+  },
+  {
+    id: 'letter',
+    get label() {
+      return t('presentationEditor.letterPaper85x11In');
+    },
+    width: 720,
+    height: 540,
+  },
   {
     id: 'ledger',
-    label: 'Ledger Paper (11x17 in)',
+    get label() {
+      return t('presentationEditor.ledgerPaper11x17In');
+    },
     width: 959,
     height: 719.25,
   },
-  { id: 'a3', label: 'A3 Paper (297x420 mm)', width: 1008, height: 756 },
-  { id: 'a4', label: 'A4 Paper (210x297 mm)', width: 780, height: 540 },
+  {
+    id: 'a3',
+    get label() {
+      return t('presentationEditor.a3Paper297x420Mm');
+    },
+    width: 1008,
+    height: 756,
+  },
+  {
+    id: 'a4',
+    get label() {
+      return t('presentationEditor.a4Paper210x297Mm');
+    },
+    width: 780,
+    height: 540,
+  },
   {
     id: 'b4',
-    label: 'B4 (ISO) Paper (250x353 mm)',
+    get label() {
+      return t('presentationEditor.b4IsoPaper250x353Mm');
+    },
     width: 852.5,
     height: 639.375,
   },
   {
     id: 'b5',
-    label: 'B5 (ISO) Paper (176x250 mm)',
+    get label() {
+      return t('presentationEditor.b5IsoPaper176x250Mm');
+    },
     width: 564.5,
     height: 423.375,
   },
-  { id: '35mm', label: '35mm Slides', width: 810, height: 540 },
-  { id: 'overhead', label: 'Overhead', width: 720, height: 540 },
-  { id: 'banner', label: 'Banner', width: 576, height: 72 },
-  { id: 'screen16x9', label: 'On-screen Show (16:9)', width: 720, height: 405 },
+  {
+    id: '35mm',
+    get label() {
+      return t('presentationEditor.n35mmSlides');
+    },
+    width: 810,
+    height: 540,
+  },
+  {
+    id: 'overhead',
+    get label() {
+      return t('presentationEditor.overhead');
+    },
+    width: 720,
+    height: 540,
+  },
+  {
+    id: 'banner',
+    get label() {
+      return t('presentationEditor.banner');
+    },
+    width: 576,
+    height: 72,
+  },
+  {
+    id: 'screen16x9',
+    get label() {
+      return t('presentationEditor.onScreenShow169');
+    },
+    width: 720,
+    height: 405,
+  },
   {
     id: 'screen16x10',
-    label: 'On-screen Show (16:10)',
+    get label() {
+      return t('presentationEditor.onScreenShow1610');
+    },
     width: 720,
     height: 450,
   },
-  { id: 'widescreen', label: 'Widescreen', width: 960, height: 540 },
+  {
+    id: 'widescreen',
+    get label() {
+      return t('presentationEditor.widescreen');
+    },
+    width: 960,
+    height: 540,
+  },
 ];
 
 /** Standard (4:3) and Widescreen (16:9) of the Slide Size menu. */
@@ -115,8 +187,16 @@ const PT_PER: Record<LengthUnit, number> = { in: 72, cm: 72 / 2.54 };
 /** A length for a field: `13.333 in`, `33.87 cm`. */
 export function formatLength(pt: number, unit: LengthUnit): string {
   const digits = unit === 'in' ? 3 : 2;
-  const value = Number((pt / PT_PER[unit]).toFixed(digits));
-  return `${value} ${unit}`;
+  const value = (pt / PT_PER[unit]).toLocaleString(formatLocale(), {
+    maximumFractionDigits: digits,
+    useGrouping: false,
+  });
+  return t(
+    unit === 'in'
+      ? 'presentationEditor.lengthIn'
+      : 'presentationEditor.lengthCm',
+    { value }
+  );
 }
 
 /**
@@ -128,13 +208,15 @@ export function parseLength(
   unit: LengthUnit
 ): number | undefined {
   const m =
-    /^\s*(\d+(?:[.,]\d*)?|[.,]\d+)\s*(in|inch|inches|"|cm|mm)?\s*$/i.exec(text);
+    /^\s*(\d+(?:[.,]\d*)?|[.,]\d+)\s*(in|inch|inches|"|дюйм(?:\.|а|ов)?|cm|см|mm|мм)?\s*$/i.exec(
+      text
+    );
   if (!m) return undefined;
   const value = Number.parseFloat(m[1].replace(',', '.'));
   if (!Number.isFinite(value)) return undefined;
   const typed = m[2]?.toLowerCase();
-  if (typed === 'mm') return (value / 10) * PT_PER.cm;
-  if (typed === 'cm') return value * PT_PER.cm;
+  if (typed === 'mm' || typed === 'мм') return (value / 10) * PT_PER.cm;
+  if (typed === 'cm' || typed === 'см') return value * PT_PER.cm;
   if (typed) return value * PT_PER.in;
   return value * PT_PER[unit];
 }

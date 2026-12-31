@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 /**
  * Posters for new clips: a video's frame about a second in (or a drawn
  * film frame when the browser cannot decode it), and a speaker icon for
@@ -28,7 +29,7 @@ function canvasOf(width: number, height: number) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas is unavailable.');
+  if (!ctx) throw new Error(t('presentationEditor.canvasIsUnavailable'));
   return { canvas, ctx };
 }
 

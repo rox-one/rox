@@ -6,6 +6,7 @@
  * landing on the slide as it is typed (one undo step per equation).
  */
 
+import { t } from '@app/lib/i18n';
 import type { EditOp, EditResult } from '@core/pptx-engine/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@rox-one/observability';
@@ -135,7 +136,8 @@ export function createEquationEditor(options: EquationEditorOptions) {
     asDisplay: boolean
   ): Promise<EquationPicture> {
     const draw = options.engine.renderEquation;
-    if (!draw) throw new Error('Equations cannot be shown here');
+    if (!draw)
+      throw new Error(t('presentationEditor.equationsCannotBeShownHere'));
     const s = scale();
     const bytes = await draw(text, {
       display: asDisplay,

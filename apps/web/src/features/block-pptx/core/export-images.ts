@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 /**
  * Export ▸ slides as pictures (PowerPoint's PNG and JPEG file types): which
  * slides, at what size, under which names.
@@ -8,9 +9,24 @@ export type ExportScope = 'current' | 'selected' | 'all';
 
 /** Widths offered, in pixels. */
 export const EXPORT_WIDTHS = [
-  { value: 1280, label: 'HD (1280 px wide)' },
-  { value: 1920, label: 'Full HD (1920 px wide)' },
-  { value: 3840, label: '4K (3840 px wide)' },
+  {
+    value: 1280,
+    get label() {
+      return t('presentationEditor.hd1280PxWide');
+    },
+  },
+  {
+    value: 1920,
+    get label() {
+      return t('presentationEditor.fullHd1920PxWide');
+    },
+  },
+  {
+    value: 3840,
+    get label() {
+      return t('presentationEditor.n4k3840PxWide');
+    },
+  },
 ];
 
 /** The slide indexes `scope` names, in deck order. */

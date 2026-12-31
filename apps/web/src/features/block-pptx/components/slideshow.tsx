@@ -5,6 +5,7 @@
  * them; a click on a video or audio clip plays it in place.
  */
 
+import { t } from '@app/lib/i18n';
 import type { DeckOutline, LinkRegion } from '@core/pptx-engine/types';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
 import CaretRight from '@icon/system/regular/caret-right.svg';
@@ -179,7 +180,7 @@ export function SlideShow(props: {
       ref={root}
       tabIndex={-1}
       role="dialog"
-      aria-label="Slide show"
+      aria-label={t('presentationEditor.slideShow')}
       data-testid="pptx-slideshow"
       class="fixed inset-0 z-modal flex touch-none items-center justify-center bg-[black] outline-none"
       classList={{ 'cursor-none': !chrome() && !hover() && !overMedia() }}
@@ -268,7 +269,7 @@ export function SlideShow(props: {
       </Show>
       <Show when={show.ended()}>
         <div class="absolute inset-0 flex items-start justify-center bg-[black] pt-8 text-[#ccc] text-sm">
-          End of slide show, click to exit.
+          {t('presentationEditor.endOfSlideShowClickToExit')}
         </div>
       </Show>
       <Show when={notes() && show.slide()?.notes}>
@@ -301,7 +302,7 @@ export function SlideShow(props: {
       >
         <button
           type="button"
-          aria-label="Previous slide"
+          aria-label={t('presentationEditor.previousSlide')}
           class="rounded-full p-1 hover:bg-[white]/20"
           onClick={() => show.go(-1)}
         >
@@ -312,7 +313,7 @@ export function SlideShow(props: {
         </span>
         <button
           type="button"
-          aria-label="Next slide"
+          aria-label={t('presentationEditor.nextSlide')}
           class="rounded-full p-1 hover:bg-[white]/20"
           onClick={() => show.go(1)}
         >
@@ -320,7 +321,7 @@ export function SlideShow(props: {
         </button>
         <button
           type="button"
-          aria-label="End show"
+          aria-label={t('presentationEditor.endShow')}
           class="ml-1 rounded-full p-1 hover:bg-[white]/20"
           onClick={show.exit}
         >

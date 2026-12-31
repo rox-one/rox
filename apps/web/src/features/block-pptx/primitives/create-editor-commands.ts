@@ -5,6 +5,7 @@
  * operations.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   clampDroppedBox,
   normalizeImageForEngine,
@@ -715,7 +716,9 @@ export function createEditorCommands(options: EditorCommandsOptions) {
       if (!isStale() && id !== undefined) editor.select(id);
     } catch {
       if (!disposed) {
-        context.notifyError('That picture could not be inserted.');
+        context.notifyError(
+          t('presentationEditor.thatPictureCouldNotBeInserted')
+        );
       }
     }
   };
@@ -748,7 +751,11 @@ export function createEditorCommands(options: EditorCommandsOptions) {
       if (id !== undefined) editor.select(id);
       refocus();
     } catch {
-      context.notifyError(`That ${kind} could not be inserted.`);
+      context.notifyError(
+        kind === 'video'
+          ? t('presentationEditor.videoNotInserted')
+          : t('presentationEditor.audioNotInserted')
+      );
     }
   };
   // ---- charts ----------------------------------------------------------------
@@ -849,7 +856,7 @@ export function createEditorCommands(options: EditorCommandsOptions) {
         chartType,
         ...(grouping ? { grouping } : {}),
         ...data,
-        title: 'Chart title',
+        title: t('presentationEditor.chartTitle'),
       },
       centered(Math.min(size.w * 0.6, 560), Math.min(size.h * 0.6, 320))
     );
@@ -868,7 +875,7 @@ export function createEditorCommands(options: EditorCommandsOptions) {
         { op: 'replaceImage', slide: s.id, shape: picture.id, data },
       ]);
     } catch {
-      context.notifyError('That picture could not be used.');
+      context.notifyError(t('presentationEditor.thatPictureCouldNotBeUsed'));
     }
   };
   const insertTable = async (rows = 3, cols = 3) => {

@@ -10,7 +10,7 @@ import type {
   HeaderFooterPatch,
   SlideScale,
 } from '@core/pptx-engine/types';
-import { NEW_SECTION_NAME } from '../core/sections';
+import { newSectionName } from '../core/sections';
 
 export function createDeckCommands(options: {
   apply: (ops: EditOp[]) => Promise<EditResult | null>;
@@ -27,7 +27,7 @@ export function createDeckCommands(options: {
     apply([{ op: 'setSlideSize', width, height, scale }]);
 
   /** Starts a section at a slide; resolves with the new section's id. */
-  const addSection = async (beforeSlide: number, name = NEW_SECTION_NAME) => {
+  const addSection = async (beforeSlide: number, name = newSectionName()) => {
     const result = await apply([{ op: 'addSection', name, beforeSlide }]);
     return result?.created.find((c) => c.section)?.section;
   };

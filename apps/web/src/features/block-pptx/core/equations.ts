@@ -5,6 +5,7 @@
  * equation under a point or selection of laid-out text.
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type {
   CellRef,
   EquationLayout,
@@ -72,48 +73,70 @@ export interface BuiltInEquation {
 
 /** PowerPoint's built-in equations (Insert ▸ Equation ▾). */
 export const BUILT_IN_EQUATIONS: BuiltInEquation[] = [
-  { id: 'area-of-circle', name: 'Area of Circle', latex: 'A=\\pi r^2' },
+  {
+    id: 'area-of-circle',
+    get name() {
+      return t('presentationEditor.areaOfCircle');
+    },
+    latex: 'A=\\pi r^2',
+  },
   {
     id: 'binomial-theorem',
-    name: 'Binomial Theorem',
+    get name() {
+      return t('presentationEditor.binomialTheorem');
+    },
     latex: '(x+a)^n=\\sum_{k=0}^n\\binom{n}{k}x^k a^{n-k}',
   },
   {
     id: 'expansion-of-a-sum',
-    name: 'Expansion of a Sum',
+    get name() {
+      return t('presentationEditor.expansionOfASum');
+    },
     latex: '(1+x)^n=1+\\frac{nx}{1!}+\\frac{n(n-1)x^2}{2!}+\\cdots',
   },
   {
     id: 'fourier-series',
-    name: 'Fourier Series',
+    get name() {
+      return t('presentationEditor.fourierSeries');
+    },
     latex:
       'f(x)=a_0+\\sum_{n=1}^\\infty\\left(a_n\\cos\\frac{n\\pi x}{L}+b_n\\sin\\frac{n\\pi x}{L}\\right)',
   },
   {
     id: 'pythagorean-theorem',
-    name: 'Pythagorean Theorem',
+    get name() {
+      return t('presentationEditor.pythagoreanTheorem');
+    },
     latex: 'a^2+b^2=c^2',
   },
   {
     id: 'quadratic-formula',
-    name: 'Quadratic Formula',
+    get name() {
+      return t('presentationEditor.quadraticFormula');
+    },
     latex: 'x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}',
   },
   {
     id: 'taylor-expansion',
-    name: 'Taylor Expansion',
+    get name() {
+      return t('presentationEditor.taylorExpansion');
+    },
     latex:
       'e^x=1+\\frac{x}{1!}+\\frac{x^2}{2!}+\\frac{x^3}{3!}+\\cdots,\\quad -\\infty<x<\\infty',
   },
   {
     id: 'trig-identity-1',
-    name: 'Trig Identity 1',
+    get name() {
+      return t('presentationEditor.trigIdentity1');
+    },
     latex:
       '\\sin\\alpha\\pm\\sin\\beta=2\\sin\\frac{1}{2}(\\alpha\\pm\\beta)\\cos\\frac{1}{2}(\\alpha\\mp\\beta)',
   },
   {
     id: 'trig-identity-2',
-    name: 'Trig Identity 2',
+    get name() {
+      return t('presentationEditor.trigIdentity2');
+    },
     latex:
       '\\cos\\alpha+\\cos\\beta=2\\cos\\frac{1}{2}(\\alpha+\\beta)\\cos\\frac{1}{2}(\\alpha-\\beta)',
   },
@@ -131,8 +154,10 @@ export interface StructureGallery {
   items: StructureItem[];
 }
 
-const item = (label: string, latex: string): StructureItem => ({
-  label,
+const item = (label: TranslationKey, latex: string): StructureItem => ({
+  get label() {
+    return t(label);
+  },
   latex,
 });
 
@@ -140,224 +165,294 @@ const item = (label: string, latex: string): StructureItem => ({
 export const STRUCTURES: StructureGallery[] = [
   {
     id: 'fraction',
-    label: 'Fraction',
+    get label() {
+      return t('presentationEditor.fraction');
+    },
     items: [
-      item('Stacked Fraction', '\\frac{}{}'),
-      item('Skewed Fraction', '\\sfrac{}{}'),
-      item('Linear Fraction', '\\lfrac{}{}'),
-      item('Fraction with no bar', '\\genfrac{}{}{0pt}{}{}{}'),
-      item('Differential', '\\frac{dy}{dx}'),
-      item('Delta y over delta x', '\\frac{\\Delta y}{\\Delta x}'),
-      item('Partial differential', '\\frac{\\partial y}{\\partial x}'),
-      item('Pi over 2', '\\frac{\\pi}{2}'),
+      item('presentationEditor.stackedFraction', '\\frac{}{}'),
+      item('presentationEditor.skewedFraction', '\\sfrac{}{}'),
+      item('presentationEditor.linearFraction', '\\lfrac{}{}'),
+      item('presentationEditor.fractionWithNoBar', '\\genfrac{}{}{0pt}{}{}{}'),
+      item('presentationEditor.differential', '\\frac{dy}{dx}'),
+      item(
+        'presentationEditor.deltaYOverDeltaX',
+        '\\frac{\\Delta y}{\\Delta x}'
+      ),
+      item(
+        'presentationEditor.partialDifferential',
+        '\\frac{\\partial y}{\\partial x}'
+      ),
+      item('presentationEditor.piOver2', '\\frac{\\pi}{2}'),
     ],
   },
   {
     id: 'script',
-    label: 'Script',
+    get label() {
+      return t('presentationEditor.script');
+    },
     items: [
-      item('Superscript', '{}^{}'),
-      item('Subscript', '{}_{}'),
-      item('Subscript-Superscript', '{}_{}^{}'),
-      item('Left Subscript-Superscript', '{}_{}^{}{}'),
-      item('x subscript y squared', 'x_{y^2}'),
-      item('e to the minus i omega t', 'e^{-i\\omega t}'),
-      item('x squared', 'x^2'),
-      item('Y left sub-superscript', '{}_{1}^{n}Y'),
+      item('presentationEditor.superscriptIndex', '{}^{}'),
+      item('presentationEditor.subscriptIndex', '{}_{}'),
+      item('presentationEditor.subscriptSuperscript', '{}_{}^{}'),
+      item('presentationEditor.leftSubscriptSuperscript', '{}_{}^{}{}'),
+      item('presentationEditor.xSubscriptYSquared', 'x_{y^2}'),
+      item('presentationEditor.eToTheMinusIOmegaT', 'e^{-i\\omega t}'),
+      item('presentationEditor.xSquared', 'x^2'),
+      item('presentationEditor.yLeftSubSuperscript', '{}_{1}^{n}Y'),
     ],
   },
   {
     id: 'radical',
-    label: 'Radical',
+    get label() {
+      return t('presentationEditor.radical');
+    },
     items: [
-      item('Square Root', '\\sqrt{}'),
-      item('Radical with Degree', '\\sqrt[]{}'),
-      item('Square Root with Degree', '\\sqrt[2]{}'),
-      item('Cube Root', '\\sqrt[3]{}'),
-      item('Quadratic root', '\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}'),
-      item('Hypotenuse', '\\sqrt{a^2+b^2}'),
+      item('presentationEditor.squareRoot', '\\sqrt{}'),
+      item('presentationEditor.radicalWithDegree', '\\sqrt[]{}'),
+      item('presentationEditor.squareRootWithDegree', '\\sqrt[2]{}'),
+      item('presentationEditor.cubeRoot', '\\sqrt[3]{}'),
+      item(
+        'presentationEditor.quadraticRoot',
+        '\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}'
+      ),
+      item('presentationEditor.hypotenuse', '\\sqrt{a^2+b^2}'),
     ],
   },
   {
     id: 'integral',
-    label: 'Integral',
+    get label() {
+      return t('presentationEditor.integral');
+    },
     items: [
-      item('Integral', '\\int{}'),
-      item('Integral with Limits', '\\int_{}^{}{}'),
-      item('Integral with Stacked Limits', '\\int\\limits_{}^{}{}'),
-      item('Double Integral', '\\iint{}'),
-      item('Double Integral with Limits', '\\iint_{}^{}{}'),
-      item('Triple Integral', '\\iiint{}'),
-      item('Contour Integral', '\\oint{}'),
-      item('Contour Integral with Limits', '\\oint_{}^{}{}'),
-      item('Surface Integral', '\\oiint{}'),
-      item('Volume Integral', '\\oiiint{}'),
-      item('Differential x', 'dx'),
-      item('Differential theta', 'd\\theta'),
+      item('presentationEditor.integral', '\\int{}'),
+      item('presentationEditor.integralWithLimits', '\\int_{}^{}{}'),
+      item(
+        'presentationEditor.integralWithStackedLimits',
+        '\\int\\limits_{}^{}{}'
+      ),
+      item('presentationEditor.doubleIntegral', '\\iint{}'),
+      item('presentationEditor.doubleIntegralWithLimits', '\\iint_{}^{}{}'),
+      item('presentationEditor.tripleIntegral', '\\iiint{}'),
+      item('presentationEditor.contourIntegral', '\\oint{}'),
+      item('presentationEditor.contourIntegralWithLimits', '\\oint_{}^{}{}'),
+      item('presentationEditor.surfaceIntegral', '\\oiint{}'),
+      item('presentationEditor.volumeIntegral', '\\oiiint{}'),
+      item('presentationEditor.differentialX', 'dx'),
+      item('presentationEditor.differentialTheta', 'd\\theta'),
     ],
   },
   {
     id: 'large-operator',
-    label: 'Large Operator',
+    get label() {
+      return t('presentationEditor.largeOperator');
+    },
     items: [
-      item('Summation', '\\sum{}'),
-      item('Summation with Limits', '\\sum_{}^{}{}'),
-      item('Summation with Lower Limit', '\\sum_{}{}'),
-      item('Summation with Side Limits', '\\sum\\nolimits_{}^{}{}'),
-      item('Product', '\\prod{}'),
-      item('Product with Limits', '\\prod_{}^{}{}'),
-      item('Co-Product with Limits', '\\coprod_{}^{}{}'),
-      item('Union with Limits', '\\bigcup_{}^{}{}'),
-      item('Intersection with Limits', '\\bigcap_{}^{}{}'),
-      item('Logical OR', '\\bigvee_{}^{}{}'),
-      item('Logical AND', '\\bigwedge_{}^{}{}'),
-      item('Summation over k of n choose k', '\\sum_{k}\\binom{n}{k}'),
-      item('Summation from i equal 0 to n', '\\sum_{i=0}^{n}{}'),
-      item('Product example', '\\prod_{k=1}^{n}A_k'),
+      item('presentationEditor.summation', '\\sum{}'),
+      item('presentationEditor.summationWithLimits', '\\sum_{}^{}{}'),
+      item('presentationEditor.summationWithLowerLimit', '\\sum_{}{}'),
+      item(
+        'presentationEditor.summationWithSideLimits',
+        '\\sum\\nolimits_{}^{}{}'
+      ),
+      item('presentationEditor.product', '\\prod{}'),
+      item('presentationEditor.productWithLimits', '\\prod_{}^{}{}'),
+      item('presentationEditor.coProductWithLimits', '\\coprod_{}^{}{}'),
+      item('presentationEditor.unionWithLimits', '\\bigcup_{}^{}{}'),
+      item('presentationEditor.intersectionWithLimits', '\\bigcap_{}^{}{}'),
+      item('presentationEditor.logicalOr', '\\bigvee_{}^{}{}'),
+      item('presentationEditor.logicalAnd', '\\bigwedge_{}^{}{}'),
+      item(
+        'presentationEditor.summationOverKOfNChooseK',
+        '\\sum_{k}\\binom{n}{k}'
+      ),
+      item('presentationEditor.summationFromIEqual0ToN', '\\sum_{i=0}^{n}{}'),
+      item('presentationEditor.productExample', '\\prod_{k=1}^{n}A_k'),
     ],
   },
   {
     id: 'bracket',
-    label: 'Bracket',
+    get label() {
+      return t('presentationEditor.bracket');
+    },
     items: [
-      item('Parentheses', '\\left({}\\right)'),
-      item('Brackets', '\\left[{}\\right]'),
-      item('Braces', '\\left\\{{}\\right\\}'),
-      item('Angle Brackets', '\\left\\langle{}\\right\\rangle'),
-      item('Floor', '\\left\\lfloor{}\\right\\rfloor'),
-      item('Ceiling', '\\left\\lceil{}\\right\\rceil'),
-      item('Single Bars', '\\left|{}\\right|'),
-      item('Double Bars', '\\left\\|{}\\right\\|'),
-      item('Parentheses with Separator', '\\left({}\\middle|{}\\right)'),
-      item('Single Brace', '\\left\\{{}\\right.'),
-      item('Cases', '\\begin{cases}{}\\\\{}\\end{cases}'),
+      item('presentationEditor.parentheses', '\\left({}\\right)'),
+      item('presentationEditor.brackets', '\\left[{}\\right]'),
+      item('presentationEditor.braces', '\\left\\{{}\\right\\}'),
       item(
-        'Cases example',
+        'presentationEditor.angleBrackets',
+        '\\left\\langle{}\\right\\rangle'
+      ),
+      item('presentationEditor.floor', '\\left\\lfloor{}\\right\\rfloor'),
+      item('presentationEditor.ceiling', '\\left\\lceil{}\\right\\rceil'),
+      item('presentationEditor.singleBars', '\\left|{}\\right|'),
+      item('presentationEditor.doubleBars', '\\left\\|{}\\right\\|'),
+      item(
+        'presentationEditor.parenthesesWithSeparator',
+        '\\left({}\\middle|{}\\right)'
+      ),
+      item('presentationEditor.singleBrace', '\\left\\{{}\\right.'),
+      item('presentationEditor.cases', '\\begin{cases}{}\\\\{}\\end{cases}'),
+      item(
+        'presentationEditor.casesExample',
         'f(x)=\\begin{cases}-x, & x<0 \\\\ x, & x\\ge0\\end{cases}'
       ),
-      item('Binomial Coefficient', '\\binom{n}{k}'),
+      item('presentationEditor.binomialCoefficient', '\\binom{n}{k}'),
     ],
   },
   {
     id: 'function',
-    label: 'Function',
+    get label() {
+      return t('presentationEditor.function');
+    },
     items: [
-      item('Sine Function', '\\sin{}'),
-      item('Cosine Function', '\\cos{}'),
-      item('Tangent Function', '\\tan{}'),
-      item('Cosecant Function', '\\csc{}'),
-      item('Secant Function', '\\sec{}'),
-      item('Cotangent Function', '\\cot{}'),
-      item('Inverse Sine Function', '\\sin^{-1}{}'),
-      item('Hyperbolic Sine Function', '\\sinh{}'),
-      item('Hyperbolic Cosine Function', '\\cosh{}'),
-      item('Hyperbolic Tangent Function', '\\tanh{}'),
-      item('Sine theta', '\\sin\\theta'),
-      item('Sine 2x', '\\sin 2x'),
+      item('presentationEditor.sineFunction', '\\sin{}'),
+      item('presentationEditor.cosineFunction', '\\cos{}'),
+      item('presentationEditor.tangentFunction', '\\tan{}'),
+      item('presentationEditor.cosecantFunction', '\\csc{}'),
+      item('presentationEditor.secantFunction', '\\sec{}'),
+      item('presentationEditor.cotangentFunction', '\\cot{}'),
+      item('presentationEditor.inverseSineFunction', '\\sin^{-1}{}'),
+      item('presentationEditor.hyperbolicSineFunction', '\\sinh{}'),
+      item('presentationEditor.hyperbolicCosineFunction', '\\cosh{}'),
+      item('presentationEditor.hyperbolicTangentFunction', '\\tanh{}'),
+      item('presentationEditor.sineTheta', '\\sin\\theta'),
+      item('presentationEditor.sine2x', '\\sin 2x'),
       item(
-        'Tangent formula',
+        'presentationEditor.tangentFormula',
         '\\tan\\theta=\\frac{\\sin\\theta}{\\cos\\theta}'
       ),
     ],
   },
   {
     id: 'accent',
-    label: 'Accent',
+    get label() {
+      return t('presentationEditor.accentMark');
+    },
     items: [
-      item('Dot', '\\dot{}'),
-      item('Double Dot', '\\ddot{}'),
-      item('Triple Dot', '\\dddot{}'),
-      item('Hat', '\\hat{}'),
-      item('Check', '\\check{}'),
-      item('Acute', '\\acute{}'),
-      item('Grave', '\\grave{}'),
-      item('Breve', '\\breve{}'),
-      item('Tilde', '\\tilde{}'),
-      item('Bar', '\\bar{}'),
-      item('Rightwards Arrow Above', '\\vec{}'),
-      item('Leftwards Arrow Above', '\\overleftarrow{}'),
-      item('Left Right Arrow Above', '\\overleftrightarrow{}'),
-      item('Overbar', '\\overline{}'),
-      item('Underbar', '\\underline{}'),
-      item('Overbrace', '\\overbrace{}'),
-      item('Underbrace', '\\underbrace{}'),
-      item('Boxed Formula', '\\boxed{}'),
-      item('Overbar AB', '\\overline{AB}'),
+      item('presentationEditor.accentDot', '\\dot{}'),
+      item('presentationEditor.doubleDot', '\\ddot{}'),
+      item('presentationEditor.tripleDot', '\\dddot{}'),
+      item('presentationEditor.hat', '\\hat{}'),
+      item('presentationEditor.accentCheck', '\\check{}'),
+      item('presentationEditor.acute', '\\acute{}'),
+      item('presentationEditor.grave', '\\grave{}'),
+      item('presentationEditor.breve', '\\breve{}'),
+      item('presentationEditor.tilde', '\\tilde{}'),
+      item('presentationEditor.accentBar', '\\bar{}'),
+      item('presentationEditor.rightwardsArrowAbove', '\\vec{}'),
+      item('presentationEditor.leftwardsArrowAbove', '\\overleftarrow{}'),
+      item('presentationEditor.leftRightArrowAbove', '\\overleftrightarrow{}'),
+      item('presentationEditor.overbar', '\\overline{}'),
+      item('presentationEditor.underbar', '\\underline{}'),
+      item('presentationEditor.overbrace', '\\overbrace{}'),
+      item('presentationEditor.underbrace', '\\underbrace{}'),
+      item('presentationEditor.boxedFormula', '\\boxed{}'),
+      item('presentationEditor.overbarAb', '\\overline{AB}'),
     ],
   },
   {
     id: 'limit-and-log',
-    label: 'Limit and Log',
+    get label() {
+      return t('presentationEditor.limitAndLog');
+    },
     items: [
-      item('Logarithm with Base', '\\log_{}{}'),
-      item('Logarithm', '\\log{}'),
-      item('Limit', '\\lim_{}{}'),
-      item('Minimum', '\\min_{}{}'),
-      item('Maximum', '\\max_{}{}'),
-      item('Natural Logarithm', '\\ln{}'),
+      item('presentationEditor.logarithmWithBase', '\\log_{}{}'),
+      item('presentationEditor.logarithm', '\\log{}'),
+      item('presentationEditor.limit', '\\lim_{}{}'),
+      item('presentationEditor.minimum', '\\min_{}{}'),
+      item('presentationEditor.maximum', '\\max_{}{}'),
+      item('presentationEditor.naturalLogarithm', '\\ln{}'),
       item(
-        'Limit example',
+        'presentationEditor.limitExample',
         '\\lim_{n\\to\\infty}\\left(1+\\frac{1}{n}\\right)^n'
       ),
-      item('Maximum example', '\\max_{0\\le x\\le1}xe^{-x^2}'),
+      item(
+        'presentationEditor.maximumExample',
+        '\\max_{0\\le x\\le1}xe^{-x^2}'
+      ),
     ],
   },
   {
     id: 'operator',
-    label: 'Operator',
+    get label() {
+      return t('presentationEditor.operator');
+    },
     items: [
-      item('Colon Equal', ':='),
-      item('Equal Equal', '=='),
-      item('Plus Equal', '+='),
-      item('Minus Equal', '-='),
-      item('Equal by Definition', '\\overset{def}{=}'),
-      item('Delta Equal To', '\\overset{\\Delta}{=}'),
-      item('Measured By', '\\overset{m}{=}'),
-      item('Right Arrow Below', '\\underset{}{\\longrightarrow}'),
-      item('Right Arrow Above', '\\overset{}{\\longrightarrow}'),
-      item('Left Arrow Below', '\\underset{}{\\longleftarrow}'),
-      item('Double Right Arrow Above', '\\overset{}{\\Longrightarrow}'),
-      item('Underbrace with Limit', '\\underbrace{}_{}'),
-      item('Overbrace with Limit', '\\overbrace{}^{}'),
+      item('presentationEditor.colonEqual', ':='),
+      item('presentationEditor.equalEqual', '=='),
+      item('presentationEditor.plusEqual', '+='),
+      item('presentationEditor.minusEqual', '-='),
+      item('presentationEditor.equalByDefinition', '\\overset{def}{=}'),
+      item('presentationEditor.deltaEqualTo', '\\overset{\\Delta}{=}'),
+      item('presentationEditor.measuredBy', '\\overset{m}{=}'),
+      item(
+        'presentationEditor.rightArrowBelow',
+        '\\underset{}{\\longrightarrow}'
+      ),
+      item(
+        'presentationEditor.rightArrowAbove',
+        '\\overset{}{\\longrightarrow}'
+      ),
+      item(
+        'presentationEditor.leftArrowBelow',
+        '\\underset{}{\\longleftarrow}'
+      ),
+      item(
+        'presentationEditor.doubleRightArrowAbove',
+        '\\overset{}{\\Longrightarrow}'
+      ),
+      item('presentationEditor.underbraceWithLimit', '\\underbrace{}_{}'),
+      item('presentationEditor.overbraceWithLimit', '\\overbrace{}^{}'),
     ],
   },
   {
     id: 'matrix',
-    label: 'Matrix',
+    get label() {
+      return t('presentationEditor.matrix');
+    },
     items: [
-      item('1×2 Empty Matrix', '\\begin{matrix}{} & {}\\end{matrix}'),
-      item('2×1 Empty Matrix', '\\begin{matrix}{} \\\\ {}\\end{matrix}'),
-      item('1×3 Empty Matrix', '\\begin{matrix}{} & {} & {}\\end{matrix}'),
       item(
-        '3×1 Empty Matrix',
+        'presentationEditor.n1x2EmptyMatrix',
+        '\\begin{matrix}{} & {}\\end{matrix}'
+      ),
+      item(
+        'presentationEditor.n2x1EmptyMatrix',
+        '\\begin{matrix}{} \\\\ {}\\end{matrix}'
+      ),
+      item(
+        'presentationEditor.n1x3EmptyMatrix',
+        '\\begin{matrix}{} & {} & {}\\end{matrix}'
+      ),
+      item(
+        'presentationEditor.n3x1EmptyMatrix',
         '\\begin{matrix}{} \\\\ {} \\\\ {}\\end{matrix}'
       ),
       item(
-        '2×2 Empty Matrix',
+        'presentationEditor.n2x2EmptyMatrix',
         '\\begin{matrix}{} & {} \\\\ {} & {}\\end{matrix}'
       ),
       item(
-        '2×3 Empty Matrix',
+        'presentationEditor.n2x3EmptyMatrix',
         '\\begin{matrix}{} & {} & {} \\\\ {} & {} & {}\\end{matrix}'
       ),
       item(
-        '3×3 Empty Matrix',
+        'presentationEditor.n3x3EmptyMatrix',
         '\\begin{matrix}{} & {} & {} \\\\ {} & {} & {} \\\\ {} & {} & {}\\end{matrix}'
       ),
-      item('Midline Dots', '\\cdots'),
-      item('Baseline Dots', '\\ldots'),
-      item('Vertical Dots', '\\vdots'),
-      item('Diagonal Dots', '\\ddots'),
+      item('presentationEditor.midlineDots', '\\cdots'),
+      item('presentationEditor.baselineDots', '\\ldots'),
+      item('presentationEditor.verticalDots', '\\vdots'),
+      item('presentationEditor.diagonalDots', '\\ddots'),
       item(
-        '2×2 Identity Matrix',
+        'presentationEditor.n2x2IdentityMatrix',
         '\\begin{pmatrix}1 & 0 \\\\ 0 & 1\\end{pmatrix}'
       ),
       item(
-        '2×2 Matrix with Brackets',
+        'presentationEditor.n2x2MatrixWithBrackets',
         '\\begin{bmatrix}{} & {} \\\\ {} & {}\\end{bmatrix}'
       ),
       item(
-        '2×2 Determinant',
+        'presentationEditor.n2x2Determinant',
         '\\begin{vmatrix}{} & {} \\\\ {} & {}\\end{vmatrix}'
       ),
     ],
@@ -384,7 +479,9 @@ const sym = (char: string, command?: string): EquationSymbol =>
 const GROUPS: SymbolGroup[] = [
   {
     id: 'basic-math',
-    label: 'Basic Math',
+    get label() {
+      return t('presentationEditor.basicMath');
+    },
     symbols: [
       sym('±', 'pm'),
       sym('∞', 'infty'),
@@ -440,7 +537,9 @@ const GROUPS: SymbolGroup[] = [
   },
   {
     id: 'greek',
-    label: 'Greek Letters',
+    get label() {
+      return t('presentationEditor.greekLetters');
+    },
     symbols: [
       sym('α', 'alpha'),
       sym('β', 'beta'),
@@ -486,7 +585,9 @@ const GROUPS: SymbolGroup[] = [
   },
   {
     id: 'letter-like',
-    label: 'Letter-Like Symbols',
+    get label() {
+      return t('presentationEditor.letterLikeSymbols');
+    },
     symbols: [
       sym('ℂ', 'mathbb{C}'),
       sym('ℍ', 'mathbb{H}'),
@@ -511,7 +612,9 @@ const GROUPS: SymbolGroup[] = [
   },
   {
     id: 'operators',
-    label: 'Operators',
+    get label() {
+      return t('presentationEditor.operators');
+    },
     symbols: [
       sym('∘', 'circ'),
       sym('⋅', 'cdot'),
@@ -551,7 +654,9 @@ const GROUPS: SymbolGroup[] = [
   },
   {
     id: 'arrows',
-    label: 'Arrows',
+    get label() {
+      return t('presentationEditor.arrows');
+    },
     symbols: [
       sym('←', 'leftarrow'),
       sym('→', 'rightarrow'),
@@ -587,7 +692,9 @@ const GROUPS: SymbolGroup[] = [
   },
   {
     id: 'negated',
-    label: 'Negated Relations',
+    get label() {
+      return t('presentationEditor.negatedRelations');
+    },
     symbols: [
       sym('≠', 'ne'),
       sym('≮', 'nless'),
@@ -605,7 +712,9 @@ const GROUPS: SymbolGroup[] = [
   },
   {
     id: 'geometry',
-    label: 'Geometry',
+    get label() {
+      return t('presentationEditor.geometry');
+    },
     symbols: [
       sym('∠', 'angle'),
       sym('∡', 'measuredangle'),

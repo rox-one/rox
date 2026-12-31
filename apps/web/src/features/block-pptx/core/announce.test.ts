@@ -1,6 +1,9 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { ShapeOutline } from '@core/pptx-engine/types';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { selectionAnnouncement, slideName } from './announce';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const shape = (over: Partial<ShapeOutline>) =>
   ({ id: 2, name: 'Title 1', kind: 'text', ...over }) as ShapeOutline;

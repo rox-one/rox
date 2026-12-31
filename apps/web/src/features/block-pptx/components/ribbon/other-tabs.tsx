@@ -2,6 +2,7 @@
  * The Design, Slide Show, View, and Shape Format tabs.
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import {
   NumberField,
   PopoverItem,
@@ -43,10 +44,16 @@ import Stack from '@icon/system/regular/stack.svg';
 import { OptionSelect } from '@ui';
 import { For, Show } from 'solid-js';
 import { boxOf } from '../../core/geometry';
-import { swatchCss } from '../../core/palette';
+import { swatchCss, themeColorName } from '../../core/palette';
 import { GRID_SPACINGS } from '../../core/rulers';
 import { unionBounds } from '../../core/selection';
-import { COLOR_SETS, type ColorSet, FONT_PAIRS } from '../../core/themes';
+import {
+  COLOR_SETS,
+  type ColorSet,
+  colorSetName,
+  FONT_PAIRS,
+} from '../../core/themes';
+import { TRANSITIONS } from '../../core/transition-names';
 import { GuidesIcon } from '../guides';
 import { ColorPicker } from './color-picker';
 import { SlideSizeGroup } from './deck-setup-controls';
@@ -61,11 +68,11 @@ export function DesignTab() {
   const ro = () => env.readonly();
   return (
     <>
-      <RibbonGroup label="Variants" icon={<Palette />}>
+      <RibbonGroup label={t('presentationEditor.variants')} icon={<Palette />}>
         <RibbonPopover
           large
-          label="Theme colors"
-          text="Colors"
+          label={t('presentationEditor.themeColors')}
+          text={t('presentationEditor.colors')}
           icon={
             <span class="flex gap-px">
               <For each={accentsOf(env)}>
@@ -120,7 +127,7 @@ export function DesignTab() {
                         )}
                       </For>
                     </span>
-                    {colorSet.name}
+                    {colorSetName(colorSet)}
                   </PopoverRow>
                 )}
               </For>
@@ -129,8 +136,8 @@ export function DesignTab() {
         </RibbonPopover>
         <RibbonPopover
           large
-          label="Theme fonts"
-          text="Fonts"
+          label={t('presentationEditor.themeFonts')}
+          text={t('presentationEditor.fonts')}
           icon={<span class="font-serif text-sm leading-none">Aa</span>}
           disabled={ro()}
           testId="pptx-theme-fonts"
@@ -180,8 +187,8 @@ export function DesignTab() {
         </RibbonPopover>
         <RibbonPopover
           large
-          label="Background color"
-          text="Background"
+          label={t('presentationEditor.backgroundColor')}
+          text={t('presentationEditor.background')}
           icon={<PaintBucket />}
           disabled={ro()}
           testId="pptx-background"
@@ -191,7 +198,7 @@ export function DesignTab() {
               <ColorPicker
                 themeGrid={env.themeGrid()}
                 standard={env.standardColors}
-                noneLabel="Reset to layout background"
+                noneLabel={t('presentationEditor.resetToLayoutBackground')}
                 onPick={(v) => {
                   close();
                   fireAndForget(
@@ -209,12 +216,12 @@ export function DesignTab() {
       <SlideSizeGroup>
         <RibbonTextButton
           large
-          aria-label="Format background"
+          aria-label={t('presentationEditor.formatBackgroundTitle')}
           disabled={ro()}
           onClick={() => env.openFormatPane('background')}
         >
           <PaintBrushBroad />
-          Format Background
+          {t('presentationEditor.formatBackgroundLabel')}
         </RibbonTextButton>
       </SlideSizeGroup>
     </>
@@ -247,41 +254,44 @@ export function SlideShowTab() {
   const env = useRibbon();
   return (
     <>
-      <RibbonGroup label="Start Slide Show" icon={<Play />}>
+      <RibbonGroup
+        label={t('presentationEditor.startSlideShow')}
+        icon={<Play />}
+      >
         <RibbonTextButton
           large
-          aria-label="From beginning"
-          tooltip="From beginning (F5)"
+          aria-label={t('presentationEditor.fromBeginning')}
+          tooltip={t('presentationEditor.fromBeginningKeys')}
           data-testid="pptx-present-start"
           onClick={() => env.present(false)}
         >
           <Play class="size-4" />
-          From beginning
+          {t('presentationEditor.fromBeginning')}
         </RibbonTextButton>
         <RibbonTextButton
           large
-          aria-label="From current slide"
-          tooltip="From current slide (⇧F5)"
+          aria-label={t('presentationEditor.fromCurrentSlide')}
+          tooltip={t('presentationEditor.fromCurrentSlideKeys')}
           onClick={() => env.present(true)}
         >
           <ProjectorScreen class="size-4" />
-          From current slide
+          {t('presentationEditor.fromCurrentSlide')}
         </RibbonTextButton>
         <RibbonTextButton
           large
-          aria-label="Presenter view"
-          tooltip="Presenter view: notes, next slide, and timer here; the show in a separate window (⌥F5)"
+          aria-label={t('presentationEditor.presenterView')}
+          tooltip={t('presentationEditor.presenterViewNotesNextSlideAndTimer')}
           data-testid="pptx-present-presenter"
           onClick={() => env.present(true, true)}
         >
           <Presentation class="size-4" />
-          Presenter view
+          {t('presentationEditor.presenterView')}
         </RibbonTextButton>
       </RibbonGroup>
-      <RibbonGroup label="Set Up" icon={<EyeSlash />}>
+      <RibbonGroup label={t('presentationEditor.setUp')} icon={<EyeSlash />}>
         <RibbonTextButton
           large
-          aria-label="Hide slide"
+          aria-label={t('presentationEditor.hideSlide')}
           disabled={env.readonly()}
           onClick={() => {
             const s = env.slide();
@@ -289,7 +299,9 @@ export function SlideShowTab() {
           }}
         >
           <EyeSlash class="size-4" />
-          {env.slide()?.hidden ? 'Unhide slide' : 'Hide slide'}
+          {env.slide()?.hidden
+            ? t('presentationEditor.unhideSlide')
+            : t('presentationEditor.hideSlide')}
         </RibbonTextButton>
       </RibbonGroup>
     </>
@@ -304,49 +316,60 @@ export function ViewTab() {
   const percent = () => Math.round(env.zoomLevel() * 100) || undefined;
   return (
     <>
-      <RibbonGroup label="Presentation Views" icon={<Rectangle />}>
+      <RibbonGroup
+        label={t('presentationEditor.presentationViews')}
+        icon={<Rectangle />}
+      >
         <RibbonTextButton
           large
-          aria-label="Normal"
+          aria-label={t('presentationEditor.normal')}
           aria-pressed={!env.sorter()}
           onClick={() => env.setSorter(false)}
         >
           <Rectangle class="size-4" />
-          Normal
+          {t('presentationEditor.normal')}
         </RibbonTextButton>
         <RibbonTextButton
           large
-          aria-label="Slide Sorter"
+          aria-label={t('presentationEditor.slideSorter')}
           aria-pressed={env.sorter()}
           data-testid="pptx-tab-view-sorter"
           onClick={() => env.setSorter(true)}
         >
           <SquaresFour class="size-4" />
-          Slide Sorter
+          {t('presentationEditor.slideSorter')}
         </RibbonTextButton>
       </RibbonGroup>
       <Show when={env.openSlideMaster}>
         {(open) => (
-          <RibbonGroup label="Master Views" icon={<Layout />}>
+          <RibbonGroup
+            label={t('presentationEditor.masterViews')}
+            icon={<Layout />}
+          >
             <RibbonTextButton
               large
-              aria-label="Slide Master"
-              tooltip="Slide Master: edit the slide masters and layouts"
+              aria-label={t('presentationEditor.slideMaster')}
+              tooltip={t(
+                'presentationEditor.slideMasterEditTheSlideMastersAnd'
+              )}
               data-testid="pptx-view-slide-master"
               onClick={() => open()()}
             >
               <Layout class="size-4" />
-              Slide Master
+              {t('presentationEditor.slideMaster')}
             </RibbonTextButton>
           </RibbonGroup>
         )}
       </Show>
-      <RibbonGroup label="Zoom" icon={<MagnifyingGlassPlus />}>
+      <RibbonGroup
+        label={t('presentationEditor.zoom')}
+        icon={<MagnifyingGlassPlus />}
+      >
         <RibbonStack>
           <RibbonRow>
             <RibbonButton
-              aria-label="Zoom out"
-              tooltip="Zoom out (⌘−)"
+              aria-label={t('presentationEditor.zoomOut')}
+              tooltip={t('presentationEditor.zoomOutKeys')}
               onClick={() =>
                 env.setZoom(Math.max(0.1, (env.zoomLevel() || 1) / 1.25))
               }
@@ -354,7 +377,7 @@ export function ViewTab() {
               <MagnifyingGlassMinus />
             </RibbonButton>
             <NumberField
-              label="Zoom"
+              label={t('presentationEditor.zoom')}
               testId="pptx-ribbon-zoom"
               unit="%"
               value={percent()}
@@ -366,8 +389,8 @@ export function ViewTab() {
               onCommit={(v) => env.setZoom(v / 100)}
             />
             <RibbonButton
-              aria-label="Zoom in"
-              tooltip="Zoom in (⌘+)"
+              aria-label={t('presentationEditor.zoomIn')}
+              tooltip={t('presentationEditor.zoomInKeys')}
               onClick={() =>
                 env.setZoom(Math.min(4, (env.zoomLevel() || 1) * 1.25))
               }
@@ -378,36 +401,36 @@ export function ViewTab() {
         </RibbonStack>
         <RibbonTextButton
           large
-          aria-label="Fit to window"
+          aria-label={t('presentationEditor.fitToWindow')}
           onClick={() => env.setZoom('fit')}
         >
           <ArrowsOut class="size-4" />
-          Fit
+          {t('presentationEditor.fit')}
         </RibbonTextButton>
       </RibbonGroup>
-      <RibbonGroup label="Show" icon={<Ruler />}>
+      <RibbonGroup label={t('presentationEditor.show')} icon={<Ruler />}>
         <RibbonStack>
           <RibbonTextButton
-            aria-label="Ruler"
+            aria-label={t('presentationEditor.ruler')}
             aria-pressed={view().ruler}
             data-testid="pptx-view-ruler"
             onClick={() => env.view.set({ ruler: !view().ruler })}
           >
             <Ruler class="size-4" />
-            Ruler
+            {t('presentationEditor.ruler')}
           </RibbonTextButton>
           <RibbonTextButton
-            aria-label="Gridlines"
+            aria-label={t('presentationEditor.gridlines')}
             aria-pressed={view().gridlines}
             data-testid="pptx-view-gridlines"
             onClick={() => env.view.set({ gridlines: !view().gridlines })}
           >
             <GridFour class="size-4" />
-            Gridlines
+            {t('presentationEditor.gridlines')}
           </RibbonTextButton>
           <RibbonTextButton
-            aria-label="Guides"
-            tooltip="Guides (⌥F9)"
+            aria-label={t('presentationEditor.guides')}
+            tooltip={t('presentationEditor.guidesKeys')}
             aria-pressed={view().drawingGuides}
             data-testid="pptx-view-guides"
             onClick={() =>
@@ -415,21 +438,21 @@ export function ViewTab() {
             }
           >
             <GuidesIcon class="size-4" />
-            Guides
+            {t('presentationEditor.guides')}
           </RibbonTextButton>
         </RibbonStack>
         <RibbonStack>
           <RibbonPopover
-            label="Grid settings"
-            text="Grid Settings"
+            label={t('presentationEditor.gridSettings')}
+            text={t('presentationEditor.gridSettingsTitle')}
             icon={<GearSix class="size-4" />}
             testId="pptx-view-grid-settings"
           >
             {() => (
               <div class="flex min-w-60 flex-col text-ink text-xs">
-                <PopoverLabel>Snap to</PopoverLabel>
+                <PopoverLabel>{t('presentationEditor.snapTo')}</PopoverLabel>
                 <PopoverItem
-                  label="Snap objects to grid"
+                  label={t('presentationEditor.snapObjectsToGrid')}
                   checkbox
                   active={view().snapToGrid}
                   testId="pptx-view-snap-grid"
@@ -438,11 +461,13 @@ export function ViewTab() {
                   }
                 />
                 <PopoverSeparator />
-                <PopoverLabel>Grid settings</PopoverLabel>
+                <PopoverLabel>
+                  {t('presentationEditor.gridSettings')}
+                </PopoverLabel>
                 <label class="flex items-center justify-between gap-2 px-2 py-1">
-                  Spacing
+                  {t('presentationEditor.gridStep')}
                   <OptionSelect
-                    label="Grid spacing"
+                    label={t('presentationEditor.gridSpacing')}
                     testId="pptx-view-grid-spacing"
                     size="sm"
                     depthOffset={1}
@@ -457,15 +482,17 @@ export function ViewTab() {
                   />
                 </label>
                 <PopoverItem
-                  label="Display grid on screen"
+                  label={t('presentationEditor.displayGridOnScreen')}
                   checkbox
                   active={view().gridlines}
                   onClick={() => env.view.set({ gridlines: !view().gridlines })}
                 />
                 <PopoverSeparator />
-                <PopoverLabel>Guide settings</PopoverLabel>
+                <PopoverLabel>
+                  {t('presentationEditor.guideSettings')}
+                </PopoverLabel>
                 <PopoverItem
-                  label="Display drawing guides on screen"
+                  label={t('presentationEditor.displayDrawingGuidesOnScreen')}
                   checkbox
                   active={view().drawingGuides}
                   testId="pptx-view-drawing-guides"
@@ -474,7 +501,9 @@ export function ViewTab() {
                   }
                 />
                 <PopoverItem
-                  label="Display smart guides when shapes are aligned"
+                  label={t(
+                    'presentationEditor.displaySmartGuidesWhenShapesAreAligned'
+                  )}
                   checkbox
                   active={view().guides}
                   testId="pptx-view-smart-guides"
@@ -484,12 +513,12 @@ export function ViewTab() {
             )}
           </RibbonPopover>
           <RibbonTextButton
-            aria-label="Notes"
+            aria-label={t('presentationEditor.notes')}
             aria-pressed={env.notesVisible()}
             onClick={env.toggleNotes}
           >
             <Notepad class="size-4" />
-            Notes
+            {t('presentationEditor.notes')}
           </RibbonTextButton>
         </RibbonStack>
       </RibbonGroup>
@@ -515,11 +544,14 @@ export function ShapeFormatTab() {
     swatchCss(one()?.fill?.replace('#', ''), env.deck()?.themeColors ?? []);
   return (
     <>
-      <RibbonGroup label="Insert Shapes" icon={<ShapesIcon />}>
+      <RibbonGroup
+        label={t('presentationEditor.insertShapes')}
+        icon={<ShapesIcon />}
+      >
         <RibbonPopover
           large
-          label="Insert shape"
-          text="Shapes"
+          label={t('presentationEditor.insertShape')}
+          text={t('presentationEditor.shapes')}
           icon={<ShapesIcon />}
           disabled={ro()}
         >
@@ -539,15 +571,15 @@ export function ShapeFormatTab() {
         </RibbonStack>
       </RibbonGroup>
       <RibbonGroup
-        label="Shape Styles"
+        label={t('presentationEditor.shapeStyles')}
         icon={<PaintBucket />}
         launcher={() => env.openFormatPane('shape')}
       >
         <ShapeStyles />
         <RibbonStack>
           <RibbonPopover
-            label="Shape fill"
-            text="Shape Fill"
+            label={t('presentationEditor.shapeFill')}
+            text={t('presentationEditor.shapeFillTitle')}
             icon={
               <span class="flex flex-col items-center">
                 <PaintBucket class="size-3.5" />
@@ -562,51 +594,51 @@ export function ShapeFormatTab() {
             {(close) => <FillMenu close={close} />}
           </RibbonPopover>
           <RibbonPopover
-            label="Shape outline"
-            text="Shape Outline"
+            label={t('presentationEditor.shapeOutline')}
+            text={t('presentationEditor.shapeOutlineTitle')}
             icon={<PenNib />}
             disabled={ro()}
           >
             {(close) => <OutlineMenu close={close} />}
           </RibbonPopover>
           <ShapeEffectsMenu
-            label="Shape effects"
-            text="Shape Effects"
+            label={t('presentationEditor.shapeEffects')}
+            text={t('presentationEditor.shapeEffectsTitle')}
             testId="pptx-shape-effects"
           />
         </RibbonStack>
       </RibbonGroup>
       <RibbonGroup
-        label="WordArt Styles"
+        label={t('presentationEditor.wordartStyles')}
         launcher={() => env.openFormatPane('text')}
       >
         <TextEffectsMenu />
       </RibbonGroup>
-      <RibbonGroup label="Arrange" icon={<Stack />}>
+      <RibbonGroup label={t('presentationEditor.arrange')} icon={<Stack />}>
         <RibbonStack>
           <RibbonTextButton
-            aria-label="Bring forward"
-            tooltip="Bring forward (⌘])"
+            aria-label={t('presentationEditor.bringForward')}
+            tooltip={t('presentationEditor.bringForwardKeys')}
             disabled={ro()}
             onClick={() => c.arrange('forward')}
           >
             <ArrowUp />
-            Bring Forward
+            {t('presentationEditor.bringForwardTitle')}
           </RibbonTextButton>
           <RibbonTextButton
-            aria-label="Send backward"
-            tooltip="Send backward (⌘[)"
+            aria-label={t('presentationEditor.sendBackward')}
+            tooltip={t('presentationEditor.sendBackwardKeys')}
             disabled={ro()}
             onClick={() => c.arrange('backward')}
           >
             <ArrowDown />
-            Send Backward
+            {t('presentationEditor.sendBackwardTitle')}
           </RibbonTextButton>
           <RibbonPopover
-            label="Arrange"
+            label={t('presentationEditor.arrange')}
             // Align and Rotate open beside the menu.
             class="overflow-visible"
-            text="Arrange"
+            text={t('presentationEditor.arrange')}
             icon={<Stack />}
             disabled={ro()}
           >
@@ -614,13 +646,16 @@ export function ShapeFormatTab() {
           </RibbonPopover>
         </RibbonStack>
       </RibbonGroup>
-      <RibbonGroup label="Size" launcher={() => env.openFormatPane('size')}>
+      <RibbonGroup
+        label={t('presentationEditor.size')}
+        launcher={() => env.openFormatPane('size')}
+      >
         <SizeFields
           height={selectionSize(env)?.h}
           width={selectionSize(env)?.w}
           disabled={ro()}
-          heightLabel="Shape height"
-          widthLabel="Shape width"
+          heightLabel={t('presentationEditor.shapeHeight')}
+          widthLabel={t('presentationEditor.shapeWidth')}
           heightTestId="pptx-shape-height"
           widthTestId="pptx-shape-width"
           onHeight={(h) => c.resize({ h })}
@@ -630,6 +665,12 @@ export function ShapeFormatTab() {
     </>
   );
 }
+
+const QUICK_STYLES = {
+  solid: 'presentationEditor.quickStyleSolid',
+  outline: 'presentationEditor.quickStyleOutline',
+  light: 'presentationEditor.quickStyleLight',
+} as const;
 
 /**
  * Theme quick styles, as in PowerPoint's Shape Styles gallery: a filled
@@ -646,14 +687,16 @@ function ShapeStyles() {
   return (
     <RibbonPopover
       large
-      label="Shape styles"
-      text="Styles"
+      label={t('presentationEditor.shapeStylesTitle')}
+      text={t('presentationEditor.styles')}
       icon={<span class="size-3 rounded-sm bg-accent" />}
       disabled={env.readonly()}
     >
       {(close) => (
         <div class="flex flex-col gap-1.5">
-          <div class="px-1 text-ink-muted text-xs">Theme styles</div>
+          <div class="px-1 text-ink-muted text-xs">
+            {t('presentationEditor.themeStyles')}
+          </div>
           <For each={['solid', 'outline', 'light'] as const}>
             {(kind) => (
               <div class="flex gap-1 px-1">
@@ -661,7 +704,9 @@ function ShapeStyles() {
                   {([slot, css]) => (
                     <button
                       type="button"
-                      title={`${kind} ${slot}`}
+                      title={t(QUICK_STYLES[kind], {
+                        color: themeColorName(slot),
+                      })}
                       class="flex h-6 w-9 items-center justify-center rounded-sm border-2 font-semibold text-[9px]"
                       style={{
                         background:
@@ -679,7 +724,7 @@ function ShapeStyles() {
                         fireAndForget(c.styleShapes(kind, v), 'pptx-editor');
                       }}
                     >
-                      Abc
+                      {t('presentationEditor.abc')}
                     </button>
                   )}
                 </For>
@@ -692,85 +737,69 @@ function ShapeStyles() {
   );
 }
 
-const TRANSITIONS: { kind: TransitionKind; label: string }[] = [
-  { kind: 'none', label: 'None' },
-  { kind: 'morph', label: 'Morph' },
-  { kind: 'fade', label: 'Fade' },
-  { kind: 'push', label: 'Push' },
-  { kind: 'wipe', label: 'Wipe' },
-  { kind: 'split', label: 'Split' },
-  { kind: 'reveal', label: 'Reveal' },
-  { kind: 'cut', label: 'Cut' },
-  { kind: 'randomBar', label: 'Random bars' },
-  { kind: 'shape', label: 'Shape' },
-  { kind: 'uncover', label: 'Uncover' },
-  { kind: 'cover', label: 'Cover' },
-  { kind: 'zoom', label: 'Zoom' },
-  { kind: 'flash', label: 'Flash' },
-  { kind: 'dissolve', label: 'Dissolve' },
-];
-
 /** Effect options per transition, as PowerPoint names them. */
-const EFFECT_OPTIONS: Partial<Record<TransitionKind, [string, string][]>> = {
+const EFFECT_OPTIONS: Partial<
+  Record<TransitionKind, [string, TranslationKey][]>
+> = {
   fade: [
-    ['smooth', 'Smoothly'],
-    ['black', 'Through black'],
+    ['smooth', 'presentationEditor.smoothly'],
+    ['black', 'presentationEditor.throughBlack'],
   ],
   push: [
-    ['u', 'From bottom'],
-    ['l', 'From right'],
-    ['d', 'From top'],
-    ['r', 'From left'],
+    ['u', 'presentationEditor.fromBottom'],
+    ['l', 'presentationEditor.fromRight'],
+    ['d', 'presentationEditor.fromTop'],
+    ['r', 'presentationEditor.fromLeft'],
   ],
   wipe: [
-    ['l', 'From right'],
-    ['u', 'From bottom'],
-    ['r', 'From left'],
-    ['d', 'From top'],
+    ['l', 'presentationEditor.fromRight'],
+    ['u', 'presentationEditor.fromBottom'],
+    ['r', 'presentationEditor.fromLeft'],
+    ['d', 'presentationEditor.fromTop'],
   ],
   cover: [
-    ['l', 'From right'],
-    ['u', 'From bottom'],
-    ['r', 'From left'],
-    ['d', 'From top'],
-    ['lu', 'From bottom-right'],
-    ['ru', 'From bottom-left'],
-    ['ld', 'From top-right'],
-    ['rd', 'From top-left'],
+    ['l', 'presentationEditor.fromRight'],
+    ['u', 'presentationEditor.fromBottom'],
+    ['r', 'presentationEditor.fromLeft'],
+    ['d', 'presentationEditor.fromTop'],
+    ['lu', 'presentationEditor.fromBottomRight'],
+    ['ru', 'presentationEditor.fromBottomLeft'],
+    ['ld', 'presentationEditor.fromTopRight'],
+    ['rd', 'presentationEditor.fromTopLeft'],
   ],
   uncover: [
-    ['l', 'To left'],
-    ['u', 'To top'],
-    ['r', 'To right'],
-    ['d', 'To bottom'],
+    ['l', 'presentationEditor.toLeft'],
+    ['u', 'presentationEditor.toTop'],
+    ['r', 'presentationEditor.toRight'],
+    ['d', 'presentationEditor.toBottom'],
   ],
   split: [
-    ['vertOut', 'Vertical out'],
-    ['vertIn', 'Vertical in'],
-    ['horzOut', 'Horizontal out'],
-    ['horzIn', 'Horizontal in'],
+    ['vertOut', 'presentationEditor.verticalOut'],
+    ['vertIn', 'presentationEditor.verticalIn'],
+    ['horzOut', 'presentationEditor.horizontalOut'],
+    ['horzIn', 'presentationEditor.horizontalIn'],
   ],
   reveal: [
-    ['l', 'From right'],
-    ['r', 'From left'],
+    ['l', 'presentationEditor.fromRight'],
+    ['r', 'presentationEditor.fromLeft'],
   ],
   randomBar: [
-    ['vert', 'Vertical'],
-    ['horz', 'Horizontal'],
+    ['vert', 'presentationEditor.vertical'],
+    ['horz', 'presentationEditor.horizontal'],
   ],
   shape: [
-    ['circle', 'Circle'],
-    ['diamond', 'Diamond'],
-    ['plus', 'Plus'],
+    ['circle', 'presentationEditor.circle'],
+    ['diamond', 'presentationEditor.diamond'],
+    ['plus', 'presentationEditor.plus'],
   ],
   zoom: [
-    ['in', 'In'],
-    ['out', 'Out'],
+    ['in', 'presentationEditor.in'],
+    ['out', 'presentationEditor.out'],
   ],
   morph: [
-    ['byObject', 'Objects'],
-    ['byWord', 'Words'],
-    ['byChar', 'Characters'],
+    ['byObject', 'presentationEditor.objects'],
+    ['byWord', 'presentationEditor.words'],
+    ['byChar', 'presentationEditor.characters'],
   ],
 };
 
@@ -862,27 +891,29 @@ export function TransitionsTab() {
   const options = () => EFFECT_OPTIONS[kind()];
   return (
     <>
-      <RibbonGroup label="Transition to this slide">
+      <RibbonGroup label={t('presentationEditor.transitionToThisSlide')}>
         <div class="flex items-center gap-0.5" data-testid="pptx-transitions">
           <For each={TRANSITIONS}>
-            {(t) => (
+            {(transition) => (
               <button
                 type="button"
-                aria-pressed={kind() === t.kind}
-                data-testid={`pptx-transition-${t.kind}`}
+                aria-pressed={kind() === transition.kind}
+                data-testid={`pptx-transition-${transition.kind}`}
                 disabled={ro()}
                 class="flex h-14 w-14 flex-col items-center justify-start gap-1 rounded-md pt-2 text-[10px] leading-tight hover:bg-ink/5 disabled:opacity-50"
-                classList={{ 'bg-accent-bg text-accent': kind() === t.kind }}
+                classList={{
+                  'bg-accent-bg text-accent': kind() === transition.kind,
+                }}
                 onClick={() =>
                   fireAndForget(
-                    c.setTransition({ kind: t.kind }),
+                    c.setTransition({ kind: transition.kind }),
                     'pptx-editor'
                   )
                 }
               >
                 {/* Icons line up whether a name takes one line or two. */}
-                <TransitionIcon kind={t.kind} />
-                {t.label}
+                <TransitionIcon kind={transition.kind} />
+                {transition.label}
               </button>
             )}
           </For>
@@ -891,9 +922,13 @@ export function TransitionsTab() {
           {(list) => (
             <RibbonPopover
               large
-              label="Effect options"
-              text="Effect options"
-              icon={<span class="sr-only">Effect options</span>}
+              label={t('presentationEditor.effectOptions')}
+              text={t('presentationEditor.effectOptions')}
+              icon={
+                <span class="sr-only">
+                  {t('presentationEditor.effectOptions')}
+                </span>
+              }
               disabled={ro()}
             >
               {(close) => (
@@ -901,7 +936,7 @@ export function TransitionsTab() {
                   <For each={list()}>
                     {([direction, label]) => (
                       <PopoverItem
-                        label={label}
+                        label={t(label)}
                         active={current()?.direction === direction}
                         onClick={() => {
                           close();
@@ -919,15 +954,15 @@ export function TransitionsTab() {
           )}
         </Show>
       </RibbonGroup>
-      <RibbonGroup label="Timing">
+      <RibbonGroup label={t('presentationEditor.timing')}>
         <RibbonStack>
           <div class="flex items-center gap-1 text-ink-muted text-xs">
             <span class="w-14 px-1" aria-hidden="true">
-              Duration
+              {t('presentationEditor.duration')}
             </span>
             <NumberField
-              label="Duration (seconds)"
-              unit="s"
+              label={t('presentationEditor.durationSeconds')}
+              unit={t('presentationEditor.seconds')}
               value={(current()?.durationMs ?? 0) / 1000 || undefined}
               min={0.01}
               max={59.99}
@@ -947,7 +982,7 @@ export function TransitionsTab() {
             />
           </div>
           <RibbonTextButton
-            aria-label="Apply to all"
+            aria-label={t('presentationEditor.applyToAll')}
             disabled={ro()}
             data-testid="pptx-transition-all"
             onClick={() =>
@@ -958,11 +993,13 @@ export function TransitionsTab() {
             }
           >
             <Stack />
-            Apply To All
+            {t('presentationEditor.applyToAllTitle')}
           </RibbonTextButton>
         </RibbonStack>
         <RibbonStack>
-          <span class="px-1 text-ink-muted text-xs">Advance Slide</span>
+          <span class="px-1 text-ink-muted text-xs">
+            {t('presentationEditor.advanceSlide')}
+          </span>
           <label class="flex min-h-6 items-center gap-1 px-1 text-xs">
             <input
               type="checkbox"
@@ -979,7 +1016,7 @@ export function TransitionsTab() {
                 )
               }
             />
-            On Mouse Click
+            {t('presentationEditor.onMouseClick')}
           </label>
           <div class="flex items-center gap-1">
             <label class="flex min-h-6 items-center gap-1 px-1 text-xs">
@@ -998,11 +1035,11 @@ export function TransitionsTab() {
                   )
                 }
               />
-              After
+              {t('presentationEditor.after')}
             </label>
             <NumberField
-              label="Advance after (seconds)"
-              unit="s"
+              label={t('presentationEditor.advanceAfterSeconds')}
+              unit={t('presentationEditor.seconds')}
               value={
                 current()?.advanceAfterMs !== undefined
                   ? current()!.advanceAfterMs! / 1000

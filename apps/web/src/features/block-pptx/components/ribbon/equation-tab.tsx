@@ -4,6 +4,7 @@
  * Everything picked goes into the equation's linear text at its caret.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   RibbonGroup,
   RibbonPopover,
@@ -81,7 +82,7 @@ export function BuiltInEquations(props: {
       data-testid="pptx-equation-builtins"
     >
       <div class="px-1 pt-1 pb-1 font-medium text-ink-muted text-xs">
-        Built-In
+        {t('presentationEditor.builtIn')}
       </div>
       <For each={BUILT_IN_EQUATIONS}>
         {(equation) => (
@@ -154,11 +155,11 @@ export function EquationTab(props: {
   const eq = props.editor;
   return (
     <>
-      <RibbonGroup label="Tools">
+      <RibbonGroup label={t('presentationEditor.tools')}>
         <RibbonPopover
           large
-          label="Equation"
-          text="Equation"
+          label={t('presentationEditor.equation')}
+          text={t('presentationEditor.equation')}
           icon={<MathOperations class="size-3.5" />}
           disabled={props.readonly}
           testId="pptx-equation-prebuilt"
@@ -176,18 +177,18 @@ export function EquationTab(props: {
         </RibbonPopover>
         <RibbonStack>
           <RibbonTextButton
-            aria-label="Linear format"
-            tooltip="Edit the equation as linear (LaTeX) text"
+            aria-label={t('presentationEditor.linearFormat')}
+            tooltip={t('presentationEditor.editTheEquationAsLinearLatexText')}
             data-testid="pptx-equation-linear"
             disabled={props.readonly}
             onClick={() => eq.reveal(true)}
           >
             <TextAa class="size-4" />
-            Linear
+            {t('presentationEditor.linear')}
           </RibbonTextButton>
           <RibbonTextButton
-            aria-label="Display"
-            tooltip="Put the equation on its own line (display) or inline"
+            aria-label={t('presentationEditor.display')}
+            tooltip={t('presentationEditor.putTheEquationOnItsOwnLine')}
             aria-pressed={eq.display()}
             data-testid="pptx-equation-display-toggle"
             disabled={props.readonly}
@@ -197,15 +198,15 @@ export function EquationTab(props: {
             }}
           >
             <TextAlignCenter />
-            Display
+            {t('presentationEditor.display')}
           </RibbonTextButton>
         </RibbonStack>
       </RibbonGroup>
-      <RibbonGroup label="Symbols">
+      <RibbonGroup label={t('presentationEditor.symbols')}>
         <RibbonPopover
           large
-          label="Symbols"
-          text="Symbols"
+          label={t('presentationEditor.symbols')}
+          text={t('presentationEditor.symbols')}
           icon={<span class="text-sm leading-none">±∞</span>}
           disabled={props.readonly}
           testId="pptx-equation-symbols"
@@ -247,7 +248,7 @@ export function EquationTab(props: {
           )}
         </RibbonPopover>
       </RibbonGroup>
-      <RibbonGroup label="Structures">
+      <RibbonGroup label={t('presentationEditor.structures')}>
         <For each={STRUCTURES}>
           {(gallery) => (
             <StructureMenu

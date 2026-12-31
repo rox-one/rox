@@ -54,7 +54,7 @@ export function createPptxShortcuts(options: {
     registerHotkey({
       scopeId: options.scopeId,
       hotkey: shortcut.keys,
-      description: shortcut.description,
+      description: () => shortcut.description,
       // Several entries share a key (Cmd+Up nudges a shape, or moves the
       // slide when nothing is selected); each runs only where it applies.
       registrationType: 'add',

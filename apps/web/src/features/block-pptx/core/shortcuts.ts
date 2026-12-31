@@ -5,6 +5,7 @@
  * listener runs it where that system is off (touch devices with a keyboard).
  */
 
+import { t } from '@app/lib/i18n';
 import type { ValidHotkey } from '@core/hotkey/types';
 
 export type PptxShortcutId =
@@ -81,16 +82,10 @@ export type PptxShortcutId =
   | 'promoteParagraph'
   | 'demoteParagraph';
 
-export type PptxShortcutSection =
-  | 'Slides and files'
-  | 'Objects'
-  | 'Text'
-  | 'View and review';
-
 export interface PptxShortcut {
   id: PptxShortcutId;
   keys: ValidHotkey[];
-  section: PptxShortcutSection;
+  section: string;
   /** What it does, for the app's shortcut sheet and the docs table. */
   description: string;
 }
@@ -125,394 +120,446 @@ export const BROWSER_RESERVED: readonly ValidHotkey[] = [
  * formatting on a Mac, where Cmd+Space is Spotlight.
  */
 export function pptxShortcuts(mac: boolean): PptxShortcut[] {
-  const slides = 'Slides and files' as const;
-  const objects = 'Objects' as const;
-  const text = 'Text' as const;
-  const view = 'View and review' as const;
+  const slides = t('presentationEditor.slidesAndFiles');
+  const objects = t('presentationEditor.objects');
+  const text = t('presentationEditor.text');
+  const view = t('presentationEditor.viewAndReview');
   return [
     {
       id: 'newSlide',
       keys: ['cmd+m'],
       section: slides,
-      description: 'New slide',
+      description: t('presentationEditor.newSlide'),
     },
     {
       id: 'duplicateSlide',
       keys: ['shift+cmd+d'],
       section: slides,
-      description: 'Duplicate slide',
+      description: t('presentationEditor.duplicateSlide'),
     },
     {
       id: 'nextSlide',
       keys: ['pagedown'],
       section: slides,
-      description: 'Next slide',
+      description: t('presentationEditor.nextSlide'),
     },
     {
       id: 'previousSlide',
       keys: ['pageup'],
       section: slides,
-      description: 'Previous slide',
+      description: t('presentationEditor.previousSlide'),
     },
     {
       id: 'moveSlideUp',
       keys: ['cmd+arrowup'],
       section: slides,
-      description: 'Move slide up (nothing selected)',
+      description: t('presentationEditor.moveSlideUpNothingSelected'),
     },
     {
       id: 'moveSlideDown',
       keys: ['cmd+arrowdown'],
       section: slides,
-      description: 'Move slide down (nothing selected)',
+      description: t('presentationEditor.moveSlideDownNothingSelected'),
     },
     {
       id: 'moveSlideToStart',
       keys: ['shift+cmd+arrowup'],
       section: slides,
-      description: 'Move slide to the beginning (nothing selected)',
+      description: t(
+        'presentationEditor.moveSlideToTheBeginningNothingSelected'
+      ),
     },
     {
       id: 'moveSlideToEnd',
       keys: ['shift+cmd+arrowdown'],
       section: slides,
-      description: 'Move slide to the end (nothing selected)',
+      description: t('presentationEditor.moveSlideToTheEndNothingSelected'),
     },
-    { id: 'save', keys: ['cmd+s'], section: slides, description: 'Save' },
+    {
+      id: 'save',
+      keys: ['cmd+s'],
+      section: slides,
+      description: t('presentationEditor.save'),
+    },
     {
       id: 'saveAs',
       keys: ['shift+cmd+s'],
       section: slides,
-      description: 'Save a copy (download)',
+      description: t('presentationEditor.saveACopyDownload'),
     },
-    { id: 'print', keys: ['cmd+p'], section: slides, description: 'Print' },
-    { id: 'undo', keys: ['cmd+z'], section: slides, description: 'Undo' },
+    {
+      id: 'print',
+      keys: ['cmd+p'],
+      section: slides,
+      description: t('presentationEditor.print'),
+    },
+    {
+      id: 'undo',
+      keys: ['cmd+z'],
+      section: slides,
+      description: t('presentationEditor.undo'),
+    },
     {
       id: 'redo',
       keys: ['cmd+y', 'shift+cmd+z'],
       section: slides,
-      description: 'Redo',
+      description: t('presentationEditor.redo'),
     },
-    { id: 'find', keys: ['cmd+f'], section: slides, description: 'Find' },
+    {
+      id: 'find',
+      keys: ['cmd+f'],
+      section: slides,
+      description: t('presentationEditor.find'),
+    },
     {
       id: 'replace',
       keys: ['cmd+h', 'shift+cmd+h'],
       section: slides,
-      description: 'Replace',
+      description: t('presentationEditor.replace'),
     },
     {
       id: 'present',
       keys: ['f5'],
       section: view,
-      description: 'Slide show from the beginning',
+      description: t('presentationEditor.slideShowFromTheBeginning'),
     },
     {
       id: 'presentFromCurrent',
       keys: ['shift+f5'],
       section: view,
-      description: 'Slide show from the current slide',
+      description: t('presentationEditor.slideShowFromTheCurrentSlide'),
     },
     {
       id: 'presenterView',
       keys: ['opt+f5'],
       section: view,
-      description: 'Presenter View',
+      description: t('presentationEditor.presenterViewTitle'),
     },
     {
       id: 'presenterViewFromCurrent',
       keys: ['opt+shift+f5'],
       section: view,
-      description: 'Presenter View from the current slide',
+      description: t('presentationEditor.presenterViewFromTheCurrentSlide'),
     },
     {
       id: 'zoomIn',
       // `cmd++`: a keypad plus, or a layout (German) where + needs no Shift.
       keys: ['cmd+=', 'shift+cmd+=', 'cmd++'],
       section: view,
-      description: 'Zoom in (nothing selected)',
+      description: t('presentationEditor.zoomInNothingSelected'),
     },
-    { id: 'zoomOut', keys: ['cmd+-'], section: view, description: 'Zoom out' },
+    {
+      id: 'zoomOut',
+      keys: ['cmd+-'],
+      section: view,
+      description: t('presentationEditor.zoomOut'),
+    },
     {
       id: 'zoomFit',
       keys: ['opt+cmd+o', 'cmd+0'],
       section: view,
-      description: 'Fit slide to window',
+      description: t('presentationEditor.fitSlideToWindow'),
     },
     {
       id: 'guides',
       keys: ['opt+f9'],
       section: view,
-      description: 'Show guides',
+      description: t('presentationEditor.showGuides'),
     },
     {
       id: 'gridlines',
       keys: ['shift+f9'],
       section: view,
-      description: 'Show gridlines',
+      description: t('presentationEditor.showGridlines'),
     },
     {
       id: 'selectionPane',
       keys: ['opt+f10'],
       section: view,
-      description: 'Selection Pane',
+      description: t('presentationEditor.selectionPaneTitle'),
     },
-    { id: 'spelling', keys: ['f7'], section: view, description: 'Spelling' },
+    {
+      id: 'spelling',
+      keys: ['f7'],
+      section: view,
+      description: t('presentationEditor.spelling'),
+    },
     {
       id: 'comment',
       keys: ['opt+cmd+m'],
       section: view,
-      description: 'New comment',
+      description: t('presentationEditor.newCommentTitle'),
     },
     {
       id: 'link',
       keys: ['cmd+k'],
       section: objects,
-      description: 'Insert link',
+      description: t('presentationEditor.insertLinkTitle'),
     },
     {
       id: 'equation',
       keys: ['opt+='],
       section: objects,
-      description: 'Insert equation',
+      description: t('presentationEditor.insertEquation'),
     },
     {
       id: 'formatPane',
       keys: ['shift+cmd+1'],
       section: objects,
-      description: 'Format the selected object',
+      description: t('presentationEditor.formatTheSelectedObject'),
     },
     {
       id: 'formatBackground',
       keys: ['shift+cmd+2'],
       section: objects,
-      description: 'Format the slide background',
+      description: t('presentationEditor.formatTheSlideBackground'),
     },
     {
       id: 'selectAll',
       keys: ['cmd+a'],
       section: objects,
-      description: 'Select all objects, or all text while typing',
+      description: t('presentationEditor.selectAllObjectsOrAllTextWhile'),
     },
     {
       id: 'duplicate',
       keys: ['cmd+d'],
       section: objects,
-      description: 'Duplicate',
+      description: t('presentationEditor.duplicate'),
     },
-    { id: 'group', keys: ['cmd+g'], section: objects, description: 'Group' },
+    {
+      id: 'group',
+      keys: ['cmd+g'],
+      section: objects,
+      description: t('presentationEditor.group'),
+    },
     {
       id: 'ungroup',
       keys: ['shift+cmd+g'],
       section: objects,
-      description: 'Ungroup',
+      description: t('presentationEditor.ungroup'),
     },
     {
       id: 'bringForward',
       keys: ['shift+cmd+]'],
       section: objects,
-      description: 'Bring forward',
+      description: t('presentationEditor.bringForward'),
     },
     {
       id: 'sendBackward',
       keys: ['shift+cmd+['],
       section: objects,
-      description: 'Send backward',
+      description: t('presentationEditor.sendBackward'),
     },
     {
       id: 'rotateRight',
       keys: ['opt+arrowright'],
       section: objects,
-      description: 'Rotate 15° clockwise',
+      description: t('presentationEditor.rotate15DegreesClockwise'),
     },
     {
       id: 'rotateLeft',
       keys: ['opt+arrowleft'],
       section: objects,
-      description: 'Rotate 15° counterclockwise',
+      description: t('presentationEditor.rotate15DegreesCounterclockwise'),
     },
     {
       id: 'nudgeLeft',
       keys: ['cmd+arrowleft'],
       section: objects,
-      description: 'Nudge left half a point',
+      description: t('presentationEditor.nudgeLeftHalfAPoint'),
     },
     {
       id: 'nudgeRight',
       keys: ['cmd+arrowright'],
       section: objects,
-      description: 'Nudge right half a point',
+      description: t('presentationEditor.nudgeRightHalfAPoint'),
     },
     {
       id: 'nudgeUp',
       keys: ['cmd+arrowup'],
       section: objects,
-      description: 'Nudge up half a point',
+      description: t('presentationEditor.nudgeUpHalfAPoint'),
     },
     {
       id: 'nudgeDown',
       keys: ['cmd+arrowdown'],
       section: objects,
-      description: 'Nudge down half a point',
+      description: t('presentationEditor.nudgeDownHalfAPoint'),
     },
     {
       id: 'nudgeFarLeft',
       keys: ['shift+cmd+arrowleft'],
       section: objects,
-      description: 'Nudge left 10 points',
+      description: t('presentationEditor.nudgeLeft10Points'),
     },
     {
       id: 'nudgeFarRight',
       keys: ['shift+cmd+arrowright'],
       section: objects,
-      description: 'Nudge right 10 points',
+      description: t('presentationEditor.nudgeRight10Points'),
     },
     {
       id: 'nudgeFarUp',
       keys: ['shift+cmd+arrowup'],
       section: objects,
-      description: 'Nudge up 10 points',
+      description: t('presentationEditor.nudgeUp10Points'),
     },
     {
       id: 'nudgeFarDown',
       keys: ['shift+cmd+arrowdown'],
       section: objects,
-      description: 'Nudge down 10 points',
+      description: t('presentationEditor.nudgeDown10Points'),
     },
     {
       id: 'growWidth',
       keys: ['shift+arrowright'],
       section: objects,
-      description: 'Make 1 point wider',
+      description: t('presentationEditor.make1PointWider'),
     },
     {
       id: 'shrinkWidth',
       keys: ['shift+arrowleft'],
       section: objects,
-      description: 'Make 1 point narrower',
+      description: t('presentationEditor.make1PointNarrower'),
     },
     {
       id: 'growHeight',
       keys: ['shift+arrowup'],
       section: objects,
-      description: 'Make 1 point taller',
+      description: t('presentationEditor.make1PointTaller'),
     },
     {
       id: 'shrinkHeight',
       keys: ['shift+arrowdown'],
       section: objects,
-      description: 'Make 1 point shorter',
+      description: t('presentationEditor.make1PointShorter'),
     },
     {
       id: 'nextPlaceholder',
       keys: ['cmd+enter'],
       section: objects,
-      description: 'Next title or body placeholder',
+      description: t('presentationEditor.nextTitleOrBodyPlaceholder'),
     },
     {
       id: 'copyFormat',
       keys: ['shift+cmd+c'],
       section: objects,
-      description: 'Copy formatting',
+      description: t('presentationEditor.copyFormatting'),
     },
     {
       id: 'pasteFormat',
       keys: ['shift+cmd+v'],
       section: objects,
-      description: 'Paste formatting',
+      description: t('presentationEditor.pasteFormatting'),
     },
-    { id: 'bold', keys: ['cmd+b'], section: text, description: 'Bold' },
-    { id: 'italic', keys: ['cmd+i'], section: text, description: 'Italic' },
+    {
+      id: 'bold',
+      keys: ['cmd+b'],
+      section: text,
+      description: t('presentationEditor.bold'),
+    },
+    {
+      id: 'italic',
+      keys: ['cmd+i'],
+      section: text,
+      description: t('presentationEditor.italic'),
+    },
     {
       id: 'underline',
       keys: ['cmd+u'],
       section: text,
-      description: 'Underline',
+      description: t('presentationEditor.underline'),
     },
     {
       id: 'subscript',
       keys: ['cmd+='],
       section: text,
-      description: 'Subscript',
+      description: t('presentationEditor.subscript'),
     },
     {
       id: 'superscript',
       keys: ['shift+cmd+='],
       section: text,
-      description: 'Superscript',
+      description: t('presentationEditor.superscript'),
     },
     {
       id: 'clearFormatting',
       keys: [mac ? 'ctrl+space' : 'cmd+space'],
       section: text,
-      description: 'Clear character formatting',
+      description: t('presentationEditor.clearCharacterFormatting'),
     },
     {
       id: 'changeCase',
       keys: ['shift+f3'],
       section: text,
-      description: 'Change case',
+      description: t('presentationEditor.changeCase'),
     },
     {
       id: 'fontBox',
       keys: ['shift+cmd+f'],
       section: text,
-      description: 'Choose a font',
+      description: t('presentationEditor.chooseAFont'),
     },
     {
       id: 'growFont',
       keys: ['shift+cmd+.'],
       section: text,
-      description: 'Increase font size',
+      description: t('presentationEditor.increaseFontSize'),
     },
     {
       id: 'shrinkFont',
       keys: ['shift+cmd+,'],
       section: text,
-      description: 'Decrease font size',
+      description: t('presentationEditor.decreaseFontSize'),
     },
     {
       id: 'growFontOnePoint',
       keys: ['cmd+]'],
       section: text,
-      description: 'Increase font size by 1 point',
+      description: t('presentationEditor.increaseFontSizeBy1Point'),
     },
     {
       id: 'shrinkFontOnePoint',
       keys: ['cmd+['],
       section: text,
-      description: 'Decrease font size by 1 point',
+      description: t('presentationEditor.decreaseFontSizeBy1Point'),
     },
     {
       id: 'alignLeft',
       keys: ['cmd+l'],
       section: text,
-      description: 'Align left',
+      description: t('presentationEditor.alignLeft'),
     },
     {
       id: 'alignCenter',
       keys: ['cmd+e'],
       section: text,
-      description: 'Center',
+      description: t('presentationEditor.center'),
     },
     {
       id: 'alignRight',
       keys: ['cmd+r'],
       section: text,
-      description: 'Align right',
+      description: t('presentationEditor.alignRight'),
     },
-    { id: 'justify', keys: ['cmd+j'], section: text, description: 'Justify' },
+    {
+      id: 'justify',
+      keys: ['cmd+j'],
+      section: text,
+      description: t('presentationEditor.justify'),
+    },
     {
       id: 'promoteParagraph',
       // A Mac's Option+Shift+arrow extends the selection by a word.
       keys: [mac ? 'cmd+[' : 'opt+shift+arrowleft'],
       section: text,
-      description: 'Promote paragraph (while typing)',
+      description: t('presentationEditor.promoteParagraphWhileTyping'),
     },
     {
       id: 'demoteParagraph',
       keys: [mac ? 'cmd+]' : 'opt+shift+arrowright'],
       section: text,
-      description: 'Demote paragraph (while typing)',
+      description: t('presentationEditor.demoteParagraphWhileTyping'),
     },
   ];
 }

@@ -1,9 +1,10 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type {
   DeckOutline,
   MasterOutline,
   SlideOutline,
 } from '@core/pptx-engine/types';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   backgroundStylePreview,
   deleteBlocker,
@@ -15,6 +16,8 @@ import {
   placeholderBox,
   slideRanges,
 } from './master-view';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const BASE = 2147483648;
 
@@ -125,11 +128,11 @@ describe('delete', () => {
   it('refuses used layouts, the last layout, and the last master', () => {
     const d = deck();
     expect(deleteBlocker(d, findMasterPage(d, BASE + 2)!)).toBe(
-      'Slides use this layout'
+      'Slides use this layout, so it cannot be deleted.'
     );
     expect(deleteBlocker(d, findMasterPage(d, BASE + 3)!)).toBeUndefined();
     expect(deleteBlocker(d, findMasterPage(d, BASE)!)).toBe(
-      "Slides use this master's layouts"
+      "Slides use this master's layouts, so it cannot be deleted."
     );
     const lonely: MasterOutline = {
       ...master(),
@@ -137,10 +140,10 @@ describe('delete', () => {
     };
     const single = deck([lonely]);
     expect(deleteBlocker(single, findMasterPage(single, BASE + 3)!)).toBe(
-      'A slide master keeps at least one layout'
+      'A slide master keeps at least one layout, so it cannot be deleted.'
     );
     expect(deleteBlocker(single, findMasterPage(single, BASE)!)).toBe(
-      'The presentation keeps at least one slide master'
+      'The presentation keeps at least one slide master, so it cannot be deleted.'
     );
   });
 });

@@ -8,6 +8,7 @@
  * rather than chrome islands.
  */
 
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import {
   holdPhoneFocus,
@@ -64,19 +65,19 @@ function FileSheet(props: { layout: EditorLayoutProps; onClose: () => void }) {
     testId: string;
   }[] = [
     {
-      label: () => 'Print',
+      label: () => t('presentationEditor.print'),
       icon: Printer,
       run: props.layout.onPrint,
       testId: 'pptx-print-open',
     },
     {
-      label: () => 'Export slides as pictures',
+      label: () => t('presentationEditor.exportSlidesAsPictures'),
       icon: ImageSquare,
       run: props.layout.onExport,
       testId: 'pptx-export-open',
     },
     {
-      label: () => 'Download .pptx',
+      label: () => t('presentationEditor.downloadPptx'),
       icon: DownloadSimple,
       run: props.layout.onDownload,
       testId: 'pptx-phone-download',
@@ -85,7 +86,7 @@ function FileSheet(props: { layout: EditorLayoutProps; onClose: () => void }) {
   return (
     <OfficeSheet
       keepFocus={props.layout.keepFocus}
-      label="File"
+      label={t('presentationEditor.file')}
       testId="pptx-phone-file"
       onClose={props.onClose}
     >
@@ -144,12 +145,12 @@ export function PhoneEditorLayout(props: EditorLayoutProps) {
             onClick={() => props.onViewing(false)}
           >
             <PencilSimple class="size-4 shrink-0" />
-            Edit
+            {t('presentationEditor.edit')}
           </Button>
         </Show>
         <Show when={!props.readonly}>
           <Button
-            aria-label="Done editing"
+            aria-label={t('presentationEditor.doneEditing')}
             size="icon-md"
             variant="ghost"
             data-testid="pptx-phone-done"
@@ -158,7 +159,7 @@ export function PhoneEditorLayout(props: EditorLayoutProps) {
             <Check class="size-5 shrink-0" />
           </Button>
           <Button
-            aria-label="Undo"
+            aria-label={t('presentationEditor.undo')}
             size="icon-md"
             variant="ghost"
             disabled={!props.canUndo}
@@ -167,7 +168,7 @@ export function PhoneEditorLayout(props: EditorLayoutProps) {
             <ArrowCounterClockwise class="size-5 shrink-0" />
           </Button>
           <Button
-            aria-label="Redo"
+            aria-label={t('presentationEditor.redo')}
             size="icon-md"
             variant="ghost"
             disabled={!props.canRedo}
@@ -183,17 +184,17 @@ export function PhoneEditorLayout(props: EditorLayoutProps) {
           {slideLabel()}
         </span>
         <Button
-          aria-label="Present"
+          aria-label={t('presentationEditor.present')}
           size="sm"
           variant="primary"
           data-testid="pptx-present"
           onClick={() => env.present(true)}
         >
           <Play class="size-4 shrink-0" />
-          Present
+          {t('presentationEditor.present')}
         </Button>
         <Button
-          aria-label="File"
+          aria-label={t('presentationEditor.file')}
           size="icon-md"
           variant="ghost"
           data-testid="pptx-phone-file-open"
@@ -219,7 +220,7 @@ export function PhoneEditorLayout(props: EditorLayoutProps) {
       <Show when={!props.readonly}>
         <OfficePhoneBar keepFocus={props.keepFocus} testId="pptx-phone-toolbar">
           <OfficePhoneButton
-            label="Format"
+            label={t('presentationEditor.format')}
             icon={<TextAa class="size-6 shrink-0" />}
             data-testid="pptx-phone-format"
             // The editor's Escape guard reads these: an Escape before focus
@@ -230,13 +231,17 @@ export function PhoneEditorLayout(props: EditorLayoutProps) {
             onClick={() => env.openFormatPane()}
           />
           <OfficePhoneButton
-            label="Insert"
+            label={t('presentationEditor.insert')}
             icon={<Plus class="size-6 shrink-0" />}
             data-testid="pptx-phone-insert"
             onClick={() => openRibbon('insert')}
           />
           <OfficePhoneButton
-            label={props.masterActive ? 'New layout' : 'New slide'}
+            label={
+              props.masterActive
+                ? t('presentationEditor.newLayout')
+                : t('presentationEditor.newSlide')
+            }
             icon={<Presentation class="size-6 shrink-0" />}
             data-testid="pptx-phone-new-slide"
             onClick={props.onNewSlide}
@@ -244,7 +249,7 @@ export function PhoneEditorLayout(props: EditorLayoutProps) {
           <Show when={env.review}>
             {(review) => (
               <OfficePhoneButton
-                label="Comments"
+                label={t('presentationEditor.comments')}
                 icon={<ChatText class="size-6 shrink-0" />}
                 aria-pressed={review().comments.paneOpen()}
                 data-testid="pptx-phone-comments"
@@ -253,7 +258,7 @@ export function PhoneEditorLayout(props: EditorLayoutProps) {
             )}
           </Show>
           <OfficePhoneButton
-            label="More commands"
+            label={t('presentationEditor.moreCommands')}
             icon={<DotsThree class="size-6 shrink-0" />}
             data-testid="pptx-phone-more"
             onClick={() =>

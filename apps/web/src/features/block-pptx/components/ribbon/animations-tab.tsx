@@ -4,6 +4,7 @@
  * Animation Pane, timing, reordering, and preview.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   NumberField,
   PopoverItem,
@@ -70,9 +71,24 @@ export function AnimationIcon(props: { class: string }) {
 }
 
 const START_OPTIONS: { value: AnimationStart; label: string }[] = [
-  { value: 'onClick', label: 'On Click' },
-  { value: 'withPrevious', label: 'With Previous' },
-  { value: 'afterPrevious', label: 'After Previous' },
+  {
+    value: 'onClick',
+    get label() {
+      return t('presentationEditor.onClick');
+    },
+  },
+  {
+    value: 'withPrevious',
+    get label() {
+      return t('presentationEditor.withPrevious');
+    },
+  },
+  {
+    value: 'afterPrevious',
+    get label() {
+      return t('presentationEditor.afterPrevious');
+    },
+  },
 ];
 
 /** The effect gallery: None, then each class's effects. */
@@ -91,7 +107,7 @@ function Gallery(props: {
       <Show when={props.showNone}>
         <div class="grid grid-cols-6 gap-1">
           <Tile
-            label="None"
+            label={t('presentationEditor.none')}
             testId="pptx-animation-none"
             onClick={() => props.onPick('entrance', 'none')}
             icon={<span class="size-4 rounded-full border border-edge" />}
@@ -101,7 +117,7 @@ function Gallery(props: {
       <For each={groups}>
         {(cls) => (
           <div>
-            <PopoverLabel>{CLASS_LABELS[cls]}</PopoverLabel>
+            <PopoverLabel>{t(CLASS_LABELS[cls])}</PopoverLabel>
             <div class="grid grid-cols-6 gap-1">
               <For each={EFFECTS.filter((e) => e.class === cls)}>
                 {(e) => (
@@ -171,24 +187,28 @@ export function AnimationsTab() {
   };
   return (
     <>
-      <RibbonGroup label="Preview">
+      <RibbonGroup label={t('presentationEditor.preview')}>
         <RibbonTextButton
           large
-          aria-label="Preview"
-          tooltip="Preview the slide's animations"
+          aria-label={t('presentationEditor.preview')}
+          tooltip={t('presentationEditor.previewTheSlidesAnimations')}
           data-testid="pptx-animation-preview"
           disabled={!env.slide()?.animations?.length}
           onClick={anim.preview}
         >
           <Play class="size-4" />
-          Preview
+          {t('presentationEditor.preview')}
         </RibbonTextButton>
       </RibbonGroup>
-      <RibbonGroup label="Animation">
+      <RibbonGroup label={t('presentationEditor.animation')}>
         <RibbonPopover
           large
-          label="Animation styles"
-          text={current() ? effectLabel(current()!) : 'Animations'}
+          label={t('presentationEditor.animationStyles')}
+          text={
+            current()
+              ? effectLabel(current()!)
+              : t('presentationEditor.animations')
+          }
           icon={<AnimationIcon class={current()?.class ?? 'entrance'} />}
           disabled={ro() || !hasTarget()}
           testId="pptx-animation-gallery"
@@ -212,8 +232,8 @@ export function AnimationsTab() {
         </RibbonPopover>
         <RibbonPopover
           large
-          label="Effect options"
-          text="Effect Options"
+          label={t('presentationEditor.effectOptions')}
+          text={t('presentationEditor.effectOptionsTitle')}
           icon={<Sliders class="size-4" />}
           disabled={ro() || !current() || (!info()?.options && !textShape())}
           testId="pptx-animation-options"
@@ -223,7 +243,9 @@ export function AnimationsTab() {
               <Show when={info()?.options}>
                 {(options) => (
                   <>
-                    <PopoverLabel>Direction</PopoverLabel>
+                    <PopoverLabel>
+                      {t('presentationEditor.direction')}
+                    </PopoverLabel>
                     <For each={options()}>
                       {(o) => (
                         <PopoverItem
@@ -251,9 +273,11 @@ export function AnimationsTab() {
               <Show when={textShape()}>
                 {(shape) => (
                   <>
-                    <PopoverLabel>Sequence</PopoverLabel>
+                    <PopoverLabel>
+                      {t('presentationEditor.sequence')}
+                    </PopoverLabel>
                     <PopoverItem
-                      label="As One Object"
+                      label={t('presentationEditor.asOneObject')}
                       testId="pptx-animation-sequence-object"
                       onClick={() => {
                         close();
@@ -264,7 +288,7 @@ export function AnimationsTab() {
                       }}
                     />
                     <PopoverItem
-                      label="By Paragraph"
+                      label={t('presentationEditor.byParagraph')}
                       testId="pptx-animation-sequence-paragraph"
                       onClick={() => {
                         close();
@@ -281,11 +305,11 @@ export function AnimationsTab() {
           )}
         </RibbonPopover>
       </RibbonGroup>
-      <RibbonGroup label="Advanced Animation">
+      <RibbonGroup label={t('presentationEditor.advancedAnimation')}>
         <RibbonPopover
           large
-          label="Add animation"
-          text="Add Animation"
+          label={t('presentationEditor.addAnimation')}
+          text={t('presentationEditor.addAnimationTitle')}
           icon={<Plus class="size-4" />}
           disabled={ro() || !hasTarget()}
           testId="pptx-animation-add"
@@ -305,22 +329,22 @@ export function AnimationsTab() {
         </RibbonPopover>
         <RibbonStack>
           <RibbonTextButton
-            aria-label="Animation pane"
+            aria-label={t('presentationEditor.animationPane')}
             aria-pressed={anim.pane()}
             data-testid="pptx-animation-pane-toggle"
             onClick={anim.togglePane}
           >
             <ListNumbers class="size-4" />
-            Animation Pane
+            {t('presentationEditor.animationPaneTitle')}
           </RibbonTextButton>
         </RibbonStack>
       </RibbonGroup>
-      <RibbonGroup label="Timing">
+      <RibbonGroup label={t('presentationEditor.timing')}>
         <RibbonStack>
           <label class="flex items-center gap-1 text-ink-muted text-xs">
-            <span class="w-14">Start</span>
+            <span class="w-14">{t('presentationEditor.start')}</span>
             <OptionSelect
-              label="Start"
+              label={t('presentationEditor.start')}
               testId="pptx-animation-start"
               size="sm"
               disabled={ro() || !current()}
@@ -336,11 +360,11 @@ export function AnimationsTab() {
           </label>
           <div class="flex items-center gap-1 text-ink-muted text-xs">
             <span class="w-14" aria-hidden="true">
-              Duration
+              {t('presentationEditor.duration')}
             </span>
             <NumberField
-              label="Duration"
-              unit="s"
+              label={t('presentationEditor.duration')}
+              unit={t('presentationEditor.seconds')}
               value={current() ? current()!.durationMs / 1000 : undefined}
               min={0.01}
               max={59}
@@ -361,11 +385,11 @@ export function AnimationsTab() {
           </div>
           <div class="flex items-center gap-1 text-ink-muted text-xs">
             <span class="w-14" aria-hidden="true">
-              Delay
+              {t('presentationEditor.delay')}
             </span>
             <NumberField
-              label="Delay"
-              unit="s"
+              label={t('presentationEditor.delay')}
+              unit={t('presentationEditor.seconds')}
               value={current() ? current()!.delayMs / 1000 : undefined}
               min={0}
               max={59}
@@ -386,10 +410,12 @@ export function AnimationsTab() {
           </div>
         </RibbonStack>
         <RibbonStack>
-          <span class="px-1.5 text-ink-muted text-xs">Reorder Animation</span>
+          <span class="px-1.5 text-ink-muted text-xs">
+            {t('presentationEditor.reorderAnimation')}
+          </span>
           <RibbonTextButton
-            aria-label="Move earlier"
-            tooltip="Move Earlier"
+            aria-label={t('presentationEditor.moveEarlier')}
+            tooltip={t('presentationEditor.moveEarlierTitle')}
             data-testid="pptx-animation-earlier"
             disabled={ro() || (anim.current() ?? 0) === 0}
             onClick={() => {
@@ -402,11 +428,11 @@ export function AnimationsTab() {
             }}
           >
             <ArrowUp />
-            Move Earlier
+            {t('presentationEditor.moveEarlierTitle')}
           </RibbonTextButton>
           <RibbonTextButton
-            aria-label="Move later"
-            tooltip="Move Later"
+            aria-label={t('presentationEditor.moveLater')}
+            tooltip={t('presentationEditor.moveLaterTitle')}
             data-testid="pptx-animation-later"
             disabled={
               ro() ||
@@ -423,7 +449,7 @@ export function AnimationsTab() {
             }}
           >
             <ArrowDown />
-            Move Later
+            {t('presentationEditor.moveLaterTitle')}
           </RibbonTextButton>
         </RibbonStack>
       </RibbonGroup>
