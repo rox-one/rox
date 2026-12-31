@@ -73,7 +73,9 @@ pub async fn generate_database_query(
             ai_usage_core::UsageContext::new(
                 ai_usage_core::AiFeature::DynamicCompletionsApi,
                 user_id,
-            ),
+            )
+            // Discovery records in a task of its own.
+            .for_request(ai_usage_outbound::request::current()),
         ),
     )
     .await;

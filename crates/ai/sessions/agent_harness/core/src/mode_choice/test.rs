@@ -181,3 +181,46 @@ async fn auto_mode_stays_on_without_an_answer_from_the_flag_provider() {
         assert_eq!(inputs.lock().unwrap().len(), 1);
     }
 }
+
+/// Tells the run its call was made for.
+struct RunSeen(Arc<Mutex<Option<uuid::Uuid>>>);
+
+impl YesNoClassifier for RunSeen {
+    async fn classify(
+        &self,
+        _: UsageContext,
+        _: &Value,
+        _: &[YesNoQuestion],
+    ) -> Result<Vec<Probability>, JevError> {
+        *self.0.lock().unwrap() =
+            agent_attribution::context::current_routine_run().map(|run| run.run_id);
+        Ok(vec![Probability::new(0.1).unwrap()])
+    }
+}
+
+#[tokio::test]
+async fn the_detached_call_is_still_the_requests() {
+    use agent_attribution::context::{Attribution, RoutineRun, scope_attribution};
+    let seen = Arc::default();
+    let service = ModeChoiceServiceImpl::new(
+        Some(RunSeen(Arc::clone(&seen))),
+        Some(flags(true)),
+        Arc::new(Admission(Ok(()))),
+    );
+    let run_id = uuid::Uuid::from_u128(1);
+    let attribution = Attribution {
+        routine_run: Some(RoutineRun {
+            routine_id: uuid::Uuid::from_u128(2),
+            run_id,
+            root_id: uuid::Uuid::from_u128(2),
+            step: None,
+        }),
+        ..Attribution::default()
+    };
+
+    scope_attribution(attribution, service.choose(owner(), "Hello"))
+        .await
+        .unwrap();
+
+    assert_eq!(*seen.lock().unwrap(), Some(run_id));
+}

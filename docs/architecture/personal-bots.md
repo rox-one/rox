@@ -309,7 +309,7 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
   spends. While the session carries out a routine run, billable usage becomes
   `BotBackground` with the run's routine: it has the owner's daily limit for
   bots instead of the allowance, so it is never counted. A host that records
-  sessions' usage wraps its recorder in it, inside `for_requests`. `bot_id`
+  sessions' usage wraps its recorder in it, inside `request::attributed`. `bot_id`
   has no foreign key: a deleted bot's spend stays in its owner's totals. Read
   bots' spend with `BotSpendReader`. Usage is recorded a little after it is
   spent, so a run that ended or began to wait keeps its session for

@@ -633,6 +633,14 @@ impl UsageContext {
         self
     }
 
+    /// Set what the request being handled acts for, read while handling it.
+    /// For work that records in another task, such as a streamed turn, where
+    /// the recorder can no longer tell.
+    pub fn for_request(self, request: crate::RequestAttribution) -> Self {
+        self.with_agent_session(request.agent_session_id)
+            .with_routine(request.routine)
+    }
+
     /// Attribute the completion to an agent's own API key. Only for calls
     /// that actually authenticate with that key: the usage is not counted
     /// toward the user's Macro allowance.

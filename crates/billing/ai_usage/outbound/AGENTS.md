@@ -10,3 +10,4 @@ The outbound adapters behind the core's ports: storage, queues and external clie
 - `pg_financial_usage_repo`: Append-only Postgres financial evidence, separate from the mutable analytics adapter.
 - `pg_tracking_repo`: Durable observational journal, isolated from financial admission and settlement.
 - `pg_usage_repo`: Postgres-backed storage adapter for AI usage and pricing.
+- `request`: The session and routine run a request spends for; every composed recorder uses it.

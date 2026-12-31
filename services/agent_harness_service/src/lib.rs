@@ -781,6 +781,8 @@ pub async fn run() -> anyhow::Result<()> {
         recorder,
         Arc::new(scheduled_action_outbound::PgBotSessions::new(pool.clone())),
     );
+    // Outside it too, so a request's session is named before its bot is asked.
+    let recorder = ai_usage_outbound::request::attributed(recorder);
     let input_service = Arc::new(universal_input_core::UniversalInputService::new(
         config
             .typesafe_api_key

@@ -54,5 +54,11 @@ async fn only_a_free_run_passes_an_exhausted_allowance() {
             ..Attribution::default()
         };
         assert_eq!(scope_attribution(code, admit()).await, admitted, "its code");
+        let agents_code = Attribution {
+            session_id: Some(run),
+            ..Attribution::default()
+        };
+        let asked = scope_attribution(agents_code, admit()).await;
+        assert_eq!(asked, admitted, "the code its agent runs");
     }
 }

@@ -8,6 +8,7 @@ version = "0.1.0"
 opentelemetry = { workspace = true, features = ["trace"] }
 tracing-opentelemetry = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../../workspace_hack" }
+agent_attribution = { workspace = true }
 ai_usage_core = { workspace = true, default-features = false }
 anyhow = { workspace = true }
 chrono = { workspace = true }

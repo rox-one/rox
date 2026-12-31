@@ -118,17 +118,6 @@ impl RoutineCredentials for RoxApiTokenSigner {
     }
 }
 
-/// The routine run the request being handled acts for, as its credential
-/// signs it, for recording the AI it spends.
-pub(crate) fn current_run() -> Option<ai_usage_core::RoutineUsage> {
-    agent_attribution::context::current_routine_run().map(|run| ai_usage_core::RoutineUsage {
-        routine_id: run.routine_id,
-        root_id: run.root_id,
-        run_id: Some(run.run_id),
-        step: run.step,
-    })
-}
-
 /// The agent and scope a routine step's token signs. The owner's access
 /// either way: as the agent, writes are attributed to Macro acting for them,
 /// as an agent step's are; as the owner, they look like the owner's own. A

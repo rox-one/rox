@@ -691,17 +691,14 @@ pub async fn build(config: Config, deps: CognitionDeps<'_>) -> anyhow::Result<Co
         recorder,
         ai_usage_outbound::composition::pg_tracking(db.clone()),
     );
-    // Inside `for_requests`, which names the session this attributes to its bot.
+    // Inside `attributed`, which names the session this attributes to its bot.
     let recorder = ai_usage_core::for_bot_sessions(
         recorder,
         Arc::new(scheduled_action_outbound::PgBotSessions::new(db.clone())),
     );
     // What an agent session's or a routine step's code spends through these
     // endpoints counts toward the session or run its credential proves.
-    let recorder = ai_usage_core::for_requests(recorder, || ai_usage_core::RequestAttribution {
-        agent_session_id: agent_attribution::context::current_session(),
-        routine: crate::routine_code::current_run(),
-    });
+    let recorder = ai_usage_outbound::request::attributed(recorder);
 
     let decision_classifier = config
         .typesafe_api_key

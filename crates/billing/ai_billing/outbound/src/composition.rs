@@ -226,7 +226,8 @@ pub fn pg_settling_recorder<T: TeamSeats>(
 /// uncovered; the position's subscription period is read through the same
 /// service, as the document cognition service does. With
 /// [`SettlementRoute::Off`] the billing position is never read. Neither
-/// settles anything in this process.
+/// settles anything in this process. What a request spends is recorded as its
+/// session's and routine run's.
 pub fn settling_recorder<P, T>(
     pool: PgPool,
     permissions: P,
@@ -278,7 +279,10 @@ where
             AiUsageBilling::Enabled,
         )),
     };
-    ai_usage_core::with_tracking(analytics, ai_usage_outbound::composition::pg_tracking(pool))
+    ai_usage_outbound::request::attributed(ai_usage_core::with_tracking(
+        analytics,
+        ai_usage_outbound::composition::pg_tracking(pool),
+    ))
 }
 
 /// Live AI usage over Postgres: positions read like the summary (never

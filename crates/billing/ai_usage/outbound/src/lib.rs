@@ -11,6 +11,7 @@ pub mod pg_bot_spend;
 pub mod pg_financial_usage_repo;
 pub mod pg_tracking_repo;
 pub mod pg_usage_repo;
+pub mod request;
 pub mod usage_changes;
 
 pub use pg_bot_spend::PgBotSpend;
