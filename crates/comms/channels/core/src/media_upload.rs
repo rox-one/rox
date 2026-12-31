@@ -51,6 +51,8 @@ pub struct NewChannelMediaUpload {
     pub file_name: String,
     /// MIME type, when the extension does not identify it.
     pub content_type: Option<String>,
+    /// Exact number of bytes the caller will upload.
+    pub size_bytes: u64,
 }
 
 /// A media file whose storage slot the static-file store has created.
@@ -89,12 +91,13 @@ pub enum ChannelMediaUploadError {
 /// Creates static-file storage slots owned by a user.
 pub trait StaticMediaStore: Send + Sync + 'static {
     /// Reserve a slot for `file_name`, owned by `owner`, that accepts an upload
-    /// declaring `content_type`.
+    /// declaring `content_type` and `size_bytes`.
     fn reserve(
         &self,
         owner: &RoxUserIdStr<'_>,
         file_name: &str,
         content_type: &str,
+        size_bytes: u64,
     ) -> impl Future<Output = anyhow::Result<StaticMediaReservation>> + Send;
 }
 
@@ -143,7 +146,7 @@ impl<S: StaticMediaStore> ChannelMediaUploads<S> {
 
         let reservation = self
             .store
-            .reserve(owner, file_name, &content_type)
+            .reserve(owner, file_name, &content_type, upload.size_bytes)
             .await
             .map_err(ChannelMediaUploadError::Storage)?;
 

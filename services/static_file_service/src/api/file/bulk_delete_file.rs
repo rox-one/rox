@@ -126,6 +126,29 @@ pub async fn handle_bulk_delete_file(
         }
     }
 
+    let mut begun_file_ids = Vec::with_capacity(file_ids_to_delete.len());
+    let mut begun_s3_keys = Vec::with_capacity(s3_keys_to_delete.len());
+    for (file_id, s3_key) in file_ids_to_delete
+        .into_iter()
+        .zip(s3_keys_to_delete.into_iter())
+    {
+        match metadata_client.begin_delete(&file_id).await {
+            Ok(()) => {
+                begun_file_ids.push(file_id);
+                begun_s3_keys.push(s3_key);
+            }
+            Err(error) => {
+                tracing::warn!(file_id, error=?error, "file is already being deleted");
+                if let Some(result) = results.iter_mut().find(|result| result.file_id == file_id) {
+                    result.success = false;
+                    result.error = Some("not found".to_string());
+                }
+            }
+        }
+    }
+    file_ids_to_delete = begun_file_ids;
+    s3_keys_to_delete = begun_s3_keys;
+
     // Perform bulk S3 deletion
     if !s3_keys_to_delete.is_empty() {
         let s3_results = storage_client
@@ -141,10 +164,24 @@ pub async fn handle_bulk_delete_file(
                     }
                     Some(Err(e)) => {
                         tracing::error!(file_id = file_id, error = ?e, "failed to delete from S3");
+                        metadata_client
+                            .cancel_delete(file_id)
+                            .await
+                            .inspect_err(|rollback_error| {
+                                tracing::error!(file_id, error=?rollback_error, "failed to cancel file deletion")
+                            })
+                            .ok();
                         result.success = false;
                         result.error = Some(format!("s3 deletion failed: {}", e));
                     }
                     None => {
+                        metadata_client
+                            .cancel_delete(file_id)
+                            .await
+                            .inspect_err(|rollback_error| {
+                                tracing::error!(file_id, error=?rollback_error, "failed to cancel file deletion")
+                            })
+                            .ok();
                         result.success = false;
                         result.error = Some("s3 deletion failed: no result".to_string());
                     }
@@ -167,17 +204,27 @@ pub async fn handle_bulk_delete_file(
         .collect();
 
     if !successful_indices_and_ids.is_empty() {
-        let file_ids_only: Vec<&str> = successful_indices_and_ids
+        let metadata_to_delete: Vec<&crate::service::dynamodb::model::MetadataObject> =
+            successful_indices_and_ids
             .iter()
-            .map(|(_, id)| id.as_str())
+            .filter_map(|(_, id)| metadata_results.get(id))
             .collect();
-        let db_results = metadata_client.bulk_delete_metadata(&file_ids_only).await;
+        let db_results = metadata_client
+            .bulk_delete_metadata(&metadata_to_delete)
+            .await;
 
         // Update results based on DB deletion outcomes
         for ((idx, file_id), db_result) in successful_indices_and_ids.iter().zip(db_results.iter())
         {
             if let Err(e) = db_result {
                 tracing::error!(file_id = file_id, error = ?e, "failed to delete metadata");
+                metadata_client
+                    .cancel_delete(file_id)
+                    .await
+                    .inspect_err(|rollback_error| {
+                        tracing::error!(file_id, error=?rollback_error, "failed to cancel file deletion")
+                    })
+                    .ok();
                 results[*idx].success = false;
                 results[*idx].error = Some(format!("metadata deletion failed: {}", e));
             }

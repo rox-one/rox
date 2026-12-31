@@ -230,6 +230,39 @@ async fn an_artifact_page_deletes_no_file() {
     );
 }
 
+async fn upload_status(body: &'static str) -> StatusCode {
+    service()
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri("/api/file")
+                .header("x-internal-auth-key", "internal")
+                .header("x-internal-macro-user-id", ROX_INTERNAL_USER_ID)
+                .header("content-type", "application/json")
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+        .status()
+}
+
+/// Upload credentials are never issued without an exact, bounded byte count.
+#[tokio::test]
+async fn upload_requires_a_bounded_content_length() {
+    assert_eq!(
+        upload_status(r#"{"file_name":"screenshot.png","content_type":"image/png"}"#).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        upload_status(
+            r#"{"file_name":"screenshot.png","content_type":"image/png","content_length":314572801}"#
+        )
+        .await,
+        StatusCode::PAYLOAD_TOO_LARGE
+    );
+}
+
 const AGENT_KEY: &str = "mak_static_files_agent_key";
 
 /// A user with an API key, as an agent teammate has.
