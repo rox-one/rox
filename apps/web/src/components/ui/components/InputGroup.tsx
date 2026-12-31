@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import XIcon from '@icon/system/regular/x.svg';
 import { mergeRefs } from '@solid-primitives/refs';
@@ -329,7 +330,7 @@ function InputGroupClearButton(props: InputGroupClearButtonProps) {
       <InputGroupButton
         type="button"
         size={INPUT_GROUP_BUTTON_SIZE[group.size]}
-        aria-label="Clear input"
+        aria-label={t('uiControls.clearInput')}
         class={props.class}
         onPointerDown={(event) => event.preventDefault()}
         onClick={() => group.clear()}

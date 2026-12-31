@@ -8,6 +8,7 @@ import {
   type SchedulingProfile,
   schedulingProfileForSave,
 } from '@app/features/scheduling/core/types';
+import { t } from '@app/lib/i18n';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { safeFetch } from '@core/util/safeFetch';
@@ -48,9 +49,7 @@ async function settingsError(response: Response) {
     code: 'HTTP_ERROR' as const,
     status: response.status,
     arg: rule,
-    message: video
-      ? "This account can't add video meetings. Choose a Rox call or a custom location."
-      : body.message,
+    message: video ? t('appMessages.noVideoMeetings') : body.message,
   };
 }
 

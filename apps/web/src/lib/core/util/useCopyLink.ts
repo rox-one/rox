@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { useReferralCode } from '@core/context/user';
 
@@ -17,7 +18,7 @@ export function useCopyLink() {
     try {
       await navigator.clipboard.writeText(url.toString());
     } catch {
-      toast.failure('Could not copy link');
+      toast.failure(t('appMessages.copyLinkFailed'));
       return false;
     }
     return true;

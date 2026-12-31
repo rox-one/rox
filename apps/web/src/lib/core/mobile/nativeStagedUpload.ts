@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { invoke } from '@app/lib/tauri/invoke';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { contentHash } from '@core/util/hash';
@@ -303,7 +304,7 @@ export async function stageForNativeUpload(
  */
 export class DesktopUploadCopyError extends Error {
   constructor(readonly reason: unknown) {
-    super('Could not prepare this file for upload. Try again.');
+    super(t('appMessages.uploadPrepareFailed'));
     this.name = 'DesktopUploadCopyError';
   }
 }

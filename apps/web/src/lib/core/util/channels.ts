@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { URL_PARAMS as CHANNEL_PARAMS } from '@block-channel/constants';
 import { useGlobalBlockOrchestrator } from '@components/app/GlobalAppState';
 import { useSplitLayout } from '@components/app/split-layout/layout';
@@ -5,7 +6,6 @@ import type { ReferredFrom } from '@components/app/split-layout/layoutManager';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
-import type { TraceContext } from '@rox-one/observability';
 import { refreshChannelDirectory } from '@queries/channel/directory';
 import {
   useGetOrCreateDirectMessageMutation,
@@ -16,6 +16,7 @@ import {
   newMessageId,
   useSendMessageMutation,
 } from '@queries/messages/mutations';
+import type { TraceContext } from '@rox-one/observability';
 import type { NewAttachment } from '@service-storage/generated/schemas/newAttachment';
 import type { SimpleMention } from '@service-storage/generated/schemas/simpleMention';
 import { createCallback } from '@solid-primitives/rootless';
@@ -126,7 +127,7 @@ export function useSendMessageToPeople() {
             });
       return result.channel_id;
     } catch (err) {
-      toast.failure('Failed to send message to people');
+      toast.failure(t('appMessages.messagePeopleFailed'));
       console.error('failed to create new channel to forward', err);
       return undefined;
     }

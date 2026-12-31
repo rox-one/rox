@@ -138,7 +138,7 @@ async function toggleKeyboardShortcuts(sheet: ShortcutSheet) {
     if (loaded.isErr()) {
       span.setAttr('shortcut_sheet.outcome', 'load_failed');
       span.error(loaded.error);
-      toast.failure('Unable to show keyboard shortcuts');
+      toast.failure(t('appMessages.shortcutsFailed'));
       return;
     }
     loaded.value.toggleKeyboardShortcuts(sheet);
@@ -705,7 +705,7 @@ export default function GlobalShortcuts() {
     // '?' arrives as shift+/ and prints back as '?'.
     hotkey: 'shift+/',
     scopeId: 'global',
-    description: 'Show keyboard shortcuts',
+    description: () => t('uiControls.showShortcuts'),
     keywords: ['hotkeys', 'keys', 'help', 'cheat sheet'],
     // Only the key: run from the command menu, the sheet would describe the
     // menu rather than the view it was opened from.

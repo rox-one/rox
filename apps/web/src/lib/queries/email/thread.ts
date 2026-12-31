@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { DEFAULT_THREAD_MESSAGES_LIMIT } from '@core/constant/pagination';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -337,7 +338,8 @@ export function useUndoableArchiveThreadMutation(options: {
     redoFn: async (params) => {
       await replayThreadArchive(params);
     },
-    undoLabel: (params) => (params.archive ? 'Mark Done' : 'Mark Not Done'),
+    undoLabel: (params) =>
+      params.archive ? t('appMessages.markDone') : t('appMessages.markNotDone'),
     onPushed: (handle, params) => options.onPushed?.(handle, params),
   }));
 }
@@ -495,17 +497,17 @@ export async function blockSenderWithToast(
   );
 
   if (result.isErr()) {
-    toast.failure('Failed to block sender', { subtext: senderEmail });
+    toast.failure(t('appMessages.senderBlockFailed'), { subtext: senderEmail });
     return;
   }
 
-  toast.success('Sender block queued', {
+  toast.success(t('appMessages.senderBlockQueued'), {
     dismissStyle: 'icon',
     actionLayout: 'inline',
-    subtext: `Applying the rule for ${senderEmail}`,
+    subtext: t('appMessages.ruleApplying', { email: senderEmail }),
     actions: [
       {
-        label: 'Undo',
+        label: t('appMessages.undo'),
         icon: ArrowCounterClockwise,
         onClick: async () => {
           const undoResult = await emailClient.unblockSender(
@@ -515,9 +517,11 @@ export async function blockSenderWithToast(
             linkId
           );
           if (undoResult.isErr()) {
-            toast.failure('Failed to unblock sender', { subtext: senderEmail });
+            toast.failure(t('appMessages.senderUnblockFailed'), {
+              subtext: senderEmail,
+            });
           } else {
-            toast.success('Sender unblock queued');
+            toast.success(t('appMessages.senderUnblockQueued'));
           }
         },
       },
@@ -545,8 +549,6 @@ async function upsertSenderFilterWithToast(
   isImportant: boolean,
   linkId?: string
 ) {
-  const label = isImportant ? 'Signal' : 'Noise';
-
   const connection = captureGraphqlSoupUpdateConnection();
   const result = await emailClient.upsertEmailFilter(
     {
@@ -557,9 +559,14 @@ async function upsertSenderFilterWithToast(
   );
 
   if (result.isErr()) {
-    toast.failure(`Failed to mark sender as ${label}`, {
-      subtext: senderEmail,
-    });
+    toast.failure(
+      isImportant
+        ? t('appMessages.markSignalFailed')
+        : t('appMessages.markNoiseFailed'),
+      {
+        subtext: senderEmail,
+      }
+    );
     return;
   }
 
@@ -569,36 +576,43 @@ async function upsertSenderFilterWithToast(
     'email-sender-filter'
   );
 
-  toast.success(`Sender marked as ${label}`, {
-    dismissStyle: 'icon',
-    actionLayout: 'inline',
-    subtext: `Messages from ${senderEmail} will appear in ${label}`,
-    actions: [
-      {
-        label: 'Undo',
-        icon: ArrowCounterClockwise,
-        onClick: async () => {
-          const connection = captureGraphqlSoupUpdateConnection();
-          const undoResult = await emailClient.deleteEmailFilter(
-            { id: filterId },
-            linkId
-          );
-          if (undoResult.isErr()) {
-            toast.failure('Failed to undo', { subtext: senderEmail });
-          } else {
-            fireAndForget(
-              invalidateSenderFilterLists(
-                undoResult.value?.push_was_capped,
-                connection
-              ),
-              'email-sender-filter'
+  toast.success(
+    isImportant ? t('appMessages.markedSignal') : t('appMessages.markedNoise'),
+    {
+      dismissStyle: 'icon',
+      actionLayout: 'inline',
+      subtext: isImportant
+        ? t('appMessages.willAppearSignal', { email: senderEmail })
+        : t('appMessages.willAppearNoise', { email: senderEmail }),
+      actions: [
+        {
+          label: t('appMessages.undo'),
+          icon: ArrowCounterClockwise,
+          onClick: async () => {
+            const connection = captureGraphqlSoupUpdateConnection();
+            const undoResult = await emailClient.deleteEmailFilter(
+              { id: filterId },
+              linkId
             );
-            toast.success('Sender filter removed');
-          }
+            if (undoResult.isErr()) {
+              toast.failure(t('appMessages.undoFailed'), {
+                subtext: senderEmail,
+              });
+            } else {
+              fireAndForget(
+                invalidateSenderFilterLists(
+                  undoResult.value?.push_was_capped,
+                  connection
+                ),
+                'email-sender-filter'
+              );
+              toast.success(t('appMessages.senderFilterRemoved'));
+            }
+          },
         },
-      },
-    ],
-  });
+      ],
+    }
+  );
 }
 
 /**

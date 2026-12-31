@@ -40,16 +40,18 @@ function DocumentTitleDetails(props: DocumentTitleProps) {
   const createdAt = () =>
     props.createdAt ?? cached()?.timestamps.createdAt ?? resolved()?.createdAt;
   const timestamp = (value: DateValue | null | undefined) =>
-    value ? formatDate(value, { showTime: true }) : 'Not available';
+    value
+      ? formatDate(value, { showTime: true })
+      : t('uiControls.notAvailable');
 
   return (
     <div
       class="w-full text-ink"
       role="group"
-      aria-label={`Details for ${props.name}`}
+      aria-label={t('uiControls.detailsFor', { name: props.name })}
     >
       <div class="flex min-h-6 min-w-0 items-center pb-3 text-xs">
-        <Show when={ownerId()} fallback="Not available">
+        <Show when={ownerId()} fallback={t('uiControls.notAvailable')}>
           {(owner) => (
             <OwnerLabel
               ownerId={owner()}

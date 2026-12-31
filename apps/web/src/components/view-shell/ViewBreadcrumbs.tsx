@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import { cn, Tooltip } from '@ui';
 import {
@@ -278,7 +279,7 @@ function Outlet(props: ViewBreadcrumbsOutletProps) {
 
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={t('uiControls.breadcrumb')}
       {...rest}
       class={cn(
         'flex min-w-0 max-w-full items-center gap-0.5 overflow-hidden whitespace-nowrap text-sm',

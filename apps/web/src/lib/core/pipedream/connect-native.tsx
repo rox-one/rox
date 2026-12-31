@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { invoke } from '@app/lib/tauri/invoke';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { getWebOrigin } from '@core/util/webOrigin';
@@ -45,25 +46,22 @@ export function openNativePipedreamConnectUI(
     () => (
       <Dialog open onOpenChange={(open) => !open && cancel()}>
         <div class="flex flex-col gap-4 p-6 bg-panel text-ink rounded-lg">
-          <Dialog.Title>Finish connecting in your browser</Dialog.Title>
+          <Dialog.Title>{t('uiControls.finishInBrowser')}</Dialog.Title>
           <Dialog.Description>
-            Authorize the connection in your browser, then come back here. If
-            Rox did not pick it up, choose Done and Rox will check for it.
+            {t('uiControls.finishInBrowserDetail')}
           </Dialog.Description>
           <Show when={openFailed()}>
-            <p role="alert">
-              Could not open your browser. Try again or cancel.
-            </p>
+            <p role="alert">{t('uiControls.browserOpenFailed')}</p>
           </Show>
           <div class="flex gap-2">
             <Button
               variant="secondary"
               onClick={() => fireAndForget(launch(), 'pipedream-connect-open')}
             >
-              Open browser again
+              {t('uiControls.openBrowserAgain')}
             </Button>
             <Button variant="ghost" onClick={cancel}>
-              Done
+              {t('uiControls.done')}
             </Button>
           </div>
         </div>

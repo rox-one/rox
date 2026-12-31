@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import {
   type FetchWithTokenErrorCode,
@@ -363,8 +364,7 @@ export async function openOfficeDocumentWith(
             );
             return {
               code: 'OFFICE_PENDING',
-              message:
-                'Office document is busy or still preparing; retry shortly.',
+              message: t('appMessages.officeBusy'),
             };
           }
         }
@@ -386,7 +386,7 @@ export async function openOfficeDocumentWith(
       throw new ThrownResultError([
         {
           code: 'CONFLICT',
-          message: 'Timed out waiting for Office document preparation.',
+          message: t('appMessages.officeTimeout'),
         },
       ]);
     }

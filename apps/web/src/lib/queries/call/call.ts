@@ -1,9 +1,10 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { ENABLE_CALLS } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ThrownResultError, throwOnErr } from '@core/util/result';
-import { Telemetry } from '@rox-one/observability';
 import { queryClient } from '@queries/client';
+import { Telemetry } from '@rox-one/observability';
 import { type CallRecord, callServiceClient } from '@service-call/client';
 import type { ActiveCallSummary } from '@service-storage/generated/schemas/activeCallSummary';
 import type { CallActiveResponse } from '@service-storage/generated/schemas/callActiveResponse';
@@ -163,12 +164,12 @@ function _useJoinCallMutation() {
         error instanceof ThrownResultError &&
         error.errors[0]?.code === 'CONFLICT'
       ) {
-        toast.alert("You're already in another call", {
-          subtext: 'Leave your current call before joining a new one.',
+        toast.alert(t('appMessages.callInAnother'), {
+          subtext: t('appMessages.callLeaveFirst'),
         });
         return;
       }
-      toast.failure('Failed to join call');
+      toast.failure(t('appMessages.callJoinFailed'));
       console.error('failed to join call', error);
     },
   }));

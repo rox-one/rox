@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { readEmailSendStatus } from '@service-storage/email-send';
 import type { SendEmailAttemptInput } from '@service-storage/graphql/generated/graphql';
 import { v7 as uuidV7 } from 'uuid';
@@ -163,23 +164,21 @@ export async function sendEmailQueued(args: {
 /** Cancellation must win before provider submission starts. */
 export class EmailSendCancellationTooLate extends Error {
   constructor() {
-    super('Delivery already started; cancellation was too late');
+    super(t('appMessages.cancelTooLateQueue'));
     this.name = 'EmailSendCancellationTooLate';
   }
 }
 
 export class EmailSendCancellationPending extends Error {
   constructor() {
-    super('Cancellation is pending. Check email send status before editing.');
+    super(t('appMessages.cancelPending'));
     this.name = 'EmailSendCancellationPending';
   }
 }
 
 export class EmailSendDeliveryUnconfirmed extends Error {
   constructor() {
-    super(
-      'Delivery unconfirmed; check your sent mail. It may still go out within a day.'
-    );
+    super(t('appMessages.cancelUnconfirmedDay'));
     this.name = 'EmailSendDeliveryUnconfirmed';
   }
 }
@@ -187,7 +186,7 @@ export class EmailSendDeliveryUnconfirmed extends Error {
 /** The service cancelled the send; only putting its draft back on this device failed. */
 export class EmailSendDraftNotRestored extends Error {
   constructor(cause: unknown) {
-    super('The send was cancelled, but its draft was not restored here', {
+    super(t('appMessages.cancelDraftNotRestored'), {
       cause,
     });
     this.name = 'EmailSendDraftNotRestored';

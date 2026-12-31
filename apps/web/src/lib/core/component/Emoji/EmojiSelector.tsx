@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { cn } from '@ui';
 import type { JSX } from 'solid-js';
 import {
@@ -82,7 +83,7 @@ export function EmojiSelector(props: EmojiPickerProps): JSX.Element {
   // the picker blank, so only the rows in view are rendered.
   const sections = createMemo(() =>
     validFilter(props.nameFilter)
-      ? [{ name: 'Search Results', emojis: filteredEmojis() }]
+      ? [{ name: t('uiControls.searchResults'), emojis: filteredEmojis() }]
       : groups()
   );
   const layout = createMemo(() => emojiRows(sections(), columns()));
@@ -193,7 +194,7 @@ export function EmojiSelector(props: EmojiPickerProps): JSX.Element {
       class="overscroll-none [overflow-anchor:none]"
       style={{ width: '100%', height: '100%' }}
       role="listbox"
-      aria-label="Emoji Selector"
+      aria-label={t('uiControls.emojiSelector')}
     >
       {(row): JSX.Element => (
         <Switch>

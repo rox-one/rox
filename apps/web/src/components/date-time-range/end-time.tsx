@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { createUniqueId, Show } from 'solid-js';
 import { useDateTimeRange } from './date-time-range-context';
 import { TimeInput } from './time-input';
@@ -53,7 +54,10 @@ export function EndTime(props: { class?: string }) {
     <Show when={!range.allDay}>
       <TimeInput
         id={`range-end-time-${fieldId}`}
-        label={range.labels?.endTime ?? `${range.subject} end time`}
+        label={
+          range.labels?.endTime ??
+          t('uiControls.endTimeOf', { subject: range.subject })
+        }
         value={value()}
         timeFormat={range.timeFormat}
         options={options()}

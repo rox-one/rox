@@ -312,7 +312,7 @@ export function useDeleteEntityPropertyMutation(
         },
         onError(error, variables) {
           console.error('Failed to delete property', error);
-          toast.failure('Failed to delete property');
+          toast.failure(t('appMessages.propertyDeleteFailed'));
           return invalidatePropertiesForEntity(
             variables.entityType,
             variables.entityId
@@ -355,7 +355,7 @@ export function useAddEntityPropertyMutation(
     },
     onError: async (error, variables, context) => {
       console.error('Failed to add property', error);
-      toast.failure('Failed to add property');
+      toast.failure(t('appMessages.propertyAddFailed'));
       await invalidatePropertiesForEntity(
         variables.entityType,
         variables.entityId
@@ -449,8 +449,8 @@ export function useBulkUpdateEntityPropertyOptionsMutation(
           console.error('Failed to update tags', error);
           toast.failure(
             thrownResultErrorHasCode(error, 'FORBIDDEN')
-              ? 'Edit permissions are required to update tags'
-              : 'Failed to update tags'
+              ? t('appMessages.tagsNeedEdit')
+              : t('appMessages.tagsUpdateFailed')
           );
           return invalidatePropertiesForEntity(
             variables.entityType,

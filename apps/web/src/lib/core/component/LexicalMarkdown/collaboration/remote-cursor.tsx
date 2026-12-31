@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DEV_MODE_ENV } from '@core/constant/featureFlags';
 import { idToShownEmail } from '@core/user';
 import { createDOMRange, createRectsFromDOMRange } from '@lexical/selection';
@@ -297,7 +298,7 @@ function RemoteCursorsOverlay(props: RemoteCursorsOverlayProps) {
           const userKey = cursor.user ?? 'Anonymous';
           const userName = cursor.user
             ? idToShownEmail(cursor.user).split('@')[0]
-            : 'Anonymous';
+            : t('uiControls.anonymous');
 
           const startStyle = cursor.style[0];
 

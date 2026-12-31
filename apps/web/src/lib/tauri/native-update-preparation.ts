@@ -1,10 +1,11 @@
+import { t } from '@app/lib/i18n';
 /**
  * Why Restart to update refused: work a reload would cut off or lose (a call,
  * a recording, an upload or import, unsaved edits) holds reloads,
  * before saving or once saving or staging the web bundle finished.
  */
-export const RESTART_BLOCKED_MESSAGE =
-  'Finish or save your current work before restarting Rox.';
+export const restartBlockedMessage = (): string =>
+  t('appMessages.restartBlocked');
 
 /** Owned by one Tauri provider; editors register saves while they are mounted. */
 export function createNativeUpdatePreparation(options: {
@@ -20,10 +21,10 @@ export function createNativeUpdatePreparation(options: {
       };
     },
     async prepare() {
-      if (options.isBlocked()) throw new Error(RESTART_BLOCKED_MESSAGE);
+      if (options.isBlocked()) throw new Error(restartBlockedMessage());
       await Promise.all([...saves].map((save) => save()));
       await options.flush();
-      if (options.isBlocked()) throw new Error(RESTART_BLOCKED_MESSAGE);
+      if (options.isBlocked()) throw new Error(restartBlockedMessage());
     },
   };
 }

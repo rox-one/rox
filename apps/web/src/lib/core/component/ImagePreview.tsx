@@ -169,18 +169,24 @@ export function ImagePreview(props: ImagePreviewProps) {
               <Dropdown.Content>
                 <Dropdown.Group>
                   <Dropdown.CopyItem onCopy={copyToClipboard}>
-                    <span class="flex-1 truncate">Copy image</span>
+                    <span class="flex-1 truncate">
+                      {t('uiControls.copyImage')}
+                    </span>
                   </Dropdown.CopyItem>
                   <Dropdown.Item onSelect={downloadImage}>
                     <DownloadIcon class="size-4 shrink-0" />
-                    <span class="flex-1 truncate">Download image</span>
+                    <span class="flex-1 truncate">
+                      {t('uiControls.downloadImage')}
+                    </span>
                   </Dropdown.Item>
                 </Dropdown.Group>
                 <Show when={props.onDelete}>
                   <Dropdown.Group>
                     <Dropdown.Item onSelect={() => props.onDelete?.()}>
                       <TrashIcon class="size-4 shrink-0" />
-                      <span class="flex-1 truncate">Delete image</span>
+                      <span class="flex-1 truncate">
+                        {t('uiControls.deleteImage')}
+                      </span>
                     </Dropdown.Item>
                   </Dropdown.Group>
                 </Show>

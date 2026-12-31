@@ -55,9 +55,9 @@ import {
 import { getBrowserTursoCacheRolloutDecision } from '@graphql-cache/rollout';
 import { getOrCreateCacheScope } from '@graphql-cache/scope';
 import { classifyCacheError } from '@graphql-cache/telemetry';
+import { localDraftQueueLifecycle } from '@queries/email/local-drafts';
 import { TauriWebSocketWrapper } from '@rox-one/collaboration/websocket/platform/tauri-websocket';
 import { type Span, Telemetry } from '@rox-one/observability';
-import { localDraftQueueLifecycle } from '@queries/email/local-drafts';
 import { getMacroApiToken } from '@service-auth/fetch';
 import { raceTimeout } from '@solid-primitives/promise';
 import {
@@ -1090,11 +1090,11 @@ export function getGraphqlSoupClient(): Client {
       } else if (wasReady && !(error instanceof CoordinatorRestartedError)) {
         // A failed cache retries by itself: a toast per attempt would ask for
         // nothing, and a restarting coordinator mostly comes back at once.
-        toast.failure('Local cache unavailable', {
+        toast.failure(t('appMessages.cacheUnavailable'), {
           subtext:
             cacheRecovery.state() === 'unavailable'
-              ? 'Drafts remain on this device. Reconnect or retry draft synchronization.'
-              : 'Queued changes are preserved. Update or reload Rox to recover local storage.',
+              ? t('appMessages.cacheUnavailableDrafts')
+              : t('appMessages.cacheUnavailableQueued'),
         });
       }
       console.warn(

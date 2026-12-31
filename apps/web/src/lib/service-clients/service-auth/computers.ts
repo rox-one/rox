@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import type { ObjectLike, ResultError } from '@core/util/result';
@@ -101,7 +102,9 @@ async function withinDeadline<T extends ObjectLike, Code extends string>(
   try {
     const result = await request(controller.signal);
     if (result.isErr() && controller.signal.aborted) {
-      return err([{ code: TIMED_OUT, message: 'Rox did not answer in time.' }]);
+      return err([
+        { code: TIMED_OUT, message: t('appMessages.computerTimeout') },
+      ]);
     }
     return result;
   } finally {
@@ -133,12 +136,11 @@ async function sharedComputerError(
     return code === 'team_on_trial'
       ? {
           code: TEAM_ON_TRIAL,
-          message:
-            'Computers are available on paid plans. Your team is on a trial.',
+          message: t('appMessages.computerTrial'),
         }
       : {
           code: ROLLOUT_DISABLED,
-          message: "Computers aren't available for this account.",
+          message: t('appMessages.computerNotAvailableAccount'),
         };
   }
   return match(response.status)
@@ -147,11 +149,11 @@ async function sharedComputerError(
     >()
     .with(422, () => ({
       code: NO_PAID_PLAN,
-      message: 'Your team has no paid Rox plan to add a computer to.',
+      message: t('appMessages.computerNoPlan'),
     }))
     .with(502, () => ({
       code: BILLING_PROVIDER_FAILED,
-      message: "Rox's billing provider didn't answer.",
+      message: t('appMessages.computerBillingSilent'),
     }))
     .with(P.number.gte(500), () => statusError(500))
     .otherwise(() => undefined);
@@ -163,7 +165,7 @@ async function offerError(
   if (response.status === 503) {
     return {
       code: COMPUTERS_UNAVAILABLE,
-      message: "Computers aren't available right now. Try again later.",
+      message: t('appMessages.computerUnavailable'),
     };
   }
   return (await sharedComputerError(response)) ?? statusError(response.status);
@@ -188,12 +190,11 @@ async function purchaseError(
     >()
     .with(409, async () => ({
       code: 'PURCHASE_CONFLICT',
-      message:
-        'The computer just sold out, or an earlier attempt is still being confirmed.',
+      message: t('appMessages.computerSoldOut'),
     }))
     .with(503, async () => ({
       code: 'SALES_UNAVAILABLE',
-      message: "Computers can't be bought right now. Try again later.",
+      message: t('appMessages.computerPurchaseOff'),
     }))
     .otherwise(
       async () =>
@@ -207,7 +208,7 @@ async function releaseError(
   if (response.status === 400) {
     return {
       code: 'NAME_MISMATCH',
-      message: "The name you typed doesn't match this computer.",
+      message: t('appMessages.computerNameMismatch'),
     };
   }
 

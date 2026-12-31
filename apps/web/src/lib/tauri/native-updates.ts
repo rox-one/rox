@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { Report as NativeUpdateReport } from '@app/observability/generated/native-update';
 import { reportNativeUpdate } from '@app/observability/native-update';
 import { toast } from '@core/component/Toast/Toast';
@@ -12,7 +13,7 @@ import type { Snapshot, Status } from './generated/native-update-status';
 import { invoke } from './invoke';
 import {
   createNativeUpdatePreparation,
-  RESTART_BLOCKED_MESSAGE,
+  restartBlockedMessage,
 } from './native-update-preparation';
 import { stageDeployedBundle } from './stage-bundle';
 
@@ -36,22 +37,16 @@ export function retryingFailedInstall(status: NativeUpdateStatus): boolean {
 export function nativeUpdateDescription(status: NativeUpdateStatus): string {
   if (retryingFailedInstall(status)) {
     return status.status === 'Ready'
-      ? "The last app update couldn't be installed. Restart to try again."
-      : "The last app update couldn't be installed. Downloading it again…";
+      ? t('appMessages.nativeInstallFailedRestart')
+      : t('appMessages.nativeInstallFailedDownloading');
   }
   return match(status)
-    .with(
-      { status: 'Disabled' },
-      () => 'Download the latest Rox app to update.'
-    )
-    .with({ status: 'Idle' }, () => 'Rox checks for app updates automatically.')
-    .with({ status: 'Checking' }, () => 'Checking for an app update…')
-    .with({ status: 'Downloading' }, () => 'Downloading an app update…')
-    .with(
-      { status: 'Ready' },
-      () => 'An app update is ready. It will install when you quit Rox.'
-    )
-    .with({ status: 'Installing' }, () => 'Installing the app update…')
+    .with({ status: 'Disabled' }, () => t('appMessages.nativeDownloadLatest'))
+    .with({ status: 'Idle' }, () => t('appMessages.nativeChecksAutomatically'))
+    .with({ status: 'Checking' }, () => t('appMessages.nativeChecking'))
+    .with({ status: 'Downloading' }, () => t('appMessages.nativeDownloading'))
+    .with({ status: 'Ready' }, () => t('appMessages.nativeReady'))
+    .with({ status: 'Installing' }, () => t('appMessages.nativeInstalling'))
     .with({ status: 'Error' }, (value) => value.data.message)
     .exhaustive();
 }
@@ -88,26 +83,21 @@ export function createNativeUpdates(flush: () => Promise<void>) {
         preparation.prepare(),
         new Promise<never>((_, reject) => {
           timeout = setTimeout(
-            () =>
-              reject(
-                new Error(
-                  'Saving is taking longer than expected. Try restarting again after your changes finish saving.'
-                )
-              ),
+            () => reject(new Error(t('appMessages.nativeSavingLong'))),
             15_000
           );
         }),
       ]);
       await staging;
       // Work a reload would lose may have started while the bundle downloaded.
-      if (hasAutomaticReloadHolds()) throw new Error(RESTART_BLOCKED_MESSAGE);
+      if (hasAutomaticReloadHolds()) throw new Error(restartBlockedMessage());
       await invoke('restart_native_update');
     } catch (error) {
       setPreparing(false);
       toast.failure(
         error instanceof Error
           ? error.message
-          : 'Could not restart Rox. Try again after your changes finish saving.'
+          : t('appMessages.nativeRestartFailed')
       );
     } finally {
       clearTimeout(timeout);

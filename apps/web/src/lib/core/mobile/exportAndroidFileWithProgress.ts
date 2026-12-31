@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { RoxMark } from '@core/component/RoxMark';
 import { toast } from '@core/component/Toast/Toast';
 import XIcon from '@icon/system/regular/x.svg';
@@ -27,7 +28,9 @@ export async function exportAndroidFileWithProgress(
   const id = toast.custom(
     {
       get title() {
-        return `Preparing file… ${Math.round(progress() * 100)}%`;
+        return t('appMessages.preparingFile', {
+          percent: Math.round(progress() * 100),
+        });
       },
       icon: (props) =>
         createComponent(RoxMark, {
@@ -42,7 +45,9 @@ export async function exportAndroidFileWithProgress(
         }),
       actions: [
         {
-          label: 'Cancel',
+          get label() {
+            return t('common.cancel');
+          },
           icon: XIcon,
           variant: 'danger',
           onClick: () => controller.abort(),

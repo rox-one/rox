@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { FloatRegionScope } from '@components/app/mobile/float-regions/FloatRegionScope';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import {
@@ -185,7 +186,7 @@ export function CollectionPanes(props: {
 export function CollectionEmpty() {
   return (
     <div class="flex size-full min-h-0 items-center justify-center px-6 text-center text-sm text-ink-muted">
-      Select an item to preview
+      {t('uiControls.selectToPreview')}
     </div>
   );
 }

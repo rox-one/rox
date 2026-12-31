@@ -100,10 +100,10 @@ export function useItemPreviewData(
     const preview = item();
 
     if (preview.loading || preview.access !== 'access') {
-      return 'Untitled';
+      return t('common.untitled');
     }
 
-    const baseName = preview.name ?? 'Untitled';
+    const baseName = preview.name ?? t('common.untitled');
 
     return baseName;
   };

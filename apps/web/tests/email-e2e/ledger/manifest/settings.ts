@@ -859,7 +859,7 @@ export const settings = {
       ],
       toasts: [
         'src/lib/queries/email/link.ts#emailAccounts.removed',
-        'src/lib/queries/email/link.ts#Inbox removed',
+        'src/lib/queries/email/link.ts#appMessages.inboxRemoved',
       ],
     },
     {
@@ -896,7 +896,7 @@ export const settings = {
       state: 'toast: "Inbox synced"',
       trigger: 'backfill_progress event reporting the backfill complete',
       source: ['src/lib/queries/email/sync.ts'],
-      toasts: ['src/lib/queries/email/sync.ts#Inbox synced'],
+      toasts: ['src/lib/queries/email/sync.ts#appMessages.inboxSynced'],
       flag: 'ENABLE_INBOX_SYNC_STATUS',
       note: 'tested on Gmail alone: the import of an Outlook inbox sends no progress, completion or failure over the gateway',
     },
@@ -907,7 +907,7 @@ export const settings = {
       state: 'toast: "Inbox sync failed"',
       trigger: 'legacy backfill event with status failed',
       source: ['src/lib/queries/email/sync.ts'],
-      toasts: ['src/lib/queries/email/sync.ts#Inbox sync failed'],
+      toasts: ['src/lib/queries/email/sync.ts#appMessages.inboxSyncFailed'],
       flag: 'ENABLE_INBOX_SYNC_STATUS',
       note: 'tested on Gmail alone: the import of an Outlook inbox sends no progress, completion or failure over the gateway',
     },

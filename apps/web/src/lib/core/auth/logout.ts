@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { clearNativeDiagnostics } from '@app/observability/native-diagnostics';
 import { reloadApp } from '@app/observability/reload';
 import { SERVER_HOSTS } from '@core/constant/servers';
@@ -296,17 +297,13 @@ export function useLogout(
       ]);
       const unsynced = drafts.filter((draft) => draft.status !== 'synced');
       if (unsynced.length)
-        warning = `${unsynced.length} draft(s) have changes saved only on this device. Signing out removes those changes and their pending attachments.`;
+        warning = t('appMessages.logoutUnsynced', { count: unsynced.length });
       if (sends.some((send) => settledSendAttempt(send)?.status !== 'SENT'))
-        warning = [
-          warning,
-          'Pending sends remain saved for this account and resume when you sign in again. Sends already accepted by the server may still be delivered; signing out does not cancel them.',
-        ]
+        warning = [warning, t('appMessages.signOutPendingSends')]
           .filter(Boolean)
           .join(' ');
     } catch {
-      warning =
-        'Draft storage could not be checked. Signing out removes unsubmitted drafts and their pending attachments. Approved sends stay saved for this account; sends already accepted by the server may still be delivered.';
+      warning = t('appMessages.signOutDraftsUnchecked');
     } finally {
       clearTimeout(timer);
     }
@@ -314,9 +311,9 @@ export function useLogout(
       warning &&
       !(await confirmDialog(
         {
-          title: 'Sign out and remove local drafts?',
+          title: t('appMessages.signOutTitle'),
           body: warning,
-          confirmLabel: 'Sign out',
+          confirmLabel: t('appMessages.signOut'),
         },
         { owner }
       ))

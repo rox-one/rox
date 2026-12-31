@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { syncPushRegistrations } from '@core/auth/push-registration-lifecycle';
 import { toast } from '@core/component/Toast/Toast';
 import {
@@ -55,7 +56,7 @@ async function fetchLegacyUserPermissions() {
     timer = setTimeout(() => {
       reject(
         new ThrownResultError([
-          { code: 'NETWORK_ERROR', message: 'Loading the account timed out' },
+          { code: 'NETWORK_ERROR', message: t('appMessages.accountTimeout') },
         ])
       );
       request.abort();
@@ -140,9 +141,8 @@ export function invalidateAllAfterLogin() {
       await span.span('auth.reset_account_sources', resetQueryAccountSession);
       const invalidated = cacheSession.ready
         .catch((error: unknown) => {
-          toast.failure('Sign-in could not finish', {
-            subtext:
-              'Local storage cleanup failed. Your queued changes are preserved. Try signing in again.',
+          toast.failure(t('appMessages.signInUnfinished'), {
+            subtext: t('appMessages.signInCleanupFailed'),
           });
           throw error;
         })

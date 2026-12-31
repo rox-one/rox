@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
 import CaretRight from '@icon/system/regular/caret-right.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
@@ -312,7 +313,9 @@ export function DatePickerUI(props: DatePickerUIProps) {
       <Show when={pickerMode() === 'year'}>
         {/* Year picker */}
         <div class="mb-3">
-          <div class="font-semibold text-center">Select Year</div>
+          <div class="font-semibold text-center">
+            {t('uiControls.selectYear')}
+          </div>
         </div>
 
         <div class="h-64 overflow-y-auto">
@@ -343,7 +346,7 @@ export function DatePickerUI(props: DatePickerUIProps) {
               type="text"
               inputmode="numeric"
               maxLength={2}
-              aria-label="Hour"
+              aria-label={t('uiControls.hour')}
               class="w-10 text-center bg-active border border-edge-muted rounded-md p-1 text-sm focus:outline-none focus:border-accent"
               value={hourDisplay()}
               onKeyDown={(e) => {
@@ -368,7 +371,7 @@ export function DatePickerUI(props: DatePickerUIProps) {
               type="text"
               inputmode="numeric"
               maxLength={2}
-              aria-label="Minute"
+              aria-label={t('uiControls.minute')}
               class="w-10 text-center bg-active border border-edge-muted rounded-md p-1 text-sm focus:outline-none focus:border-accent"
               value={minuteDisplay()}
               onKeyDown={(e) => {
@@ -415,7 +418,7 @@ export function DatePickerUI(props: DatePickerUIProps) {
           </div>
           <button
             type="button"
-            aria-label="Confirm scheduled time"
+            aria-label={t('uiControls.confirmTime')}
             class="p-1 rounded-md bg-surface text-accent hover:bg-active transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             disabled={isTimeInPast()}
             onClick={() => props.onChange(buildDateWithTime(selectedDate()))}

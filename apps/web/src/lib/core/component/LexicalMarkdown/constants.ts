@@ -30,7 +30,7 @@ const MarkdownEditorErrorDescriptions: Record<
       ? t('noteEditor.errorVersionApp')
       : t('noteEditor.errorVersionWeb'),
   [MarkdownEditorErrors.STAGING_VERSION_MISMATCH_ERROR]: () =>
-    'This doc has been updated on an incompatible version of staging. If you are seeing this message, please open the document on staging to edit.',
+    t('uiControls.stagingMismatch'),
 };
 
 export const getErrorDescription = (

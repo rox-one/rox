@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import type { CodeFileExtension } from '@block-code/util/languageSupport';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { cacheSessionGeneration } from '@graphql-cache/session-generation';
@@ -440,7 +441,7 @@ export async function createCanvasFile(args: {
     projectId: args.projectId,
   });
   fireAndForget(invalidateUserQuota(), 'create-entity');
-  if (result.isErr()) return { error: 'Canvas creation failed.' };
+  if (result.isErr()) return { error: t('appMessages.canvasCreateFailed') };
   const { documentId, documentMetadata, token } = result.value;
   seedDocumentLoadBundle(
     documentId,
@@ -488,7 +489,8 @@ export async function createCanvasFileFromJsonString(args: {
     projectId,
   });
   fireAndForget(invalidateUserQuota(), 'create-entity');
-  if (maybeCanvas.isErr()) return { error: 'Document creation failed.' };
+  if (maybeCanvas.isErr())
+    return { error: t('appMessages.documentCreateFailed') };
   const canvas = maybeCanvas.value;
 
   const uploadResult = await uploadToPresignedUrl({
@@ -498,7 +500,7 @@ export async function createCanvasFileFromJsonString(args: {
     type: 'application/x-macro-canvas',
   });
 
-  if (uploadResult.isErr()) return { error: 'Failed to upload file.' };
+  if (uploadResult.isErr()) return { error: t('appMessages.uploadFileFailed') };
 
   fireAndForget(
     postNewHistoryItem('document', canvas.metadata.documentId),

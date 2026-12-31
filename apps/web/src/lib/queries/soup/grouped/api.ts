@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { TASK_PRIORITY_OPTIONS } from '@entity/utils/task-properties';
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import type { SoupProperty } from '@service-storage/generated/schemas';
@@ -5,25 +6,30 @@ import { match } from 'ts-pattern';
 import { type GroupByField, type GroupMeta, NOT_SET_GROUP_KEY } from './types';
 
 const DATE_GROUP_BUCKETS = [
-  ['today', 'Today'],
-  ['yesterday', 'Yesterday'],
-  ['this_week', 'This Week'],
-  ['last_week', 'Last Week'],
-  ['this_month', 'This Month'],
-  ['last_month', 'Last Month'],
-  ['older', 'Older'],
+  ['today', 'appMessages.group_today'],
+  ['yesterday', 'appMessages.group_yesterday'],
+  ['this_week', 'appMessages.group_this_week'],
+  ['last_week', 'appMessages.group_last_week'],
+  ['this_month', 'appMessages.group_this_month'],
+  ['last_month', 'appMessages.group_last_month'],
+  ['older', 'appMessages.group_older'],
 ] as const;
 
 const ENTITY_TYPE_META: Record<
   string,
-  { label: string; displayOrder: number }
+  { label: TranslationKey; displayOrder: number }
 > = {
-  document: { label: 'Documents', displayOrder: 0 },
-  email: { label: 'Emails', displayOrder: 1 },
-  channel: { label: 'Messages', displayOrder: 2 },
-  chat: { label: 'Chats', displayOrder: 3 },
-  project: { label: 'Projects', displayOrder: 4 },
-  call: { label: 'Calls', displayOrder: 5 },
+  document: { label: 'uiControls.groupDocuments', displayOrder: 0 },
+  email: { label: 'uiControls.groupEmails', displayOrder: 1 },
+  channel: { label: 'uiControls.groupMessages', displayOrder: 2 },
+  chat: { label: 'uiControls.groupChats', displayOrder: 3 },
+  project: { label: 'uiControls.groupProjects', displayOrder: 4 },
+  call: { label: 'uiControls.groupCalls', displayOrder: 5 },
+};
+
+const OTHER_TYPE_META: (typeof ENTITY_TYPE_META)[string] = {
+  label: 'uiControls.groupOther',
+  displayOrder: 6,
 };
 
 export type ResolvedGroupMeta = Pick<
@@ -41,15 +47,15 @@ export function resolveGroupMetaForKey(
 
   return match(groupBy)
     .with({ type: 'entity_type' }, () => {
-      const meta = ENTITY_TYPE_META[key] ?? { label: 'Other', displayOrder: 6 };
+      const meta = ENTITY_TYPE_META[key] ?? OTHER_TYPE_META;
 
-      return { key, label: meta.label, displayOrder: meta.displayOrder };
+      return { key, label: t(meta.label), displayOrder: meta.displayOrder };
     })
     .with({ type: 'project' }, () => {
       if (key === NOT_SET_GROUP_KEY) {
         return {
           key,
-          label: 'No Project',
+          label: t('appMessages.nameNoProject'),
           displayOrder: Number.MAX_SAFE_INTEGER,
         };
       }
@@ -68,7 +74,11 @@ export function resolveGroupMetaForKey(
         };
       }
       if (key === NOT_SET_GROUP_KEY) {
-        return { key, label: 'Not Set', displayOrder: Number.MAX_SAFE_INTEGER };
+        return {
+          key,
+          label: t('appMessages.nameNotSet'),
+          displayOrder: Number.MAX_SAFE_INTEGER,
+        };
       }
 
       const propertyValueType = properties?.find(
@@ -91,7 +101,11 @@ export function resolveGroupMetaForKey(
         ([bucketKey]) => bucketKey === key
       );
       if (displayOrder === -1) return;
-      return { key, label: DATE_GROUP_BUCKETS[displayOrder][1], displayOrder };
+      return {
+        key,
+        label: t(DATE_GROUP_BUCKETS[displayOrder][1]),
+        displayOrder,
+      };
     })
     .exhaustive(() => undefined);
 }

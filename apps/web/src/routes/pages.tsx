@@ -8,6 +8,7 @@ import {
   BookingReceiptPage,
   PublicBookingPage,
 } from '@app/features/scheduling/public-booking';
+import { t } from '@app/lib/i18n';
 import { useRouteParams } from '@app/lib/split-router';
 import { publishLoginSuccess } from '@core/auth/login-events';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
@@ -107,7 +108,7 @@ export function LoginPopupSuccess() {
             window.close();
           }}
         >
-          Close
+          {t('common.close')}
         </Button>
       </div>
     </div>

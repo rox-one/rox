@@ -3,6 +3,7 @@ import { deviceLooksOffline } from '@core/util/connectivity';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { cancelServerEmailSend } from '@queries/email/cancel-server-send';
 import { departedSendHeld } from '@queries/email/departed-sends';
+import { dispatchNoticeText } from '@queries/email/dispatch-notice';
 import { useQueuedEmailSends } from '@queries/email/queued-sends';
 import { emailSendStorageWarning } from '@queries/email/send-intent';
 import {
@@ -238,7 +239,8 @@ function SendStatus(props: {
       return t('mailCompose.unconfirmedLong');
     if (status() === 'FAILED')
       return sendFailure(settledSendAttempt(props.intent)?.message);
-    if (props.intent.dispatch?.paused) return props.intent.dispatch.error;
+    if (props.intent.dispatch?.paused)
+      return dispatchNoticeText(props.intent.dispatch.error);
     if (props.intent.phase === 'failed') return t('mailCompose.needsAttention');
     if (emailSendLocked(props.intent) && props.intent.cancellationRequested)
       return t('mailCompose.cancellationPending');
@@ -248,7 +250,7 @@ function SendStatus(props: {
     // A retried attempt says what it is waiting for (a connection, or the
     // server's answer).
     if (props.intent.dispatch?.failures && props.intent.dispatch.error)
-      return props.intent.dispatch.error;
+      return dispatchNoticeText(props.intent.dispatch.error);
     return props.intent.submissionStarted
       ? t('mailCompose.checkingServer')
       : t('mailCompose.queuedOnDevice');

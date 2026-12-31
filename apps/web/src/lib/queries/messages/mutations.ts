@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import type { OptimisticPostMessageAttachment } from '@channel/Input/message-payload';
 import { toast } from '@core/component/Toast/Toast';
 import { noteAppReviewMoment } from '@core/mobile/appReview';
@@ -576,7 +577,7 @@ export function useSendMessageMutation(
           },
           onError(error, vars, context) {
             console.error('failed to send message', error);
-            toast.failure('Failed to send message');
+            toast.failure(t('appMessages.messageSendFailed'));
             if (context?.insert) {
               rollbackInsertChannelMessage(vars.parent, context.insert);
             }
@@ -659,7 +660,7 @@ export function useDeleteMessageMutation(
         },
         onError(error, vars, context) {
           console.error('failed to delete message', error);
-          toast.failure('Failed to delete message');
+          toast.failure(t('appMessages.messageDeleteFailed'));
           if (context) {
             rollbackDeleteMessage(vars.parent, context);
           }
@@ -751,7 +752,7 @@ export function usePatchMessageMutation(
         },
         onError(error, vars, context) {
           console.error('failed to update message', error);
-          toast.failure('Failed to update message');
+          toast.failure(t('appMessages.messageUpdateFailed'));
           if (context) {
             rollbackUpdateMessage(vars.parent, context);
           }
@@ -804,7 +805,7 @@ export function usePatchThreadMutation() {
       )
         return;
       if (context?.previous) applyThreadState(input.parent, context.previous);
-      toast.failure('Could not update discussion');
+      toast.failure(t('appMessages.discussionUpdateFailed'));
     },
   }));
 }
@@ -819,6 +820,6 @@ export function useDeleteThreadMutation() {
       applyThreadState(input.parent, state);
       return state;
     },
-    onError: () => toast.failure('Could not delete discussion'),
+    onError: () => toast.failure(t('appMessages.discussionDeleteFailed')),
   }));
 }

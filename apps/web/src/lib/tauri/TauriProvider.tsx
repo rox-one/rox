@@ -1,4 +1,5 @@
 import { useNativeMeetingReturn } from '@app/features/meetings/native-meeting-return';
+import { t } from '@app/lib/i18n';
 import { NativeCallProvider } from '@channel/Call/native-call-state';
 import { useCallKitSetup } from '@channel/Call/use-callkit';
 import { useAndroidBack } from '@core/mobile/androidBack';
@@ -12,9 +13,9 @@ import {
   hasAutomaticReloadHolds,
   syncNativeReloadHold,
 } from '@core/util/reloadForNewerBuild';
-import { Telemetry } from '@rox-one/observability';
 import { PlatformNotificationProvider } from '@notifications';
 import { queryPersistence } from '@queries/client';
+import { Telemetry } from '@rox-one/observability';
 import type { RouteSectionProps } from '@solidjs/router';
 import { listen } from '@tauri-apps/api/event';
 import { type OsType, type as osType } from '@tauri-apps/plugin-os';
@@ -256,10 +257,10 @@ function TauriProvider(props: { children: JSX.Element }) {
         <Surface depth={2}>
           <div class="flex flex-col gap-2 px-4 py-5">
             <Dialog.Title class="text-lg font-semibold text-ink">
-              Restarting Rox
+              {t('uiControls.restarting')}
             </Dialog.Title>
             <Dialog.Description class="text-sm text-ink-extra-muted">
-              Saving your changes before installing the app update…
+              {t('uiControls.restartingDetail')}
             </Dialog.Description>
           </div>
         </Surface>

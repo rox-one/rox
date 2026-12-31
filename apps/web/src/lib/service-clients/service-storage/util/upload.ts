@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import type { FileTypeString, MimeType } from '@core/block';
 import { getFolderZipSha256 } from '@core/client/zipWorkerClient';
 import { toast } from '@core/component/Toast/Toast';
@@ -450,9 +451,13 @@ function partialUploadMessage(
   progress: UploadFolderProgress | undefined
 ): string {
   if (!progress || progress.filesFailed === 0) {
-    return `Some files in ${name} could not be uploaded`;
+    return t('appMessages.uploadSomeFailed', { name });
   }
-  return `Uploaded ${name}, but ${progress.filesFailed} of ${progress.filesTotal} files could not be uploaded`;
+  return t('appMessages.uploadPartial', {
+    name,
+    failed: progress.filesFailed,
+    total: progress.filesTotal,
+  });
 }
 
 function refreshUploadedFolder(
@@ -512,7 +517,7 @@ async function settleFolderUpload(
     return match(outcome)
       .with({ status: 'completed' }, ({ projectId }) => {
         refreshUploadedFolder(projectId, generation);
-        toast.success(`Uploaded ${name}`);
+        toast.success(t('appMessages.uploaded', { name }));
         return projectId;
       })
       .with({ status: 'partially_completed' }, ({ projectId, progress }) => {
@@ -521,15 +526,15 @@ async function settleFolderUpload(
         return projectId;
       })
       .with({ status: 'failed' }, () => {
-        toast.failure(`Failed to upload ${name}`);
+        toast.failure(t('appMessages.uploadFailedNamed', { name }));
         return undefined;
       })
       .with({ status: 'unknown' }, () => {
         // A resumed folder may have been sent long ago; don't promise it soon.
         toast.alert(
           follow.resumed
-            ? `Couldn't confirm that ${name} finished uploading. Check Drive.`
-            : `Couldn't confirm that ${name} finished uploading. Check Drive in a few minutes.`
+            ? t('appMessages.uploadUnconfirmed', { name })
+            : t('appMessages.uploadUnconfirmedLater', { name })
         );
         return undefined;
       })

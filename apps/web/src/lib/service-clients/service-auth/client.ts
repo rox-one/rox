@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { ENABLE_BEARER_TOKEN_AUTH } from '@core/constant/featureFlags';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
@@ -331,8 +332,8 @@ async function readErrorMessage(
  * alone ("409") tells the user nothing they can act on.
  */
 function githubChangeErrorResponseHandler(copy: {
-  noLink: string;
-  rejected: string;
+  noLink: TranslationKey;
+  rejected: TranslationKey;
 }): ErrorResponseHandler<GithubMergeErrorCode> {
   return async function handleGithubChangeErrorResponse(response) {
     if (response.status === 428) {
@@ -346,21 +347,21 @@ function githubChangeErrorResponseHandler(copy: {
     }
     const message = await readErrorMessage(response);
     if (response.status === 404 && message === NO_GITHUB_LINK_MESSAGE) {
-      return { code: 'NO_GITHUB_LINK', message: copy.noLink };
+      return { code: 'NO_GITHUB_LINK', message: t(copy.noLink) };
     }
-    return { code: 'MERGE_REJECTED', message: message ?? copy.rejected };
+    return { code: 'MERGE_REJECTED', message: message ?? t(copy.rejected) };
   };
 }
 
 const githubMergeErrorResponseHandler = githubChangeErrorResponseHandler({
-  noLink: 'Connect GitHub in Settings to merge pull requests',
-  rejected: 'GitHub declined to merge the pull request',
+  noLink: 'appMessages.githubMerge',
+  rejected: 'appMessages.githubMergeRejected',
 });
 
 /** Shared by the draft and open/closed state routes, which fail the same ways. */
 const githubUpdateErrorResponseHandler = githubChangeErrorResponseHandler({
-  noLink: 'Connect GitHub in Settings to change pull requests',
-  rejected: 'GitHub declined to change the pull request',
+  noLink: 'appMessages.githubChange',
+  rejected: 'appMessages.githubChangeRejected',
 });
 
 /** Link-status responses that report the account's state, not a failure. */
@@ -1157,7 +1158,7 @@ export const authServiceClient = {
                 'message' in body &&
                 typeof body.message === 'string'
                   ? body.message
-                  : 'Your subscription status changed. Please refresh your plans.',
+                  : t('appMessages.subscriptionChanged'),
             };
           }
           return statusError(response.status);
@@ -1260,7 +1261,7 @@ export const authServiceClient = {
               'error' in body &&
               typeof body.error === 'string'
                 ? body.error
-                : 'Credit purchase rejected',
+                : t('appMessages.creditsRejected'),
           };
         }
         return statusError(response.status);
@@ -1665,7 +1666,10 @@ export const authServiceClient = {
           return { code: 'RATE_LIMITED', message: 'Rate limit exceeded' };
         }
         if (response.status === 400) {
-          return { code: 'INVALID_EMAIL', message: 'Invalid email address' };
+          return {
+            code: 'INVALID_EMAIL',
+            message: t('appMessages.invalidEmail'),
+          };
         }
         return {
           code: 'HTTP_ERROR',
@@ -1728,7 +1732,7 @@ export const authServiceClient = {
           (await readErrorMessage(response)) === 'team handle is already taken'
             ? {
                 code: 'TEAM_HANDLE_TAKEN',
-                message: 'This handle is taken',
+                message: t('appMessages.handleTaken'),
               }
             : statusError(response.status),
       })

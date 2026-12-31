@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { $dfsIterator, mergeRegister } from '@lexical/utils';
 import type { PeerIdValidator } from '@rox-one/lexical-core';
@@ -190,7 +191,7 @@ function registerSnippetsPlugin(
       insertionNode.remove();
       const awaitNode = $createAwaitNode({
         awaitId,
-        text: 'Inserting snippet...',
+        text: t('appMessages.insertingSnippet'),
         inline: true,
       });
       const awaitNodeKey = awaitNode.getKey();

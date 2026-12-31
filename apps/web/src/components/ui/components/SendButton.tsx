@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowUp from '@icon/system/bold/arrow-up-bold.svg';
 import { callHandler } from '@kobalte/utils';
 import { Spinner } from '@ui/components/Spinner';
@@ -41,8 +42,8 @@ export function SendButton(props: SendButtonProps) {
       finish="flat"
       size="icon-md"
       draggable={false}
-      aria-label={local['aria-label'] ?? 'Send'}
-      tooltip={local.tooltip ?? 'Send'}
+      aria-label={local['aria-label'] ?? t('uiControls.send')}
+      tooltip={local.tooltip ?? t('uiControls.send')}
       class={cn(
         'border-0',
         local.appearance === 'composer' &&

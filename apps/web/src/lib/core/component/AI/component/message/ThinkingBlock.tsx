@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ChatMessageMarkdown } from '@core/component/AI/component/message/ChatMessageMarkdown';
 import CaretRight from '@icon/system/regular/caret-right.svg?component-solid';
 import { Spinner } from '@ui/components/Spinner';
@@ -23,7 +24,11 @@ export function ThinkingBlock(props: {
         <Show when={props.isStreaming}>
           <Spinner size="sm" motion="thinking" decorative />
         </Show>
-        <span>{props.isStreaming ? 'Thinking' : 'Thought'}</span>
+        <span>
+          {props.isStreaming
+            ? t('uiControls.thinking')
+            : t('uiControls.thought')}
+        </span>
       </button>
       <Show when={expanded()}>
         <div class="pb-0 pl-5 text-ink-muted">

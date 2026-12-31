@@ -70,11 +70,23 @@ const browserPage: ReloadPage = {
     if (!isTouchDevice()) return;
     toast.custom(
       {
-        title: 'A new version of Rox is ready',
+        get title() {
+          return t('appMessages.newVersionReady');
+        },
         icon: RoxMark,
         color: 'var(--color-accent)',
-        dismissLabel: t('common.maybeLater'),
-        actions: [{ label: 'Reload', variant: 'accent', onClick: reload }],
+        get dismissLabel() {
+          return t('common.maybeLater');
+        },
+        actions: [
+          {
+            get label() {
+              return t('appMessages.reload');
+            },
+            variant: 'accent',
+            onClick: reload,
+          },
+        ],
       },
       { persistent: true }
     );

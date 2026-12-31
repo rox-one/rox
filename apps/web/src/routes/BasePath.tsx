@@ -1,5 +1,6 @@
 import { TOUCH_LAUNCH_ROUTE } from '@app/constants/defaultRoute';
 import { useCheckoutCompletionListener } from '@app/features/paywall/use-checkout-completion-listener';
+import { t } from '@app/lib/i18n';
 import { prefetchChannelTarget } from '@channel/queries/prefetch-channel-target';
 import {
   getCurrentQueryString,
@@ -60,14 +61,14 @@ function SessionVerificationFallback(props: {
 
   return (
     <div class="flex flex-col items-center justify-center gap-4 size-full text-ink-muted">
-      <p class="text-sm">Unable to connect. Please check your network.</p>
+      <p class="text-sm">{t('uiControls.unableToConnect')}</p>
       <Button
         class="mt-2"
         disabled={retrying()}
         onClick={handleRetry}
         variant="secondary"
       >
-        {retrying() ? 'Retrying…' : 'Retry'}
+        {retrying() ? t('appMessages.retrying') : t('appMessages.retry')}
       </Button>
     </div>
   );

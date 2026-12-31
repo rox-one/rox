@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import {
   trackUpload,
   type UploadProgressHandle,
@@ -56,13 +57,17 @@ export class DirectoryFileCountExceededError extends Error {
     count?: number
   ) {
     if (directoryName && count) {
-      return `Folder ${directoryName} has ${count} files. Limit: ${limit} files.`;
+      return t('appMessages.folderFilesNamed', {
+        name: directoryName,
+        files: count,
+        limit,
+      });
     } else if (directoryName) {
-      return `Folder ${directoryName} exceeds the file count limit of ${limit} files.`;
+      return t('appMessages.folderOverNamed', { name: directoryName, limit });
     } else if (count) {
-      return `Folder has ${count} files. Limit: ${limit} files.`;
+      return t('appMessages.folderFiles', { files: count, limit });
     }
-    return `Folder exceeds the file count limit of ${limit} files.`;
+    return t('appMessages.folderOver', { limit });
   }
 
   override toString() {
@@ -94,7 +99,10 @@ export class DirectoryFileSizeExceededError extends Error {
   }
 
   private static toString(limit: number, directoryName: string) {
-    return `Folder ${directoryName} exceeds the size limit of ${humanFileSize(limit)}.`;
+    return t('appMessages.folderTooBig', {
+      name: directoryName,
+      size: humanFileSize(limit),
+    });
   }
 
   override toString() {
@@ -174,7 +182,7 @@ function runZipWorker(
     worker.onerror = (error: ErrorEvent) => {
       console.error('zip worker error:', error);
       worker.terminate();
-      reject(new Error(error.message || 'The folder could not be zipped'));
+      reject(new Error(error.message || t('appMessages.folderZipFailed')));
     };
 
     worker.postMessage({ ...message, taskId } satisfies ZipWorkerRequest);

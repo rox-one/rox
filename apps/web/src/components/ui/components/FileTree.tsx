@@ -14,6 +14,7 @@
  * That caret reserves its space and appears on row hover, keyboard focus, or touch.
  */
 
+import { t } from '@app/lib/i18n';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import FolderIcon from '@icon/system/regular/folder.svg';
 import FolderOpenIcon from '@icon/system/regular/folder-open.svg';
@@ -210,8 +211,14 @@ function Root<T>(props: FileTreeRootProps<T>) {
             <Show when={props.showDirectoryDisclosure !== false}>
               <span class="absolute top-1/2 right-1.5 flex -translate-y-1/2">
                 <Button
-                  aria-label={`${open() ? 'Collapse' : 'Expand'} ${row.directory.name}`}
-                  tooltip={`${open() ? 'Collapse' : 'Expand'} ${row.directory.name}`}
+                  aria-label={t(
+                    open() ? 'common.collapseNamed' : 'common.expandNamed',
+                    { name: row.directory.name }
+                  )}
+                  tooltip={t(
+                    open() ? 'common.collapseNamed' : 'common.expandNamed',
+                    { name: row.directory.name }
+                  )}
                   variant="ghost"
                   size="icon-sm"
                   class="size-6 shrink-0 rounded-lg touch:size-9"

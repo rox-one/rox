@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
@@ -41,12 +42,12 @@ export function useInviteToTeamMutation(callbacks?: InviteToTeamCallbacks) {
       {
         onSuccess: (_data, { teamId }) => {
           fireAndForget(invalidateTeamInvites(teamId), 'team-invitations');
-          toast.success('Invitation sent');
+          toast.success(t('appMessages.invitationSent'));
         },
 
         onError: (error) => {
           console.error('Failed to invite to team', error);
-          toast.failure('Failed to send invitation');
+          toast.failure(t('appMessages.invitationSendFailed'));
         },
       },
       callbacks
@@ -67,12 +68,12 @@ export function useResendTeamInviteMutation() {
 
     onSuccess: (_data: void, { teamId }: ResendTeamInviteArgs) => {
       fireAndForget(invalidateTeamInvites(teamId), 'team-invitations');
-      toast.success('Invitation resent');
+      toast.success(t('appMessages.invitationResent'));
     },
 
     onError: (error: Error) => {
       console.error('Failed to resend team invite', error);
-      toast.failure('Failed to resend invitation');
+      toast.failure(t('appMessages.invitationResendFailed'));
     },
   }));
 }
@@ -129,7 +130,7 @@ export function useDeleteTeamInviteMutation(
 
         onError: (error, { teamId }, context) => {
           console.error('Failed to delete team invite', error);
-          toast.failure('Failed to cancel invitation');
+          toast.failure(t('appMessages.invitationCancelFailed'));
 
           if (context?.previousInvites) {
             queryClient.setQueryData(

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { addPluginListener, convertFileSrc } from '@tauri-apps/api/core';
@@ -42,7 +43,7 @@ export function useAndroidShares(
         }
       } catch (error) {
         console.error('Unable to load Android shares', error);
-        toast.failure('Unable to load shared attachments');
+        toast.failure(t('appMessages.sharedAttachmentsFailed'));
       } finally {
         loading = false;
       }

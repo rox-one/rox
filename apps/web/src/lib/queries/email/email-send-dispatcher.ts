@@ -7,6 +7,7 @@ import {
 } from '@graphql-cache/exchange/mutation-queue-owner';
 import type { EmailSendAttemptFieldsFragment } from '@service-storage/graphql/generated/graphql';
 import { CombinedError } from '@urql/core';
+import { DISPATCH_NOTICE } from './dispatch-notice';
 import type {
   createLocalDraftStore,
   DraftStorageSession,
@@ -294,12 +295,12 @@ export function createEmailSendDispatcher(options: {
             ),
           paused: needsAuthentication,
           error: needsAuthentication
-            ? 'Reconnect your email account, then check status to resume.'
+            ? DISPATCH_NOTICE.reconnect
             : rejected
-              ? 'Review this message before sending again.'
+              ? DISPATCH_NOTICE.review
               : unreachable
-                ? 'Waiting for a connection.'
-                : 'Waiting to confirm server acceptance.',
+                ? DISPATCH_NOTICE.offline
+                : DISPATCH_NOTICE.unconfirmed,
           nextAttemptAt:
             Date.now() +
             Math.max(retryAfter || 0, backoff * (0.8 + Math.random() * 0.4)),

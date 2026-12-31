@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { focusInput } from '@core/directive/focusInput';
 import { isMobile } from '@core/mobile/isMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -73,11 +74,11 @@ export function CollapsedInput(props: CollapsedInputProps) {
           when={props.leadingAction}
           fallback={
             <Button
-              tooltip="Attach files"
+              tooltip={t('uiControls.attachFiles')}
               variant="ghost"
               size="icon-md"
               class="not-touch:light-mode:text-composer-ink"
-              aria-label="Attach files"
+              aria-label={t('uiControls.attachFiles')}
               onClick={() => props.onAttach?.()}
             >
               <PaperclipIcon class="size-4 touch:size-6 shrink-0 pointer-events-none" />
@@ -101,7 +102,7 @@ export function CollapsedInput(props: CollapsedInputProps) {
             when={hasText()}
             fallback={
               <span class="truncate text-ink-placeholder not-touch:text-composer-placeholder">
-                {props.placeholder ?? 'Message'}
+                {props.placeholder ?? t('uiControls.message')}
               </span>
             }
           >
@@ -119,15 +120,13 @@ export function CollapsedInput(props: CollapsedInputProps) {
         </button>
         <Show when={hasAttachments() && !hasText() && !attachmentPreview()}>
           <Button
-            tooltip={`${attachmentCount()} attachment${
-              attachmentCount() === 1 ? '' : 's'
-            }`}
+            tooltip={t('uiControls.attachments', { count: attachmentCount() })}
             variant="ghost"
             size="sm"
             class="h-8 px-1.5 gap-1"
-            aria-label={`${attachmentCount()} attachment${
-              attachmentCount() === 1 ? '' : 's'
-            }`}
+            aria-label={t('uiControls.attachments', {
+              count: attachmentCount(),
+            })}
             ref={attachFocusInput}
             onClick={() => props.onOpen?.()}
             data-collapsed-input-attachments

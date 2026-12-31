@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { getNativeMobilePlatform } from '@core/util/platform';
 import { Button, Dialog, Surface } from '@ui';
@@ -20,9 +21,8 @@ export function NativeAppUpdateRequiredDialog(props: {
     setLinkFailed(!(await openNativeUpdateLink(platform)));
     setOpening(false);
   }
-  const title = 'Update Rox App required';
-  const description =
-    'There is a new version of Rox App available. Please update your app. You may experience degraded service until the app is updated.';
+  const title = () => t('appMessages.updateRequired');
+  const description = () => t('appMessages.updateRequiredDetail');
 
   return (
     <Dialog
@@ -37,21 +37,20 @@ export function NativeAppUpdateRequiredDialog(props: {
         <div class="flex flex-col gap-4 px-4 py-5">
           <div class="flex flex-col gap-2">
             <Dialog.Title class="text-lg font-semibold text-ink">
-              {title}
+              {title()}
             </Dialog.Title>
             <Dialog.Description class="text-sm leading-5 text-ink-extra-muted">
-              {props.description ?? description}
+              {props.description ?? description()}
             </Dialog.Description>
           </div>
           <Show when={inStore}>
             <p class="text-sm text-ink-extra-muted">
-              If the store is unavailable, close this dialog and try again
-              later.
+              {t('uiControls.updateStoreHint')}
             </p>
           </Show>
           <Show when={linkFailed()}>
             <p role="alert" class="text-sm text-ink">
-              Unable to open the store. Please try again later.
+              {t('uiControls.updateStoreFailed')}
             </p>
           </Show>
           <div class="flex justify-end gap-2">
@@ -62,7 +61,7 @@ export function NativeAppUpdateRequiredDialog(props: {
                 disabled={opening()}
                 onClick={() => fireAndForget(openStore(), 'native-update-link')}
               >
-                Update app
+                {t('uiControls.updateApp')}
               </Button>
             </Show>
             <Show when={props.onRestart}>
@@ -71,11 +70,11 @@ export function NativeAppUpdateRequiredDialog(props: {
                 size="sm"
                 onClick={() => props.onRestart?.()}
               >
-                Restart to update
+                {t('uiControls.restartToUpdate')}
               </Button>
             </Show>
             <Button onClick={props.onClose} variant="secondary" size="sm">
-              OK
+              {t('uiControls.ok')}
             </Button>
           </div>
         </div>

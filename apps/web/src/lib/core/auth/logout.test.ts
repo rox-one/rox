@@ -335,7 +335,7 @@ describe('local draft logout warning', () => {
       await logout();
       expect(confirmDialog).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          body: expect.stringContaining('1 draft(s)'),
+          body: expect.stringContaining('1 draft has changes'),
         }),
         expect.anything()
       );

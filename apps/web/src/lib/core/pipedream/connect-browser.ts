@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { desktopAppLink } from '@core/auth/desktop-app-link';
 import { PIPEDREAM_CALLBACK_PATH } from './connect-callback';
 import { openPipedreamConnectUI } from './connect-ui';
@@ -13,10 +14,10 @@ export function mountPipedreamBrowserConnect(
   const app = params.get('app');
   const state = params.get('state');
   if (!token || !app || !state) {
-    root.textContent = 'This connection link has expired. Start again in Rox.';
+    root.textContent = t('uiControls.connectExpired');
     return;
   }
-  root.textContent = 'Connect your account to continue.';
+  root.textContent = t('uiControls.connectContinue');
   const ui = openPipedreamConnectUI({
     token,
     app,
@@ -34,11 +35,11 @@ export function mountPipedreamBrowserConnect(
         callback.searchParams.set('account_id', event.accountId);
       root.textContent =
         event.type === 'success'
-          ? 'Authorization finished. Return to Rox to save your connection.'
-          : 'Connection canceled. Return to Rox to continue.';
+          ? t('uiControls.connectFinished')
+          : t('uiControls.connectCanceled');
       const link = document.createElement('a');
       link.href = callback.href;
-      link.textContent = 'Return to Rox';
+      link.textContent = t('uiControls.returnToRox');
       root.appendChild(link);
       // Hand back to the app without waiting for a click; the link stays as
       // the fallback when the browser blocks or the user dismisses the prompt.

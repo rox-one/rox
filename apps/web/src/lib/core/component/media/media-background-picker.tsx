@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { BackgroundEffect } from '@core/media/background-effect';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import Image from '@icon/system/regular/image.svg';
@@ -74,7 +75,9 @@ export function MediaBackgroundPicker(props: {
               class="min-w-0 text-sm"
             >
               <Image class="size-4 shrink-0" />
-              <span class="flex-1 text-left">Backgrounds</span>
+              <span class="flex-1 text-left">
+                {t('uiControls.backgrounds')}
+              </span>
               <CaretDown class="size-3 shrink-0" />
             </Dropdown.Trigger>
           }
@@ -89,17 +92,22 @@ export function MediaBackgroundPicker(props: {
           >
             <For
               each={[
-                { value: 'none', label: 'None', caption: 'None', blur: 0 },
+                {
+                  value: 'none',
+                  label: t('uiControls.backgroundNone'),
+                  caption: t('uiControls.backgroundNone'),
+                  blur: 0,
+                },
                 {
                   value: 'light',
-                  label: 'Light blur',
-                  caption: 'Light',
+                  label: t('uiControls.backgroundLight'),
+                  caption: t('uiControls.backgroundLightShort'),
                   blur: 2,
                 },
                 {
                   value: 'heavy',
-                  label: 'Strong blur',
-                  caption: 'Strong',
+                  label: t('uiControls.backgroundStrong'),
+                  caption: t('uiControls.backgroundStrongShort'),
                   blur: 5,
                 },
               ]}
@@ -138,7 +146,7 @@ export function MediaBackgroundPicker(props: {
           ref={input}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          aria-label="Upload background image"
+          aria-label={t('uiControls.uploadBackground')}
           class="sr-only"
           tabindex={-1}
           onChange={(event) => {

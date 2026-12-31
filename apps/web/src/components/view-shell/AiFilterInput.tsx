@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
 import { Telemetry } from '@rox-one/observability';
@@ -20,8 +21,6 @@ export type AiFilterInputProps = {
 };
 
 type Feedback = { tone: 'note' | 'error'; text: string };
-
-const AI_FILTER_FAILED_MESSAGE = "Couldn't apply that filter. Try again.";
 
 /**
  * Plain-English filter box for list filter menus: type a description, press
@@ -51,7 +50,7 @@ export function AiFilterInput(props: AiFilterInputProps) {
       outcome = await props.onSubmit(query);
     } catch (error) {
       Telemetry.error(error, { surface: 'ai-filter' });
-      outcome = { status: 'error', message: AI_FILTER_FAILED_MESSAGE };
+      outcome = { status: 'error', message: t('uiControls.filterFailed') };
     }
     if (id !== requestId) return;
 
@@ -148,11 +147,11 @@ export function AiFilterInput(props: AiFilterInputProps) {
         <input
           ref={setInput}
           type="text"
-          aria-label="Filter with AI"
+          aria-label={t('uiControls.filterWithAi')}
           aria-busy={pending()}
           value={value()}
           readOnly={pending()}
-          placeholder={props.placeholder ?? 'Describe a filter…'}
+          placeholder={props.placeholder ?? t('uiControls.describeFilter')}
           autocomplete="off"
           spellcheck={false}
           class={cn(

@@ -2,6 +2,7 @@ import type {
   DraftAttempt,
   LocalDraft,
 } from '@app/features/email-compose/core/local-draft';
+import { inEnglish, type TranslationKey, t } from '@app/lib/i18n';
 import { crmSnapshotAuthorization } from '@app/lib/urql-solid/authorization';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -214,18 +215,19 @@ const reportError = (error: unknown) =>
  */
 function rejection(
   code: SaveEmailDraftFailureCode,
-  message: string,
+  notice: TranslationKey,
   threadId: string
 ): DraftWriteRejection {
+  const report = inEnglish(() => t(notice));
   if (code === 'NETWORK') {
-    toast.failure(message);
-    throw new Error(`${message}: network`);
+    toast.failure(t(notice));
+    throw new Error(`${report}: network`);
   }
   if (code === 'DRAFT_ALREADY_SENT') {
     fireAndForget(fetchAndCacheThread(threadId), 'email-draft-queue');
   } else {
-    toast.failure(message);
-    reportError(new Error(`${message}: ${code}`));
+    toast.failure(t(notice));
+    reportError(new Error(`${report}: ${code}`));
   }
   return code;
 }
@@ -426,7 +428,7 @@ export async function saveEmailDraftQueued(
       kind: 'rejected',
       code: rejection(
         outcome.code,
-        'Failed to save draft',
+        'appMessages.draftSaveFailed',
         input.args.threadDbId
       ),
     };
@@ -567,7 +569,11 @@ async function queueDraftDelete(
     if (outcome.code !== 'NETWORK') await abandon();
     return {
       kind: 'rejected',
-      code: rejection(outcome.code, 'Failed to delete draft', input.threadId),
+      code: rejection(
+        outcome.code,
+        'appMessages.draftDeleteFailed',
+        input.threadId
+      ),
     };
   }
   if (outcome.kind === 'queued') {

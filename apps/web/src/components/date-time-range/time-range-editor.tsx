@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { onElementConnect } from '@core/util/onElementConnect';
 import XIcon from '@icon/system/regular/x.svg';
 import { Button } from '@ui/components/Button';
@@ -117,8 +118,10 @@ export function TimeRangeEditor(props: {
             <Button
               size="icon-sm"
               variant="ghost"
-              aria-label={`Clear ${props.subject}`}
-              tooltip="Clear"
+              aria-label={t('uiControls.clearNamed', {
+                subject: props.subject,
+              })}
+              tooltip={t('common.clear')}
               onClick={clear}
             >
               <XIcon class="size-3.5" />
@@ -128,7 +131,7 @@ export function TimeRangeEditor(props: {
       />
       <Show when={backwards()}>
         <p id={errorId} role="alert" class="text-xs text-failure">
-          The end can’t be before the start.
+          {t('uiControls.endBeforeStart')}
         </p>
       </Show>
     </div>

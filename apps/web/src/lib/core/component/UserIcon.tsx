@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ENABLE_PROFILE_PICTURES } from '@core/constant/featureFlags';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
 import { staticFileSizedUrl } from '@core/constant/servers';
@@ -58,9 +59,9 @@ function ProfileImage(props: {
       const id = tryRoxId(props.id);
       return id
         ? (getShownEmail(id) ?? roxIdToEmail(id))
-        : props.email || 'User';
+        : props.email || t('uiControls.user');
     }
-    return props.email || 'User';
+    return props.email || t('uiControls.user');
   });
 
   const initials = () => {
