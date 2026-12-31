@@ -41,7 +41,6 @@ const FIXTURE: PlanCatalog<PlanId> = {
     plan('free', { price: { status: 'free' }, service: null }),
     plan('pro', { price: { status: 'unconfirmed' }, note: '30 days free' }),
     plan('business', { availability: 'unavailable' }),
-    plan('max', {}),
   ],
   groups: [
     {
@@ -52,7 +51,7 @@ const FIXTURE: PlanCatalog<PlanId> = {
       ].map((id) => ({
         id,
         label: `Fixture ${id}`,
-        values: { free: `${id} free`, business: false, max: true },
+        values: { free: `${id} free`, business: id === 'calls' },
       })),
     },
   ],
@@ -73,7 +72,7 @@ describe('plan views', () => {
       [...document.querySelectorAll<HTMLElement>(selector)].map(
         (element) => element.dataset.plan
       );
-    expect(ids('.rx-plan')).toEqual(['free', 'pro', 'business', 'max']);
+    expect(ids('.rx-plan')).toEqual(['free', 'pro', 'business']);
     expect(ids('.rx-matrix thead th[data-plan]')).toEqual(ids('.rx-plan'));
   });
 
@@ -82,7 +81,7 @@ describe('plan views', () => {
     const amounts = [...document.querySelectorAll('.rx-plan-price strong')].map(
       (element) => element.textContent
     );
-    expect(amounts).toEqual(['$0', '$32', '$80', '$200']);
+    expect(amounts).toEqual(['$0', '$20', '$32']);
     for (const { id, cta } of PLAN_CATALOG.plans)
       expect(card(id).getByRole('link', { name: cta })).toBeTruthy();
   });
@@ -91,7 +90,7 @@ describe('plan views', () => {
     open.billing = false;
     render(() => <PlanCards catalog={PLAN_CATALOG} />);
     expect(card('free').getByRole('link')).toBeTruthy();
-    for (const id of ['pro', 'business', 'max'] as const) {
+    for (const id of ['pro', 'business'] as const) {
       expect(card(id).queryByRole('link')).toBeNull();
       expect(card(id).getByText('Скоро')).toBeTruthy();
     }
@@ -117,7 +116,7 @@ describe('plan views', () => {
     expect(
       document.querySelector('thead th[data-plan="business"]')?.textContent
     ).toContain('Недоступен');
-    expect(card('max').getByRole('link', { name: 'Get max' })).toBeTruthy();
+    expect(card('free').getByRole('link', { name: 'Get free' })).toBeTruthy();
   });
 
   it('show a missing value as not confirmed', () => {
@@ -126,7 +125,9 @@ describe('plan views', () => {
     expect(cells[0]?.textContent).toBe('storage free');
     expect(cells[1]?.textContent).toBe('Уточняется');
     expect(cells[2]?.querySelector('[aria-label="Не входит"]')).toBeTruthy();
-    expect(cells[3]?.querySelector('[aria-label="Входит"]')).toBeTruthy();
+    expect(
+      document.querySelector('tr[data-row="calls"] [aria-label="Входит"]')
+    ).toBeTruthy();
   });
 });
 

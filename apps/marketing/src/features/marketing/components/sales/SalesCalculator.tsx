@@ -171,8 +171,8 @@ export function SalesCalculator(props: {
       </div>
       <p class="sales-calc-note">
         Monthly per-seat prices, billed yearly, from each tool’s pricing page in{' '}
-        {PRICES_CHECKED}. Rox is priced at Pro, {PLAN_PRICES.pro.monthly} a
-        seat per month.
+        {PRICES_CHECKED}. Rox is priced at Team, {PLAN_PRICES.business.monthly}{' '}
+        a seat per month.
       </p>
     </div>
   );

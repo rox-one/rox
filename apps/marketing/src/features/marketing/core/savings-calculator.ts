@@ -9,9 +9,9 @@ export { formatUsd } from './format-usd';
  * Competitor prices are their public per-seat rates billed annually (their
  * lowest advertised price), checked against each pricing page in October
  * 2026. Jira publishes a small-team per-user rate rather than an annual one.
- * Macro is compared at its Pro plan, priced in `plan-catalog.ts`.
+ * Rox is compared at its Team plan, billed monthly, priced in `plan-catalog.ts`.
  */
-export const ROX_SEAT_CENTS = PLAN_PRICES.pro.monthlyCents;
+export const ROX_SEAT_CENTS = PLAN_PRICES.business.monthlyCents;
 export const MAX_SEATS = 10_000;
 
 export const PRICES_CHECKED = 'октябре 2026 года';

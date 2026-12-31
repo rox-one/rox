@@ -18,7 +18,6 @@ import {
   PLAN_CATALOG,
   PLAN_PRICES,
 } from '../../features/marketing/core/plan-catalog';
-import { APP_BASE_URL } from '../utils/utilBaseUrl';
 import { demoHref, handleDemoClick } from '../utils/utilCta';
 import { setPageSeo } from '../utils/utilSeo';
 import './RoutePricing.css';
@@ -216,28 +215,6 @@ const faqItems: Array<{ q: string; a: JSX.Element; block?: boolean }> = [
     ),
   },
   {
-    q: 'What is the difference between Business and Max?',
-    a: (
-      <>
-        Both are for larger teams and come with white-glove onboarding:
-        SSO/SAML, a signed DPA, security and IT reviews, annual contracts with
-        invoicing, and priority support. Business includes 3× Pro’s AI usage;
-        Max includes 10× for heavy agent work. Both are{' '}
-        {PLAN_PRICES.business.annual} and {PLAN_PRICES.max.annual} per seat per
-        month billed annually, or {PLAN_PRICES.business.monthly} and{' '}
-        {PLAN_PRICES.max.monthly} billed monthly. Pro is self-serve and billed
-        monthly. To set up SSO or a contract,{' '}
-        <a
-          href={demoHref()}
-          onClick={() => handleDemoClick('pricing_faq_sales')}
-        >
-          talk to our team
-        </a>
-        .
-      </>
-    ),
-  },
-  {
     q: 'How do I manage or cancel my subscription?',
     a: (
       <>
@@ -275,7 +252,7 @@ const faqItems: Array<{ q: string; a: JSX.Element; block?: boolean }> = [
 export function RoutePricing() {
   setPageSeo({
     title: 'Pricing — Rox',
-    description: `Start free. Pro is ${PLAN_PRICES.pro.monthly} per seat per month, self-serve. Business is ${PLAN_PRICES.business.annual} per seat per month billed annually with 3× Pro usage, SSO/SAML, and a signed DPA. Max is ${PLAN_PRICES.max.annual} per seat per month billed annually with 10× Pro usage.`,
+    description: `Start free. Pro is ${PLAN_PRICES.pro.annual} and Team ${PLAN_PRICES.business.annual} per seat per month billed annually.`,
     path: '/pricing',
   });
   return (
@@ -284,7 +261,7 @@ export function RoutePricing() {
         <ProductHero
           product="Pricing"
           title="A plan for every team."
-          description="Start free. Pro is self-serve; Business and Max add more AI, security reviews, and white-glove onboarding for larger teams."
+          description="Start free. Pro is self-serve; Team adds one bill and white-glove onboarding."
         />
         <section class="pricing-plan-list" aria-label="Choose a plan">
           <PlanCards catalog={PLAN_CATALOG} />

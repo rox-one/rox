@@ -39,7 +39,7 @@ function CostBars(props: { chosen: readonly string[] }) {
   });
   const cost = () => summarizeComparison(props.chosen, 1).monthlySeatCents;
   const share = (cents: number) =>
-    `${(cents / Math.max(cost(), PLAN_PRICES.pro.monthlyCents)) * 100}%`;
+    `${(cents / Math.max(cost(), PLAN_PRICES.business.monthlyCents)) * 100}%`;
   const pieces = COMPARISON_GROUPS.flatMap((group, index) =>
     group.tools.map((tool) => ({ tool, tone: TONES[index] }))
   );
@@ -52,7 +52,7 @@ function CostBars(props: { chosen: readonly string[] }) {
         const parts = [...bars.querySelectorAll<HTMLElement>('i')];
         const to = [
           ...pieces.map(({ tool }) => width(tool.id, tool.plan.monthlyCents)),
-          share(PLAN_PRICES.pro.monthlyCents),
+          share(PLAN_PRICES.business.monthlyCents),
         ];
         const loaded = engine();
         parts.forEach((part, index) => {
@@ -84,14 +84,16 @@ function CostBars(props: { chosen: readonly string[] }) {
       <span>
         <i
           class="rox"
-          style={{ width: untrack(() => share(PLAN_PRICES.pro.monthlyCents)) }}
+          style={{
+            width: untrack(() => share(PLAN_PRICES.business.monthlyCents)),
+          }}
         />
       </span>
     </div>
   );
 }
 
-/** What a team pays for its programs in a year, next to the Pro plan. */
+/** What a team pays for its programs in a year, next to the Team plan. */
 function Costs() {
   const [chosen, setChosen] = createSignal<readonly string[]>(
     DEFAULT_COMPARISON_TOOLS
@@ -199,7 +201,7 @@ function Costs() {
           Сейчас, в год <Roll value={summary().toolsCents} format={formatUsd} />
         </p>
         <p>
-          Rox Pro, в год{' '}
+          Rox Team, в год{' '}
           <Roll value={summary().macroCents} format={formatUsd} />
         </p>
         <p class="rx-costs-result">
@@ -217,7 +219,7 @@ function Costs() {
           {formatUsd(Math.abs(summary().differenceCents))}
         </span>
         <small>
-          Pro стоит {PLAN_PRICES.pro.monthly} за человека в месяц.
+          Team стоит {PLAN_PRICES.business.monthly} за человека в месяц.
           {OPEN.billing
             ? ''
             : ' Оплата скоро откроется, пока работает бесплатный тариф.'}

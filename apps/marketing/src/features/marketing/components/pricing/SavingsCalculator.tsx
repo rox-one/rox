@@ -359,7 +359,7 @@ export function SavingsCalculator(
         >
           Estimates use published plans and count bundled apps once.
         </Show>{' '}
-        Rox Pro is {PLAN_PRICES.pro.monthly} per seat per month.
+        Rox Team is {PLAN_PRICES.business.monthly} per seat per month.
       </p>
     </div>
   );

@@ -6,6 +6,7 @@ import { ctaHref, handleCtaClick } from '../../../../app/utils/utilCta';
 import { OPEN } from '../../core/availability';
 import { formatUsd } from '../../core/format-usd';
 import {
+  AI_PACKS,
   annualSaving,
   type BillingPeriod,
   type CatalogPlan,
@@ -26,33 +27,32 @@ import './plans.css';
 const TONES: Record<string, Tone> = {
   pro: 'mail',
   business: 'task',
-  max: 'doc',
 };
 
-/** Ten bars, as many of them full as the plan has strong models next to Pro.
+/** A bar for every two dollars of the other makers' models a month holds.
     Free has one unbroken bar: Rox's own model has no limit. */
-function AiShare(props: { share: number | undefined }) {
+const BARS = 10;
+const DOLLARS_A_BAR = 2;
+
+function AiShare(props: { dollars: number | undefined }) {
+  const isWhole = () => props.dollars === undefined;
+  const full = () =>
+    props.dollars === undefined ? 1 : props.dollars / DOLLARS_A_BAR;
   return (
     <div class="rx-plan-share" aria-hidden="true">
       <small>
-        {props.share === undefined
-          ? 'Rox R1 Max: без лимита'
-          : `Сильные модели: ×${props.share}`}
+        {isWhole()
+          ? 'Rox R1 Max без лимита'
+          : `Claude, GPT и Gemini: $${props.dollars}`}
       </small>
-      <span class="rx-plan-ai" classList={{ whole: props.share === undefined }}>
+      <span class="rx-plan-ai" classList={{ whole: isWhole() }}>
         <For
           each={Array.from(
-            { length: props.share === undefined ? 1 : 10 },
+            { length: isWhole() ? 1 : BARS },
             (_, index) => index
           )}
         >
-          {(index) => (
-            <i
-              classList={{
-                full: index < (props.share ?? 1),
-              }}
-            />
-          )}
+          {(index) => <i classList={{ full: index < full() }} />}
         </For>
       </span>
     </div>
@@ -139,7 +139,7 @@ function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
           {props.plan.cta}
         </a>
       </Show>
-      <AiShare share={props.plan.aiShare} />
+      <AiShare dollars={props.plan.aiDollars} />
       <ul>
         <For each={props.plan.features}>
           {(feature) => (
@@ -204,6 +204,25 @@ export function PlanCards(props: { catalog: PlanCatalog }) {
         </For>
       </div>
     </>
+  );
+}
+
+/** What to do when a month's models run out, under the plans. */
+export function ModelPacks() {
+  return (
+    <div class="rx-card rx-packs" data-tone="doc">
+      <div>
+        <h2>Нужно больше Claude, GPT и Gemini?</h2>
+        <p>
+          {OPEN.billing ? 'Докупите' : 'Скоро можно будет докупить'} пакет к Pro
+          или Team. Он не сгорает, а без него агенты продолжат работу на Rox R1
+          Max.
+        </p>
+      </div>
+      <ul aria-label="Размеры пакетов">
+        <For each={AI_PACKS}>{(dollars) => <li>${dollars}</li>}</For>
+      </ul>
+    </div>
   );
 }
 

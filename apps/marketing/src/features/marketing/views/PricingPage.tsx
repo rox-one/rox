@@ -7,7 +7,11 @@ import {
   type Question,
 } from '../components/PageParts';
 import { CostsCall } from '../components/pricing/CostsCall';
-import { PlanCards, PlanMatrix } from '../components/pricing/PlanCatalogViews';
+import {
+  ModelPacks,
+  PlanCards,
+  PlanMatrix,
+} from '../components/pricing/PlanCatalogViews';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { OPEN } from '../core/availability';
 import { PLAN_CATALOG, PLAN_PRICES } from '../core/plan-catalog';
@@ -20,40 +24,41 @@ const QUESTIONS: readonly Question[] = [
     a: (
       <p>
         Начните с Free: в нём есть все разделы Rox и агенты на модели Rox R1
-        Max. Pro нужен для моделей Anthropic, OpenAI и Google или если почтовых
-        ящиков больше двух. Business подходит команде, а Max тем, чьи агенты
-        работают на сильных моделях весь день.
+        Max. Перейдите на Pro, если нужны Claude, GPT и Gemini или третий
+        почтовый ящик. Team берут, когда за несколько человек платит компания.
       </p>
     ),
   },
   {
-    q: 'Что будет, если закончится объём сильных моделей?',
+    q: 'На сколько хватает моделей в Pro и Team?',
+    a: (
+      <p>
+        Мы считаем расход по ценам производителей моделей: на Pro это $10 в
+        месяц, на Team $16 у каждого. Сильная модель тратит их быстрее, чем
+        лёгкая, а длинная задача быстрее, чем короткий вопрос. Работа на Rox R1
+        Max в этот расход не входит. Объём обновляется каждый месяц, остаток не
+        переносится.
+      </p>
+    ),
+  },
+  {
+    q: 'Что будет, если модели закончатся раньше?',
     a: (
       <p>
         Агенты продолжат работать на Rox R1 Max.{' '}
         {OPEN.billing
-          ? 'Чтобы вернуться к сильным моделям раньше, перейдите на тариф больше, купите пакет или включите оплату по расходу с месячным пределом. Купленные пакеты не сгорают.'
-          : 'Когда откроется оплата, можно будет перейти на тариф больше.'}{' '}
-        Объём обновляется каждый месяц, остаток не переносится.
+          ? 'Чтобы вернуться к Claude, GPT и Gemini раньше, купите пакет от $10. Он не сгорает. Расход из пакета стоит на 25% дороже цены производителя.'
+          : 'Когда откроется оплата, можно будет купить пакет от $10. Он не сгорает, а расход из него будет стоить на 25% дороже цены производителя.'}
       </p>
     ),
   },
   {
-    q: 'Можно ли работать одному?',
+    q: 'Чем Team отличается от нескольких Pro?',
     a: (
       <p>
-        Да. Цена за человека одинаковая и для одного, и для команды. Коллег
-        можно пригласить в любой момент.
-      </p>
-    ),
-  },
-  {
-    q: 'Могут ли у людей в команде быть разные тарифы?',
-    a: (
-      <p>
-        Да. В одной команде бывают Pro, Business и Max. Платное место нужно
-        каждому участнику такой команды. Объём ИИ у каждого свой, пакеты и
-        оплата по расходу общие.
+        На Pro каждый платит за себя. На Team компания получает один счёт, общие
+        пакеты моделей с месячным пределом, помощь специалиста при переносе и
+        приоритетную поддержку. Моделей у каждого больше, чем на Pro.
       </p>
     ),
   },
@@ -93,8 +98,8 @@ const QUESTIONS: readonly Question[] = [
 
 export default function PricingPage() {
   setPageSeo({
-    title: 'Тарифы Rox: бесплатно, Pro, Business и Max',
-    description: `Начните бесплатно. Pro стоит ${PLAN_PRICES.pro.annual} за человека в месяц, Business ${PLAN_PRICES.business.annual} и Max ${PLAN_PRICES.max.annual} при оплате за год. Почта, чаты, документы, задачи и агенты есть на каждом тарифе.`,
+    title: 'Тарифы Rox: Free, Pro и Team',
+    description: `Rox бесплатный. Pro с моделями Claude, GPT и Gemini стоит ${PLAN_PRICES.pro.annual} в месяц, Team для компании ${PLAN_PRICES.business.annual} за человека при оплате за год.`,
     path: '/pricing',
     lang: 'ru',
   });
@@ -102,11 +107,11 @@ export default function PricingPage() {
     <Page>
       <PageHero
         icon={<RoxAppIcon size={64} />}
-        heading="Начните бесплатно"
+        heading="Rox бесплатный. Платите, когда нужно больше"
         lead={
           OPEN.billing
-            ? 'Почта, чаты, звонки, документы, задачи и агенты есть на каждом тарифе. Платные добавляют модели Anthropic, OpenAI и Google.'
-            : 'Почта, чаты, звонки, документы, задачи и агенты есть на каждом тарифе. Платные добавят модели Anthropic, OpenAI и Google, оплата откроется скоро.'
+            ? 'Почта, чаты, звонки, документы, задачи и агенты есть на каждом тарифе. Pro добавляет Claude, GPT и Gemini, Team ещё и общий счёт для компании.'
+            : 'Почта, чаты, звонки, документы, задачи и агенты есть на каждом тарифе. Pro добавит Claude, GPT и Gemini, Team ещё и общий счёт для компании. Оплата откроется скоро.'
         }
         behind={
           <HeroThreads
@@ -116,6 +121,7 @@ export default function PricingPage() {
       />
       <section class="rx-section" aria-label="Тарифы">
         <PlanCards catalog={PLAN_CATALOG} />
+        <ModelPacks />
         <PlanMatrix catalog={PLAN_CATALOG} />
       </section>
       <CostsCall />

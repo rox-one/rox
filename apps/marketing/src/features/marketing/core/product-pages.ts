@@ -923,7 +923,7 @@ export const PRODUCT_PAGES: Record<string, ProductPageText> = {
       },
       {
         q: 'Сколько сценариев можно держать включёнными?',
-        a: `${ROUTINES.free} на Free, ${ROUTINES.pro} на Pro, ${ROUTINES.business} на Business и ${ROUTINES.max} на Max. Выключенные и уже выполненные разовые сценарии не считаются.`,
+        a: `${ROUTINES.free} на Free, ${ROUTINES.pro} на Pro и ${ROUTINES.business} на Team. Выключенные и уже выполненные разовые сценарии не считаются.`,
       },
       {
         q: 'Расходуют ли сценарии объём ИИ?',
