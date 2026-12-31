@@ -3,6 +3,12 @@ use utoipa::ToSchema;
 
 use crate::document::FileType;
 
+/// Largest Office source or generated object accepted by the conversion pipeline.
+///
+/// Producers and the converter share this limit so an object cannot exhaust an
+/// earlier ingestion worker before the converter applies the same boundary.
+pub const MAX_CONVERSION_FILE_BYTES: u64 = 256 * 1024 * 1024;
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct ConvertRequest {
     /// The bucket of the current item

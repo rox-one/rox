@@ -3,25 +3,60 @@ use sha2::{Digest, Sha256};
 use std::io::{Cursor, Read};
 
 use lambda_runtime::tracing;
+use shared_types::convert::MAX_CONVERSION_FILE_BYTES;
 use zip::ZipArchive;
 
 use crate::models::DocumentBomPart;
 
+/// Maximum number of files accepted from one Office OpenXML package.
+const MAX_DOCUMENT_PARTS: usize = 10_000;
+
 #[tracing::instrument(skip(document_content))]
 /// Create a list of document bom parts from a document key parts and a bucket.
 pub fn unzip(document_content: &[u8]) -> Result<Vec<DocumentBomPart>, anyhow::Error> {
+    unzip_with_limits(
+        document_content,
+        MAX_CONVERSION_FILE_BYTES,
+        MAX_DOCUMENT_PARTS,
+    )
+}
+
+fn unzip_with_limits(
+    document_content: &[u8],
+    max_uncompressed_bytes: u64,
+    max_parts: usize,
+) -> Result<Vec<DocumentBomPart>, anyhow::Error> {
     let reader = Cursor::new(document_content);
     let mut zip = ZipArchive::new(reader)?;
+    anyhow::ensure!(
+        zip.len() <= max_parts,
+        "Office package contains more than {max_parts} parts"
+    );
 
     let mut document_bom_parts: Vec<DocumentBomPart> = Vec::new();
+    let mut remaining_bytes = max_uncompressed_bytes;
 
     for i in 0..zip.len() {
         let mut file = zip.by_index(i)?;
         if !file.is_file() {
             continue;
         }
+        anyhow::ensure!(
+            file.size() <= remaining_bytes,
+            "Office package exceeds the uncompressed byte limit"
+        );
+
+        let path = file.name()?.into_owned();
         let mut file_contents = Vec::new();
-        file.read_to_end(&mut file_contents)?;
+        (&mut file)
+            .take(remaining_bytes.saturating_add(1))
+            .read_to_end(&mut file_contents)?;
+        let file_bytes = u64::try_from(file_contents.len())?;
+        anyhow::ensure!(
+            file_bytes <= remaining_bytes,
+            "Office package exceeds the uncompressed byte limit"
+        );
+        remaining_bytes -= file_bytes;
 
         let mut hasher = Sha256::new();
         hasher.update(&file_contents);
@@ -30,7 +65,7 @@ pub fn unzip(document_content: &[u8]) -> Result<Vec<DocumentBomPart>, anyhow::Er
 
         document_bom_parts.push(DocumentBomPart {
             sha: sha_hash,
-            path: file.name()?.into_owned(),
+            path,
             content: file_contents,
         });
     }
@@ -40,7 +75,39 @@ pub fn unzip(document_content: &[u8]) -> Result<Vec<DocumentBomPart>, anyhow::Er
 
 #[cfg(test)]
 mod tests {
+    use std::io::{Cursor, Write};
+
+    use zip::{ZipWriter, write::SimpleFileOptions};
+
+    use super::unzip_with_limits;
     use crate::service::document::*;
+
+    fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut bytes = Cursor::new(Vec::new());
+        {
+            let mut archive = ZipWriter::new(&mut bytes);
+            for (name, content) in entries {
+                archive.start_file(*name, SimpleFileOptions::default()).unwrap();
+                archive.write_all(content).unwrap();
+            }
+            archive.finish().unwrap();
+        }
+        bytes.into_inner()
+    }
+
+    #[test]
+    fn rejects_excess_uncompressed_bytes() {
+        let bytes = archive(&[("word/document.xml", b"12345")]);
+
+        assert!(unzip_with_limits(&bytes, 4, 10).is_err());
+    }
+
+    #[test]
+    fn rejects_excess_part_count() {
+        let bytes = archive(&[("one", b"1"), ("two", b"2")]);
+
+        assert!(unzip_with_limits(&bytes, 10, 1).is_err());
+    }
 
     #[test]
     fn test_unzipping_docx_file() {

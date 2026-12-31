@@ -1285,8 +1285,9 @@ mod failed_conversion_marking {
     use tracing_subscriber::layer::SubscriberExt as _;
 
     use crate::process::convert::{
-        CONVERT_MAX_RECEIVES, ConvertError, EXIT_CONVERSION_FAILED, EXIT_LOK_INIT_FAILED,
-        EXIT_LOW_DISK_SPACE, FailedDocumentStore, MIN_FREE_DISK_BYTES_FOR_DAMAGED,
+        CONVERT_MAX_RECEIVES, ConvertError, EXIT_CONVERSION_FAILED, EXIT_FILE_TOO_LARGE,
+        EXIT_LOK_INIT_FAILED, EXIT_LOW_DISK_SPACE, FailedDocumentStore,
+        MIN_FREE_DISK_BYTES_FOR_DAMAGED,
         available_disk_bytes, classify_child_status, conversion_failure_exit_code,
         has_sufficient_disk_space, is_last_receive, process_message_with, run_lok_conversion,
         word_document_id_for_failure,
@@ -1689,6 +1690,16 @@ mod failed_conversion_marking {
             )
             .unwrap_err();
             assert!(!child_low_disk.is_conversion_failure());
+        }
+
+        for status in [
+            WaitStatus::Exited(pid, EXIT_FILE_TOO_LARGE),
+            WaitStatus::Signaled(pid, Signal::SIGXFSZ, false),
+        ] {
+            let too_large =
+                classify_child_status("job", pid, status, false, true, false).unwrap_err();
+            assert!(too_large.is_too_large());
+            assert!(!too_large.is_conversion_failure());
         }
 
         // Supplemental parent-side full-disk check still protects crashes.
