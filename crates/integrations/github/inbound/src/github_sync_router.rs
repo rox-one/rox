@@ -11,9 +11,11 @@ mod test;
 use std::sync::Arc;
 
 use axum::{
+    body::Bytes,
     Router,
-    extract::{FromRef, FromRequest, Query, Request, State},
-    response::Redirect,
+    extract::{DefaultBodyLimit, FromRef, FromRequest, Query, Request, State},
+    http::header::CONTENT_LENGTH,
+    response::{IntoResponse, Redirect, Response},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use reqwest::StatusCode;
@@ -36,6 +38,10 @@ use github_core::{
 };
 
 use crate::GithubApiError;
+
+/// GitHub caps webhook payloads at 25 MB. This slightly larger binary ceiling
+/// accepts every provider delivery while bounding unauthenticated buffering.
+const MAX_GITHUB_WEBHOOK_BODY_BYTES: usize = 25 * 1024 * 1024;
 
 /// Router state containing the GitHub sync, entity access, and authorization services.
 pub struct GithubSyncRouterState<T, Eas, Auth> {
@@ -89,7 +95,8 @@ where
         )
         .route(
             "/webhook",
-            axum::routing::post(github_webhook_event_route::<T, Eas, Auth>),
+            axum::routing::post(github_webhook_event_route::<T, Eas, Auth>)
+                .layer(DefaultBodyLimit::max(MAX_GITHUB_WEBHOOK_BODY_BYTES)),
         )
         .with_state(state)
 }
@@ -253,41 +260,57 @@ where
     Eas: EntityAccessService,
     Auth: RoxAuthorizationService,
 {
-    type Rejection = GithubApiError;
+    type Rejection = Response;
 
     async fn from_request(
         req: Request,
         state: &GithubSyncRouterState<T, Eas, Auth>,
     ) -> Result<Self, Self::Rejection> {
-        let (parts, body) = req.into_parts();
+        let declared_body_too_large = req.headers().get(CONTENT_LENGTH).is_some_and(|value| {
+            match value
+                .to_str()
+                .ok()
+                .and_then(|value| value.parse::<u64>().ok())
+            {
+                Some(length) => length > MAX_GITHUB_WEBHOOK_BODY_BYTES as u64,
+                None => true,
+            }
+        });
+        if declared_body_too_large {
+            return Err((StatusCode::PAYLOAD_TOO_LARGE, "request body too large").into_response());
+        }
 
-        let event_type = parts
-            .headers
+        let event_type = req
+            .headers()
             .get("X-GitHub-Event")
             .and_then(|v| v.to_str().ok())
-            .unwrap_or("unknown");
+            .unwrap_or("unknown")
+            .to_owned();
 
-        let signature = parts
-            .headers
+        let signature = req
+            .headers()
             .get("X-Hub-Signature-256")
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("sha256="))
-            .ok_or(GithubError::InvalidWebhookSignature)?;
+            .map(str::to_owned)
+            .ok_or(GithubError::InvalidWebhookSignature)
+            .map_err(|error| GithubApiError::from(error).into_response())?;
 
-        let delivery_id = parts
-            .headers
+        let delivery_id = req
+            .headers()
             .get("X-GitHub-Delivery")
             .and_then(|v| v.to_str().ok())
             .map(str::to_owned);
 
-        let body = axum::body::to_bytes(body, usize::MAX)
+        let body = Bytes::from_request(req, state)
             .await
-            .map_err(|e| GithubError::Internal(e.into()))?;
+            .map_err(IntoResponse::into_response)?;
 
         let event = state
             .service
-            .validate_webhook_event(event_type, signature, &body)
-            .await?
+            .validate_webhook_event(&event_type, &signature, &body)
+            .await
+            .map_err(|error| GithubApiError::from(error).into_response())?
             .with_delivery_id(delivery_id);
 
         Ok(GithubWebhookEventExtractor(event))
