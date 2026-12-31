@@ -57,7 +57,7 @@ export function useChannelPictureEditor() {
   const save = async (
     channelId: string,
     file: File | null,
-    failure = 'Could not update channel picture. Please try again.'
+    failure = t('smallPages.pictureUpdateFailed')
   ) => {
     try {
       await mutation.mutateAsync({ channelId, file });
@@ -87,11 +87,7 @@ export function useChannelPictureEditor() {
      * so a failure says where to try again.
      */
     upload: (channelId: string, file: File) =>
-      save(
-        channelId,
-        file,
-        'Could not save the new channel’s picture. Set it again from the channel menu.'
-      ),
+      save(channelId, file, t('smallPages.newPictureFailed')),
   };
 }
 

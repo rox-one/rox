@@ -1,4 +1,5 @@
 import type { EmailThread } from '@app/features/email-thread/core/email-thread';
+import { t } from '@app/lib/i18n';
 import {
   EntityLoadGate,
   type EntityLoadResult,
@@ -44,7 +45,7 @@ export function EmailThreadLoadGate<
             props.result.data() === undefined &&
             (props.result.isPending() || error() === undefined),
         }}
-        loadErrorTitle="Unable to load this email"
+        loadErrorTitle={t('smallPages.emailLoadError')}
         loadingFallback={<EmailThreadSkeleton />}
         onRetry={props.onRetry}
       >

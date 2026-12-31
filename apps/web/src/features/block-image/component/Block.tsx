@@ -1,4 +1,5 @@
 import { useBlockEntityCommands } from '@app/features/next-soup/actions';
+import { t } from '@app/lib/i18n';
 import { FileSidePanelSections, SidePanel } from '@components/app/side-panel';
 import { useBlockId } from '@core/block';
 import { DocumentBlockContainer } from '@core/component/DocumentBlockContainer';
@@ -43,7 +44,10 @@ export default function BlockImage() {
               {(file) => (
                 <ImageContent
                   file={file()}
-                  alt={blockMetadataSignal()?.documentName || 'Image'}
+                  alt={
+                    blockMetadataSignal()?.documentName ||
+                    t('uiControls.kindImage')
+                  }
                 />
               )}
             </Show>

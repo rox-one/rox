@@ -71,7 +71,7 @@ export function CaptureBanner(props: {
           disabled={props.refreshing}
           onClick={() => props.onRefresh?.()}
         >
-          Try again
+          {t('smallPages.tryAgain')}
         </Button>
       </Show>
     </div>

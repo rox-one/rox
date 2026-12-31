@@ -27,7 +27,7 @@ export function TemplateCard(props: {
         <Card.Metadata class="flex-nowrap items-start gap-x-1.5">
           <ClockCounterIcon class="size-4 shrink-0" />
           <span class="min-w-0 [overflow-wrap:anywhere]">
-            Routine template by {props.authorName}
+            {t('smallPages.templateBy', { name: props.authorName })}
           </span>
         </Card.Metadata>
         <Card.Title>{props.name}</Card.Title>

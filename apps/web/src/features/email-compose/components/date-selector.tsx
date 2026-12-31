@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { DatePickerUI } from '@core/component/DatePicker/DatePickerUI';
 import { useDateSearch } from '@core/util/dateSearch/useDateSearch';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -421,7 +421,7 @@ export const DateSelector = (props: DateSelectorProps) => {
                     }
                   >
                     <div class="text-center py-2 text-ink-muted text-sm">
-                      No dates match "{searchQuery()}"
+                      {t('smallPages.noDates', { query: searchQuery() })}
                     </div>
                   </Show>
                 </Show>
@@ -449,8 +449,13 @@ export const DateSelector = (props: DateSelectorProps) => {
                 <span>{t('mailCompose.useQueriesLike')} </span>
                 <code class="bg-active px-1">3d</code>,{' '}
                 <code class="bg-active px-1">1w</code>,{' '}
-                <code class="bg-active px-1">feb 17</code>, or{' '}
-                <code class="bg-active px-1">tomorrow</code>
+                <code class="bg-active px-1">
+                  {t('smallPages.exampleDate')}
+                </code>
+                {t('smallPages.or')}{' '}
+                <code class="bg-active px-1">
+                  {t('smallPages.exampleTomorrow')}
+                </code>
               </div>
             </div>
             <Show when={props.footer}>
@@ -476,7 +481,18 @@ const CurrentValueDisplay = (props: CurrentValueDisplayProps) => {
   const currentDateDisplay = createMemo(() => {
     if (props.selectedOption.type === 'select-custom') return '';
     try {
-      return format(props.selectedOption.date, "MMMM d, yyyy 'at' h:mm a");
+      const { date } = props.selectedOption;
+      return t('itemLists.dateAtTime', {
+        date: date.toLocaleDateString(formatLocale(), {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        }),
+        time: date.toLocaleTimeString(formatLocale(), {
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+      });
     } catch {
       return t('mailCompose.invalidDate');
     }
@@ -488,7 +504,7 @@ const CurrentValueDisplay = (props: CurrentValueDisplayProps) => {
         <Show when={props.showValue}>
           <div class="flex min-w-0 flex-1 items-center gap-2 px-1.5">
             <span class="shrink-0 text-xs text-ink-muted">
-              {props.currentLabel ?? 'Current:'}
+              {props.currentLabel ?? t('smallPages.currentDate')}
             </span>
             <span class="min-w-0 truncate text-xs font-medium">
               {currentDateDisplay()}

@@ -79,7 +79,9 @@ function announceCancelledWithoutDraft(
 ) {
   span?.setAttr('email_send.undo.outcome', 'cancelled_draft_not_reopened');
   reportUndoFailure(error, step, span);
-  toast.success('Send cancelled', { subtext: 'Your draft is in Drafts' });
+  toast.success(t('smallPages.sendCancelled'), {
+    subtext: t('smallPages.draftKept'),
+  });
 }
 
 /** Durable undo survives navigation and restores only confirmed cancellations. */
@@ -106,12 +108,12 @@ export async function runQueuedUndoSend(options: {
       // A submitted send waits for the server to confirm the cancellation,
       // which online takes a moment; only then is the draft restored.
       await toast.promise(cancelEmailSendAndConfirm(intent), {
-        loading: 'Cancelling send…',
+        loading: t('smallPages.cancellingSend'),
       });
       step = 'reopen';
       await options.onUndone();
       span.setAttr('email_send.undo.outcome', 'cancelled');
-      toast.success('Send cancelled');
+      toast.success(t('smallPages.sendCancelled'));
     } catch (error) {
       if (error instanceof EmailSendDraftNotRestored) step = 'restore';
       // The claim stays: this send is cancelled, so a late click has nothing to undo.
@@ -122,16 +124,16 @@ export async function runQueuedUndoSend(options: {
       endUndoSend(draftId);
       if (error instanceof EmailSendCancellationPending) {
         span.setAttr('email_send.undo.outcome', 'pending');
-        toast.alert('Cancellation pending', {
-          subtext: 'Waiting for confirmation',
+        toast.alert(t('smallPages.cancelPending'), {
+          subtext: t('smallPages.waitingConfirm'),
         });
         return;
       }
       span.error(reportUndoFailure(error, step, span));
       if (error instanceof EmailSendCancellationTooLate) {
         span.setAttr('email_send.undo.outcome', 'too_late');
-        toast.failure('Too late to undo', {
-          subtext: 'Delivery has already started',
+        toast.failure(t('smallPages.tooLate'), {
+          subtext: t('smallPages.deliveryStarted'),
         });
       } else {
         const unconfirmed = error instanceof EmailSendDeliveryUnconfirmed;
@@ -142,7 +144,7 @@ export async function runQueuedUndoSend(options: {
         toast.failure(
           error instanceof EmailSendDeliveryUnconfirmed
             ? error.message
-            : 'Failed to undo send'
+            : t('smallPages.undoFailed')
         );
       }
     }

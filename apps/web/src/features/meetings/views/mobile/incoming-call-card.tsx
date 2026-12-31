@@ -15,7 +15,11 @@ export function MobileIncomingCallCard(props: {
   onJoin: () => void;
   onDecline: () => void;
 }) {
-  const title = () => props.title || 'Quick Call';
+  // A call nobody named carries the stored English default.
+  const title = () =>
+    !props.title || props.title === 'Quick Call'
+      ? t('smallPages.quickCall')
+      : props.title;
   const remainingSeconds = () => Math.ceil(props.remainingMs / 1000);
   const initials = () =>
     props.callerName
@@ -37,7 +41,9 @@ export function MobileIncomingCallCard(props: {
         aria-valuemin={0}
         aria-valuemax={MEETING_INVITATION_RING_MS / 1000}
         aria-valuenow={remainingSeconds()}
-        aria-valuetext={`${remainingSeconds()} seconds remaining`}
+        aria-valuetext={t('smallPages.secondsLeft', {
+          count: remainingSeconds(),
+        })}
         class="absolute inset-x-0 top-0 h-1 overflow-hidden bg-accent-bg"
       >
         <div
@@ -65,7 +71,7 @@ export function MobileIncomingCallCard(props: {
           </div>
           <h2 class="truncate text-base font-semibold">{title()}</h2>
           <p class="truncate text-sm text-ink-muted">
-            {props.callerName} is calling you
+            {t('smallPages.isCallingYou', { name: props.callerName })}
           </p>
         </div>
       </div>

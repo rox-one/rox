@@ -1009,7 +1009,7 @@ export function Channel(props: ChannelProps) {
         loadingFallback={
           <ChannelLoading composerClass={composerClass} inPlace={!!callPanel} />
         }
-        loadErrorTitle="Unable to load this channel"
+        loadErrorTitle={t('smallPages.channelLoadError')}
         onRetry={() => fireAndForget(messagesQuery.refetch(), 'channel')}
         unauthorized={
           <ChannelAccessDenied

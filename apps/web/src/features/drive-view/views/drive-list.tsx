@@ -289,7 +289,7 @@ export function DriveList() {
     if (source.hasMore()) return t('drive.lookingForMatchingFiles');
     if (isSearching()) return t('drive.noFilesMatchSearch');
 
-    return 'Your native files live in Drive. Upload or create files here, or import them from another service.';
+    return t('smallPages.driveEmpty');
   };
 
   return (

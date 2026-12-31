@@ -71,10 +71,7 @@ export function MeetingList(props: {
                 </div>
               }
             >
-              <p class="text-xs text-ink-muted">
-                This link will no longer let people join. Current participants
-                can stay in the call, and calendar invitations are kept.
-              </p>
+              <p class="text-xs text-ink-muted">{t('smallPages.linkStops')}</p>
               <div class="flex gap-2 justify-end">
                 <Button
                   size="sm"

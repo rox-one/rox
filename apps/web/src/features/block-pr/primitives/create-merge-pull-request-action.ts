@@ -2,7 +2,6 @@ import { t } from '@app/lib/i18n';
 import { startUiOperation } from '@app/observability/ui-operation';
 import { toast } from '@core/component/Toast/Toast';
 import { ThrownResultError } from '@core/util/result';
-import { Telemetry } from '@rox-one/observability';
 import {
   currentQueryAccount,
   isCurrentQueryAccount,
@@ -17,6 +16,7 @@ import {
   claimAcceptedMergeResult,
   useAcceptedMergeOperation,
 } from '@queries/storage/pr-merge-progress';
+import { Telemetry } from '@rox-one/observability';
 import type {
   GithubMergeMethod,
   MergeGithubPullRequestResponse,
@@ -93,7 +93,7 @@ export function createMergePullRequestAction(options: {
     // Older deployed servers return only completed merges, without the status tag.
     const state = response.status ?? 'merged';
     if (state === 'merged') {
-      toast.success(`Merged ${prDisplayName(target)}`);
+      toast.success(t('smallPages.merged', { name: prDisplayName(target) }));
       options.onMerged?.(target);
     } else if (state === 'enqueued') {
       toast.success(t('entityActions.toastPrMergeQueued'));
@@ -202,7 +202,7 @@ export function createMergePullRequestAction(options: {
       operation.finish('error');
       if (!isCurrentQueryAccount(account)) return;
       toast.failure(
-        pullRequestFailureMessage(error, 'Failed to merge pull request')
+        pullRequestFailureMessage(error, t('smallPages.mergeFailed'))
       );
     }
   };

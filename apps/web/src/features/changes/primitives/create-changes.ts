@@ -3,6 +3,7 @@
  * built from the capability contract and handed to the views together.
  */
 
+import { t } from '@app/lib/i18n';
 import type { Accessor } from 'solid-js';
 import type { ChangesContext, PaneViewState } from '../context/changes-context';
 import type { DiffStyle } from '../core/layout';
@@ -86,7 +87,7 @@ export function createChanges(options: {
       // Hosts may report clipboard failures by rejecting or returning false.
     }
     // The copy button confirms success in place.
-    if (!copied) host.notify('The path could not be copied', 'failure');
+    if (!copied) host.notify(t('smallPages.pathNotCopied'), 'failure');
     return copied;
   };
 
@@ -126,7 +127,7 @@ export function createChanges(options: {
       if (!agent) return;
       if (sendableNotes(review.notes()).length === 0) return;
       if (!agent.canSend()) {
-        host.notify('The agent cannot take a prompt right now.', 'failure');
+        host.notify(t('smallPages.agentBusy'), 'failure');
         return;
       }
       const markdown = consumeSendableNotes();

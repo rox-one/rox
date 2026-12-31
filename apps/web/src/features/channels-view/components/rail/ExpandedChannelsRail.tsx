@@ -352,12 +352,12 @@ function ExpandedSearchResults(props: { search: ChannelRailSearch }) {
           }
           description={
             query() ? (
-              <span>
-                No conversations match{' '}
-                <span class="[overflow-wrap:anywhere]">“{query()}”</span>
+              <span class="[overflow-wrap:anywhere]">
+                {' '}
+                {t('smallPages.noConversationsFor', { query: query() })}{' '}
               </span>
             ) : (
-              'Channels and direct messages you join will appear here.'
+              t('smallPages.railEmpty')
             )
           }
           primaryAction={

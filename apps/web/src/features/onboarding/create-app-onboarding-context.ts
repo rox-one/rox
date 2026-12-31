@@ -447,11 +447,11 @@ export function createAppOnboardingContext(): OnboardingContext {
         await url;
       } catch (error) {
         if (!createInviteLink.isError)
-          toast.failure("Couldn't get your team's invite link");
+          toast.failure(t('smallPages.inviteLinkFailed'));
         throw error;
       }
       if (await copied) return;
-      toast.failure('Could not copy invite link');
+      toast.failure(t('smallPages.inviteLinkNotCopied'));
       throw new Error('Could not copy invite link');
     },
     sendReferralInvites: async (emails) => {
@@ -463,7 +463,7 @@ export function createAppOnboardingContext(): OnboardingContext {
         ? userInfo.data.referralCode
         : undefined;
       if (!code) {
-        toast.failure("Your referral link isn't ready yet");
+        toast.failure(t('smallPages.referralNotReady'));
         throw new Error('No referral code');
       }
       await copyLink(

@@ -1,3 +1,4 @@
+import { formatLocale } from '@app/lib/i18n';
 import { createRoot } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { temporaryEnable } from '../components/plan-summary';
@@ -106,7 +107,7 @@ describe('temporaryEnable', () => {
     const temporary = temporaryEnable(plan(900), now);
     expect(temporary?.minutes).toBe(15);
     expect(temporary?.until).toBe(
-      new Date('2026-12-16T10:15:00Z').toLocaleTimeString(undefined, {
+      new Date('2026-12-16T10:15:00Z').toLocaleTimeString(formatLocale(), {
         hour: '2-digit',
         minute: '2-digit',
       })

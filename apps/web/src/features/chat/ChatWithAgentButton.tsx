@@ -72,7 +72,7 @@ async function createAndOpenAgent(seed: {
 }) {
   const manager = globalSplitManager();
   if (!seed.replaceSplit && !manager) {
-    toast.failure('Unable to open chat');
+    toast.failure(t('smallPages.openChatFailed'));
     return false;
   }
   // Unsent text with no session settings is a draft for the new-conversation
@@ -204,13 +204,14 @@ export function ChatWithAgentButton(props: {
       setOpening(false);
     }
   }
-  const tooltip = () => (props.label ? undefined : 'Chat with Agent');
+  const tooltip = () =>
+    props.label ? undefined : t('smallPages.chatWithAgent');
   return (
     <HeaderActionButton
       grouped={props.grouped}
       size={props.size}
       tooltip={tooltip()}
-      label={props.label ?? 'Chat'}
+      label={props.label ?? t('smallPages.chat')}
       icon={
         <AgentIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
       }

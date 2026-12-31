@@ -70,8 +70,9 @@ export function MeetingParticipants(props: {
           </div>
           <div class="min-w-0">
             <p class="text-sm font-medium">
-              {participants().length}{' '}
-              {participants().length === 1 ? 'person' : 'people'} in this call
+              {t('smallPages.peopleInThisCall', {
+                count: participants().length,
+              })}
             </p>
             <TruncatedText
               class="block text-sm text-ink-muted"

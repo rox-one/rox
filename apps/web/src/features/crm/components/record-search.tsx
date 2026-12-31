@@ -214,7 +214,9 @@ export function PickedRecord(props: {
             disabled={props.disabled}
             onClick={change()}
           >
-            Change {props.recordType}
+            {props.recordType === 'company'
+              ? t('smallPages.changeCompany')
+              : t('smallPages.changeContact')}
           </Button>
         )}
       </Show>

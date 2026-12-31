@@ -1,5 +1,5 @@
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { enableExtensionSurfacesV2 } from '@core/constant/featureFlags';
 import {
   temporaryEnablesOf,
@@ -27,7 +27,7 @@ export function TemporaryBadge(props: {
     <Show when={temporary()}>
       {(enable) => {
         const until = () =>
-          enable().expiresAt.toLocaleTimeString(undefined, {
+          enable().expiresAt.toLocaleTimeString(formatLocale(), {
             hour: '2-digit',
             minute: '2-digit',
           });

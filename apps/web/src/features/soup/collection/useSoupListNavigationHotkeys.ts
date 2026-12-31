@@ -1,5 +1,6 @@
 import type { ListController, ListDataSource } from '@app/components/list';
 import { isListViewID, type ListView } from '@app/constants/list-views';
+import { t } from '@app/lib/i18n';
 import type { SplitHandle } from '@components/app/split-layout/layoutManager';
 import { registerHotkey } from '@core/hotkey/hotkeys';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -81,7 +82,7 @@ export function useSoupListNavigationHotkeys<TEntity extends EntityData>(
   registerHotkey({
     scopeId: options.splitHotkeyScope,
     hotkey: 'j',
-    description: 'Move down',
+    description: () => t('smallPages.moveDown'),
     condition: canNavigate,
     keyDownHandler: () => step(1),
     registrationType: 'add',
@@ -91,7 +92,7 @@ export function useSoupListNavigationHotkeys<TEntity extends EntityData>(
   registerHotkey({
     scopeId: options.splitHotkeyScope,
     hotkey: 'k',
-    description: 'Move up',
+    description: () => t('smallPages.moveUp'),
     condition: canNavigate,
     keyDownHandler: () => step(-1),
     registrationType: 'add',

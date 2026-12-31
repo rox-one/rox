@@ -217,7 +217,11 @@ export function MentionsMenuItem(props: {
             'ph-no-capture min-w-0 max-w-full overflow-hidden text-nowrap text-xs sm:text-sm font-medium',
             props.offline ? 'text-ink-muted' : 'text-ink'
           )}
-          title={props.offline ? `${name()} — offline` : name()}
+          title={
+            props.offline
+              ? t('smallPages.nameOffline', { name: name() })
+              : name()
+          }
           style={{ 'text-overflow': 'ellipsis' }}
         >
           {labelParts().name}

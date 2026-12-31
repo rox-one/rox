@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SplitHeaderLeft } from '@components/app/split-layout/components/SplitHeader';
 import { StaticSplitLabel } from '@components/app/split-layout/components/SplitLabel';
 import { toast } from '@core/component/Toast/Toast';
@@ -148,7 +149,7 @@ export default function ThemeEdit3() {
       await navigator.clipboard.writeText(JSON.stringify(theme, null, 2));
       return true;
     } catch {
-      toast.failure('Failed to copy theme JSON');
+      toast.failure(t('smallPages.themeCopyFailed'));
       return false;
     }
   };
@@ -156,7 +157,7 @@ export default function ThemeEdit3() {
   return (
     <div class="size-full overflow-auto text-ink">
       <SplitHeaderLeft>
-        <StaticSplitLabel label="Theme editor V3" />
+        <StaticSplitLabel label={t('smallPages.themeEditor')} />
       </SplitHeaderLeft>
 
       <div class="sticky top-0 z-10 border-b border-edge-muted bg-panel px-6 py-4 backdrop-blur-xl">
@@ -222,7 +223,7 @@ export default function ThemeEdit3() {
           <input
             value={name()}
             onInput={(event) => setName(event.currentTarget.value)}
-            aria-label="Theme name"
+            aria-label={t('smallPages.themeName')}
             spellcheck={false}
             class="h-9 min-w-48 flex-1 rounded-md border border-edge-muted bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-placeholder focus:border-accent"
           />
@@ -233,18 +234,16 @@ export default function ThemeEdit3() {
             onClick={copyTheme}
             icon={<ClipboardIcon class="size-4" />}
           >
-            Copy full theme JSON
+            {t('smallPages.copyTheme')}
           </CopyButton>
         </div>
       </div>
 
       <main class="mx-auto max-w-6xl px-6 py-8">
         <div class="mb-5">
-          <h2 class="text-base font-medium">Color tokens</h2>
+          <h2 class="text-base font-medium">{t('smallPages.colorTokens')}</h2>
           <p class="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
-            Pick a color to make it custom, or compose it from another raw token
-            with link, mix, and alpha controls. Every change updates the active
-            CSS variables immediately.
+            {t('smallPages.colorTokensHint')}
           </p>
         </div>
         <ThemeTokenEditor />

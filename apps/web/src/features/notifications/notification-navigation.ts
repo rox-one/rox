@@ -4,6 +4,7 @@ import { crmRecordContent } from '@app/features/crm/crm-hosted-content';
 import { requestComputerSetup } from '@app/features/settings/computers/primitives/setup-request';
 import { requestRuntimeShare } from '@app/features/settings/runtimeSettingsState';
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import { tryOpenGithubPullRequestExternally } from '@app/preferences/github-pull-request-open';
 import { paneRoute } from '@app/routes/app-route';
 import {
@@ -683,9 +684,7 @@ function getSupportedHandler(
             } catch {
               span.setAttr('access_requests.outcome', 'error');
               span.error('Access-request notification could not be opened');
-              toast.failure(
-                'Could not open sharing. You may no longer have access.'
-              );
+              toast.failure(t('smallPages.sharingNotOpened'));
             }
           });
       })

@@ -76,7 +76,7 @@ function SectionScrollArea(props: {
       <Show when={activity.direction()}>
         {(direction) => (
           <Tooltip
-            label={props.activityLabel ?? 'New activity'}
+            label={props.activityLabel ?? t('smallPages.newActivity')}
             placement={direction() === 'start' ? 'bottom' : 'top'}
             disabled={!props.activityTooltip}
             class={cn(
@@ -87,9 +87,15 @@ function SectionScrollArea(props: {
             <button
               type="button"
               class="flex h-7 max-w-full items-center gap-1 rounded-full border border-edge bg-surface px-2 text-xxs font-medium text-ink-muted shadow-sm transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
-              aria-label={`${props.activityLabel ?? 'New activity'} ${
-                direction() === 'start' ? 'above' : 'below'
-              }; scroll to it`}
+              aria-label={
+                direction() === 'start'
+                  ? t('smallPages.activityAbove', {
+                      label: props.activityLabel ?? t('smallPages.newActivity'),
+                    })
+                  : t('smallPages.activityBelow', {
+                      label: props.activityLabel ?? t('smallPages.newActivity'),
+                    })
+              }
               onClick={activity.scrollToTarget}
             >
               <Switch>

@@ -3,6 +3,7 @@
  * in its header to switch an effect or option group on and off.
  */
 
+import { t } from '@app/lib/i18n';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import { Checkbox } from '@ui/components/Checkbox';
 import { createSignal, type JSX, Show } from 'solid-js';
@@ -51,7 +52,9 @@ export function PaneGroup(props: {
             >
               <Checkbox.Control />
               <Checkbox.Label class="sr-only">
-                Show {props.title.toLowerCase()}
+                {t('smallPages.showOption', {
+                  name: props.title.toLowerCase(),
+                })}
               </Checkbox.Label>
             </Checkbox>
           )}

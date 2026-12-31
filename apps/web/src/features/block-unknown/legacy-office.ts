@@ -5,6 +5,8 @@
  * the upgrade and detect when it lands.
  */
 
+import { t } from '@app/lib/i18n';
+
 export type UpgradedOfficeType = 'docx' | 'pptx' | 'xlsx';
 
 const UPGRADE_TARGETS: Record<string, UpgradedOfficeType> = {
@@ -14,9 +16,15 @@ const UPGRADE_TARGETS: Record<string, UpgradedOfficeType> = {
 };
 
 const UPGRADE_LABELS: Record<UpgradedOfficeType, string> = {
-  docx: 'Word document',
-  pptx: 'PowerPoint presentation',
-  xlsx: 'Excel workbook',
+  get docx() {
+    return t('smallPages.wordDocument');
+  },
+  get pptx() {
+    return t('smallPages.powerpoint');
+  },
+  get xlsx() {
+    return t('smallPages.excelWorkbook');
+  },
 };
 
 /** Documents older than this were uploaded before upgrades or failed them. */

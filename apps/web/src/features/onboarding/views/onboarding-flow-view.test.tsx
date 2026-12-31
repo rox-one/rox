@@ -207,7 +207,9 @@ describe('onboarding flow', () => {
     });
 
     // The flow is ready but the team list is still being confirmed.
-    expect(screen.getByRole('status', { name: 'Loading setup' })).toBeTruthy();
+    expect(
+      screen.getByRole('status', { name: 'Загружаем настройку' })
+    ).toBeTruthy();
     expect(
       screen.queryByRole('heading', { name: 'Создайте рабочее пространство' })
     ).toBeNull();
@@ -997,7 +999,9 @@ describe('onboarding flow', () => {
   it('paints the resumed step on the first render, without a placeholder in between', () => {
     setup({ resume: 'team' });
     // Synchronous: no effect or timer has run yet.
-    expect(screen.queryByRole('status', { name: 'Loading setup' })).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Загружаем настройку' })
+    ).toBeNull();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Создайте организацию.' })
     ).toBeTruthy();

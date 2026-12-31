@@ -180,7 +180,7 @@ export function BookingValueInput(props: {
                   : 'px-3 text-base sm:text-sm'
               } ${showZeroLabel() ? 'text-transparent' : ''}`}
               aria-valuetext={props.value === 0 ? props.zeroLabel : undefined}
-              aria-label={`${props.label} exact value`}
+              aria-label={t('smallPages.exactValue', { label: props.label })}
               aria-describedby={[
                 unitDescriptionId,
                 props.error ? errorId() : undefined,
@@ -240,7 +240,9 @@ export function BookingValueInput(props: {
                     <Select.Trigger
                       as={SelectFieldTrigger}
                       {...{ role: 'combobox' }}
-                      aria-label={`${props.label} units`}
+                      aria-label={t('smallPages.unitsOf', {
+                        label: props.label,
+                      })}
                       class="h-full w-auto gap-1 rounded-none border-0 bg-transparent px-0 text-sm text-ink-muted focus-visible:ring-1 focus-visible:ring-edge-focus"
                     >
                       <span class="min-w-0 truncate">{unitText()}</span>
@@ -270,8 +272,10 @@ export function BookingValueInput(props: {
           </Show>
         </NumberUnitInput>
         <span id={unitDescriptionId} class="sr-only">
-          Value in {currentUnit().label.toLowerCase()}. Values save in whole{' '}
-          {props.units[0].label.toLowerCase()}. Amounts round to unit precision.
+          {t('smallPages.valueUnits', {
+            unit: currentUnit().label.toLowerCase(),
+            base: props.units[0].label.toLowerCase(),
+          })}
         </span>
       </div>
       <FieldError id={errorId()} message={props.error} />

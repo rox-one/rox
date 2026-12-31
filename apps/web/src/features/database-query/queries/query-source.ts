@@ -23,6 +23,7 @@ export function toQuerySchema(
   const platformTables: QuerySchema['tables'] = [
     {
       id: 'platform:people',
+      // English: the schema also goes into agent prompts.
       name: 'People in your teams',
       platform: true,
       sqlName: 'macro.people',

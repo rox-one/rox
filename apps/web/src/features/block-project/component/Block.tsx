@@ -12,6 +12,7 @@ import { SoupContextProvider } from '@app/features/next-soup/soup-context';
 import { SoupViewList } from '@app/features/next-soup/soup-view/soup-view';
 import { SoupViewContextProvider } from '@app/features/next-soup/soup-view/soup-view-context';
 import type { SoupViewMembership } from '@app/features/next-soup/soup-view/soup-view-item-filter';
+import { t } from '@app/lib/i18n';
 import { getIsSpecialProject } from '@block-project/isSpecial';
 import { SidePanel } from '@components/app/side-panel';
 import { SplitPanelContext } from '@components/app/split-layout/context';
@@ -54,7 +55,7 @@ const Block: Component = () => {
 
     // Don't allow uploads to root or trash
     if (isSpecialProject) {
-      toast.failure('Cannot upload files to this location');
+      toast.failure(t('smallPages.cannotUpload'));
       return;
     }
 
@@ -81,7 +82,7 @@ const Block: Component = () => {
       }
     } catch (error) {
       console.error('Upload error:', error);
-      toast.failure('Upload failed. Please try again.');
+      toast.failure(t('smallPages.uploadFailed'));
     }
   };
 
@@ -117,7 +118,7 @@ const Block: Component = () => {
         }}
       >
         <Show when={isDragging() && !isSpecialProject}>
-          <FileDropOverlay>Upload to this folder</FileDropOverlay>
+          <FileDropOverlay>{t('smallPages.uploadHere')}</FileDropOverlay>
         </Show>
         <FolderDropZone folderId={isSpecialProject ? undefined : projectId}>
           <SidePanel.Layout defaultOpen={false} floating headerToggleSize="md">

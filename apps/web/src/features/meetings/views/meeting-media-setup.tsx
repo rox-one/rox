@@ -116,7 +116,7 @@ export function MeetingMediaSetup(props: {
                 when={!media.backgroundPending()}
                 fallback={
                   <p role="status" class="text-sm">
-                    Applying background…
+                    {t('smallPages.applyingBackground')}
                   </p>
                 }
               >

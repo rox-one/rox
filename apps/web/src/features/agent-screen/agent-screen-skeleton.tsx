@@ -1,10 +1,11 @@
+import { t } from '@app/lib/i18n';
 import { Skeleton } from '@ui/components/Skeleton';
 
 /** An agent computer's screen while its code loads: the header and the screen. */
 export function AgentScreenSkeleton() {
   return (
     <Skeleton.Root
-      label="Loading screen"
+      label={t('smallPages.loadingScreen')}
       delay={0}
       class="flex size-full min-h-0 flex-col bg-panel touch:pt-(--mobile-content-inset-top)"
     >

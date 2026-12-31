@@ -1,10 +1,11 @@
+import { t } from '@app/lib/i18n';
 import { Skeleton } from '@ui/components/Skeleton';
 
 /** A step while its data is on its way: heading, a sentence, and the CTA. */
 export function StepFallback(props: { label?: string }) {
   return (
     <Skeleton.Root
-      label={props.label ?? 'Loading setup'}
+      label={props.label ?? t('smallPages.loadingSetup')}
       class="flex flex-col items-center gap-3 py-10"
     >
       <Skeleton.Line size="title" width={240} class="max-w-full" />

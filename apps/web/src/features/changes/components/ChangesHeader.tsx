@@ -115,7 +115,7 @@ export function ChangesHeader(props: {
                   )}
                 </Show>
                 <span class="shrink-0">
-                  {number() ? `#${number()}` : 'Pull request'}
+                  {number() ? `#${number()}` : t('smallPages.pullRequest')}
                 </span>
               </Dynamic>
             )}
@@ -140,13 +140,13 @@ export function ChangesHeader(props: {
           <Button
             aria-label={
               props.spotlit
-                ? 'Back to the split'
-                : 'Expand changes to the full width'
+                ? t('smallPages.backToSplit')
+                : t('smallPages.expandChanges')
             }
             tooltip={
               props.spotlit
-                ? 'Back to the split'
-                : 'Expand changes to the full width'
+                ? t('smallPages.backToSplit')
+                : t('smallPages.expandChanges')
             }
             variant="ghost"
             size="icon-sm"

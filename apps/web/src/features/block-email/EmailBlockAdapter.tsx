@@ -7,6 +7,7 @@ import type {
 import { URL_PARAMS } from '@app/features/email-thread/core/location';
 import { emailDetailSearch } from '@app/features/email-view/email-route';
 import { listNavigationSourceId } from '@app/features/soup/collection/list-navigation-source';
+import { t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
 import { useMaybePreviewPanel } from '@components/app/PreviewPanel';
 import { SplitLayoutContext } from '@components/app/split-layout/context';
@@ -129,14 +130,14 @@ export function EmailBlockAdapter(props: {
       });
       registerScopeSignalHotkey(hotkeyScope, {
         hotkey: 'enter',
-        description: 'Reply all to message',
+        description: () => t('smallPages.replyAll'),
         keyDownHandler: handlers.activate,
         hotkeyToken: TOKENS.block.focus,
         hide: true,
       });
       registerScopeSignalHotkey(hotkeyScope, {
         hotkey: 'escape',
-        description: 'Collapse or unselect message',
+        description: () => t('smallPages.collapseMessage'),
         keyDownHandler: handlers.cancel,
         hotkeyToken: TOKENS.email.cancelReply,
         hide: true,

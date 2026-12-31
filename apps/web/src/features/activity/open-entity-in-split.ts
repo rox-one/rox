@@ -1,4 +1,5 @@
 import { projectRouteId } from '@app/features/projects/core/route';
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { openDocument } from '@core/component/LexicalMarkdown/component/core/BlockLink';
 import { toast } from '@core/component/Toast/Toast';
@@ -27,6 +28,6 @@ export function openEntityInSplit({
   }
   const result = openDocument(block, id, params, newSplit);
   if (result?.status === 'reused' && result.owner !== result.sourceOwner) {
-    toast.alert('Content already open');
+    toast.alert(t('smallPages.alreadyOpen'));
   }
 }

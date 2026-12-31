@@ -43,7 +43,7 @@ function BookingActionFeedback(props: { busy: boolean; error?: string }) {
     <>
       <Show when={props.busy}>
         <p role="status" class="text-sm text-ink-muted">
-          Updating booking…
+          {t('smallPages.updatingBooking')}
         </p>
       </Show>
       <Show when={props.error}>

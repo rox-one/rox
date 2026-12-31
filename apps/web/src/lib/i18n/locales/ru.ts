@@ -194,6 +194,7 @@ import sharingBulk from './ru/sharing-bulk';
 import signIn from './ru/sign-in';
 import skills from './ru/skills';
 import slashMenu from './ru/slash-menu';
+import smallPages from './ru/small-pages';
 import splitMenu from './ru/split-menu';
 import spreadsheetEditor from './ru/spreadsheet-editor';
 import spreadsheetMessages from './ru/spreadsheet-messages';
@@ -331,6 +332,7 @@ export default {
   create,
   contacts,
   sharingBulk,
+  smallPages,
   spreadsheetEditor,
   spreadsheetMessages,
   statusAndImport,

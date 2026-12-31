@@ -2,14 +2,22 @@ import {
   type EmailScheduleState,
   scheduleTimeLocked,
 } from '@app/features/email-compose/primitives/email-send-schedule';
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ClockIcon from '@icon/system/regular/clock.svg';
 import { buttonClasses, cn, Tooltip } from '@ui';
 import { addYears } from 'date-fns/addYears';
-import { format } from 'date-fns/format';
 import { type JSX, Show, type VoidComponent } from 'solid-js';
 import { DateSelector } from './date-selector';
+
+const sendTimeText = (time: Date) =>
+  time.toLocaleString(formatLocale(), {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 
 interface EmailDateSelectorProps {
   state: EmailScheduleState;
@@ -37,9 +45,7 @@ export const EmailDateSelector: VoidComponent<EmailDateSelectorProps> = (
 ) => {
   const isCompact = () => props.compact || props.mobile;
   const formattedDate = () =>
-    props.selectedTime
-      ? format(props.selectedTime, 'MMM d, yyyy  h:mm a')
-      : undefined;
+    props.selectedTime ? sendTimeText(props.selectedTime) : undefined;
   const isConfirmed = () => props.state.type === 'scheduled';
   const hasProposal = () =>
     props.state.type === 'scheduled' && !!props.state.proposedTime;
@@ -54,7 +60,7 @@ export const EmailDateSelector: VoidComponent<EmailDateSelectorProps> = (
       ).confirmedTime;
       return t('mailCompose.proposedTime', {
         time: label,
-        current: format(confirmed, 'MMM d, yyyy  h:mm a'),
+        current: sendTimeText(confirmed),
       });
     }
     return props.mobile
@@ -90,9 +96,9 @@ export const EmailDateSelector: VoidComponent<EmailDateSelectorProps> = (
           showCurrentValue={props.mobile && isConfirmed()}
           currentLabel={
             hasProposal()
-              ? 'Proposed:'
+              ? t('smallPages.proposedTime')
               : isConfirmed()
-                ? 'Scheduled:'
+                ? t('smallPages.scheduledTime')
                 : undefined
           }
           footer={

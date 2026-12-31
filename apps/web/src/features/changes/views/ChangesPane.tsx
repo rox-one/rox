@@ -105,7 +105,8 @@ function ChangesTreeToggle(props: {
 }) {
   const { layout } = useChanges();
   const open = () => (props.narrow ? props.open : layout.treeOpen());
-  const label = () => (open() ? 'Hide file tree' : 'Show file tree');
+  const label = () =>
+    open() ? t('smallPages.hideTree') : t('smallPages.showTree');
   return props.narrow && !props.onToggle ? (
     <Dialog.Trigger
       class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-ink hover:bg-hover"
@@ -387,14 +388,14 @@ function ChangesBodyContent(props: {
                     <div class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
                       <WarningCircleIcon class="size-6 text-ink-placeholder" />
                       <p class="text-sm font-medium text-ink">
-                        The diff could not be loaded
+                        {t('smallPages.diffFailed')}
                       </p>
                       <Button
                         variant="secondary"
                         size="sm"
                         onClick={model.retryPatch}
                       >
-                        Try again
+                        {t('smallPages.tryAgain')}
                       </Button>
                     </div>
                   </Match>

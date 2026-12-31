@@ -57,9 +57,12 @@ const isolate = {
 
 function priorityTooltip(priority: PrPriority, taskName?: string) {
   if (priority.id === 'none') return PR_PRIORITY_LABELS.none;
-  const label = `${PR_PRIORITY_LABELS[priority.id]} priority`;
-  if (priority.source === 'label') return `${label}, from a GitHub label`;
-  return taskName ? `${label}, from ${taskName}` : label;
+  const name = PR_PRIORITY_LABELS[priority.id];
+  if (priority.source === 'label')
+    return t('smallPages.priorityFromLabel', { name });
+  return taskName
+    ? t('smallPages.priorityFromTask', { name, task: taskName })
+    : t('smallPages.priorityNamed', { name });
 }
 
 /** A priority's icon; `none` draws an empty slot. */
@@ -97,7 +100,9 @@ export function PrPriorityBadge(props: {
         >
           <span
             role="img"
-            aria-label={`${PR_PRIORITY_LABELS[id()]} priority`}
+            aria-label={t('smallPages.priorityNamed', {
+              name: PR_PRIORITY_LABELS[id()],
+            })}
             class="inline-flex"
           >
             <PrPriorityIcon priority={id()} />
@@ -116,18 +121,22 @@ type LinkItem = {
   text?: () => string;
 };
 
+type LinkKind = 'customer' | 'ticket';
+
 /**
  * One kind of link: opens the item directly when there is one, or lists them
  * in a popover when there are several.
  */
 function LinkPill(props: {
-  kind: string;
+  kind: LinkKind;
   icon: Component<{ class?: string }>;
   items: LinkItem[];
   onOpen: OpenPrLink;
   class?: string;
 }) {
   const first = () => props.items[0];
+  const kindLabel = () =>
+    props.kind === 'customer' ? t('prPage.customer') : t('prPage.ticket');
   const body = () => (
     <>
       <Show
@@ -163,21 +172,14 @@ function LinkPill(props: {
             <Tooltip
               as="span"
               label={
-                item().text ? `${props.kind}: ${item().text?.()}` : props.kind
+                item().text ? `${kindLabel()}: ${item().text?.()}` : kindLabel()
               }
             >
               <button
                 type="button"
                 class={rowPillTriggerClasses(cn('max-w-40', props.class))}
                 aria-label={t('prPage.openLinkedItem', {
-                  kind:
-                    props.kind === 'agent'
-                      ? t('prPage.agentSession')
-                      : props.kind === 'ticket'
-                        ? t('prPage.ticket')
-                        : props.kind === 'customer'
-                          ? t('prPage.customer')
-                          : t('prPage.channel'),
+                  kind: kindLabel(),
                 })}
                 {...isolate}
                 onClick={(event) => {
@@ -193,7 +195,13 @@ function LinkPill(props: {
           <Popover placement="bottom-end" gutter={4} flip>
             <Popover.Trigger
               class={rowPillTriggerClasses(cn('max-w-40', props.class))}
-              aria-label={`${props.items.length} linked ${props.kind.toLowerCase()}s`}
+              aria-label={
+                props.kind === 'customer'
+                  ? t('smallPages.linkedCustomers', {
+                      count: props.items.length,
+                    })
+                  : t('smallPages.linkedTickets', { count: props.items.length })
+              }
               {...isolate}
               onClick={(event: MouseEvent) => event.stopPropagation()}
             >
@@ -339,9 +347,9 @@ function ChannelOriginPills(props: {
     <Show when={props.origins.length > 0}>
       <span
         class="group/channels flex min-w-0 shrink items-center [&>:not(:first-child)]:-ml-2 hover:[&>:not(:first-child)]:ml-0.5 focus-within:[&>:not(:first-child)]:ml-0.5 [&>*]:relative [&>*]:transition-[margin] [&>*:hover]:z-10"
-        aria-label={`Started from ${props.origins.length} channel ${
-          props.origins.length === 1 ? 'message' : 'messages'
-        }`}
+        aria-label={t('smallPages.startedFrom', {
+          count: props.origins.length,
+        })}
       >
         <For each={props.origins}>
           {(origin, index) => (
@@ -371,7 +379,7 @@ export function PrLinkChips(props: {
     props.links.tasks.map((task) => ({
       key: task.id,
       content: { type: 'md', id: task.id },
-      text: () => task.name || 'Untitled task',
+      text: () => task.name || t('smallPages.untitledTask'),
       label: () => (
         <span class="flex min-w-0 items-center gap-1">
           <PrPriorityIcon priority={task.priority} class="shrink-0" />
@@ -381,14 +389,14 @@ export function PrLinkChips(props: {
               task.closed && 'text-ink-muted line-through'
             )}
           >
-            {task.name || 'Untitled task'}
+            {task.name || t('smallPages.untitledTask')}
           </span>
         </span>
       ),
     }));
   const companies = (): LinkItem[] =>
     props.links.companyIds.map((id) => {
-      const text = () => props.companyName(id) ?? 'Customer';
+      const text = () => props.companyName(id) ?? t('smallPages.customer');
       return {
         key: id,
         content: { type: 'company', id },
@@ -408,13 +416,13 @@ export function PrLinkChips(props: {
         onOpen={props.onOpen}
       />
       <LinkPill
-        kind="Customer"
+        kind="customer"
         icon={BuildingsIcon}
         items={companies()}
         onOpen={props.onOpen}
       />
       <LinkPill
-        kind="Ticket"
+        kind="ticket"
         icon={ListChecksIcon}
         items={tasks()}
         onOpen={props.onOpen}

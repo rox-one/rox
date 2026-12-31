@@ -239,7 +239,7 @@ test('returning from Google sign-up settles into onboarding without flashing', a
       if (text.includes('Your work email becomes your Rox sign-in'))
         w.__frames.signedOut = true;
       const placeholder = !!document.querySelector(
-        '[aria-label="Loading setup"]'
+        '[aria-label="Загружаем настройку"]'
       );
       if (sawStep && placeholder) w.__frames.placeholderAfterStep = true;
       if (document.querySelector('h1')?.textContent?.includes('Connect your'))

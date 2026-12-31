@@ -119,10 +119,12 @@ function LinkGroup(props: { label: string; children: JSX.Element }) {
 
 function priorityDetail(links: PrLinks) {
   const { priority } = links;
-  if (priority.id === 'none') return 'Link a task with a priority to set one';
-  if (priority.source === 'label') return 'From a GitHub label';
+  if (priority.id === 'none') return t('smallPages.setPriority');
+  if (priority.source === 'label') return t('smallPages.fromLabel');
   const task = priorityTaskName(links);
-  return task ? `From ${task}` : 'From a linked task';
+  return task
+    ? t('smallPages.fromTask', { task })
+    : t('smallPages.fromLinkedTask');
 }
 
 /**
@@ -161,13 +163,15 @@ export function PrLinkedWorkSection(props: {
           <Skeleton.List label={t('prPage.loadingLinks')} count={2} />
         </Match>
         <Match when={query.isError()}>
-          <div class="text-ink-placeholder">Linked work couldn’t be loaded</div>
+          <div class="text-ink-placeholder">
+            {t('smallPages.linkedWorkFailed')}
+          </div>
           <Button
             variant="ghost"
             size="xs"
             onClick={() => fireAndForget(query.retry(), 'pr-side-panel')}
           >
-            Retry
+            {t('smallPages.retry')}
           </Button>
         </Match>
         <Match when={links()}>
@@ -202,7 +206,7 @@ export function PrLinkedWorkSection(props: {
                   when={current().tasks.length > 0}
                   fallback={
                     <div class="text-ink-placeholder">
-                      Mention a task in the pull request to link it
+                      {t('smallPages.mentionTask')}
                     </div>
                   }
                 >
@@ -218,7 +222,7 @@ export function PrLinkedWorkSection(props: {
                         content={{ type: 'md', id: task.id }}
                         class={cn(task.closed && 'text-ink-muted line-through')}
                       >
-                        {task.name || 'Untitled task'}
+                        {task.name || t('smallPages.untitledTask')}
                       </LinkRow>
                     )}
                   </For>
@@ -239,7 +243,7 @@ export function PrLinkedWorkSection(props: {
                         }
                         content={{ type: 'company', id }}
                       >
-                        {query.companyName(id) ?? 'Customer'}
+                        {query.companyName(id) ?? t('smallPages.customer')}
                       </LinkRow>
                     )}
                   </For>

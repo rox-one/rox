@@ -4,6 +4,7 @@ import {
   EntityTagsSection,
 } from '@app/features/property/side-panel/properties';
 import { ExtensionSidePanelSections } from '@app/lib/extension-host/views/extension-side-panel-sections';
+import { t } from '@app/lib/i18n';
 import { SidePanel } from '@components/app/side-panel';
 import { EntityMetadata } from '@components/app/side-panel/EntityMetadata';
 import { useBlockId } from '@core/block';
@@ -22,7 +23,12 @@ export function ProjectSidePanelSections() {
     <>
       <SidePanel.Footer>
         <Suspense
-          fallback={<Skeleton.Section label="Loading details" count={2} />}
+          fallback={
+            <Skeleton.Section
+              label={t('smallPages.loadingDetails')}
+              count={2}
+            />
+          }
         >
           <ProjectMetadata projectId={projectId} />
         </Suspense>
@@ -35,7 +41,7 @@ export function ProjectSidePanelSections() {
       />
       <SidePanel.Section
         id="properties"
-        title="Properties"
+        title={t('calls.detailProperties')}
         defaultOpen
         order={30}
         render={(renderSection) => (

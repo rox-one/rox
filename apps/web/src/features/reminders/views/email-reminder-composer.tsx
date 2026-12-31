@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { EmailEntity } from '@entity';
 import {
@@ -60,22 +61,20 @@ export function EmailReminderComposer(
         }
       );
     } catch {
-      setError(
-        'Couldn’t confirm the change. Your time is still here; retrying this request is safe.'
-      );
+      setError(t('smallPages.changeUnconfirmed'));
       setPending(false);
       return;
     }
     const threadId = props.entity.id;
     setPending(false);
     if (command.type === 'set' && result.state !== 'pending') {
-      setError('The reminder was not set. The conversation has been restored.');
+      setError(t('smallPages.reminderNotSet'));
       return;
     }
     props.onOpenChange(false);
     const saveUndo = (undoCommand: EmailFollowupCommand) => {
       undo.pushUndo({
-        label: 'Email reminder',
+        label: t('smallPages.emailReminder'),
         undo: async () => {
           await executeEmailFollowup(threadId, undoCommand);
         },
@@ -143,7 +142,7 @@ export function EmailReminderComposer(
       initialCondition={active() ? current()?.condition : undefined}
       pending={pending()}
       ready={query.isSuccess}
-      error={query.isError ? 'Couldn’t load this email reminder.' : error()}
+      error={query.isError ? t('smallPages.reminderLoadFailed') : error()}
       onRetry={
         query.isError
           ? () => fireAndForget(query.refetch(), 'reminders')

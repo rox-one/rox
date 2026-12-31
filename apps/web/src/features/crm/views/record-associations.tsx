@@ -31,7 +31,7 @@ export function RecordFilesSection(props: {
     >
       <RecordItemList
         source={files}
-        label="Files"
+        label={t('crmExtra.files')}
         onFailure={props.onFailure}
         search={search()}
         pending={!props.scope}
@@ -79,7 +79,7 @@ export function RecordCallsSection(props: {
     >
       <RecordItemList
         source={calls}
-        label="Calls"
+        label={t('crmExtra.calls')}
         onFailure={props.onFailure}
         search={search()}
         pending={!props.scope}
