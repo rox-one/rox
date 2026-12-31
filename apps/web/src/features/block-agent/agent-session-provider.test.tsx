@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({
   ownBot: undefined as { id: string } | undefined,
 }));
 
-vi.mock('@core/context/user', () => ({ useUserId: () => () => 'me' }));
+vi.mock('@core/context/user', () => ({
+  useEmail: () => () => 'me@example.com',
+  useUserId: () => () => 'me',
+}));
 vi.mock('@app/features/bot-profile/queries/bot', () => ({
   useOwnPersonalBot: () => () => mocks.ownBot,
 }));

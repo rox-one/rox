@@ -58,9 +58,7 @@ function ProfileImage(props: {
     if (props.id) {
       const id = tryRoxId(props.id);
       return id
-        ? (getShownEmail(id) ??
-            addressInId(id) ??
-            t('uiControls.user'))
+        ? (getShownEmail(id) ?? addressInId(id) ?? t('uiControls.user'))
         : props.email || t('uiControls.user');
     }
     return props.email || t('uiControls.user');
