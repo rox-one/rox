@@ -1,5 +1,4 @@
 use super::*;
-use rox_user_id::handle::MailboxHandle;
 use sqlx::PgPool;
 
 pub(super) async fn account(conn: &mut PgConnection, email: &str, confirmed: bool) -> Uuid {

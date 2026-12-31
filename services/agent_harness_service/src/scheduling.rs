@@ -394,10 +394,7 @@ pub(crate) struct SponsoredDraftModel {
 }
 
 impl SponsoredDraftModel {
-    pub(crate) fn new(
-        inner: routine_drafting::RouterDraftModels,
-        payer: Arc<PgPayerResolver>,
-    ) -> Self {
+    fn new(inner: routine_drafting::RouterDraftModels, payer: Arc<PgPayerResolver>) -> Self {
         Self { inner, payer }
     }
 

@@ -54,10 +54,10 @@ pub const DEFAULT_HEADROOM_SHARE: f64 = 0.0;
 /// `refused_quota` is personal-quota exhaustion and `refused_policy` is a
 /// policy ban: both are excluded from demand, never counted as capacity
 /// pressure.
+#[cfg(test)]
 pub const RESULT_CAPACITY_DENIED: &str = "refused_provider";
-pub const RESULT_EXCLUDED_POLICY: &str = "refused_policy";
-pub const RESULT_EXCLUDED_QUOTA: &str = "refused_quota";
 /// Results that reached (or would have reached) the provider.
+#[cfg(test)]
 const RESULT_ACCEPTED: &[&str] = &["ok", "error", "cancelled"];
 
 /// Subscriber-default plan tiers, mirroring the directory subscription check
@@ -81,6 +81,7 @@ fn class_from_str(raw: &str) -> DemandClass {
 }
 
 /// How one query-log result enters the demand model.
+#[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpClass {
     /// Reached the provider (or was accepted before cancel): one operation
@@ -96,6 +97,7 @@ pub enum OpClass {
 
 /// Classify a raw `owner_reporting_query_log.result` value. Unknown values
 /// are excluded: an unrecognized refusal must never inflate demand.
+#[cfg(test)]
 pub fn classify_result(result: &str) -> OpClass {
     if result == RESULT_CAPACITY_DENIED {
         OpClass::CapacityDenied
@@ -150,15 +152,9 @@ impl MinuteDemand {
     }
 
     /// People demand in operations: accepted plus denied-before-send.
+    #[cfg(test)]
     pub fn people_ops(&self) -> u64 {
         self.accepted_ops.saturating_add(self.denied_capacity_ops)
-    }
-
-    /// Estimated simultaneous calls in this minute. Known mean latency
-    /// spreads attempts over the minute; unknown latency conservatively
-    /// assumes full overlap and is flagged as estimated.
-    pub fn concurrency(&self) -> (u64, bool) {
-        concurrency_from_rate(self.pool_calls(), self.avg_latency_secs)
     }
 }
 
@@ -177,6 +173,7 @@ pub fn concurrency_from_rate(attempts_per_min: u64, avg_latency_secs: Option<f64
 /// Peak overlap of attempts given per-attempt start offsets (seconds) and
 /// durations. Half-open intervals `[start, start + duration)`: an attempt
 /// ending exactly when another starts does not overlap it.
+#[cfg(test)]
 pub fn peak_overlap(starts_secs: &[f64], durations_secs: &[f64]) -> u64 {
     debug_assert_eq!(starts_secs.len(), durations_secs.len());
     let mut events: Vec<(f64, i32)> = Vec::with_capacity(starts_secs.len() * 2);
@@ -349,6 +346,7 @@ pub struct CoverageTargets {
 
 impl CoverageTargets {
     /// R56 defaults: 99% subscribers, 95% free, no growth, no headroom.
+    #[cfg(test)]
     pub fn defaults() -> Self {
         Self {
             subscriber_pct: DEFAULT_SUBSCRIBER_TARGET_PCT,

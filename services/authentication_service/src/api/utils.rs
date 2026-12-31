@@ -200,10 +200,6 @@ pub fn clear_legacy_domain_session_cookies_for(env: Environment) -> Vec<Cookie<'
 
 /// Creates the short-lived host-only registration session cookie (`__Host-rox-reg-session`,
 /// TTL 15 minutes, `Secure`, `HttpOnly`, `Path=/`, no `Domain`) held until passkey completion.
-pub fn create_registration_session_cookie(token: &str) -> Cookie<'static> {
-    create_registration_session_cookie_for(token, Environment::new_or_prod())
-}
-
 pub fn create_registration_session_cookie_for(token: &str, env: Environment) -> Cookie<'static> {
     let mut cookie = Cookie::new(ROX_REGISTRATION_SESSION_COOKIE, token.to_owned());
     cookie.set_secure(true);

@@ -2792,9 +2792,9 @@ mod tests {
         encode_cbor_int(&mut out, -1);
         encode_cbor_int(&mut out, 1); // crv = P-256
         encode_cbor_int(&mut out, -2);
-        encode_cbor_bytes(&mut out, x.as_slice());
+        encode_cbor_bytes(&mut out, x);
         encode_cbor_int(&mut out, -3);
-        encode_cbor_bytes(&mut out, y.as_slice());
+        encode_cbor_bytes(&mut out, y);
         out
     }
 

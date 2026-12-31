@@ -47,34 +47,6 @@ const MAX_SUBMIT_VALUE_BYTES: usize = 64 * 1024;
 /// A longer session is refused, never copied in part.
 const MAX_FORK_LOG_ROWS: usize = 10_000;
 
-/// Optional runtime bridge for live session creation, forking, and turn submission.
-#[async_trait]
-pub(crate) trait SessionBridge: Send + Sync {
-    /// Dispatch a live prompt submission when a session runtime is attached.
-    async fn submit_card_answer(
-        &self,
-        session_id: Uuid,
-        action_id: Uuid,
-        prompt: String,
-    ) -> Result<(), RuntimeError>;
-}
-
-/// Optional bridge for invoking remote MCP tools and probing live connection health.
-#[async_trait]
-pub(crate) trait ConnectionBridge: Send + Sync {
-    /// Invoke a remote MCP tool on an already-authorized connection slug.
-    async fn call_tool(
-        &self,
-        user_id: &str,
-        slug: &str,
-        tool: &str,
-        args: Value,
-    ) -> Result<Value, RuntimeError>;
-
-    /// Probe live connectivity for an already-authorized connection slug.
-    async fn test_connection(&self, user_id: &str, slug: &str) -> Result<String, RuntimeError>;
-}
-
 struct UnconfiguredSecretVault;
 
 #[async_trait]

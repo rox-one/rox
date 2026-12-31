@@ -19,11 +19,12 @@ const SEPARATORS_AT: [usize; 3] = [2, 35, FLAGS_AT - 1];
 const SAMPLED: u8 = 0x01;
 
 /// `TraceContextPropagator`, except that a version-00 `traceparent` with
-/// flags beyond `sampled` is read for its `sampled` bit instead of refused.
+/// flags beyond `sampled` is read for its `sampled` bit alone.
 ///
-/// `opentelemetry_sdk` 0.31 refuses a version-00 `traceparent` whose flags
-/// exceed 2, so a caller that sets Trace Context Level 2's random-trace-id
-/// flag (0x02) on a sampled trace (`-03`) starts a new trace here. Cloudflare
+/// `opentelemetry_sdk` 0.31 refused a version-00 `traceparent` whose flags
+/// exceed 2 (0.32 takes it), so a caller that sets Trace Context Level 2's
+/// random-trace-id flag (0x02) on a sampled trace (`-03`) started a new trace
+/// here. Cloudflare
 /// Workers instrumented with `@microlabs/otel-cf-workers` send exactly that,
 /// so every Worker request reached the service as a trace of its own.
 ///
