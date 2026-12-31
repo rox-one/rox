@@ -115,6 +115,13 @@ export function createKbContextValue(
   const [selectedRecordId, setSelectedRecordId] = createSignal<
     string | undefined
   >(initial.recordId);
+  // Counts what the person opens, so an upload that finishes later knows that
+  // they have moved on.
+  let choices = 0;
+  const openRecord = (recordId: string | undefined) => {
+    choices += 1;
+    setSelectedRecordId(recordId);
+  };
   const [searchText, setSearchText] = createSignal('');
   const debouncedSearch = debouncedDependent(() => searchText().trim(), 150);
   const [recordType, setRecordType] = createSignal<KbRecordType | undefined>();
@@ -127,6 +134,7 @@ export function createKbContextValue(
     source: 'upload' | 'drag_drop';
     databaseId: string | undefined;
     groupId: string | undefined;
+    choices: number;
   }> = [];
   const [inspectorTab, setInspectorTab] = createSignal<KbInspectorTab>('info');
   const [mobileNavOpen, setMobileNavOpen] = createSignal(false);
@@ -177,7 +185,7 @@ export function createKbContextValue(
     if (!scopeEquals(scope(), nextScope)) {
       setScope(nextScope);
     }
-    setSelectedRecordId(next.recordId);
+    openRecord(next.recordId);
   };
 
   // Resolve initial group's databaseId once bootstrap arrives if URL omitted `?database=`.
@@ -255,11 +263,7 @@ export function createKbContextValue(
   const selectScope = (next: KbScope) => {
     setScope(next);
     setMobileNavOpen(false);
-    setSelectedRecordId(undefined);
-  };
-
-  const selectRecord = (recordId: string | undefined) => {
-    setSelectedRecordId(recordId);
+    openRecord(undefined);
   };
 
   const revealInGroup = (
@@ -277,13 +281,13 @@ export function createKbContextValue(
         });
       }
     }
-    setSelectedRecordId(recordId);
+    openRecord(recordId);
   };
 
   const handleSearchInput = (value: string) => {
     const parsed = parseKbUri(value);
     if (parsed.kind === 'id') {
-      setSelectedRecordId(parsed.id);
+      openRecord(parsed.id);
       setSearchText('');
       return;
     }
@@ -318,6 +322,7 @@ export function createKbContextValue(
       source,
       databaseId: activeDatabaseId(),
       groupId: activeGroupId(),
+      choices,
     });
     if (isCapturingFiles()) return;
     setIsCapturingFiles(true);
@@ -345,7 +350,9 @@ export function createKbContextValue(
         }
         if (capturedIds.length > 0) {
           await invalidateKbAll();
-          setSelectedRecordId(capturedIds[capturedIds.length - 1]);
+          if (batch.choices === choices) {
+            setSelectedRecordId(capturedIds[capturedIds.length - 1]);
+          }
           toast.success(
             t('kb.listCaptureToast', { count: capturedIds.length })
           );
@@ -367,7 +374,7 @@ export function createKbContextValue(
     scope,
     selectScope,
     selectedRecordId,
-    selectRecord,
+    selectRecord: openRecord,
     searchText,
     debouncedSearch,
     handleSearchInput,
