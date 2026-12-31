@@ -1,8 +1,9 @@
-use super::delete_item::delete_item;
+use super::delete_item::{begin_delete, cancel_delete, delete_item};
 use super::get_item;
 use super::mark_uploaded;
-use super::model::DeleteError;
-use super::model::MetadataObject;
+use super::model::{
+    DeleteError, MetadataObject, PutMetadataError, UploadReservationLimits,
+};
 use super::put_item;
 use anyhow::{Context, Result, format_err};
 use aws_sdk_dynamodb::Client;
@@ -24,10 +25,25 @@ impl DynamodbClient {
     }
 
     #[tracing::instrument(skip(self))]
-    pub async fn put_metadata(&self, metadata: MetadataObject) -> Result<()> {
+    pub async fn put_metadata(
+        &self,
+        metadata: &MetadataObject,
+        limits: UploadReservationLimits,
+    ) -> Result<(), PutMetadataError> {
+        let reserved_bytes = metadata
+            .reserved_bytes
+            .ok_or_else(|| anyhow::anyhow!("new metadata has no quota reservation"))?;
         let item: Item = to_item(metadata).context("failed to convert metadata object")?;
-        put_item::put_item(&self.client, &self.table, item).await?;
-        Ok(())
+        put_item::put_item_with_reservation(
+            &self.client,
+            &self.table,
+            item,
+            &metadata.owner_id,
+            reserved_bytes,
+            limits,
+            chrono::Utc::now().timestamp(),
+        )
+        .await
     }
 
     #[tracing::instrument(skip(self))]
@@ -43,8 +59,18 @@ impl DynamodbClient {
     }
 
     #[tracing::instrument(skip(self))]
-    pub async fn delete_metadata(&self, id: &str) -> Result<(), DeleteError> {
-        delete_item(&self.client, &self.table, id).await
+    pub async fn delete_metadata(&self, metadata: &MetadataObject) -> Result<(), DeleteError> {
+        delete_item(&self.client, &self.table, metadata).await
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn begin_delete(&self, id: &str) -> Result<(), DeleteError> {
+        begin_delete(&self.client, &self.table, id).await
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn cancel_delete(&self, id: &str) -> Result<(), DeleteError> {
+        cancel_delete(&self.client, &self.table, id).await
     }
 
     #[tracing::instrument(skip(self))]
@@ -53,8 +79,14 @@ impl DynamodbClient {
     }
 
     #[tracing::instrument(skip(self))]
-    pub async fn mark_uploaded(&self, id: &str) -> Result<()> {
-        mark_uploaded::mark_uploaded(&self.client, &self.table, id).await
+    pub async fn mark_uploaded(
+        &self,
+        id: &str,
+        key: &str,
+        size: u64,
+        version_id: &str,
+    ) -> Result<bool> {
+        mark_uploaded::mark_uploaded(&self.client, &self.table, id, key, size, version_id).await
     }
 
     #[tracing::instrument(skip(self), fields(count = file_ids.len()), err)]
@@ -111,108 +143,17 @@ impl DynamodbClient {
     }
 
     #[tracing::instrument(skip(self), fields(count = file_ids.len()))]
-    pub async fn bulk_delete_metadata(&self, file_ids: &[&str]) -> Vec<Result<(), DeleteError>> {
-        if file_ids.is_empty() {
+    pub async fn bulk_delete_metadata(
+        &self,
+        metadata: &[&MetadataObject],
+    ) -> Vec<Result<(), DeleteError>> {
+        if metadata.is_empty() {
             return Vec::new();
         }
-
-        // DynamoDB batch_write_item has a limit of 25 items per request
-        const BATCH_SIZE: usize = 25;
-        let mut results = Vec::with_capacity(file_ids.len());
-
-        // Initialize results as success, will mark failures later
-        for _ in 0..file_ids.len() {
-            results.push(Ok(()));
+        let mut results = Vec::with_capacity(metadata.len());
+        for item in metadata {
+            results.push(delete_item(&self.client, &self.table, item).await);
         }
-
-        for (chunk_idx, chunk) in file_ids.chunks(BATCH_SIZE).enumerate() {
-            let base_idx = chunk_idx * BATCH_SIZE;
-
-            // Build delete requests
-            let mut write_requests = Vec::new();
-            for file_id in chunk {
-                let mut key = HashMap::new();
-                key.insert(
-                    "file_id".to_string(),
-                    AttributeValue::S(file_id.to_string()),
-                );
-
-                let delete_request = aws_sdk_dynamodb::types::DeleteRequest::builder()
-                    .set_key(Some(key))
-                    .build()
-                    .context("failed to build DeleteRequest");
-
-                match delete_request {
-                    Ok(del_req) => {
-                        write_requests.push(
-                            aws_sdk_dynamodb::types::WriteRequest::builder()
-                                .delete_request(del_req)
-                                .build(),
-                        );
-                    }
-                    Err(e) => {
-                        tracing::error!(file_id = file_id, error = ?e, "failed to build delete request");
-                        results[base_idx + write_requests.len()] =
-                            Err(DeleteError::Other(e.to_string()));
-                    }
-                }
-            }
-
-            if write_requests.is_empty() {
-                continue;
-            }
-
-            let mut request_items = HashMap::new();
-            request_items.insert(self.table.clone(), write_requests);
-
-            // Execute batch write
-            match self
-                .client
-                .batch_write_item()
-                .set_request_items(Some(request_items.clone()))
-                .send()
-                .await
-            {
-                Ok(response) => {
-                    // Handle unprocessed items
-                    if let Some(unprocessed) = response.unprocessed_items()
-                        && let Some(unprocessed_writes) = unprocessed.get(&self.table)
-                        && !unprocessed_writes.is_empty()
-                    {
-                        tracing::warn!(
-                            count = unprocessed_writes.len(),
-                            "batch delete had unprocessed items, marking as errors"
-                        );
-
-                        // Mark unprocessed items as failures
-                        for write_req in unprocessed_writes {
-                            if let Some(del_req) = write_req.delete_request() {
-                                let key = del_req.key();
-                                if let Some(AttributeValue::S(file_id)) = key.get("file_id") {
-                                    // Find the index of this file_id in the chunk
-                                    if let Some(local_idx) =
-                                        chunk.iter().position(|id| *id == file_id.as_str())
-                                    {
-                                        results[base_idx + local_idx] = Err(DeleteError::Other(
-                                            "unprocessed by DynamoDB".to_string(),
-                                        ));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Err(e) => {
-                    tracing::error!(error = ?e, "batch delete request failed");
-                    // Mark all items in this chunk as failed
-                    for (i, _) in chunk.iter().enumerate() {
-                        results[base_idx + i] =
-                            Err(DeleteError::Other(format!("batch delete failed: {}", e)));
-                    }
-                }
-            }
-        }
-
         results
     }
 }

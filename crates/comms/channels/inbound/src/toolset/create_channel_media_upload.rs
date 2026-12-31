@@ -45,7 +45,7 @@ impl<S: StaticMediaStore> ChannelMediaUploadToolContext<S> {
 #[serde(rename_all = "camelCase")]
 #[schemars(
     title = "CreateChannelMediaUpload",
-    description = "Reserve a direct upload for an image or video to attach to a channel message; use this for media too large to pass inline, such as screen recordings. Returns an uploadUrl: immediately PUT the raw file bytes to it from your shell with the returned contentType as the Content-Type header (see uploadCommand), then call SendChannelMessage with an attachment whose id is attachmentId and whose kind is the returned kind. The URL must be used within 2 minutes; call again for a fresh one if it expires. Only images and videos are accepted; attach other files by uploading them as documents and passing the document ID."
+    description = "Reserve a direct upload for an image or video to attach to a channel message; use this for media too large to pass inline, such as screen recordings. Pass the exact sizeBytes, then immediately PUT the raw file bytes to the returned uploadUrl with the returned contentType as the Content-Type header (see uploadCommand). Storage rejects a different byte count. Then call SendChannelMessage with an attachment whose id is attachmentId and whose kind is the returned kind. The URL must be used within 2 minutes; call again for a fresh one if it expires. Only images and videos are accepted; attach other files by uploading them as documents and passing the document ID."
 )]
 pub struct CreateChannelMediaUpload {
     #[schemars(
@@ -59,6 +59,9 @@ pub struct CreateChannelMediaUpload {
     )]
     /// MIME type, when the extension does not identify it.
     pub content_type: Option<String>,
+    #[schemars(description = "Exact file size in bytes, for example the output of wc -c < file.")]
+    /// Exact number of bytes the upload will contain.
+    pub size_bytes: u64,
 }
 
 /// A reserved upload slot for one media file.
@@ -100,6 +103,7 @@ impl<S: StaticMediaStore> AsyncTool<ChannelMediaUploadToolContext<S>> for Create
                 NewChannelMediaUpload {
                     file_name: self.file_name.clone(),
                     content_type: self.content_type.clone(),
+                    size_bytes: self.size_bytes,
                 },
             )
             .await
@@ -120,8 +124,8 @@ impl<S: StaticMediaStore> AsyncTool<ChannelMediaUploadToolContext<S>> for Create
                 ChannelMediaKind::Video => ChannelAttachmentKind::Video,
             },
             upload_command: format!(
-                "curl --fail -X PUT -H 'Content-Type: {}' --upload-file <path-to-file> '{}'",
-                upload.content_type, upload.upload_url
+                "curl --fail -X PUT -H 'Content-Type: {}' -H 'Content-Length: {}' --upload-file <path-to-file> '{}'",
+                upload.content_type, self.size_bytes, upload.upload_url
             ),
             upload_url: upload.upload_url,
             content_type: upload.content_type,

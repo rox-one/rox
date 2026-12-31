@@ -4,7 +4,7 @@ use super::*;
 
 #[derive(Default)]
 struct FakeStore {
-    reserved: Mutex<Vec<(String, String, String)>>,
+    reserved: Mutex<Vec<(String, String, String, u64)>>,
     fail: bool,
 }
 
@@ -14,6 +14,7 @@ impl StaticMediaStore for FakeStore {
         owner: &RoxUserIdStr<'_>,
         file_name: &str,
         content_type: &str,
+        size_bytes: u64,
     ) -> anyhow::Result<StaticMediaReservation> {
         if self.fail {
             anyhow::bail!("store unavailable");
@@ -22,6 +23,7 @@ impl StaticMediaStore for FakeStore {
             owner.to_string(),
             file_name.to_string(),
             content_type.to_string(),
+            size_bytes,
         ));
         Ok(StaticMediaReservation {
             file_id: Uuid::nil(),
@@ -38,6 +40,7 @@ fn upload(file_name: &str, content_type: Option<&str>) -> NewChannelMediaUpload 
     NewChannelMediaUpload {
         file_name: file_name.to_string(),
         content_type: content_type.map(str::to_string),
+        size_bytes: 4,
     }
 }
 
@@ -59,7 +62,8 @@ async fn infers_video_from_extension() {
         vec![(
             "macro|user@example.com".to_string(),
             "Demo.MP4".to_string(),
-            "video/mp4".to_string()
+            "video/mp4".to_string(),
+            4,
         )]
     );
 }

@@ -8,6 +8,21 @@ pub enum DeleteError {
     Other(String),
 }
 
+#[derive(Debug, thiserror::Error)]
+pub enum PutMetadataError {
+    #[error("upload limit exceeded")]
+    LimitExceeded,
+    #[error(transparent)]
+    Other(#[from] anyhow::Error),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct UploadReservationLimits {
+    pub storage_bytes: u64,
+    pub object_count: u64,
+    pub uploads_per_minute: u64,
+}
+
 impl std::fmt::Display for DeleteError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -29,6 +44,9 @@ pub struct MetadataObject {
     pub content_type: String,
     /// is data uploaded to s3
     pub is_uploaded: bool,
+    /// Deletion has started, so new upload events must be rejected.
+    #[serde(default)]
+    pub is_deleting: bool,
     /// date of last get
     #[serde(with = "datetime_format")]
     pub last_accessed: DateTime<Utc>,
@@ -38,6 +56,12 @@ pub struct MetadataObject {
     pub file_name: String,
     /// s3 key
     pub s3_key: String,
+    /// Bytes reserved against the owner's quota. Legacy rows predate quotas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reserved_bytes: Option<u64>,
+    /// S3 version accepted for this reservation. Repeated event delivery is idempotent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uploaded_version_id: Option<String>,
 }
 
 mod datetime_format {

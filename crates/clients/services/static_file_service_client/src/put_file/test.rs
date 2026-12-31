@@ -1,14 +1,20 @@
 use super::*;
 use crate::StaticFileServiceClient;
-use wiremock::matchers::{header, method, path};
+use wiremock::matchers::{body_json, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 /// A file service whose upload URL refuses a PUT without a Content-Length,
 /// as S3 does with 411 Length Required.
-async fn storage() -> MockServer {
+async fn storage(content_length: u64) -> MockServer {
     let server = MockServer::start().await;
     Mock::given(method("PUT"))
         .and(path("/internal/file"))
+        .and(body_json(serde_json::json!({
+            "file_name": "a",
+            "content_type": "image/png",
+            "extension_data": null,
+            "content_length": content_length,
+        })))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "upload_url": format!("{}/upload", server.uri()),
             "file_location": format!("{}/file/stored", server.uri()),
@@ -34,7 +40,7 @@ async fn storage() -> MockServer {
 
 #[tokio::test]
 async fn an_empty_file_is_uploaded_with_its_length() {
-    let server = storage().await;
+    let server = storage(0).await;
     let client = StaticFileServiceClient::new("key".to_string(), server.uri());
 
     let stored = client
@@ -51,6 +57,12 @@ async fn a_failed_upload_names_no_part_of_its_presigned_url() {
     // Nothing listens on the upload URL, so sending to it fails.
     Mock::given(method("PUT"))
         .and(path("/internal/file"))
+        .and(body_json(serde_json::json!({
+            "file_name": "a",
+            "content_type": "image/png",
+            "extension_data": null,
+            "content_length": 5,
+        })))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "upload_url": "http://127.0.0.1:9/upload?X-Amz-Credential=access-key-id&X-Amz-Security-Token=session-token-value&X-Amz-Signature=signature-value",
             "file_location": format!("{}/file/stored", server.uri()),

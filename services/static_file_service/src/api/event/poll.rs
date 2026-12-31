@@ -41,8 +41,19 @@ async fn poll(sqs_url: String, context: AppState) -> Result<(), PollError> {
         .map_err(|_| PollError::PollingError)?;
 
     for message in messages {
-        if let Some(receipt) = &message.receipt_handle {
-            let _ = context
+        let receipt = message.receipt_handle.clone();
+        if let Err(error) = s3_message::handle_s3_message(
+            message,
+            context.metadata_client.clone(),
+            context.storage_client.clone(),
+        )
+        .await
+        {
+            tracing::error!(error=?error, "failed to process S3 event message");
+            continue;
+        }
+        if let Some(receipt) = receipt {
+            context
                 .sqs_client
                 .delete_message()
                 .queue_url(sqs_url.to_owned())
@@ -51,9 +62,8 @@ async fn poll(sqs_url: String, context: AppState) -> Result<(), PollError> {
                 .await
                 .map_err(|e| {
                     tracing::error!("failed to delete sqs message {:?}", e);
-                    e
-                });
-            s3_message::handle_s3_message(message, context.metadata_client.clone()).await;
+                    PollError::PollingError
+                })?;
         }
     }
     Ok(())

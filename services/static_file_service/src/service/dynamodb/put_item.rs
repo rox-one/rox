@@ -1,5 +1,109 @@
+use super::model::{PutMetadataError, UploadReservationLimits};
 use anyhow::{Context, Result};
+use aws_sdk_dynamodb::types::{AttributeValue, Put, TransactWriteItem, Update};
 use serde_dynamo::Item;
+
+const RATE_WINDOW_SECONDS: i64 = 60;
+
+pub(crate) fn quota_key(owner_id: &str) -> String {
+    format!("quota#{owner_id}")
+}
+
+fn rate_key(owner_id: &str, window: i64) -> String {
+    format!("upload-rate#{owner_id}#{window}")
+}
+
+pub async fn put_item_with_reservation(
+    client: &aws_sdk_dynamodb::Client,
+    table: &str,
+    items: Item,
+    owner_id: &str,
+    reserved_bytes: u64,
+    limits: UploadReservationLimits,
+    now_epoch_seconds: i64,
+) -> Result<(), PutMetadataError> {
+    let remaining_bytes = limits
+        .storage_bytes
+        .checked_sub(reserved_bytes)
+        .ok_or(PutMetadataError::LimitExceeded)?;
+    let window = now_epoch_seconds.div_euclid(RATE_WINDOW_SECONDS);
+    let expires_at = (window + 2) * RATE_WINDOW_SECONDS;
+
+    let metadata = Put::builder()
+        .table_name(table)
+        .set_item(Some(items.into()))
+        .condition_expression("attribute_not_exists(file_id)")
+        .build()
+        .context("failed to build metadata reservation")?;
+    let quota = Update::builder()
+        .table_name(table)
+        .key("file_id", AttributeValue::S(quota_key(owner_id)))
+        .update_expression(
+            "SET #storage = if_not_exists(#storage, :zero) + :bytes, \
+             #objects = if_not_exists(#objects, :zero) + :one",
+        )
+        .condition_expression(
+            "(attribute_not_exists(#storage) OR #storage <= :remaining) AND \
+             (attribute_not_exists(#objects) OR #objects < :max_objects)",
+        )
+        .expression_attribute_names("#storage", "storage_bytes")
+        .expression_attribute_names("#objects", "object_count")
+        .expression_attribute_values(":zero", AttributeValue::N("0".to_string()))
+        .expression_attribute_values(":one", AttributeValue::N("1".to_string()))
+        .expression_attribute_values(":bytes", AttributeValue::N(reserved_bytes.to_string()))
+        .expression_attribute_values(
+            ":remaining",
+            AttributeValue::N(remaining_bytes.to_string()),
+        )
+        .expression_attribute_values(
+            ":max_objects",
+            AttributeValue::N(limits.object_count.to_string()),
+        )
+        .build()
+        .context("failed to build owner quota reservation")?;
+    let rate = Update::builder()
+        .table_name(table)
+        .key("file_id", AttributeValue::S(rate_key(owner_id, window)))
+        .update_expression(
+            "SET #count = if_not_exists(#count, :zero) + :one, #expires = :expires",
+        )
+        .condition_expression("attribute_not_exists(#count) OR #count < :max_uploads")
+        .expression_attribute_names("#count", "issuance_count")
+        .expression_attribute_names("#expires", "expires_at")
+        .expression_attribute_values(":zero", AttributeValue::N("0".to_string()))
+        .expression_attribute_values(":one", AttributeValue::N("1".to_string()))
+        .expression_attribute_values(
+            ":max_uploads",
+            AttributeValue::N(limits.uploads_per_minute.to_string()),
+        )
+        .expression_attribute_values(":expires", AttributeValue::N(expires_at.to_string()))
+        .build()
+        .context("failed to build upload rate reservation")?;
+
+    let transaction = vec![
+        TransactWriteItem::builder().put(metadata).build(),
+        TransactWriteItem::builder().update(quota).build(),
+        TransactWriteItem::builder().update(rate).build(),
+    ];
+
+    match client
+        .transact_write_items()
+        .set_transact_items(Some(transaction))
+        .send()
+        .await
+    {
+        Ok(_) => Ok(()),
+        Err(error)
+            if error.as_service_error().and_then(|error| error.code())
+                == Some("TransactionCanceledException") =>
+        {
+            Err(PutMetadataError::LimitExceeded)
+        }
+        Err(error) => Err(PutMetadataError::Other(
+            anyhow::Error::new(error).context("could not reserve upload in DynamoDB"),
+        )),
+    }
+}
 
 pub async fn put_item(client: &aws_sdk_dynamodb::Client, table: &str, items: Item) -> Result<()> {
     client
