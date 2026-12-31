@@ -34,7 +34,6 @@ struct ScopedBotFixture {
     http: Client,
     rox_user_uuid: Uuid,
     acting_user_id: String,
-    fusion_user_id: String,
     team_id: Uuid,
     bot_id: Uuid,
     bot_token: String,
@@ -53,8 +52,8 @@ impl ScopedBotFixture {
     )]
     async fn seed(pool: PgPool, services: LocalE2eServices) -> anyhow::Result<Self> {
         let rox_user_uuid = Uuid::new_v4();
-        let fusion_user_id = Uuid::new_v4().to_string();
         let email = format!("bot-entity-access-{rox_user_uuid}@macro.local");
+        // The id stored in "User", which acting users are resolved by.
         let acting_user_id = format!("macro|{email}");
         let team_id = Uuid::new_v4();
         let bot_id = Uuid::new_v4();
@@ -91,7 +90,7 @@ impl ScopedBotFixture {
             VALUES ($1, $2, $3)
             "#,
         )
-        .bind(&fusion_user_id)
+        .bind(&acting_user_id)
         .bind(&email)
         .bind(rox_user_uuid)
         .execute(&mut *transaction)
@@ -101,7 +100,7 @@ impl ScopedBotFixture {
         sqlx::query("INSERT INTO team (id, name, owner_id) VALUES ($1, $2, $3)")
             .bind(team_id)
             .bind(format!("Scoped bot E2E {team_id}"))
-            .bind(&fusion_user_id)
+            .bind(&acting_user_id)
             .execute(&mut *transaction)
             .await
             .context("failed to insert scoped bot team")?;
@@ -112,7 +111,7 @@ impl ScopedBotFixture {
             VALUES ($1, $2, 'owner'::team_role)
             "#,
         )
-        .bind(&fusion_user_id)
+        .bind(&acting_user_id)
         .bind(team_id)
         .execute(&mut *transaction)
         .await
@@ -251,7 +250,6 @@ impl ScopedBotFixture {
             http: http::http_client()?,
             rox_user_uuid,
             acting_user_id,
-            fusion_user_id,
             team_id,
             bot_id,
             bot_token,
@@ -283,7 +281,7 @@ impl ScopedBotFixture {
         if include_acting_user {
             request = request
                 .header(BOT_FOR_MACRO_USER_ID_HEADER, &self.acting_user_id)
-                .header(BOT_FOR_FUSIONAUTH_USER_ID_HEADER, &self.fusion_user_id);
+                .header(BOT_FOR_FUSIONAUTH_USER_ID_HEADER, &self.acting_user_id);
         }
 
         let response = request
@@ -344,7 +342,7 @@ impl ScopedBotFixture {
             .await
             .context("failed to delete scoped bot team")?;
         sqlx::query("DELETE FROM \"User\" WHERE id = $1")
-            .bind(&self.fusion_user_id)
+            .bind(&self.acting_user_id)
             .execute(&mut *transaction)
             .await
             .context("failed to delete scoped bot acting user")?;
