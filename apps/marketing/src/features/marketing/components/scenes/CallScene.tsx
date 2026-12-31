@@ -48,7 +48,7 @@ const ACTION_ITEMS: readonly {
 const GRID = Object.keys(PEOPLE) as Person[];
 
 /** A drawn face in the camera: shoulders and a head on a soft background. */
-function Camera(props: { person: Person }) {
+function Camera() {
   return (
     <svg
       class="rs-camera"
@@ -121,6 +121,7 @@ export function CallScene() {
           class="rs-call-grid"
           data-layout={screen() ? 'speaker' : layout()}
           data-screen={screen()}
+          style={{ '--seats': screen() ? GRID.length : GRID.length - 1 }}
         >
           <Show when={screen()}>
             <div
@@ -151,11 +152,17 @@ export function CallScene() {
             </div>
           </Show>
           <For each={GRID}>
-            {(person) => {
+            {(person, place) => {
               const speaking = () => speaker() === person && !isMuted(person);
+              /** The strip closes up behind whoever is in the large picture. */
+              const seat = () =>
+                !screen() && place() > GRID.indexOf(speaker())
+                  ? place() - 1
+                  : place();
               return (
                 <div
                   class="rs-cam"
+                  style={{ '--seat': seat() }}
                   data-tone={PEOPLE[person].tone}
                   data-speaks={speaker() === person}
                   data-active={speaking()}
@@ -175,7 +182,7 @@ export function CallScene() {
                     ],
                   }))}
                 >
-                  <Camera person={person} />
+                  <Camera />
                   <Show when={speaking()}>
                     <span class="rs-cam-live" aria-hidden="true">
                       Говорит
@@ -258,10 +265,16 @@ export function CallScene() {
       </div>
       <div class="rs-call-text">
         <div class="rs-call-tx-head">
-          <span>Онлайн-расшифровка</span>
+          <span>{OPEN.callNotes ? 'Онлайн-расшифровка' : 'Расшифровка'}</span>
           <Show
             when={OPEN.callNotes}
-            fallback={<span class="rx-soon">Скоро</span>}
+            fallback={
+              OPEN.callTranscript ? (
+                <small>после звонка</small>
+              ) : (
+                <span class="rx-soon">Скоро</span>
+              )
+            }
           >
             <span
               class="rs-live-pill"
@@ -307,7 +320,9 @@ export function CallScene() {
             ref={hint({
               who: 'agent',
               title: 'Агент Rox',
-              note: 'Обновил сводку и задачи в 15:05',
+              note: OPEN.callNotes
+                ? 'Обновил сводку и задачи в 15:05'
+                : 'Итоги звонков скоро появятся',
               rows: [
                 ['Решение', 'Запуск → 14 января'],
                 ['Задачи', 'сроки: Марк, цены: Олег'],
@@ -318,8 +333,15 @@ export function CallScene() {
               <AgentAvatar doing="Ведёт итоги звонка" />
               <div>
                 <b>ИИ-итоги</b>
-                <small>Обновляется онлайн · 15:05</small>
+                <small>
+                  {OPEN.callNotes
+                    ? 'Обновляется онлайн · 15:05'
+                    : 'Запуск, 15:05'}
+                </small>
               </div>
+              <Show when={!OPEN.callNotes}>
+                <span class="rx-soon">Скоро</span>
+              </Show>
             </div>
             <div class="rs-summary-decision">
               <small>Решение</small>

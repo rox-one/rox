@@ -11,7 +11,8 @@ const DEALS: readonly {
   sum: number;
   who: Person;
   tone: string;
-  last: string;
+  /** The latest contact: what it was and when; a narrow card drops the day. */
+  last: readonly [what: string, day: string];
   /** The latest contact and the next step, for the hint. */
   said: string;
   next: string;
@@ -22,7 +23,7 @@ const DEALS: readonly {
     sum: 240,
     who: 'mark',
     tone: 'blue',
-    last: 'письмо сегодня',
+    last: ['письмо', 'сегодня'],
     said: 'Письмо сегодня: «нужен расчёт на двадцать человек»',
     next: 'Отправить расчёт до 15 января',
     icon: 'mail',
@@ -32,7 +33,7 @@ const DEALS: readonly {
     sum: 120,
     who: 'lena',
     tone: 'orange',
-    last: 'звонок вчера',
+    last: ['звонок', 'вчера'],
     said: 'Звонок вчера, 12 минут: обсудили сроки',
     next: 'Показать Rox команде в четверг',
     icon: 'call',
@@ -42,7 +43,7 @@ const DEALS: readonly {
     sum: 380,
     who: 'anna',
     tone: 'violet',
-    last: 'звонок сегодня',
+    last: ['звонок', 'сегодня'],
     said: 'Звонок сегодня, 24 минуты: согласны на условия',
     next: 'Подготовить договор',
     icon: 'call',
@@ -52,7 +53,7 @@ const DEALS: readonly {
     sum: 90,
     who: 'oleg',
     tone: 'green',
-    last: 'сообщение',
+    last: ['чат', 'вчера'],
     said: 'Сообщение: «подписали, спасибо!»',
     next: 'Назначить встречу для запуска',
     icon: 'chat',
@@ -135,7 +136,7 @@ export function CrmScene() {
               </span>
               <small>
                 <SiteIcon name={deal.icon} size={12} />
-                {deal.last}
+                {deal.last[0]} <i>{deal.last[1]}</i>
               </small>
             </button>
           )}

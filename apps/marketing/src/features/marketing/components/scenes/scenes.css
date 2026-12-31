@@ -208,7 +208,7 @@ html[data-palette="cream"] [data-tone] {
   margin-left: auto;
 }
 .rs-stack .rs-avatar {
-  margin-left: -5px;
+  margin-left: -2px;
   outline: 2px solid var(--rx-raised);
 }
 .rs-tick {
@@ -1160,17 +1160,10 @@ html[data-palette="cream"] [data-tone] {
   inset: calc(50% + 4px) 0 0 calc(50% + 4px);
 }
 /* One large picture above, the rest in a strip below it. */
-.rs-call-grid[data-layout="speaker"] .rs-cam:nth-child(1) {
-  inset: calc(100% - 62px) calc(75% + 6px) 0 0;
-}
-.rs-call-grid[data-layout="speaker"] .rs-cam:nth-child(2) {
-  inset: calc(100% - 62px) calc(50% + 4px) 0 calc(25% + 2px);
-}
-.rs-call-grid[data-layout="speaker"] .rs-cam:nth-child(3) {
-  inset: calc(100% - 62px) calc(25% + 2px) 0 calc(50% + 4px);
-}
-.rs-call-grid[data-layout="speaker"] .rs-cam:nth-child(4) {
-  inset: calc(100% - 62px) 0 0 calc(75% + 6px);
+.rs-call-grid[data-layout="speaker"] .rs-cam {
+  --step: calc((100% + 8px) / var(--seats));
+  inset: calc(100% - 62px) calc(100% + 8px - var(--step) * (var(--seat) + 1)) 0
+    calc(var(--step) * var(--seat));
 }
 .rs-call-grid[data-layout="speaker"]:not([data-screen="true"])
   .rs-cam[data-speaks="true"] {
@@ -1179,6 +1172,19 @@ html[data-palette="cream"] [data-tone] {
 .rs-call-grid[data-layout="speaker"] .rs-cam:not([data-speaks="true"]) .rs-cam-id small,
 .rs-call-grid[data-screen="true"] .rs-cam .rs-cam-id small,
 .rs-call-grid[data-screen="true"] .rs-cam .rs-cam-live {
+  display: none;
+}
+/* A small camera holds the name alone: the ring already shows who speaks. */
+.rs-call-grid[data-layout="speaker"] .rs-cam:not([data-speaks="true"]) .rs-cam-badge,
+.rs-call-grid[data-screen="true"] .rs-cam .rs-cam-badge {
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  gap: 4px;
+  padding: 3px 6px;
+}
+.rs-call-grid[data-layout="speaker"] .rs-cam:not([data-speaks="true"]) .rs-wave,
+.rs-call-grid[data-screen="true"] .rs-cam .rs-wave {
   display: none;
 }
 .rs-wave {
@@ -1356,6 +1362,9 @@ html[data-palette="cream"] .rs-live-pill {
   display: flex;
   flex-direction: column;
   line-height: 1.2;
+}
+.rs-summary-head .rx-soon {
+  margin-left: auto;
 }
 .rs-summary-head b {
   font-size: 12.5px;
@@ -2326,6 +2335,9 @@ html[data-palette="cream"] .rs-live-pill {
 .rs-crm-board small svg {
   margin-right: 5px;
   vertical-align: -2px;
+}
+.rs-crm-board small i {
+  font-style: normal;
 }
 
 /* ---- Sheet ---- */
@@ -3633,8 +3645,65 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
     flex-direction: column;
     padding: 0 4px;
   }
-  .rs-crm-board small svg {
+  .rs-crm-board small :is(svg, i),
+  .rs-space .rs-crm-board .rs-avatar,
+  .rs-base[data-view="board"] .rs-drag .rs-avatar,
+  .rs-chat-main > .rs-head > small {
     display: none;
+  }
+  .rs-panel .rs-crm-board button {
+    padding-inline: 9px 6px;
+  }
+  /* Two files stand side by side with whole names, the third has no room. */
+  .rs-file-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rs-file-tiles > :nth-child(3) {
+    display: none;
+  }
+  /* The end of a longer row fades while there is more to scroll to. */
+  @supports (animation-timeline: scroll()) {
+    .rs-pills {
+      animation: rs-pills-more linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+@keyframes rs-pills-more {
+  0%,
+  90% {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  100% {
+    mask-image: linear-gradient(90deg, #000 100%, transparent);
+  }
+}
+@container (max-width: 300px) {
+  .rs-space section {
+    padding-inline: 8px;
+  }
+  .rs-space .rs-crm-heads small {
+    display: none;
+  }
+  .rs-panel .rs-crm-board button {
+    font-size: 12px;
+  }
+  .rs-panel .rs-crm-board small.rs-tag {
+    padding-inline: 4px;
+    font-size: 10.5px;
+  }
+  .rs-panel.rs-base .rs-drag {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .rs-file-tiles .rs-tick {
+    display: none;
+  }
+  .rs-item-text {
+    white-space: normal;
+  }
+  .rs-panel .rs-widget-poll button {
+    padding-inline: 7px;
   }
 }
 @media (pointer: coarse) {

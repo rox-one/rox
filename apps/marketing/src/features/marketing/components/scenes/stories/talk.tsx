@@ -24,11 +24,7 @@ export function DraftStory() {
     <Story icon="mail" title="Ответ «Северу»" note="черновик" beats={4}>
       {(at) => (
         <>
-          <Line
-            icon="mail"
-            title="Сколько стоит внедрение?"
-            note="Север, 9:51"
-          />
+          <Line icon="mail" title="Сколько стоит внедрение?" note="Север" />
           <Say who="anna" mine text="Скажи, что расчёт пришлю до пятницы" />
           <div class="rs-letter">
             <Typed

@@ -394,7 +394,7 @@ export function LayersStory() {
     },
     {
       title: 'Harness и модель Rox',
-      note: 'читает, решает и записывает',
+      note: 'читает и решает',
       face: () => <>Rox AI</>,
     },
     {

@@ -36,7 +36,7 @@ type Task = {
 const TASKS: readonly Task[] = [
   {
     id: 'T-41',
-    title: 'Согласовать правки к договору',
+    title: 'Согласовать правки',
     priority: 'high',
     who: 'mark',
     due: 'Сегодня',
@@ -47,7 +47,7 @@ const TASKS: readonly Task[] = [
   },
   {
     id: 'T-42',
-    title: 'Собрать отзывы после созвона',
+    title: 'Собрать отзывы',
     priority: 'medium',
     who: 'agent',
     due: 'Сегодня',
@@ -58,7 +58,7 @@ const TASKS: readonly Task[] = [
   },
   {
     id: 'T-38',
-    title: 'Подготовить страницу запуска',
+    title: 'Подготовить страницу',
     priority: 'medium',
     who: 'lena',
     due: '14 янв.',
@@ -69,7 +69,7 @@ const TASKS: readonly Task[] = [
   },
   {
     id: 'T-44',
-    title: 'Обновить цены в таблице',
+    title: 'Обновить цены',
     priority: 'low',
     who: 'oleg',
     due: '15 янв.',

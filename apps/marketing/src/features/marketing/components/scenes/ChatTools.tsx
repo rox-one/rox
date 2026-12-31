@@ -190,9 +190,9 @@ export const ToolPanel = (props: { id: ToolId }) => (
 export type WidgetId = 'poll' | 'progress' | 'sales' | 'sign';
 
 const DAYS = [
-  ['Вторник', 1],
-  ['Среда', 2],
-  ['Четверг', 4],
+  ['Вт 12', 1],
+  ['Ср 13', 2],
+  ['Чт 14', 4],
 ] as const;
 function Poll() {
   const [mine, setMine] = createSignal<number>();

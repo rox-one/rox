@@ -37,6 +37,7 @@ export const DESKTOP_PLATFORM_DETAILS: Record<
   macos: {
     label: 'Mac',
     visitor: 'Mac с Apple Silicon',
+    requirement: 'Процессор Apple, M1 или новее',
   },
   windows: {
     label: 'Windows',
