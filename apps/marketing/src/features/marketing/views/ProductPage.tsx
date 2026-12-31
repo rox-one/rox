@@ -8,6 +8,8 @@ import { Page, PageHero, PageQuestions } from '../components/PageParts';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
 import { SceneHost } from '../components/scenes/SceneHost';
+// The scene's code loads late, its styles must not: they set heights in the hero.
+import '../components/scenes/page-scenes.css';
 import { MODULES } from '../core/modules';
 import {
   PART_GROUPS,

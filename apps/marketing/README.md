@@ -177,7 +177,8 @@ show, six facts, related modules and questions. To change or add a page, edit th
 record and add its address to `PART_GROUPS`, the four cards at the end of every page; the
 routes, the prerender list, the titles, the search data and the checks read the same file. Its icon and module name come from `core/modules.ts`, so the page,
 the menu and the homepage card always agree. Scenes that only a page uses are in
-`components/scenes/page-scenes.ts`.
+`components/scenes/page-scenes.ts`. Their code loads after first paint, so the page view
+imports `page-scenes.css` itself: styles that arrive with the code move the hero.
 
 `/pricing`, `/replace-apps` and `/download` have their own views and the same parts:
 `Page`, `PageHero` and `PageQuestions` from `components/PageParts.tsx`, with the shared
