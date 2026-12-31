@@ -35,13 +35,13 @@ export function GithubReauthenticationPrompt() {
     try {
       const connected = await authorizeGithub(
         (callbackUrl) => reauthenticateGithub.mutateAsync(callbackUrl),
-        'Failed to reconnect GitHub'
+        t('inboxLink.githubReconnectFailed')
       );
       if (connected) setNeedsReauth(false);
       // Browser OAuth is navigating away. Native OAuth settles in this view.
       if (!isNativeMobilePlatform()) return;
     } catch {
-      toast.failure('Failed to start GitHub reconnect flow');
+      toast.failure(t('inboxLink.githubStartFailed'));
     }
     setReconnecting(false);
   }

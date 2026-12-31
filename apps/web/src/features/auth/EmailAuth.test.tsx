@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -7,7 +8,15 @@ import {
 } from '@solidjs/testing-library';
 import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 import { createSignal, type JSX } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 const [userInfoReady, setUserInfoReady] = createSignal(true);
 
@@ -80,7 +89,9 @@ vi.mock('@queries/auth/user-info', () => ({
   invalidateAllAfterLogin: vi.fn(),
   useUserInfoQuery: () => ({
     data: { tutorialComplete: mocks.tutorialComplete },
-    get isSuccess() { return userInfoReady(); },
+    get isSuccess() {
+      return userInfoReady();
+    },
     isError: false,
     error: null,
   }),
@@ -112,6 +123,8 @@ import {
   shareInboxConflict,
 } from '@core/email-link/share-conflict';
 import { makeEmailAuthComponents } from './EmailAuth';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const { EmailLinkCallback } = makeEmailAuthComponents({
   callbackPath: '/signup-callback',
@@ -345,7 +358,9 @@ describe('Yandex consent callback', () => {
     await waitFor(() => expect(mocks.alert).toHaveBeenCalledOnce());
     expect(mocks.success).not.toHaveBeenCalled();
     expect(mocks.init).not.toHaveBeenCalled();
-    expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', { replace: true });
+    expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', {
+      replace: true,
+    });
   });
 
   it('requires a completion token instead of guessing success', async () => {
@@ -366,17 +381,30 @@ describe('Yandex consent callback', () => {
   });
 
   it('passes an opaque completion proof only to dedicated Yandex activation', async () => {
-    mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link', token: 'completion' };
+    mocks.searchParams = {
+      provider: 'yandex',
+      link_id: 'oauth-link',
+      token: 'completion',
+    };
     render(() => <EmailLinkCallback />);
     await waitFor(() => expect(mocks.success).toHaveBeenCalledOnce());
-    expect(mocks.finishYandex).toHaveBeenCalledExactlyOnceWith('oauth-link', 'completion');
+    expect(mocks.finishYandex).toHaveBeenCalledExactlyOnceWith(
+      'oauth-link',
+      'completion'
+    );
     expect(mocks.init).not.toHaveBeenCalled();
-    expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', { replace: true });
+    expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', {
+      replace: true,
+    });
   });
 
   it('waits for the authenticated identity on a fresh browser callback', async () => {
     setUserInfoReady(false);
-    mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link', token: 'completion' };
+    mocks.searchParams = {
+      provider: 'yandex',
+      link_id: 'oauth-link',
+      token: 'completion',
+    };
     render(() => <EmailLinkCallback />);
     expect(mocks.finishYandex).not.toHaveBeenCalled();
     setUserInfoReady(true);
@@ -387,14 +415,20 @@ describe('Yandex consent callback', () => {
   it.each(['Unavailable', 'Changed', 'PaymentRequired'] as const)(
     'does not claim success after a Yandex finish refusal %s',
     async (tag) => {
-      mocks.searchParams = { provider: 'yandex', link_id: 'oauth-link', token: 'completion' };
+      mocks.searchParams = {
+        provider: 'yandex',
+        link_id: 'oauth-link',
+        token: 'completion',
+      };
       mocks.finishYandex.mockReturnValue(errAsync({ tag }));
       render(() => <EmailLinkCallback />);
       await waitFor(() => expect(mocks.failure).toHaveBeenCalledOnce());
       expect(mocks.finishYandex).toHaveBeenCalledOnce();
       expect(mocks.init).not.toHaveBeenCalled();
       expect(mocks.success).not.toHaveBeenCalled();
-      expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', { replace: true });
+      expect(mocks.navigate).toHaveBeenCalledWith('/calendar/week', {
+        replace: true,
+      });
     }
   );
 });

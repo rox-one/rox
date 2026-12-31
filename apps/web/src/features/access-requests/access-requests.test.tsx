@@ -1,11 +1,14 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createSignal, type JSX, type ParentProps } from 'solid-js';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { DocumentAccessDenied } from './access-requests';
 import type { SharingSource } from './context/contracts';
 import { fakeSharingSource } from './tests/source';
 import { PermissionRequestsView } from './views/PermissionRequestsView';
 import { RequestAccessView } from './views/RequestAccessView';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 vi.mock('@core/auth', () => ({ useIsAuthenticated: () => () => true }));
 vi.mock('@core/component/AccessErrorViews/Unauthorized', () => ({

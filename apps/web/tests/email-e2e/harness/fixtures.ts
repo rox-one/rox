@@ -208,6 +208,8 @@ export const test = base.extend<
       try {
         await page.addInitScript(() => {
           localStorage.setItem('macro:login', 'true');
+          // The app starts in Russian; these suites name its English texts.
+          localStorage.setItem('interface-language-v1', 'en');
         });
         await keepCalendarPromptsClosed(page, stack, user, [inbox.linkId]);
         // Proving a test (`ledger/README.md`): a bundle built with breaks

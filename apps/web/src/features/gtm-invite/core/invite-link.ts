@@ -4,6 +4,7 @@
  * the token in localStorage until the visitor has an account; the first
  * authenticated load redeems it and the plan step shows the offer.
  */
+import { t } from '@app/lib/i18n';
 import { isTauri } from '@core/util/platform';
 import type { GtmInviteLinkStatus } from '@service-auth/generated/schemas/gtmInviteLinkStatus';
 import { match } from 'ts-pattern';
@@ -88,35 +89,64 @@ export function describeInviteStatus(
   status: GtmInviteLinkStatus
 ): InviteStatusPresentation {
   return match(status)
-    .with('active', () => ({ label: 'Active', tone: 'accent' as const }))
-    .with('expired', () => ({ label: 'Expired', tone: 'muted' as const }))
-    .with('revoked', () => ({ label: 'Revoked', tone: 'failure' as const }))
-    .with('redeemed', () => ({ label: 'Signed up', tone: 'success' as const }))
-    .with('converted', () => ({
-      label: 'Subscribed',
+    .with('active', () => ({
+      label: t('gtmInvites.statusActive'),
+      tone: 'accent' as const,
+    }))
+    .with('expired', () => ({
+      label: t('gtmInvites.statusExpired'),
+      tone: 'muted' as const,
+    }))
+    .with('revoked', () => ({
+      label: t('gtmInvites.statusRevoked'),
+      tone: 'failure' as const,
+    }))
+    .with('redeemed', () => ({
+      label: t('gtmInvites.statusSignedUp'),
       tone: 'success' as const,
     }))
-    .exhaustive(() => ({ label: 'Unknown', tone: 'muted' as const }));
+    .with('converted', () => ({
+      label: t('gtmInvites.statusSubscribed'),
+      tone: 'success' as const,
+    }))
+    .exhaustive(() => ({
+      label: t('gtmInvites.statusUnknown'),
+      tone: 'muted' as const,
+    }));
 }
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
+
+/** "47h 12m" or "8m" until a link expires; empty once it has. */
+export function formatRemaining(
+  expiresAt: string,
+  now: number = Date.now()
+): string {
+  const remaining = new Date(expiresAt).getTime() - now;
+  if (!(remaining > 0)) return '';
+  const hours = Math.floor(remaining / HOUR_MS);
+  const minutes = Math.floor((remaining % HOUR_MS) / MINUTE_MS);
+  if (hours === 0)
+    return t('gtmInvites.minutes', { minutes: Math.max(minutes, 1) });
+  return minutes === 0
+    ? t('gtmInvites.hours', { hours })
+    : t('gtmInvites.hoursMinutes', { hours, minutes });
+}
 
 /** "47h 12m left", "8m left", or "Expired" for an active link's window. */
 export function formatTimeLeft(
   expiresAt: string,
   now: number = Date.now()
 ): string {
-  const remaining = new Date(expiresAt).getTime() - now;
-  if (!Number.isFinite(remaining)) return '';
-  if (remaining <= 0) return 'Expired';
-  const hours = Math.floor(remaining / HOUR_MS);
-  const minutes = Math.floor((remaining % HOUR_MS) / MINUTE_MS);
-  if (hours === 0) return `${Math.max(minutes, 1)}m left`;
-  return minutes === 0 ? `${hours}h left` : `${hours}h ${minutes}m left`;
+  if (!Number.isFinite(new Date(expiresAt).getTime())) return '';
+  const time = formatRemaining(expiresAt, now);
+  return time
+    ? t('gtmInvites.timeLeft', { time })
+    : t('gtmInvites.statusExpired');
 }
 
 /** "1 month free" / "3 months free" for offer badges. */
 export function formatFreeMonths(freeMonths: number): string {
-  return `${freeMonths} ${freeMonths === 1 ? 'month' : 'months'} free`;
+  return t('gtmInvites.monthsFree', { count: freeMonths });
 }

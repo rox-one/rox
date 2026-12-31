@@ -1,6 +1,7 @@
 import { AuthButton } from '@app/features/auth/components/form-fields';
-import { RoxMarkTile } from '@app/features/onboarding/components/rox-mark-icon';
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
+import { RoxMarkTile } from '@app/features/onboarding/components/rox-mark-icon';
+import { t } from '@app/lib/i18n';
 import { Skeleton } from '@ui/components/Skeleton';
 import { Spinner } from '@ui/components/Spinner';
 import { type JSX, type ParentProps, Show } from 'solid-js';
@@ -69,7 +70,7 @@ export function InviteAction(props: {
 export function InviteLoading() {
   return (
     <Skeleton.Root
-      label="Loading invite"
+      label={t('teamInvites.loading')}
       class="flex flex-col items-center gap-3 py-10"
     >
       <Skeleton.Circle size={10} />

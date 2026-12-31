@@ -1,4 +1,5 @@
 import { useSsoLogin } from '@app/features/auth/useSsoLogin';
+import { t } from '@app/lib/i18n';
 import { GOOGLE_GMAIL_IDP } from '@core/auth/email';
 import IconGoogle from '@icon/rox-google.svg';
 import { useNavigate } from '@solidjs/router';
@@ -18,15 +19,13 @@ export function OnboardingCreateAccount() {
     <div class="flex flex-col gap-6 py-2">
       <header class="flex flex-col gap-3">
         <h1 class="font-[Roboto_Slab_Variable] text-2xl font-[315] tracking-tight text-ink">
-          Welcome to Rox
+          {t('mobileOnboarding.welcome')}
         </h1>
         <p class="font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted">
-          Connect a Gmail account to start syncing your emails, contacts, and
-          attachments.
+          {t('mobileOnboarding.connectGmailBody')}
         </p>
         <p class="font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted">
-          This will be your primary email account that you will use to sign in
-          to Rox.
+          {t('mobileOnboarding.primaryBody')}
         </p>
       </header>
 
@@ -37,14 +36,14 @@ export function OnboardingCreateAccount() {
           onClick={() => startSsoLogin(GOOGLE_GMAIL_IDP)}
         >
           <IconGoogle class="size-5" aria-hidden="true" />
-          Connect Gmail
+          {t('mobileOnboarding.connectGmail')}
         </Button>
         <button
           type="button"
           class="self-start rounded-sm py-2 text-xs font-normal text-ink-muted underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none"
           onClick={() => navigate('/signup')}
         >
-          Create account without connecting email
+          {t('mobileOnboarding.withoutEmail')}
         </button>
       </div>
     </div>

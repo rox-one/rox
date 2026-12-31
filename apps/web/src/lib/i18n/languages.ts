@@ -2,6 +2,9 @@ import { Language } from '@service-auth/generated/schemas/language';
 
 export { Language };
 
+/** Where the device remembers the chosen language. */
+export const LANGUAGE_STORAGE_KEY = 'interface-language-v1';
+
 /** Shown when the person and their team have not chosen a language. */
 export const DEFAULT_LANGUAGE: Language = Language.ru;
 

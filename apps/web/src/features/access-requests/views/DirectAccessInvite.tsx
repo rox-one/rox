@@ -47,14 +47,14 @@ export function DirectAccessInvite(props: {
           {t('roxAccount.shareDirectInviteAddPerson')}
         </Button>
       </div>
-      <Show when={invite.notice()}>
+      <Show when={invite.added()}>
         <p role="status" class="text-xs text-ink-muted">
-          {invite.notice()}
+          {t('accessRequests.viewAdded')}
         </p>
       </Show>
-      <Show when={invite.error()}>
+      <Show when={invite.failed()}>
         <p role="alert" class="text-xs text-failure-ink">
-          {invite.error()}
+          {t('accessRequests.addPersonFailed')}
         </p>
       </Show>
     </form>

@@ -1,3 +1,5 @@
+import { t } from '@app/lib/i18n';
+import { EmphasizedText } from '@core/component/EmphasizedText';
 import {
   dismissShareInboxConfirmation,
   shareInboxConflict,
@@ -27,21 +29,26 @@ function ShareInboxConflictDialog(props: {
       <Panel depth={2} class="rounded-xl">
         <Panel.Header class="px-6">
           <Dialog.Title class="text-ink text-sm font-semibold">
-            Share this inbox?
+            {t('inboxLink.shareTitle')}
           </Dialog.Title>
         </Panel.Header>
         <Panel.Body class="p-6 font-sans flex flex-col gap-3">
           <Dialog.Description class="text-ink-muted text-sm/tight font-normal">
-            <span class="text-ink">{props.emailAddress}</span> is already
-            connected by <span class="text-ink">{props.ownerEmail}</span>. Share
-            it so you both manage one inbox instead of syncing a duplicate copy.
+            <EmphasizedText
+              text={(em) =>
+                t('inboxLink.shareBody', {
+                  email: em(props.emailAddress),
+                  owner: em(props.ownerEmail),
+                })
+              }
+            />
           </Dialog.Description>
           <div class="pt-3 justify-end items-center gap-3 inline-flex">
             <Button variant="ghost" onClick={() => props.onCancel()}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button variant="secondary" onClick={() => props.onShare()}>
-              Share inbox
+              {t('inboxLink.share')}
             </Button>
           </div>
         </Panel.Body>

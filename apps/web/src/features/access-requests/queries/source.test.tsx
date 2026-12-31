@@ -1,13 +1,16 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { ThrownResultError } from '@core/util/result';
 import { cleanup, render } from '@solidjs/testing-library';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 import { type Accessor, createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { SharingSource } from '../context/contracts';
 import type { AccessRequest, RequestState, ShareEntity } from '../core/types';
 import { createSharingSource } from './source';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const mocks = vi.hoisted(() => ({
   submit: vi.fn(),

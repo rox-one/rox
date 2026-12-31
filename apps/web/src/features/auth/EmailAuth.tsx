@@ -16,8 +16,6 @@ import {
   announceAlreadyConnected,
   announceConsentCancelled,
   announceLinkedInbox,
-  INBOX_CHANGED_MESSAGE,
-  INBOX_IDENTITY_CONFLICT_MESSAGE,
 } from '@core/email-link/link-outcome';
 import {
   consumeInboxLinkReturn,
@@ -56,9 +54,6 @@ import {
   Suspense,
   Switch,
 } from 'solid-js';
-
-const FINISH_FAILED_MESSAGE =
-  'Failed to finish connecting your account. Please try again from Settings.';
 
 type EmailAuthParams = {
   callbackPath: string;
@@ -129,8 +124,8 @@ function EmailSignupCallback(props: Pick<EmailAuthParams, 'successPath'>) {
           onSuccess();
           return;
         }
-        toast.alert('Failed to connect email', {
-          subtext: 'Select email permissions on sign-in to enable',
+        toast.alert(t('inboxLink.connectFailed'), {
+          subtext: t('inboxLink.connectFailedHint'),
         });
         navigateToSuccess();
       });
@@ -208,15 +203,15 @@ function FinishingConnection(props: { onBack: () => void; yandex?: boolean }) {
       >
         <Spinner decorative class="size-6 text-accent" />
         <h1 class="text-sm font-semibold text-ink">
-          Finishing account connection…
+          {t('inboxLink.finishing')}
         </h1>
         <p class="text-sm text-ink-muted">
           {props.yandex
             ? t('emailConnect.yandexFinishing')
-            : 'We’re applying your Google permissions. Calendar events may take a few minutes to sync after you return.'}
+            : t('inboxLink.finishingGoogle')}
         </p>
         <Button variant="secondary" size="sm" onClick={props.onBack}>
-          Back to app
+          {t('inboxLink.backToApp')}
         </Button>
       </div>
     </div>
@@ -232,16 +227,21 @@ function FinishingConnection(props: { onBack: () => void; yandex?: boolean }) {
 function promptForEmailAccess(scopes: ConsentScopes | undefined) {
   const toastId = toast.custom(
     {
-      title: 'Email access required',
+      get title() {
+        return t('inboxLink.emailRequired');
+      },
       icon: EnvelopeIcon,
       color: 'var(--color-failure)',
       titleColor: 'var(--color-failure)',
-      dismissLabel: t('common.maybeLater'),
-      content: () =>
-        "Rox connects an account's email and calendar together, so keep the email permissions checked. The account was not connected.",
+      get dismissLabel() {
+        return t('common.maybeLater');
+      },
+      content: () => t('inboxLink.emailRequiredBody'),
       actions: [
         {
-          label: 'Try again',
+          get label() {
+            return t('common.tryAgain');
+          },
           icon: ArrowCounterClockwise,
           onClick: () => {
             toast.dismiss(toastId);
@@ -265,15 +265,21 @@ function promptForEmailAccess(scopes: ConsentScopes | undefined) {
 function announceLinkExpired(scopes: ConsentScopes | undefined) {
   const toastId = toast.custom(
     {
-      title: 'Account not connected',
+      get title() {
+        return t('inboxLink.notConnected');
+      },
       icon: EnvelopeIcon,
       color: 'var(--color-failure)',
       titleColor: 'var(--color-failure)',
-      dismissLabel: t('common.maybeLater'),
-      content: () => 'That sign-in expired before it finished.',
+      get dismissLabel() {
+        return t('common.maybeLater');
+      },
+      content: () => t('inboxLink.signInExpired'),
       actions: [
         {
-          label: 'Connect again',
+          get label() {
+            return t('inboxLink.connectAgain');
+          },
           icon: ArrowCounterClockwise,
           onClick: () => {
             toast.dismiss(toastId);
@@ -451,13 +457,22 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
         },
         (error) => {
           if (disposed) return;
-          track(error.tag === 'PaymentRequired' ? 'payment_required'
-            : error.tag === 'Changed' ? 'changed' : 'failed');
-          toast.failure(error.tag === 'PaymentRequired'
-            ? 'A professional subscription is required to add another inbox.'
-            : t(error.tag === 'Unavailable'
-              ? 'emailConnect.yandexUnavailable'
-              : 'emailConnect.yandexNotCompleted'));
+          track(
+            error.tag === 'PaymentRequired'
+              ? 'payment_required'
+              : error.tag === 'Changed'
+                ? 'changed'
+                : 'failed'
+          );
+          toast.failure(
+            error.tag === 'PaymentRequired'
+              ? t('inboxLink.subscriptionRequired')
+              : t(
+                  error.tag === 'Unavailable'
+                    ? 'emailConnect.yandexUnavailable'
+                    : 'emailConnect.yandexNotCompleted'
+                )
+          );
           navigateAfterLink();
         }
       );
@@ -501,17 +516,13 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
         }
         if (err.tag === 'PaymentRequired') {
           track('payment_required');
-          toast.failure(
-            'A professional subscription is required to add another inbox.'
-          );
+          toast.failure(t('inboxLink.subscriptionRequired'));
           navigateAfterLink();
           return;
         }
         if (err.tag === 'InboxBeingRemoved') {
           track('inbox_being_removed');
-          toast.failure(
-            'This inbox is still being removed. Try again in a few minutes.'
-          );
+          toast.failure(t('inboxLink.beingRemoved'));
           navigateAfterLink();
           return;
         }
@@ -520,27 +531,25 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
           toast.failure(
             isYandex
               ? t('emailConnect.yandexIdentityConflict')
-              : INBOX_IDENTITY_CONFLICT_MESSAGE
+              : t('inboxLink.identityConflict')
           );
           navigateAfterLink();
           return;
         }
         if (err.tag === 'Changed') {
           track('changed');
-          toast.failure(INBOX_CHANGED_MESSAGE);
+          toast.failure(t('inboxLink.changed'));
           navigateAfterLink();
           return;
         }
         if (err.tag === 'NoGmailGrant') {
           track('no_gmail_grant');
-          toast.failure(
-            'Gmail access was not granted. Please allow all requested permissions and try again.'
-          );
+          toast.failure(t('inboxLink.gmailNotGranted'));
           navigateAfterLink();
           return;
         }
         track('failed');
-        toast.failure('Failed to add inbox');
+        toast.failure(t('inboxLink.addFailed'));
         navigateAfterLink();
       }
     );
@@ -558,7 +567,7 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     } catch {
       trackOutcome('exception');
       if (disposed) return;
-      toast.failure(FINISH_FAILED_MESSAGE);
+      toast.failure(t('inboxLink.finishFailed'));
       navigateAfterLink();
     }
   };
@@ -579,7 +588,7 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     } catch (error) {
       interaction.span.error(error);
       trackOutcome('exception', interaction.span);
-      toast.failure(FINISH_FAILED_MESSAGE);
+      toast.failure(t('inboxLink.finishFailed'));
     } finally {
       interaction.end();
     }
@@ -617,14 +626,14 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
       toast.failure(
         isYandex
           ? t('emailConnect.yandexIdentityConflict')
-          : INBOX_IDENTITY_CONFLICT_MESSAGE
+          : t('inboxLink.identityConflict')
       );
       navigateAfterLink();
       return;
     }
     if (isYandex || error !== ADMIN_CONSENT_REQUIRED_ERROR) {
       trackOutcome('failed');
-      toast.failure('Failed to connect your account. Please try again.');
+      toast.failure(t('inboxLink.accountFailed'));
       navigateAfterLink();
       return;
     }
@@ -667,7 +676,7 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     }
 
     if (!isYandex && notice === ADMIN_CONSENT_GRANTED_NOTICE) {
-      toast.success('Approved. Try connecting again.');
+      toast.success(t('inboxLink.approved'));
       openAddInboxFlow();
       navigateAfterLink();
       return;
@@ -678,7 +687,7 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
     }
     if (!linkId) {
       trackOutcome('missing_link_id');
-      toast.failure('Missing link id in callback URL');
+      toast.failure(t('inboxLink.missingLinkId'));
       navigateToSuccess();
       return;
     }
@@ -719,7 +728,11 @@ function EmailLinkCallbackHandler(props: Pick<EmailAuthParams, 'successPath'>) {
   });
 
   return (
-    <Switch fallback={<FinishingConnection onBack={navigateAfterLink} yandex={isYandex} />}>
+    <Switch
+      fallback={
+        <FinishingConnection onBack={navigateAfterLink} yandex={isYandex} />
+      }
+    >
       <Match when={adminConsent()}>
         <AdminConsentRequiredDialog
           open

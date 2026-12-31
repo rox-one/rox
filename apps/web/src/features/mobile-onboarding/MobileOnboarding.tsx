@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { RoxMark } from '@core/component/RoxMark';
 import { useIsAuthenticated } from '@core/context/user';
 import { useNavigate } from '@solidjs/router';
@@ -11,7 +12,11 @@ import { OnboardingInbox } from './OnboardingInbox';
 
 const CREATE_ACCOUNT_STEP = 0;
 const LAST_STEP = 2;
-const MOBILE_STEP_LABELS = ['Account', 'Connect', 'Inbox'] as const;
+const MOBILE_STEP_LABELS = [
+  () => t('mobileOnboarding.stepAccount'),
+  () => t('mobileOnboarding.stepConnect'),
+  () => t('mobileOnboarding.stepInbox'),
+] as const;
 
 /**
  * `Stepper.transitions.scale` uses solid-transition-group's `mode: 'outin'`,
@@ -76,7 +81,7 @@ export function MobileOnboarding() {
         <div class="flex shrink-0 flex-col items-center gap-3 pt-7 pb-4">
           <RoxMark state="intro" class="size-16" />
           <nav
-            aria-label="Setup progress"
+            aria-label={t('onboardingSteps.progress')}
             class="flex flex-col items-center gap-1.5"
           >
             <ol class="flex items-center gap-1.5">
@@ -96,12 +101,13 @@ export function MobileOnboarding() {
                         }}
                       />
                       <span class="sr-only">
-                        {label}
                         {isDone()
-                          ? ' (completed)'
+                          ? t('onboardingSteps.stepDone', { step: label() })
                           : isCurrent()
-                            ? ' (current step)'
-                            : ''}
+                            ? t('onboardingSteps.stepCurrent', {
+                                step: label(),
+                              })
+                            : label()}
                       </span>
                     </li>
                   );
@@ -113,7 +119,7 @@ export function MobileOnboarding() {
               class="font-[Inter_Variable] text-[11px] font-normal leading-none text-ink-extra-muted tabular-nums"
             >
               {step() + 1} / {MOBILE_STEP_LABELS.length} ·{' '}
-              {MOBILE_STEP_LABELS[step()]}
+              {MOBILE_STEP_LABELS[step()]()}
             </span>
           </nav>
         </div>
@@ -142,7 +148,9 @@ export function MobileOnboarding() {
               class="w-full"
               onClick={onContinue}
             >
-              {step() >= LAST_STEP ? 'Get started' : 'Continue'}
+              {step() >= LAST_STEP
+                ? t('mobileOnboarding.getStarted')
+                : t('signIn.continue')}
             </Button>
           </div>
         </Show>

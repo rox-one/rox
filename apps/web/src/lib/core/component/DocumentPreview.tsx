@@ -153,7 +153,7 @@ export const mentionsAccessories = (
   if (blockName === 'pdf') {
     const id = params[URL_PARAMS_PDF.annotationId];
     if (id?.trim()) {
-      return { note: `Annotation: ${id}` };
+      return { note: t('documentPreview.noteAnnotation', { id }) };
     }
 
     const pageIndex = Number(params[URL_PARAMS_PDF.pageNumber]);
@@ -169,9 +169,14 @@ export const mentionsAccessories = (
         width > 0 &&
         height > 0
       ) {
-        return { note: `Page ${pageIndex}`, icon: 'highlight' };
+        return {
+          note: t('fileViewers.pageNumber', { number: String(pageIndex) }),
+          icon: 'highlight',
+        };
       }
-      return { note: `Page ${pageIndex}` };
+      return {
+        note: t('fileViewers.pageNumber', { number: String(pageIndex) }),
+      };
     }
   }
   // Canvas block handling
@@ -190,10 +195,10 @@ export const mentionsAccessories = (
     if (threadId) {
       return {
         icon: 'thread',
-        note: 'Thread',
+        note: t('documentPreview.noteThread'),
       };
     } else if (messageId) {
-      return { icon: 'message', note: 'Message' };
+      return { icon: 'message', note: t('documentPreview.noteMessage') };
     }
     return;
   }
@@ -202,12 +207,12 @@ export const mentionsAccessories = (
     const id = params[URL_PARAMS_MD.nodeId];
     const loc = params[URL_PARAMS_MD.location];
     if (id?.trim() || loc?.trim()) {
-      return { icon: 'highlight', note: 'Snippet' };
+      return { icon: 'highlight', note: t('documentPreview.noteSnippet') };
     }
 
     const comment = params[URL_PARAMS_MD.commentId];
     if (comment?.trim()) {
-      return { icon: 'message', note: 'Comment' };
+      return { icon: 'message', note: t('documentPreview.noteComment') };
     }
 
     // The value is `<document id>/<view name>`.
@@ -215,7 +220,7 @@ export const mentionsAccessories = (
     if (view) return { note: view };
   } else if (blockName === 'initiative') {
     if (params[COMMENT_LINK_PARAM]?.trim()) {
-      return { icon: 'message', note: 'Comment' };
+      return { icon: 'message', note: t('documentPreview.noteComment') };
     }
   }
 };
@@ -604,8 +609,10 @@ export type DocumentPreviewContentProps = {
  */
 function aliasNoun(alias: BlockAlias): string | undefined {
   return match(alias)
-    .with('task', 'skill', 'snippet', (named) => named)
-    .with('slides', () => 'deck')
+    .with('task', () => t('accessRequests.nounTask'))
+    .with('skill', () => t('accessRequests.nounSkill'))
+    .with('snippet', () => t('roxAccount.shareNounSnippet'))
+    .with('slides', () => t('accessRequests.nounDeck'))
     .with('csv', () => undefined)
     .exhaustive();
 }
@@ -667,7 +674,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
   const deletedMessage = () =>
     itemPreviewEntity().type === 'calendar_event'
       ? t('calendar.previewEventGone')
-      : `This ${itemNoun()} was deleted or doesn't exist.`;
+      : t('accessRequests.deleted', { noun: itemNoun() });
   const noAccessMessages = () =>
     itemPreviewEntity().type === 'calendar_event'
       ? {
@@ -843,7 +850,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
       return true;
     } catch (e) {
       console.error(e);
-      toast.failure('Could not copy link');
+      toast.failure(t('tasksView.copyLinkFailed'));
       return false;
     }
   };
@@ -961,8 +968,8 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
               >
                 <RoxEmbed class="size-4" />
                 {props.previewInfo?.isPreviewable
-                  ? 'Convert to Embed'
-                  : 'Convert to Card View'}
+                  ? t('documentPreview.toEmbed')
+                  : t('documentPreview.toCard')}
               </Dropdown.Item>
             </Show>
             <Show when={props.convertToText}>
@@ -970,7 +977,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                 onSelect={() => props.convertToText?.(documentLink())}
               >
                 <TextTIcon class="size-4" />
-                Convert to Plain Text
+                {t('documentPreview.toText')}
               </Dropdown.Item>
             </Show>
             <Show when={props.collapseInfo?.isCollapsable}>
@@ -982,8 +989,8 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                   <ExpandInlinePreview class="size-4" />
                 </Show>
                 {props.collapseInfo?.isCollapsed
-                  ? 'Expand Reference'
-                  : 'Collapse Reference'}
+                  ? t('documentPreview.expand')
+                  : t('documentPreview.collapse')}
               </Dropdown.Item>
             </Show>
             <Show when={canOpenInChat()}>
@@ -996,14 +1003,14 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
               icon={<LinkIcon class="size-4" />}
               onCopy={handleCopy}
             >
-              Copy Link
+              {t('entityActions.copyLink')}
             </Dropdown.CopyItem>
             <Show when={props.documentInfo.type === 'task'}>
               <Dropdown.CopyItem
                 icon={<GitBranchIcon class="size-4" />}
                 onCopy={handleCopyBranchName}
               >
-                Copy Branch Name
+                {t('entityActions.copyBranchName')}
               </Dropdown.CopyItem>
             </Show>
             <Show when={isOpenable() && !isSplitAlreadyOpen()}>
@@ -1013,7 +1020,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                 }
               >
                 <SplitIcon class="size-4" />
-                Open in New Split
+                {t('noteEditor.openInSplit')}
               </Dropdown.Item>
             </Show>
           </Dropdown.Group>
@@ -1021,7 +1028,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
             <Dropdown.Group>
               <Dropdown.Item onSelect={() => props.delete?.()}>
                 <TrashSimple class="size-4" />
-                Delete
+                {t('common.delete')}
               </Dropdown.Item>
             </Dropdown.Group>
           </Show>
@@ -1081,7 +1088,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                         <Suspense
                           fallback={
                             <Skeleton.Root
-                              label="Loading task status"
+                              label={t('documentPreview.loadingTaskStatus')}
                               class="size-4 shrink-0"
                             >
                               <Skeleton.Circle size={4} />
@@ -1214,9 +1221,10 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
                           <div class="flex items-center gap-1.5 text-ink-muted">
                             <ClockIcon class="size-3" />
                             <span class="text-xs font-medium font-mono uppercase">
-                              Snapshot from{' '}
-                              {formatDate(new Date(snapshot().date), {
-                                showTime: true,
+                              {t('documentPreview.snapshotFrom', {
+                                date: formatDate(new Date(snapshot().date), {
+                                  showTime: true,
+                                }),
                               })}
                             </span>
                           </div>
@@ -1327,7 +1335,10 @@ export function PopupPreview(
 /** A preview card's shape while its document loads: icon, title and a line. */
 export function DocumentPreviewSkeleton() {
   return (
-    <Skeleton.Root label="Loading document preview" class="w-full px-3 py-2.5">
+    <Skeleton.Root
+      label={t('documentPreview.loading')}
+      class="w-full px-3 py-2.5"
+    >
       <span class="grid grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-2">
         <span class="pt-0.5">
           <Skeleton.Circle size={4} />

@@ -1,12 +1,6 @@
 import { OptionSelect } from '@ui';
 import type { AccessLevel } from '../core/types';
-
-const LEVEL_LABELS: Record<AccessLevel, string> = {
-  view: 'View',
-  comment: 'Comment',
-  edit: 'Edit',
-  owner: 'Owner',
-};
+import { LEVEL_LABELS } from './access-level-labels';
 
 export function AccessLevelSelect(props: {
   value: AccessLevel;

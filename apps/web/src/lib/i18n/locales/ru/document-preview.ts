@@ -1,0 +1,15 @@
+export default {
+  loading: 'Предпросмотр документа загружается',
+  loadingTaskStatus: 'Статус задачи загружается',
+  toEmbed: 'Показать содержимое',
+  toCard: 'Показать карточкой',
+  toText: 'Заменить обычным текстом',
+  expand: 'Развернуть ссылку',
+  collapse: 'Свернуть ссылку',
+  snapshotFrom: 'Снимок: {{date}}',
+  noteAnnotation: 'Пометка: {{id}}',
+  noteThread: 'Ветка',
+  noteMessage: 'Сообщение',
+  noteSnippet: 'Фрагмент',
+  noteComment: 'Комментарий',
+};

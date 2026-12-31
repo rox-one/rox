@@ -1063,8 +1063,8 @@ export const settings = {
       trigger: 'POST /auth/link/gmail|outlook failed',
       source: ['src/lib/core/email-link/index.ts'],
       toasts: [
-        'src/lib/core/email-link/index.ts#Failed to start inbox connection',
-        'src/lib/core/email-link/index.ts#Too many inbox connections in progress',
+        'src/lib/core/email-link/index.ts#inboxLink.startFailed',
+        'src/lib/core/email-link/index.ts#inboxLink.tooMany',
       ],
     },
     {
@@ -1088,10 +1088,10 @@ export const settings = {
         'src/lib/core/email-link/link-outcome.ts',
       ],
       toasts: [
-        'src/lib/core/email-link/index.ts#Failed to add inbox',
-        'src/lib/core/email-link/index.ts#INBOX_IDENTITY_CONFLICT_MESSAGE',
-        'src/lib/core/email-link/index.ts#INBOX_CHANGED_MESSAGE',
-        'src/lib/core/email-link/index.ts#Failed to open the browser to connect your account. Please try again.',
+        'src/lib/core/email-link/index.ts#inboxLink.addFailed',
+        'src/lib/core/email-link/index.ts#inboxLink.identityConflict',
+        'src/lib/core/email-link/index.ts#inboxLink.changed',
+        'src/lib/core/email-link/index.ts#inboxLink.browserFailed',
       ],
     },
     {
@@ -1109,7 +1109,7 @@ export const settings = {
       state: 'toast: "Account connected"',
       trigger: 'init succeeded with a new inbox',
       source: ['src/lib/core/email-link/link-outcome.ts'],
-      toasts: ['src/lib/core/email-link/link-outcome.ts#Account connected'],
+      toasts: ['src/lib/core/email-link/link-outcome.ts#inboxLink.connected'],
     },
     {
       id: 'STX-021',
@@ -1121,8 +1121,7 @@ export const settings = {
         'AlreadyInitialized, or the chooser returned an already-linked account',
       source: ['src/lib/core/email-link/link-outcome.ts'],
       toasts: [
-        // biome-ignore lint/suspicious/noTemplateCurlyInString: the toast's key as the source spells it
-        'src/lib/core/email-link/link-outcome.ts#${emailAddress} is already connected',
+        'src/lib/core/email-link/link-outcome.ts#inboxLink.addressConnected',
       ],
     },
     {
@@ -1136,7 +1135,9 @@ export const settings = {
         'src/lib/core/email-link/link-outcome.ts',
         'src/features/auth/EmailAuth.tsx',
       ],
-      toasts: ['src/lib/core/email-link/link-outcome.ts#Account not connected'],
+      toasts: [
+        'src/lib/core/email-link/link-outcome.ts#inboxLink.notConnected',
+      ],
     },
     {
       id: 'STX-978',

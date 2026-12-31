@@ -32,11 +32,11 @@ it('grants view access by Rox email and preserves the address when the write fai
   await state.invite.invite();
   expect(setGrant).toHaveBeenCalledWith('macro|ana@example.test', 'view');
   expect(state.invite.email()).toBe('');
-  expect(state.invite.notice()).toBe('View access added.');
+  expect(state.invite.added()).toBe(true);
   setGrant.mockRejectedValueOnce(new Error('not registered'));
   state.invite.setEmail('ben@example.test');
   await state.invite.invite();
   expect(state.invite.email()).toBe('ben@example.test');
-  expect(state.invite.error()).toContain("Couldn't add this person");
+  expect(state.invite.failed()).toBe(true);
   state.dispose();
 });

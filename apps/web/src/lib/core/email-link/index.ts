@@ -54,8 +54,6 @@ import {
   announceAlreadyConnected,
   announceConsentCancelled,
   announceLinkedInbox,
-  INBOX_CHANGED_MESSAGE,
-  INBOX_IDENTITY_CONFLICT_MESSAGE,
   type InboxAddition,
 } from './link-outcome';
 import {
@@ -351,7 +349,7 @@ function isPaymentRequired(errors: ReadonlyArray<{ code: string }>): boolean {
  */
 function announceTooManyPendingLinks(retryAt: Date | undefined) {
   const subtext = retryAt && tryAgainAt(retryAt);
-  toast.failure('Too many inbox connections in progress', { subtext });
+  toast.failure(t('inboxLink.tooMany'), { subtext });
 }
 
 /**
@@ -359,11 +357,13 @@ function announceTooManyPendingLinks(retryAt: Date | undefined) {
  * time can already have passed when the response arrives.
  */
 function tryAgainAt(retryAt: Date): string {
-  if (retryAt.getTime() <= Date.now()) return 'Try again now';
+  if (retryAt.getTime() <= Date.now()) return t('inboxLink.tryNow');
   const time = formatTime(retryAt);
-  if (isToday(retryAt)) return `Try again at ${time}`;
-  if (isTomorrow(retryAt)) return `Try again tomorrow at ${time}`;
-  return `Try again ${formatDate(retryAt, { showTime: true })}`;
+  if (isToday(retryAt)) return t('inboxLink.tryAt', { time });
+  if (isTomorrow(retryAt)) return t('inboxLink.tryTomorrow', { time });
+  return t('inboxLink.tryOn', {
+    date: formatDate(retryAt, { showTime: true }),
+  });
 }
 
 type AddInboxOptions = {
@@ -445,14 +445,14 @@ export function useAddInboxFlow() {
           return;
         }
         if (error.tag === 'IdentityConflict') {
-          toast.failure(INBOX_IDENTITY_CONFLICT_MESSAGE);
+          toast.failure(t('inboxLink.identityConflict'));
           return;
         }
         if (error.tag === 'Changed') {
-          toast.failure(INBOX_CHANGED_MESSAGE);
+          toast.failure(t('inboxLink.changed'));
           return;
         }
-        toast.failure('Failed to add inbox');
+        toast.failure(t('inboxLink.addFailed'));
       }
     );
   };
@@ -496,7 +496,7 @@ export function useAddInboxFlow() {
       errors.some((error) => error.code === 'NOT_FOUND')
     )
       toast.failure(t('emailConnect.yandexUnavailable'));
-    else toast.failure('Failed to start inbox connection');
+    else toast.failure(t('inboxLink.startFailed'));
   };
 
   const startNativeFlow = async (
@@ -542,7 +542,7 @@ export function useAddInboxFlow() {
     if (provider === 'YANDEX' && !isCurrentQueryAccount(viewer)) return;
     if (!auth.success) {
       if (auth.error === 'User canceled login') announceConsentCancelled();
-      else toast.failure('Failed to add inbox');
+      else toast.failure(t('inboxLink.addFailed'));
       return;
     }
 
@@ -697,7 +697,7 @@ export function useAddInboxFlow() {
           mode !== 'YANDEX_OAUTH') ||
         (requestedProvider === 'YANDEX' && mode !== 'YANDEX_OAUTH')
       ) {
-        toast.failure(INBOX_CHANGED_MESSAGE);
+        toast.failure(t('inboxLink.changed'));
         return;
       }
       requestedProvider = mode === 'YANDEX_OAUTH' ? 'YANDEX' : 'IMAP';
@@ -786,9 +786,7 @@ export function useAddInboxFlow() {
           const opened = await openDesktopAuthSession(authorizationUrl);
           if (!opened.success) {
             span.error('Unable to open account connection browser');
-            toast.failure(
-              'Failed to open the browser to connect your account. Please try again.'
-            );
+            toast.failure(t('inboxLink.browserFailed'));
           }
         });
         return;

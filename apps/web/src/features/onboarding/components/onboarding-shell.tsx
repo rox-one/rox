@@ -1,4 +1,5 @@
 import { OnboardingToastStack } from '@app/features/auth/motion/onboarding-toast-stack';
+import { t } from '@app/lib/i18n';
 import { useTitleBarOverPage } from '@components/app/title-bar-context';
 import { hasOverlayTitleBar } from '@core/util/platform';
 import ArrowDownIcon from '@icon/system/regular/arrow-down.svg';
@@ -105,11 +106,7 @@ export function OnboardingShell(props: {
         <Show when={props.onBack}>
           <button
             type="button"
-            aria-label={
-              props.forceLapis
-                ? 'Back to previous step'
-                : 'Вернуться на предыдущий шаг'
-            }
+            aria-label={t('onboardingSteps.previousStep')}
             onClick={() => props.onBack?.()}
             class="pointer-events-auto absolute left-4 grid size-12 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:left-8 sm:size-[68px] motion-reduce:transition-none"
           >
@@ -122,9 +119,7 @@ export function OnboardingShell(props: {
           {(progress) => (
             <nav
               data-onboarding-progress
-              aria-label={
-                props.forceLapis ? 'Setup progress' : 'Прогресс настройки'
-              }
+              aria-label={t('onboardingSteps.progress')}
               class="pointer-events-auto flex max-w-full flex-col items-center gap-1.5 rounded-full bg-surface/80 px-3 py-1.5 backdrop-blur-xs"
             >
               <ol class="flex items-center gap-1.5">
@@ -149,16 +144,15 @@ export function OnboardingShell(props: {
                           )}
                         />
                         <span class="sr-only">
-                          {step.label}
                           {isDone()
-                            ? props.forceLapis
-                              ? ' (completed)'
-                              : ' — завершён'
+                            ? t('onboardingSteps.stepDone', {
+                                step: step.label,
+                              })
                             : isCurrent()
-                              ? props.forceLapis
-                                ? ' (current step)'
-                                : ' — текущий шаг'
-                              : ''}
+                              ? t('onboardingSteps.stepCurrent', {
+                                  step: step.label,
+                                })
+                              : step.label}
                         </span>
                       </li>
                     );
@@ -226,8 +220,7 @@ export function OnboardingShell(props: {
                 });
               }}
             >
-              {props.explainerLabel ??
-                (props.forceLapis ? 'Learn more' : 'Подробнее')}
+              {props.explainerLabel ?? t('onboardingSteps.learnMore')}
               <ArrowDownIcon class="size-5" aria-hidden="true" />
             </button>
           </Show>

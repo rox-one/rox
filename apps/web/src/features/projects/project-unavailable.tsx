@@ -66,7 +66,7 @@ export function ProjectUnavailable(props: {
       <Match when={deniedId()}>
         <AccessDenied
           source={requests}
-          noun="project"
+          noun={t('roxAccount.shareNounProject')}
           onAccessGranted={() => fireAndForget(reloadGranted(), 'projects')}
         />
       </Match>

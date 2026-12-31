@@ -30,7 +30,7 @@ import { SearchStartState } from './search-start-state';
 import { useSoupView } from './soup-view-context';
 
 type FallbackContent = {
-  plural: string;
+  title: string;
   graphic?: Component<{ class?: string }>;
   description?: JSXElement;
   create?: { label: string; blockName: CreatableName };
@@ -47,31 +47,51 @@ export function shouldShowLoadError(options: {
 
 const FALLBACK_CONTENT: Partial<Record<ListView, FallbackContent>> = {
   documents: {
-    plural: 'documents',
+    get title() {
+      return t('emptyLists.documentsTitle');
+    },
     graphic: EmptyStateDocGraphic,
-    description:
-      'Write, collaborate, and share documents right inside Rox. Create notes, specs, or any long-form content and keep it alongside your conversations.',
-    create: { label: 'New document', blockName: 'md' },
+    get description() {
+      return t('emptyLists.documentsBody');
+    },
+    create: {
+      get label() {
+        return t('emptyLists.newDocument');
+      },
+      blockName: 'md',
+    },
     documentationUrl: `${DOCS_BASE}/product/docs`,
   },
   channels: {
-    plural: 'channels',
+    get title() {
+      return t('emptyLists.channelsTitle');
+    },
     graphic: EmptyStateChannelsGraphic,
-    description:
-      'Channels are shared spaces for team conversations organized by topic, project, or team. Create a channel to start collaborating with your team.',
-    create: { label: 'New channel', blockName: 'channel' },
+    get description() {
+      return t('emptyLists.channelsBody');
+    },
+    create: {
+      get label() {
+        return t('emptyLists.newChannel');
+      },
+      blockName: 'channel',
+    },
     documentationUrl: `${DOCS_BASE}/product/channels`,
   },
   calls: {
-    plural: 'calls',
+    get title() {
+      return t('emptyLists.callsTitle');
+    },
     graphic: EmptyStateCallsGraphic,
-    description: (
-      <>
-        See recordings, transcriptions and summaries of your Rox calls.
-        <br />
-        Calls are available to agents.
-      </>
-    ),
+    get description() {
+      return (
+        <>
+          {t('emptyLists.callsBody')}
+          <br />
+          {t('emptyLists.callsAgents')}
+        </>
+      );
+    },
     documentationUrl: `${DOCS_BASE}/product/calls`,
   },
 };
@@ -149,10 +169,10 @@ export function EmptyState(props: {
       <Match when={props.listView === 'home' && !emailActive()}>
         <EmptyStatePanel
           graphic={EmptyStateInboxTrayGraphic}
-          title="Your inbox is empty"
-          description="Bring your inbox into Rox to triage signal from noise, reply faster, and let agents work alongside your mail."
+          title={t('emptyLists.inboxEmpty')}
+          description={t('emptyLists.connectBody')}
           primaryAction={{
-            label: 'Connect email',
+            label: t('emptyLists.connectEmail'),
             onClick: onConnectEmail,
           }}
           documentationUrl={`${DOCS_BASE}/product/home`}
@@ -162,10 +182,10 @@ export function EmptyState(props: {
       <Match when={props.listView === 'mail' && !emailActive()}>
         <EmptyStatePanel
           graphic={EmptyStateEmailGraphic}
-          title="Connect your email"
-          description="Bring your inbox into Rox to triage signal from noise, reply faster, and let agents work alongside your mail."
+          title={t('emptyLists.connectYourEmail')}
+          description={t('emptyLists.connectBody')}
           primaryAction={{
-            label: 'Connect email',
+            label: t('emptyLists.connectEmail'),
             onClick: onConnectEmail,
           }}
           documentationUrl={`${DOCS_BASE}/product/email`}
@@ -181,26 +201,23 @@ export function EmptyState(props: {
           const { title, description } =
             tab === 'noise'
               ? {
-                  title: 'No noise',
+                  title: t('emptyLists.noNoise'),
                   description: (
                     <>
-                      Low-priority items like newsletters and notifications
-                      collect here.
+                      {t('emptyLists.noiseBody')}
                       <br />
-                      Nothing to clear right now.
+                      {t('emptyLists.noiseClear')}
                     </>
                   ),
                 }
               : tab === 'all'
                 ? {
-                    title: 'Inbox zero',
-                    description:
-                      "You're all caught up. New items will appear here as they arrive.",
+                    title: t('emptyLists.inboxZero'),
+                    description: t('emptyLists.allCaughtUp'),
                   }
                 : {
-                    title: 'Inbox zero',
-                    description:
-                      "You're all caught up. Important items will appear here as they arrive.",
+                    title: t('emptyLists.inboxZero'),
+                    description: t('emptyLists.importantCaughtUp'),
                   };
           return (
             <EmptyStatePanel
@@ -216,8 +233,8 @@ export function EmptyState(props: {
       <Match when={props.listView === 'mail' && emailActive()}>
         <EmptyStatePanel
           graphic={EmptyStateInboxTrayGraphic}
-          title="Inbox zero"
-          description="You're all caught up. New email will appear here as it arrives."
+          title={t('emptyLists.inboxZero')}
+          description={t('emptyLists.mailCaughtUp')}
           documentationUrl={`${DOCS_BASE}/product/email`}
         />
       </Match>
@@ -225,10 +242,10 @@ export function EmptyState(props: {
       <Match when={props.listView === 'tasks'}>
         <EmptyStatePanel
           graphic={EmptyStateTasksGraphic}
-          title="Nothing to do"
-          description="Tasks you create or that get assigned to you will show up here."
+          title={t('emptyLists.tasksTitle')}
+          description={t('emptyLists.tasksBody')}
           primaryAction={{
-            label: 'New task',
+            label: t('emptyLists.newTask'),
             icon: PlusIcon,
             onClick: () => runCreateAction('task'),
           }}
@@ -241,10 +258,10 @@ export function EmptyState(props: {
       >
         <EmptyStatePanel
           graphic={EmptyStateRoutinesGraphic}
-          title="No routines to show"
-          description="Routines run in the background to handle repetitive work for you — like triaging messages, updating tasks, or sending follow-ups."
+          title={t('emptyLists.routinesTitle')}
+          description={t('emptyLists.routinesBody')}
           primaryAction={{
-            label: 'New routine',
+            label: t('emptyLists.newRoutine'),
             icon: PlusIcon,
             onClick: () => runCreateAction('routine'),
           }}
@@ -257,10 +274,10 @@ export function EmptyState(props: {
       >
         <EmptyStatePanel
           graphic={EmptyStateAiGraphic}
-          title="No skills yet"
-          description="Skills are markdown documents with instructions AI follows. Reference one with / in any AI input."
+          title={t('emptyLists.skillsTitle')}
+          description={t('emptyLists.skillsBody')}
           primaryAction={{
-            label: 'New skill',
+            label: t('emptyLists.newSkill'),
             icon: PlusIcon,
             onClick: () => runCreateAction('skill'),
           }}
@@ -271,10 +288,10 @@ export function EmptyState(props: {
       <Match when={props.listView === 'agents'}>
         <EmptyStatePanel
           graphic={EmptyStateAiGraphic}
-          title="Get started with agents"
-          description="Create an agent, or use Rox with your favorite AI chat client or code editor via MCP."
+          title={t('emptyLists.agentsTitle')}
+          description={t('emptyLists.agentsBody')}
           primaryAction={{
-            label: 'New agent',
+            label: t('emptyLists.newAgent'),
             icon: PlusIcon,
             onClick: () => runCreateAction('agent'),
           }}
@@ -293,10 +310,10 @@ export function EmptyState(props: {
       >
         <EmptyStatePanel
           graphic={EmptyStateFolderGraphic}
-          title="No folders"
-          description="Folders let you organize conversations, documents, and tasks into projects. Create a folder or drop files below to get started."
+          title={t('emptyLists.foldersTitle')}
+          description={t('emptyLists.foldersBody')}
           primaryAction={{
-            label: 'New folder',
+            label: t('emptyLists.newFolder'),
             icon: PlusIcon,
             onClick: () => runCreateAction('project'),
           }}
@@ -314,7 +331,7 @@ export function EmptyState(props: {
         {(() => {
           const fallback = (props.listView &&
             FALLBACK_CONTENT[props.listView]) ?? {
-            plural: 'items',
+            title: t('emptyLists.itemsTitle'),
           };
           // A gated creatable is not offered here either. Nothing else stops
           // this button: a view can be reachable while the thing it creates is
@@ -339,7 +356,7 @@ export function EmptyState(props: {
           return (
             <EmptyStatePanel
               graphic={fallback.graphic ?? EmptyStateInboxZeroGraphic}
-              title={`No ${fallback.plural} to show`}
+              title={fallback.title}
               description={fallback.description}
               primaryAction={createAction()}
               documentationUrl={fallback.documentationUrl}

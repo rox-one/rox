@@ -1,4 +1,9 @@
 export default {
+  progress: 'Прогресс настройки',
+  stepDone: '{{step}} — готово',
+  stepCurrent: '{{step}} — сейчас',
+  previousStep: 'Вернуться на предыдущий шаг',
+  learnMore: 'Подробнее',
   toolConnected: 'Подключено',
   toolEnable: 'Включить',
   toolUnavailable: 'Состояние неизвестно',
