@@ -11,7 +11,7 @@ use lambda_runtime::tracing::{self, Level};
 use s3_key::build_docx_to_pdf_converted_document_key;
 use s3_key::build_original_docx_key;
 use shared_types::{
-    convert::ConvertQueueMessage,
+    convert::{ConvertQueueMessage, MAX_CONVERSION_FILE_BYTES},
     document::{FileType, SaveBomPart},
 };
 
@@ -64,7 +64,11 @@ pub async fn process(ctx: context::Context, bucket: &str, key: &str) -> Result<(
 
     let document_data = match ctx
         .s3_client
-        .get(bucket, &document_key_parts.to_key())
+        .get_bounded(
+            bucket,
+            &document_key_parts.to_key(),
+            MAX_CONVERSION_FILE_BYTES,
+        )
         .await
     {
         Ok(d) => d,

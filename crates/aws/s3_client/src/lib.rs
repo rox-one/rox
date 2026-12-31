@@ -1,4 +1,5 @@
 use aws_sdk_s3::presigning::PresignedRequest;
+use std::path::Path;
 
 mod copy;
 mod delete;
@@ -6,6 +7,35 @@ mod exists;
 mod get;
 mod get_folder;
 mod put;
+
+/// A streamed S3 transfer exceeded its caller-provided byte limit.
+#[derive(Debug)]
+pub struct TransferLimitExceeded {
+    attempted_bytes: u64,
+    limit_bytes: u64,
+}
+
+impl TransferLimitExceeded {
+    fn new(attempted_bytes: u64, limit_bytes: u64) -> Self {
+        Self {
+            attempted_bytes,
+            limit_bytes,
+        }
+    }
+}
+
+impl std::fmt::Display for TransferLimitExceeded {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "S3 transfer exceeds the {limit} byte limit (at least {attempted} bytes)",
+            limit = self.limit_bytes,
+            attempted = self.attempted_bytes,
+        )
+    }
+}
+
+impl std::error::Error for TransferLimitExceeded {}
 
 #[derive(Clone, Debug)]
 pub struct S3 {
@@ -49,6 +79,31 @@ impl S3 {
         get::get(&self.inner, bucket, key).await
     }
 
+    /// Retrieves at most `max_bytes`, rejecting an oversized declared length
+    /// before buffering and enforcing the same limit while streaming.
+    #[tracing::instrument(skip(self, key))]
+    pub async fn get_bounded(
+        &self,
+        bucket: &str,
+        key: &str,
+        max_bytes: u64,
+    ) -> anyhow::Result<Vec<u8>> {
+        get::get_bounded(&self.inner, bucket, key, max_bytes).await
+    }
+
+    /// Streams an object into `path`, rejecting it before any body write when
+    /// its declared length is oversized and enforcing the limit per chunk.
+    #[tracing::instrument(skip(self, key, path))]
+    pub async fn download_to_file(
+        &self,
+        bucket: &str,
+        key: &str,
+        path: &Path,
+        max_bytes: u64,
+    ) -> anyhow::Result<()> {
+        get::download_to_file(&self.inner, bucket, key, path, max_bytes).await
+    }
+
     /// Retrieves the provided key from the bucket, or `None` when the bucket
     /// holds no such key.
     #[tracing::instrument(skip(self, key))]
@@ -71,6 +126,18 @@ impl S3 {
     #[tracing::instrument(skip(self, content))]
     pub async fn put(&self, bucket: &str, key: &str, content: &[u8]) -> anyhow::Result<()> {
         put::put(&self.inner, bucket, key, content).await
+    }
+
+    /// Streams `path` to S3 after rejecting a file larger than `max_bytes`.
+    #[tracing::instrument(skip(self, key, path))]
+    pub async fn put_file_bounded(
+        &self,
+        bucket: &str,
+        key: &str,
+        path: &Path,
+        max_bytes: u64,
+    ) -> anyhow::Result<()> {
+        put::put_file_bounded(&self.inner, bucket, key, path, max_bytes).await
     }
 
     /// Generates a presigned URL for uploading a file to a bucket.
