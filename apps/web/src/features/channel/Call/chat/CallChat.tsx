@@ -232,12 +232,15 @@ function CallChatView(props: ChatViewProps) {
               <div inert={!canSend()} classList={{ 'opacity-50': !canSend() }}>
                 <Show when={sendFailed()}>
                   <p role="alert" class="mb-2 text-xs text-failure">
-                    Message could not be sent. Try again.
+                    {t('callControls.messageFailed')}
                   </p>
                 </Show>
                 <ChannelInput
                   parent={chat.parent()}
-                  input={{ mode: 'channel', placeholder: 'Message this call…' }}
+                  input={{
+                    mode: 'channel',
+                    placeholder: t('calls.messageThisCall'),
+                  }}
                   persistenceKey={props.persistenceKey}
                   features={props.guest ? guestFeatures : undefined}
                   autofocus={false}

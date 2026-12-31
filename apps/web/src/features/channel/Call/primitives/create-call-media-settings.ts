@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { BackgroundEffect } from '@core/media/background-effect';
 import { readBackgroundImage } from '@core/media/read-background-image';
 import { rememberRecentBackgroundImage } from '@core/media/recent-background-state';
@@ -98,7 +99,7 @@ export function createCallMediaSettings(call: CallMediaControlsState) {
         setError(
           error instanceof Error
             ? error.message
-            : 'Could not update call settings.'
+            : t('callControls.settingsFailed')
         );
       return false;
     }

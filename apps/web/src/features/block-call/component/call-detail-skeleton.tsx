@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Skeleton } from '@ui/components/Skeleton';
 
 /**
@@ -25,5 +26,5 @@ export function CallDetailSkeleton(props: { label: string }) {
 
 /** The call block's loading state, before its code or record arrives. */
 export function CallDetailBlockSkeleton() {
-  return <CallDetailSkeleton label="Loading call" />;
+  return <CallDetailSkeleton label={t('callControls.loadingCall')} />;
 }

@@ -41,6 +41,7 @@ import botSpend from './en/bot-spend';
 import calendar from './en/calendar';
 import calendarExtra from './en/calendar-extra';
 import calendarPrompt from './en/calendar-prompt';
+import callControls from './en/call-controls';
 import calls from './en/calls';
 import callsView from './en/calls-view';
 import canvasEditor from './en/canvas-editor';
@@ -284,6 +285,7 @@ import settingsTags from './en/settings-tags';
 import settingsTasks from './en/settings-tasks';
 import settingsTeam from './en/settings-team';
 import settingsUsage from './en/settings-usage';
+import sharingBulk from './en/sharing-bulk';
 import signIn from './en/sign-in';
 import skills from './en/skills';
 import slashMenu from './en/slash-menu';
@@ -319,6 +321,7 @@ import viewMenus from './en/view-menus';
 import workspaceLayouts from './en/workspace-layouts';
 export default {
   accessRequests,
+  callControls,
   canvasEditor,
   databaseView,
   dateWords,
@@ -414,6 +417,7 @@ export default {
   connectorRemoval,
   create,
   contacts,
+  sharingBulk,
   spreadsheetEditor,
   spreadsheetMessages,
   supportDesk,

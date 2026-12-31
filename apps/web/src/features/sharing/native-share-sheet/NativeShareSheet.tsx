@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   applyInlineFormat,
   applyNodeFormat,
@@ -82,7 +83,7 @@ function ShareSheetHeaderActions(props: {
         onClick={props.handleCancel}
         class="pl-0"
       >
-        Cancel
+        {t('common.cancel')}
       </Button>
       <Button
         variant="ghost"
@@ -94,7 +95,7 @@ function ShareSheetHeaderActions(props: {
           props.handleSend();
         }}
       >
-        Send
+        {t('sharingBulk.send')}
       </Button>
     </div>
   );
@@ -103,9 +104,9 @@ function ShareSheetHeaderActions(props: {
 function ShareSheetComposerError(_props: { error: unknown }) {
   return (
     <div class="macro-message-width flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-[5px] border border-edge-muted bg-surface px-4 py-6 text-center">
-      <p class="text-sm text-ink">Couldn&apos;t load the composer.</p>
+      <p class="text-sm text-ink">{t('sharingBulk.composerFailed')}</p>
       <p class="text-xs text-ink-muted">
-        Close the sheet and try sharing again.
+        {t('sharingBulk.composerFailedHint')}
       </p>
     </div>
   );
@@ -179,12 +180,12 @@ function NativeShareSheetComposer(props: { handleCancel: () => void }) {
       }
       // Without a sender the post never runs, so nothing else would say so.
       if (!userId()) {
-        toast.failure('Failed to send message');
+        toast.failure(t('sharingBulk.sendFailed'));
         throw new Error('Missing sender id for native share sheet send');
       }
       const options = recipients.selected();
       if (options.length === 0) {
-        toast.failure('Select a recipient');
+        toast.failure(t('sharingBulk.selectRecipient'));
         throw new Error('No recipient selected for native share sheet');
       }
       const destination = getDestinationFromOptions(options);
@@ -193,7 +194,7 @@ function NativeShareSheetComposer(props: { handleCancel: () => void }) {
       });
 
       if (destination.type === 'users' && destination.users.length === 0) {
-        toast.failure('Select a valid recipient');
+        toast.failure(t('sharingBulk.selectValidRecipient'));
         throw new Error('No valid recipients selected for native share sheet');
       }
       // Finding or creating the people's conversation shows its own failure.
@@ -222,7 +223,9 @@ function NativeShareSheetComposer(props: { handleCancel: () => void }) {
     initialInput: {
       mode: 'channel',
       id: `native-share-input-${composerId}`,
-      placeholder: 'Add a message',
+      get placeholder() {
+        return t('sharingBulk.addMessage');
+      },
       value: pendingShareInitialText(shareTarget?.pendingShareFiles() ?? []),
     },
     mentions: mentionsTracker.mentions,
@@ -312,7 +315,9 @@ function NativeShareSheetComposer(props: { handleCancel: () => void }) {
             role="alert"
             class="mx-6 mb-3 flex items-center justify-between gap-3 text-sm text-failure"
           >
-            <span>{failedFiles().length} attachment(s) couldn't upload.</span>
+            <span>
+              {t('sharingBulk.uploadFailed', { count: failedFiles().length })}
+            </span>
             <Button
               variant="ghost"
               disabled={uploading()}
@@ -323,15 +328,15 @@ function NativeShareSheetComposer(props: { handleCancel: () => void }) {
                 )
               }
             >
-              {uploading() ? 'Retrying…' : 'Retry'}
+              {uploading() ? t('sharingBulk.retrying') : t('common.retry')}
             </Button>
           </div>
         </Show>
-        <MobileDrawer.Label>Recipients</MobileDrawer.Label>
+        <MobileDrawer.Label>{t('sharingBulk.recipients')}</MobileDrawer.Label>
         <MobileDrawer.Section>
           <div class="shrink-0 p-2">
             <RecipientSelector<'user' | 'contact' | 'agent' | 'channel'>
-              placeholder="To: People, channels, or email addresses"
+              placeholder={t('sharingBulk.sheetPlaceholder')}
               setSelectedOptions={recipients.select}
               selectedOptions={recipients.selected()}
               createSource={recipients.createSource}
@@ -493,7 +498,10 @@ export function NativeShareSheet() {
       >
         <MobileDrawer.Portal>
           <MobileDrawer.Overlay />
-          <MobileDrawer.Content aria-label="Share to Rox" targetHeight={80}>
+          <MobileDrawer.Content
+            aria-label={t('sharingBulk.shareToRox')}
+            targetHeight={80}
+          >
             <MobileDrawer.Handle />
             {/* Keyed on the batch so each incoming share remounts the composer. */}
             <Show when={isOpen() ? shareBatchKey() : undefined} keyed>
@@ -507,10 +515,10 @@ export function NativeShareSheet() {
       <ConfirmDrawer
         open={confirmDiscard()}
         onOpenChange={setConfirmDiscard}
-        title="Discard this share?"
-        body="Your message and shared attachments will be removed."
-        cancelLabel="Keep editing"
-        confirmLabel="Discard"
+        title={t('sharingBulk.discardTitle')}
+        body={t('sharingBulk.discardBody')}
+        cancelLabel={t('sharingBulk.keepEditing')}
+        confirmLabel={t('sharingBulk.discard')}
         tone="danger"
         onConfirm={() => {
           setConfirmDiscard(false);

@@ -1,7 +1,7 @@
+import { t } from '@app/lib/i18n';
 import { IS_MAC } from '@core/constant/isMac';
 import { registerHotkey } from '@core/hotkey/hotkeys';
 import { isMobile } from '@core/mobile/isMobile';
-import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type Accessor, createEffect, on, onCleanup } from 'solid-js';
 import type { CallState } from '../CallContext';
@@ -75,7 +75,7 @@ export function createCallHotkeys(
         registerHotkey({
           ...common,
           hotkey: 'cmd+d',
-          description: t('channelUi.muteOrUnmute'),
+          description: () => t('channelUi.muteOrUnmute'),
           runWithInputFocused: true,
           keyDownHandler: (event) => {
             if (event?.repeat || restoring) return true;
@@ -87,7 +87,7 @@ export function createCallHotkeys(
         registerHotkey({
           ...common,
           hotkey: 'shift+cmd+e',
-          description: t('channelUi.toggleCamera'),
+          description: () => t('channelUi.toggleCamera'),
           runWithInputFocused: true,
           keyDownHandler: (event) => {
             if (!event?.repeat)
@@ -98,7 +98,7 @@ export function createCallHotkeys(
         registerHotkey({
           ...common,
           hotkey: IS_MAC ? 'ctrl+cmd+f' : 'f11',
-          description: t('channelUi.toggleFullscreen'),
+          description: () => t('channelUi.toggleFullscreen'),
           runWithInputFocused: true,
           keyDownHandler: (event) => {
             if (!fullscreen.available()) return false;
@@ -111,7 +111,7 @@ export function createCallHotkeys(
           ...common,
           scopeId,
           hotkey: 'space',
-          description: 'Hold to talk while muted',
+          description: () => t('calls.holdToTalkShortcut'),
           keyDownHandler: (event) => {
             if (event?.repeat) return !!hold;
             if (!canHoldToTalk(event)) return false;

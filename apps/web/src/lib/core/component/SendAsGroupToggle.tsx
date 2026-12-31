@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Checkbox, cn } from '@ui';
 
 export function SendAsGroupToggle(props: {
@@ -23,7 +24,7 @@ export function SendAsGroupToggle(props: {
             props.locked && 'text-ink-disabled/50'
           )}
         >
-          Send As Group Message
+          {t('sharingBulk.sendAsGroup')}
         </Checkbox.Label>
         <Checkbox.Description
           class={cn(
@@ -31,9 +32,7 @@ export function SendAsGroupToggle(props: {
             props.locked ? 'text-ink-disabled/50' : 'text-ink-muted'
           )}
         >
-          {props.on
-            ? 'Creates a new group message with all recipients'
-            : 'Send a message to each recipient'}
+          {props.on ? t('sharingBulk.asGroupOn') : t('sharingBulk.asGroupOff')}
         </Checkbox.Description>
       </div>
     </Checkbox>

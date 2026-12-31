@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 const { uploadFile, makePresignedUrl, toastFailure } = vi.hoisted(() => ({
   uploadFile: vi.fn(),
@@ -22,6 +23,8 @@ import {
 } from '@core/util/rox-activity';
 import type { PendingShareFile } from '@macro/tauri';
 import { uploadPendingShareAttachment } from './uploadPendingShareAttachment';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const file: PendingShareFile = {
   token: 'share-stage-fixture',

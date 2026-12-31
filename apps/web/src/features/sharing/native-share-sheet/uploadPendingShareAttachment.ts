@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type {
   InputAttachmentData,
   InputAttachmentTracker,
@@ -55,7 +56,7 @@ export async function uploadPendingShareAttachment(options: {
   // iOS share extension does not supply one, so skip the file and keep the
   // rest of the share sendable.
   if (kind === 'document' && !file.sha256) {
-    toast.failure(`Can't share ${file.name} from iOS yet`);
+    toast.failure(t('sharingBulk.iosUnsupported', { name: file.name }));
     return 'skipped';
   }
   const pendingId = `pending-share:${file.token}`;

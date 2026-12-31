@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import { Dropdown, SingleSelectCheck, Tooltip } from '@ui';
 import { For, type JSX } from 'solid-js';
@@ -15,7 +16,7 @@ export function MediaDeviceRadioItems(props: {
   return (
     <Dropdown.RadioGroup value={props.selected} onChange={props.onSelect}>
       <Dropdown.RadioItem closeOnSelect value="" disabled={props.disabled}>
-        <span class="flex-1">System default</span>
+        <span class="flex-1">{t('callControls.systemDefault')}</span>
         <SingleSelectCheck active={!props.selected} />
       </Dropdown.RadioItem>
       <For each={props.devices.filter((device) => device.deviceId !== '')}>
@@ -49,7 +50,7 @@ export function MediaDevicePicker(props: {
 }) {
   const selectedLabel = () =>
     props.devices.find((device) => device.deviceId === props.selected)?.label ||
-    'System default';
+    t('callControls.systemDefault');
   return (
     <Dropdown
       placement={props.placement ?? 'bottom-start'}
@@ -59,7 +60,7 @@ export function MediaDevicePicker(props: {
         placement="top"
         label={
           props.unsupported
-            ? 'Your browser uses the system’s speaker selection'
+            ? t('callControls.speakerFromSystem')
             : `${props.label}: ${selectedLabel()}`
         }
         class="w-full min-w-0"

@@ -415,18 +415,18 @@ async function emitCallStartedNotification(args: {
   try {
     const callerName =
       (createdBy ? await DefaultUserNameResolver(createdBy) : undefined) ??
-      'Someone';
+      t('calls.someone');
 
     // Name lookup can outlive an answer. Do not emit even a short-lived OS
     // alert after resolution, since creating the alert can itself make sound.
     if (pending.cancelled || isJoined()) return;
 
-    const target = channelName ? ` in ${channelName}` : '';
-
     const handle = await notif.showNotification({
-      title: `Incoming call${target}`,
+      title: channelName
+        ? t('callControls.incomingIn', { channel: channelName })
+        : t('callControls.incoming'),
       options: {
-        body: `${callerName} started a call`,
+        body: t('callControls.startedBy', { name: callerName }),
         // Keep the toast visible until the user answers or dismisses it,
         // instead of the browser's default few-second auto-dismiss.
         requireInteraction: true,

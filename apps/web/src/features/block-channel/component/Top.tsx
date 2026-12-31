@@ -1,6 +1,7 @@
 import { useViewTabHotkeys } from '@app/components/view-shell';
 import { useConversationName } from '@app/features/teammate-sidebar/primitives/conversation-name';
 import { TeammateHeaderFace } from '@app/features/teammate-sidebar/views/teammate-header-face';
+import { t } from '@app/lib/i18n';
 import { withChannelTabIcons } from '@channel/Channel/channel-tab-icons';
 import type { ChannelTabId } from '@channel/Channel/channel-tabs';
 import { ChannelTopIcon } from '@channel/components/ChannelTopIcon';
@@ -39,10 +40,7 @@ type ChannelTopLeftProps = TopProps & {
 export function ChannelTopLeft(props: ChannelTopLeftProps) {
   const panel = useSplitPanelOrThrow();
   const blockId = useBlockId();
-  const channelName = useConversationName(
-    blockId,
-    props.channelName ?? 'New Channel'
-  );
+  const channelName = useConversationName(blockId, props.channelName);
 
   const hasTabsMenu = () => !!(props.tabs?.length && props.onTabChange);
   const [tabsElement, setTabsElement] = createSignal<HTMLElement>();
@@ -68,7 +66,7 @@ export function ChannelTopLeft(props: ChannelTopLeftProps) {
             />
           </TeammateHeaderFace>
           <SplitLabel
-            label={channelName() ?? 'New Channel'}
+            label={channelName() ?? t('channelsUi.newChannelName')}
             lockRename={props.lockRename}
             renameOverrides={{ channelType: props.channelType }}
             maxDisplayLength={48}
@@ -88,7 +86,7 @@ export function ChannelTopLeft(props: ChannelTopLeftProps) {
           {(isCollapsed) => (
             <Tabs
               ref={setTabsElement}
-              aria-label="Channel sections"
+              aria-label={t('sharingBulk.channelSections')}
               size="sm"
               options={
                 isCollapsed()
