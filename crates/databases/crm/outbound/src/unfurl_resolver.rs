@@ -262,10 +262,17 @@ where
             tracing::info!("not a registered domain; domain metadata unavailable");
             return DomainResolution::Unavailable;
         };
-        match self.unfurl_service.meta_tags(&url).await {
+        self.resolve_page(domain, &url).await
+    }
+}
+
+impl<U: UnfurlService> UnfurlCompanyMetadataResolver<U> {
+    /// What the page at `url` says about the company at `domain`.
+    async fn resolve_page(&self, domain: &str, url: &str) -> DomainResolution {
+        match self.unfurl_service.meta_tags(url).await {
             Ok(tags) => {
-                let response = GetUnfurlResponse::new(&url, &tags);
-                let name = resolve_company_name(domain, &url, &tags);
+                let response = GetUnfurlResponse::new(url, &tags);
+                let name = resolve_company_name(domain, url, &tags);
 
                 DomainResolution::Resolved(Box::new(DomainMetadata {
                     name,

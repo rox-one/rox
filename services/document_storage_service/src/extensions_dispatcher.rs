@@ -22,8 +22,10 @@ use extension_packages::agent_traces::{AgentTraces, ToolCall as TracesToolCall, 
 use extension_packages::open_design;
 use extension_packages::russian_glossary::{LocalGlossaryStore, RussianGlossary, SourceKind};
 use extension_packages::work_cost::SessionEdge;
+#[cfg(test)]
+use extensions::compose::BuiltinCatalog;
+use extensions::compose::Platform;
 use extensions::compose::dispatch::{HandlerCall, PackageToolHandler, ToolDispatcher};
-use extensions::compose::{BuiltinCatalog, Platform};
 use extensions::domain::authority::capability::Capability;
 use extensions::domain::models::ErrorCode;
 use extensions::inbound::agent_tools::ports::PackageToolResult;
@@ -572,6 +574,7 @@ const TOOL_HANDLER_REGISTRY: &[ToolHandlerRegistration] = &[
 ];
 
 /// Attachment outcome for one entry in `LIVE_SERVER_TOOLS`.
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToolAttachEntry {
     /// Extension package ID.
@@ -583,12 +586,14 @@ pub struct ToolAttachEntry {
 }
 
 /// Summary of attaching `LIVE_SERVER_TOOLS` to a `ToolDispatcher`.
+#[cfg(test)]
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ToolAttachReport {
     /// Per-tool attachment outcomes in `LIVE_SERVER_TOOLS` order.
     pub entries: Vec<ToolAttachEntry>,
 }
 
+#[cfg(test)]
 impl ToolAttachReport {
     /// Number of live server tools that attached successfully.
     #[must_use]
@@ -646,6 +651,7 @@ fn build_allowed_tools(include_deck_files: bool) -> Vec<String> {
 }
 
 /// Build the `ToolDispatcher` and return a per-tool attachment report for pool/pure `LIVE_SERVER_TOOLS`.
+#[cfg(test)]
 pub(crate) fn build_tool_dispatcher_with_report(
     access: &ToolAccess,
     catalog: &BuiltinCatalog,
@@ -931,15 +937,6 @@ impl<E: EntityAccessService + Send + Sync + 'static> PackageToolHandler for Deck
 enum OpenDesignTool {
     ChooseTemplate,
     CreateDeck,
-}
-
-impl OpenDesignTool {
-    fn id(self) -> &'static str {
-        match self {
-            Self::ChooseTemplate => open_design::TOOL_CHOOSE_TEMPLATE,
-            Self::CreateDeck => open_design::TOOL_CREATE_DECK,
-        }
-    }
 }
 
 #[async_trait::async_trait]

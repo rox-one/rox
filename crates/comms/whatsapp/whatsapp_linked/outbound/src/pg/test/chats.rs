@@ -2,13 +2,22 @@
 //! add/shared/can't-be-added facts of `chats`.
 
 use super::*;
-use chrono::TimeZone;
+use std::sync::LazyLock;
+
+use chrono::DurationRound as _;
 
 const DIRECT: &str = "15558880001@s.whatsapp.net";
 const OTHER_GROUP: &str = "120363000000000002@g.us";
 
+/// A minute of one hour a week ago: a backfill only takes messages up to
+/// `BACKFILL_MAX_AGE_DAYS` older than the adoption, which these tests make now.
 fn at(minute: u32) -> chrono::DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 10, 1, 12, minute, 0).unwrap()
+    static HOUR: LazyLock<chrono::DateTime<Utc>> = LazyLock::new(|| {
+        (Utc::now() - Duration::days(7))
+            .duration_trunc(Duration::hours(1))
+            .unwrap()
+    });
+    *HOUR + Duration::minutes(i64::from(minute))
 }
 
 fn chat(jid: &str, kind: ExternalChatKind, name: Option<&str>, minute: Option<u32>) -> ChatUpdate {

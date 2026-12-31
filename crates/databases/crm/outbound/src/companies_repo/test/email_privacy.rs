@@ -114,32 +114,16 @@ async fn rollout_and_rollback_preserve_records_and_do_not_inherit_consent(
     );
     let new_team = Uuid::now_v7();
     seed_team(&pool, new_team, "macro|new-owner@example.com").await?;
+    // The guard that kept the switch off was retired by a later migration. Writing
+    // the switch again still gives no one's consent.
     for legacy_team in [team, new_team] {
-        let error = sqlx::query!(
-            "INSERT INTO team_crm_settings (team_id, crm_enabled) VALUES ($1, TRUE) ON CONFLICT (team_id) DO UPDATE SET crm_enabled = EXCLUDED.crm_enabled",
+        assert!(sqlx::query_scalar!(
+            "INSERT INTO team_crm_settings (team_id, crm_enabled) VALUES ($1, TRUE) ON CONFLICT (team_id) DO UPDATE SET crm_enabled = EXCLUDED.crm_enabled RETURNING crm_enabled",
             legacy_team
-        ).execute(&pool).await.unwrap_err();
-        assert_eq!(
-            error.as_database_error().and_then(|e| e.code()).as_deref(),
-            Some("55000")
-        );
+        )
+        .fetch_one(&pool)
+        .await?);
     }
-    // A plain legacy team-creation insert remains compatible and cannot opt in.
-    assert!(!sqlx::query_scalar!(
-        "INSERT INTO team_crm_settings (team_id, crm_enabled) VALUES ($1, TRUE) RETURNING crm_enabled",
-        new_team
-    ).fetch_one(&pool).await?);
-    let error = sqlx::query!(
-        "UPDATE team_crm_settings SET crm_enabled = TRUE WHERE team_id = $1",
-        team
-    )
-    .execute(&pool)
-    .await
-    .unwrap_err();
-    assert_eq!(
-        error.as_database_error().and_then(|e| e.code()).as_deref(),
-        Some("55000")
-    );
     assert_eq!(
         sqlx::query_scalar!("SELECT count(*) FROM crm_email_consent")
             .fetch_one(&pool)
@@ -167,6 +151,11 @@ async fn rollout_and_rollback_preserve_records_and_do_not_inherit_consent(
         assert!(!settings.exclude_personal_emails);
     }
 
+    sqlx::raw_sql(include_str!(
+        "../../../../../../rox_db/rox_db_client/migrations/20261118000001_drop_retired_team_crm_switch_guards.down.sql"
+    ))
+    .execute(&pool)
+    .await?;
     sqlx::raw_sql(include_str!(
         "../../../../../../rox_db/rox_db_client/migrations/20261106031523_crm_email_backfill_trace_context.down.sql"
     )).execute(&pool).await?;
@@ -1737,11 +1726,11 @@ async fn flag_off_refuses_second_active_primary_and_preserves_single_row_and_out
     use crm_core::email_policy::EmailPolicyTransaction;
 
     let (repo, team, gmail_primary) = setup(&pool).await?;
-    // Connect a second primary link on OUTLOOK for the same primary address.
+    // Connect a second mailbox on OUTLOOK for the same address; Gmail stays the primary.
     let outlook_primary = Uuid::now_v7();
     sqlx::query(
-        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider)
-           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK')"#,
+        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_primary)
+           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', FALSE)"#,
     )
     .bind(outlook_primary)
     .bind(OWNER)
@@ -1751,7 +1740,7 @@ async fn flag_off_refuses_second_active_primary_and_preserves_single_row_and_out
 
     consent_to_mailbox(&pool, team, gmail_primary).await?;
 
-    // Enabling a second active primary while gmail_primary is sharing must be refused.
+    // Sharing a second mailbox while gmail_primary is sharing must be refused.
     let err = repo
         .change_email_privacy(
             team,
@@ -1763,10 +1752,10 @@ async fn flag_off_refuses_second_active_primary_and_preserves_single_row_and_out
             },
         )
         .await
-        .expect_err("must not allow two active primary consent rows with flag off");
+        .expect_err("must not allow two active consent rows with flag off");
     assert!(
-        matches!(err, crm_core::model::CrmError::InvalidRequest(_)),
-        "expected InvalidRequest, got {err:?}"
+        matches!(err, crm_core::model::CrmError::MultiInboxUnavailable),
+        "expected MultiInboxUnavailable, got {err:?}"
     );
     let consent_count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM crm_email_consent WHERE team_id = $1 AND user_id = $2",
@@ -1823,6 +1812,10 @@ async fn flag_off_refuses_second_active_primary_and_preserves_single_row_and_out
     .bind(gmail_primary)
     .execute(&pool)
     .await?;
+    sqlx::query("UPDATE email_links SET is_primary = TRUE WHERE id = $1")
+        .bind(outlook_primary)
+        .execute(&pool)
+        .await?;
 
     // Opting in outlook_primary replaces the disabled selected-mode slot cleanly with a fresh row.
     repo.change_email_privacy(

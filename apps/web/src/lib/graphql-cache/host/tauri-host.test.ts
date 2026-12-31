@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import { type Span, Telemetry } from '@rox-one/observability';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEST_AUTHORITY_GENERATION, testAuthority } from '../authority-fixture';

@@ -32,13 +32,15 @@ impl UnfurlService for WebsiteMetadata {
     }
 }
 
+/// Reads the name from the page itself: the reserved `.example` domains these tests
+/// use are not registered, so `resolve` opens no homepage for them.
 async fn resolve_name(
     domain: &'static str,
     url: &'static str,
     entries: &[(&str, &str)],
 ) -> Option<String> {
     let resolver = UnfurlCompanyMetadataResolver::new(Arc::new(WebsiteMetadata::new(url, entries)));
-    let DomainResolution::Resolved(metadata) = resolver.resolve(domain).await else {
+    let DomainResolution::Resolved(metadata) = resolver.resolve_page(domain, url).await else {
         panic!("website metadata should resolve the company");
     };
 
@@ -511,14 +513,8 @@ async fn real_names_that_resemble_refused_ones_keep_their_names() {
         ("nwvet.example", "contoso.com"),
     ] {
         let url = format!("https://{domain}");
-        let resolver = UnfurlCompanyMetadataResolver::new(Arc::new(WebsiteMetadata::new(
-            url.leak(),
-            &[("property:og:site_name", site_name)],
-        )));
-        let DomainResolution::Resolved(metadata) = resolver.resolve(domain).await else {
-            panic!("website metadata should resolve the company");
-        };
-        assert_eq!(metadata.name.as_deref(), Some(site_name), "{domain}");
+        let name = resolve_name(domain, url.leak(), &[("property:og:site_name", site_name)]).await;
+        assert_eq!(name.as_deref(), Some(site_name), "{domain}");
     }
 
     for (domain, site_name, expected) in [
@@ -534,14 +530,8 @@ async fn real_names_that_resemble_refused_ones_keep_their_names() {
         ),
     ] {
         let url = format!("https://{domain}");
-        let resolver = UnfurlCompanyMetadataResolver::new(Arc::new(WebsiteMetadata::new(
-            url.leak(),
-            &[("property:og:site_name", site_name)],
-        )));
-        let DomainResolution::Resolved(metadata) = resolver.resolve(domain).await else {
-            panic!("website metadata should resolve the company");
-        };
-        assert_eq!(metadata.name.as_deref(), Some(expected), "{domain}");
+        let name = resolve_name(domain, url.leak(), &[("property:og:site_name", site_name)]).await;
+        assert_eq!(name.as_deref(), Some(expected), "{domain}");
     }
 }
 

@@ -27,6 +27,9 @@ slow-timeout = { period = "60s", terminate-after = 2 }
 # It runs every test, so one failure doesn't hide the others behind it.
 [profile.ci]
 fail-fast = false
+# A hung test fails after ten minutes; without this it holds the job until
+# GitHub ends it, and the report is lost.
+slow-timeout = { period = "60s", terminate-after = 10 }
 
 [profile.ci.junit]
 path = "junit.xml"

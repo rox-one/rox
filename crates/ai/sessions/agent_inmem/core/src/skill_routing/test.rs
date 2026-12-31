@@ -1,7 +1,5 @@
 use super::*;
 use agent_loop::types::{ChatMessage, ChatMessageContent, Role};
-use feature_flags_core::fake::FakeFeatureFlags;
-use feature_flags_core::{FlagSnapshot, FlagValue};
 use skills_registry_core::models::{ActiveSessionSkill, SkillScopeKind};
 
 fn journaled(id: u128, request: Option<i32>, enabled: bool) -> ActiveSessionSkill {

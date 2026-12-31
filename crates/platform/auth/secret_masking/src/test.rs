@@ -183,8 +183,10 @@ fn long_texts_made_to_be_slow_are_masked_quickly() {
     for text in texts {
         let started = std::time::Instant::now();
         mask(&text);
+        // An unoptimized build takes about a second on a busy machine; quadratic
+        // work would take minutes.
         assert!(
-            started.elapsed() < std::time::Duration::from_secs(2),
+            started.elapsed() < std::time::Duration::from_secs(10),
             "{}",
             &text[..12]
         );

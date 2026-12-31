@@ -848,7 +848,7 @@ async fn user_rejects_missing_and_invalid_user_credentials() {
     );
 }
 
-/// Records the level of every event emitted while installed.
+/// Records the level of the events emitted while installed.
 #[derive(Clone, Default)]
 struct EventLevels(Arc<Mutex<Vec<tracing::Level>>>);
 
@@ -858,6 +858,10 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for EventLevels {
         event: &tracing::Event<'_>,
         _context: tracing_subscriber::layer::Context<'_, S>,
     ) {
+        // The router reads ENVIRONMENT, and `rox_env` logs an error when it is unset.
+        if event.metadata().target().starts_with("rox_env") {
+            return;
+        }
         self.0
             .lock()
             .expect("levels lock poisoned")

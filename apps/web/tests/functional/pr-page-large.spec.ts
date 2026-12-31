@@ -138,6 +138,9 @@ test.describe('large pull request', () => {
   test('keeps the Changes DOM bounded and the page length stable', async ({
     page,
   }) => {
+    // The scroll takes a step per frame through every file, and a machine without a
+    // graphics card draws those frames slowly.
+    test.slow();
     await openFixture(page);
     await openChanges(page);
     await expect(page.locator('[data-path]')).toHaveCount(500);
@@ -165,6 +168,9 @@ test.describe('large pull request', () => {
   test('keeps an inline reply being written after scrolling far away', async ({
     page,
   }) => {
+    // The scroll takes a step per frame through every file, and a machine without a
+    // graphics card draws those frames slowly.
+    test.slow();
     await openFixture(page);
     await openChanges(page);
     const first = page.locator('[data-path]').first();
@@ -233,6 +239,9 @@ test.describe('large pull request', () => {
   test('keeps collapse state and the split view across far scrolls', async ({
     page,
   }) => {
+    // The scroll takes a step per frame through every file, and a machine without a
+    // graphics card draws those frames slowly.
+    test.slow();
     await openFixture(page);
     await openChanges(page);
     const first = page.locator('[data-path]').first();

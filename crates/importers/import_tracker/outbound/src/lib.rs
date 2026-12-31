@@ -6,3 +6,7 @@ pub mod connection;
 
 /// Bounded provider task reads prepared for explicit activation.
 pub mod task_management;
+
+#[cfg(test)]
+#[path = "../../test_support.rs"]
+mod support;

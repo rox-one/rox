@@ -5,27 +5,23 @@ use s3_key::build_cloud_storage_bucket_document_prefix;
 use tracing::instrument;
 
 #[instrument(skip(client))]
-pub(in crate::service::s3) async fn delete_objects(
+async fn delete_objects(
     client: &s3::Client,
     bucket: &str,
     objects: Vec<String>,
 ) -> anyhow::Result<()> {
-    if cfg!(feature = "local") {
-        return Ok(());
-    }
-
-    let mut delete_objects: Vec<ObjectIdentifier> = vec![];
+    let mut identifiers: Vec<ObjectIdentifier> = vec![];
 
     for obj in objects {
         let obj_id = ObjectIdentifier::builder()
             .set_key(Some(obj))
             .build()
             .expect("building ObjectIdentifier");
-        delete_objects.push(obj_id);
+        identifiers.push(obj_id);
     }
 
     let delete = Delete::builder()
-        .set_objects(Some(delete_objects))
+        .set_objects(Some(identifiers))
         .build()
         .expect("building Delete");
 
@@ -70,6 +66,17 @@ pub(crate) async fn delete_document(
         return Ok(());
     }
 
+    delete_document_files(client, bucket, owner, document_id).await
+}
+
+/// [`delete_document`] without its `local` shortcut, so a test built with every
+/// feature still deletes from its fake S3.
+pub(crate) async fn delete_document_files(
+    client: &s3::Client,
+    bucket: &str,
+    owner: &Owner,
+    document_id: &str,
+) -> anyhow::Result<()> {
     let mut to_delete: Vec<String> = Vec::new();
 
     let prefix = build_cloud_storage_bucket_document_prefix(owner, document_id);

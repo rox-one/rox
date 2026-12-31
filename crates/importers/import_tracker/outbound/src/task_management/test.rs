@@ -1,8 +1,7 @@
 use super::*;
 use integration_catalog::fake::{FakeConnection, FakeConnectors};
 
-#[path = "../../../test_support.rs"]
-mod support;
+use crate::support;
 
 const APP: &str = "monday-mcp";
 

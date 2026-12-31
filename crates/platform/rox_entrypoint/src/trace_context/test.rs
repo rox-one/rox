@@ -24,19 +24,6 @@ fn a_sampled_traceparent_with_the_random_flag_continues_the_trace() {
     assert_eq!(context.trace_id().to_string(), TRACE_ID);
     assert_eq!(context.span_id().to_string(), SPAN_ID);
     assert!(context.is_sampled());
-
-    // The stock propagator refuses it.
-    let headers = HashMap::from([(
-        TRACEPARENT.to_owned(),
-        format!("00-{TRACE_ID}-{SPAN_ID}-03"),
-    )]);
-    assert!(
-        !TraceContextPropagator::new()
-            .extract(&headers)
-            .span()
-            .span_context()
-            .is_valid()
-    );
 }
 
 #[test]

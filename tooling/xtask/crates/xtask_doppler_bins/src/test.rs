@@ -434,6 +434,10 @@ fn declared_internal_rpc_binaries_exist_in_inventory() {
             ),
             ("email-service".to_owned(), "email-service".to_owned()),
             (
+                "event-stream-service".to_owned(),
+                "event-stream-service".to_owned(),
+            ),
+            (
                 "search-processing-service".to_owned(),
                 "search-processing-service".to_owned(),
             ),

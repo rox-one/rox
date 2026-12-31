@@ -95,6 +95,7 @@ const MAX_ADVISOR_TIMEOUT: Duration = Duration::from_millis(500);
 const ADVISOR_INNER_TIMEOUT: Duration = Duration::from_millis(450);
 
 /// Returns the composite dedup primary key for `extension_event_deliveries`.
+#[cfg(test)]
 #[must_use]
 pub(crate) fn event_dedup_key(
     event_id: Uuid,
@@ -177,13 +178,6 @@ impl GenericEventDispatcher {
         Self::new()
             .register(Arc::new(ActivityBoardEventHandler))
             .register(Arc::new(AgentTracesEventHandler { otlp_exporter }))
-    }
-
-    /// Overrides the per-handler execution timeout.
-    #[must_use]
-    pub(crate) fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.timeout = timeout;
-        self
     }
 
     /// Registers one event handler.
@@ -394,6 +388,7 @@ async fn release_event_delivery(
 }
 
 /// Deletes processed dedup records older than `retain_days`.
+#[expect(dead_code, reason = "no retention job calls this yet")]
 pub(crate) async fn cleanup_old_event_deliveries(
     pool: &PgPool,
     retain_days: i64,
@@ -741,16 +736,6 @@ pub(crate) async fn record_activity_board_event(
         }
     }
     Ok(false)
-}
-
-/// Loads persisted `rox.activity-board` state hydrated into a [`BoardEngine`].
-pub(crate) async fn load_hydrated_board_engine(
-    pool: &PgPool,
-    profile_id: Uuid,
-    user_id: &str,
-) -> Result<BoardEngine, sqlx::Error> {
-    let (state, _) = load_activity_board_state(pool, profile_id, user_id).await?;
-    Ok(state.hydrate_engine())
 }
 
 struct PersistedActivityBoardHost {
@@ -1256,7 +1241,6 @@ pub(crate) async fn has_live_capability_grant(
 pub(crate) struct ConfiguredTracesHost {
     pub(crate) pool: PgPool,
     pub(crate) profile_id: Uuid,
-    pub(crate) install_id: Uuid,
     pub(crate) user_id: String,
     pub(crate) settings: Value,
     pub(crate) network_connect_granted: bool,
@@ -1278,7 +1262,6 @@ impl ConfiguredTracesHost {
         Ok(Self {
             pool,
             profile_id,
-            install_id,
             user_id,
             settings,
             network_connect_granted,
@@ -1548,6 +1531,7 @@ pub(crate) fn compute_next_run_at(now: DateTime<Utc>, every_seconds: i32) -> Dat
 }
 
 /// Registers declared background tasks for all live installs matching `specs`.
+#[expect(dead_code, reason = "no package declares a server background task yet")]
 pub(crate) async fn sync_background_tasks(
     pool: &PgPool,
     specs: &[BackgroundTaskSpec],
@@ -1610,29 +1594,9 @@ impl BackgroundTaskScheduler {
         }
     }
 
-    /// Overrides the polling interval.
-    #[must_use]
-    pub(crate) fn with_poll_interval(mut self, interval: Duration) -> Self {
-        self.poll_interval = interval;
-        self
-    }
-
-    /// Overrides the per-task execution timeout.
-    #[must_use]
-    pub(crate) fn with_task_timeout(mut self, timeout: Duration) -> Self {
-        self.task_timeout = timeout;
-        self
-    }
-
-    /// Overrides the row lock lease duration.
-    #[must_use]
-    pub(crate) fn with_lock_duration(mut self, lock_duration: Duration) -> Self {
-        self.lock_duration = lock_duration;
-        self
-    }
-
     /// Registers a handler keyed by `(package_id, contribution_id)`.
     #[must_use]
+    #[expect(dead_code, reason = "no package declares a server background task yet")]
     pub(crate) fn register(mut self, handler: Arc<dyn BackgroundTaskHandler>) -> Self {
         self.handlers.insert(
             (
@@ -1827,13 +1791,6 @@ impl BeforeToolCallAdvisorRegistry {
             model_callback,
             timeout: MAX_ADVISOR_TIMEOUT,
         }
-    }
-
-    /// Overrides the advisor timeout ceiling (clamped to <= 500 ms).
-    #[must_use]
-    pub(crate) fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.timeout = timeout.min(MAX_ADVISOR_TIMEOUT);
-        self
     }
 
     /// Wraps this registry as a [`ToolGate`](extensions::compose::tool_gate::ToolGate) advisor source.
@@ -2389,7 +2346,6 @@ mod tests {
         let host = ConfiguredTracesHost {
             pool,
             profile_id: Uuid::from_u128(1),
-            install_id: Uuid::from_u128(2),
             user_id: "user-1".to_owned(),
             settings: json!({ "auto-export": true, "otlp-endpoint": "https://otlp.example" }),
             network_connect_granted: false,

@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import {
   cellTextParts,
   encodeCellMention,
@@ -34,14 +35,11 @@ import { linkMentions, spreadsheetMentions } from './spreadsheet-mentions';
 afterEach(cleanup);
 
 it('turns a routine link into a rendered mention chip instead of exposing its encoding', () => {
-  const value = linkMentions(
-    'https://rox.one/app/routines/routine-1',
-    () => ({
-      block: 'routine',
-      id: 'routine-1',
-      params: {},
-    })
-  );
+  const value = linkMentions('https://rox.one/app/routines/routine-1', () => ({
+    block: 'routine',
+    id: 'routine-1',
+    params: {},
+  }));
   expect(cellTextParts(value)[0].mention).toMatchObject({
     type: 'document',
     blockName: 'routine',

@@ -347,6 +347,7 @@ impl<Sessions, Computers> GatewayState<Sessions, Computers> {
     }
 
     /// Override the verified provider profiles sponsored calls are bounded by.
+    #[cfg(test)]
     pub(super) fn with_supports(mut self, supports: Vec<ProviderSupport>) -> Self {
         self.supports = supports;
         self

@@ -631,8 +631,8 @@ async fn default_policy_route_keeps_active_reauth_primary_ahead_of_unshared_conn
     let (repo, team, gmail_primary) = setup(&pool).await?;
     let outlook_primary = Uuid::now_v7();
     sqlx::query(
-        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_sync_active)
-           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', TRUE)"#,
+        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_sync_active, is_primary)
+           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', TRUE, FALSE)"#,
     )
     .bind(outlook_primary)
     .bind(OWNER)
@@ -841,8 +841,8 @@ async fn policy_enable_refuses_second_active_primary_when_multi_inbox_flag_is_of
     let (repo, team, gmail_primary) = setup(&pool).await?;
     let outlook_primary = Uuid::now_v7();
     sqlx::query(
-        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_sync_active)
-           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', TRUE)"#,
+        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_sync_active, is_primary)
+           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', TRUE, FALSE)"#,
     )
     .bind(outlook_primary)
     .bind(OWNER)
@@ -870,15 +870,18 @@ async fn policy_enable_refuses_second_active_primary_when_multi_inbox_flag_is_of
         )
         .await?;
 
-    // With multi-inbox OFF, enabling Outlook primary via policy endpoint must be refused!
+    // With multi-inbox OFF, the second mailbox gets no token to change its policy with,
+    // and the token of the first one does not open it either.
     let outlook_view = svc_off.email_policy(&access, Some(outlook_primary)).await?;
+    assert!(outlook_view.token.is_none());
+    let gmail_view = svc_off.email_policy(&access, Some(gmail_primary)).await?;
     let err = svc_off
         .change_email_policy(
             &access,
             EmailPolicyActor::member(),
             EmailPolicyCommand {
                 request_id: Uuid::now_v7(),
-                if_policy: outlook_view.token.expect("outlook token"),
+                if_policy: gmail_view.token.expect("gmail token"),
                 link_id: Some(outlook_primary),
                 change: EmailPolicyChange::EnableAll {},
             },
@@ -886,38 +889,35 @@ async fn policy_enable_refuses_second_active_primary_when_multi_inbox_flag_is_of
         .await
         .expect_err("second active primary must be refused when multi-inbox flag is off");
     assert!(
-        matches!(err, CrmError::InvalidRequest(_)),
-        "expected InvalidRequest, got {err:?}"
+        matches!(err, CrmError::MultiInboxUnavailable),
+        "expected MultiInboxUnavailable, got {err:?}"
     );
     Ok(())
 }
 
-/// CR r4852283052: Omitted-link consent read and omitted-link withdrawal must
-/// use the same primary selector, and omitted-link `SetConsent { enabled: false }`
-/// must refuse ambiguous multi-primary active state rather than withdrawing a
-/// different primary or sequentially stopping both primaries on retry.
+/// CR r4852283052: Omitted-link consent read and omitted-link withdrawal use the
+/// same selector, the member's one primary mailbox, so a retry never goes on to
+/// stop another mailbox they share.
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn omitted_link_consent_withdrawal_matches_consent_read_and_is_idempotent_on_retry(
     pool: PgPool,
 ) -> anyhow::Result<()> {
     use crm_core::email_privacy::EmailPrivacyWriteOptions;
-    use crm_core::model::CrmError;
 
     let (repo, team, gmail_primary) = setup(&pool).await?;
-    let outlook_primary = Uuid::now_v7();
+    let outlook_secondary = Uuid::now_v7();
     sqlx::query(
-        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_sync_active)
-           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', TRUE)"#,
+        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_sync_active, is_primary)
+           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', TRUE, FALSE)"#,
     )
-    .bind(outlook_primary)
+    .bind(outlook_secondary)
     .bind(OWNER)
-    .bind(format!("fa_{outlook_primary}"))
+    .bind(format!("fa_{outlook_secondary}"))
     .execute(&pool)
     .await?;
 
-    // Enable both primaries under allow_multi_inbox = true, then make Gmail have
-    // newer email_links.updated_at while Outlook has newer crm_email_consent.updated_at.
-    for link in [gmail_primary, outlook_primary] {
+    // Share both mailboxes, then make Outlook the one whose consent changed last.
+    for link in [gmail_primary, outlook_secondary] {
         repo.change_email_privacy_with_options(
             team,
             OWNER,
@@ -933,61 +933,14 @@ async fn omitted_link_consent_withdrawal_matches_consent_read_and_is_idempotent_
         )
         .await?;
     }
-    sqlx::query("UPDATE email_links SET updated_at = now() + interval '5 minutes' WHERE id = $1")
-        .bind(gmail_primary)
-        .execute(&pool)
-        .await?;
     sqlx::query(
         "UPDATE crm_email_consent SET updated_at = now() + interval '10 minutes' WHERE team_id = $1 AND link_id = $2",
     )
     .bind(team)
-    .bind(outlook_primary)
+    .bind(outlook_secondary)
     .execute(&pool)
     .await?;
 
-    // With two active primaries, omitted-link withdrawal must refuse ambiguously
-    // (and repeat that refusal idempotently on retry without disabling either primary).
-    for _retry in 0..2 {
-        let res = repo
-            .change_email_privacy(
-                team,
-                OWNER,
-                &EmailPolicyActor::member(),
-                EmailPrivacyChange::SetConsent {
-                    enabled: false,
-                    link_id: None,
-                },
-            )
-            .await;
-        assert!(
-            matches!(res, Err(CrmError::InvalidRequest(_))),
-            "expected InvalidRequest when two primaries are active, got {res:?}"
-        );
-    }
-    let active_count: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM crm_email_consent WHERE team_id = $1 AND user_id = $2 AND enabled",
-    )
-    .bind(team)
-    .bind(OWNER)
-    .fetch_one(&pool)
-    .await?;
-    assert_eq!(
-        active_count, 2,
-        "neither primary may be stopped on ambiguous omitted-link withdrawal"
-    );
-
-    // Once Outlook is explicitly stopped (leaving only Gmail active), omitted-link
-    // read shows Gmail, omitted-link withdrawal withdraws Gmail, and a retry is a no-op!
-    repo.change_email_privacy(
-        team,
-        OWNER,
-        &EmailPolicyActor::member(),
-        EmailPrivacyChange::SetConsent {
-            enabled: false,
-            link_id: Some(outlook_primary),
-        },
-    )
-    .await?;
     let shown = repo.email_consent(team, OWNER, None).await?;
     assert_eq!(shown.mailbox_link_id, Some(gmail_primary));
     assert!(shown.enabled);
@@ -1006,6 +959,14 @@ async fn omitted_link_consent_withdrawal_matches_consent_read_and_is_idempotent_
     }
     let after = repo.email_consent(team, OWNER, None).await?;
     assert!(!after.enabled);
+    let still_shared: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT link_id FROM crm_email_consent WHERE team_id = $1 AND user_id = $2 AND enabled",
+    )
+    .bind(team)
+    .bind(OWNER)
+    .fetch_all(&pool)
+    .await?;
+    assert_eq!(still_shared, [outlook_secondary]);
     Ok(())
 }
 
