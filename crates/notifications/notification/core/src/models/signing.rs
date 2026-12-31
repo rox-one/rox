@@ -31,6 +31,17 @@ pub fn public_request_url(
     Url::parse(&format!("{scheme}://{host}{path_and_query}"))
 }
 
+/// The path a client requested before a proxy cut `base`'s own path off it, or `None` when
+/// nothing can have been cut off.
+pub fn restore_base_path(base: &Url, path_and_query: &str) -> Option<String> {
+    let prefix = base.path().trim_end_matches('/');
+    let still_there = path_and_query
+        .strip_prefix(prefix)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '?']));
+    (!prefix.is_empty() && !still_there)
+        .then(|| format!("{prefix}/{}", path_and_query.trim_start_matches('/')))
+}
+
 /// A wrapper over url which is guaranteed to be a cryptographically signed url.
 /// The signature exists as a query param under "sig".
 pub struct SignedUrl(Url);

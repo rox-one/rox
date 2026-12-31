@@ -178,3 +178,25 @@ fn hyphenated_type_names_are_signed_whole() {
 
     assert!(signed.contains("/preferences/email-digest-notification/disable"));
 }
+
+#[test]
+fn a_path_cut_off_by_a_proxy_is_put_back_once() {
+    let path = "/user_notifications/preferences/x/disable?id=u";
+    let whole = format!("/notification{path}");
+    let restore =
+        |base: &str, requested: &str| restore_base_path(&Url::parse(base).unwrap(), requested);
+
+    for base in [
+        "https://app.example.com/notification",
+        "https://app.example.com/notification/",
+    ] {
+        assert_eq!(restore(base, path), Some(whole.clone()));
+        assert_eq!(restore(base, &whole), None);
+        // Another path that only begins with the same letters.
+        assert_eq!(
+            restore(base, "/notifications/x"),
+            Some("/notification/notifications/x".to_string())
+        );
+    }
+    assert_eq!(restore("https://notifications.example.com", path), None);
+}
