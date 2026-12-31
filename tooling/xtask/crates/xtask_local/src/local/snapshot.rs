@@ -15,9 +15,10 @@
 //! Snapshots are tarballs of the Docker volumes, written by a throwaway helper
 //! container, stored machine-wide under `~/.cache/macro-local/stack-snapshots/<key>/`
 //! (override with `ROX_STACK_SNAPSHOT_DIR` — CI and Cloud install can bake
-//! this dir). The key leaves out the instance's ports, so every worktree and
-//! instance on a machine shares one snapshot per schema; FusionAuth's redirect
-//! URLs are rewritten for the instance after each start instead.
+//! this dir). The key leaves out the instance's ports but includes its signing
+//! authority, so worktrees controlling the same instance share a snapshot while
+//! independent instances do not; FusionAuth's redirect URLs are rewritten for
+//! the instance after each start instead.
 
 use std::path::PathBuf;
 use std::process::Command;

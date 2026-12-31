@@ -1,10 +1,10 @@
 //! What becomes of the local stack's variables in a set for people.
 //!
-//! The local stack runs with keys published in this repository. A set has none
-//! of them: it names a secret each installation makes for itself, a key the
-//! person may add, or an honest "not set". A variable that looks like a secret
-//! and is in none of these tables fails the build, so a new one cannot slip
-//! through with a published value.
+//! The local stack runs with generated and fixture keys. A set has none of
+//! them: it names a secret each installation makes for itself, a key the person
+//! may add, or an honest "not set". A variable that looks like a secret and is
+//! in none of these tables fails the build, so a new one cannot slip through
+//! with a published value.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -391,20 +391,30 @@ impl Values {
 pub fn sign_in_setup(mut document: serde_json::Value) -> Result<String> {
     use crate::local::{identity, kickstart};
 
-    // The key is one short word, so it is replaced by place and not by text.
-    let mut marked = 0;
+    // Mark structured secret fields before serializing so generated values do
+    // not have to be known by this packaging boundary.
+    let mut internal_keys = 0;
+    let mut jwt_keys = 0;
     let requests = document["requests"].as_array_mut();
     for request in requests.into_iter().flatten() {
         if let Some(header) = request.pointer_mut("/body/webhook/headers/x-internal-auth-key") {
-            *header = MARK.into();
-            marked += 1;
+            *header = INTERNAL_MARK.into();
+            internal_keys += 1;
+        }
+        if request["url"]
+            .as_str()
+            .is_some_and(|url| url.starts_with("/api/key/import/"))
+            && let Some(secret) = request.pointer_mut("/body/key/secret")
+        {
+            *secret = JWT_MARK.into();
+            jwt_keys += 1;
         }
     }
     let mut text = serde_json::to_string_pretty(&document)?.replace('$', "$$");
     let replaced = [
-        (MARK, INTERNAL_KEY),
+        (INTERNAL_MARK, INTERNAL_KEY),
+        (JWT_MARK, JWT_KEY),
         (identity::FUSIONAUTH_API_KEY, IDENTITY_API_KEY),
-        (identity::JWT_SECRET, JWT_KEY),
         (identity::CLIENT_SECRET, IDENTITY_CLIENT),
         (kickstart::ADMIN_PASSWORD, IDENTITY_ADMIN),
     ];
@@ -414,14 +424,18 @@ pub fn sign_in_setup(mut document: serde_json::Value) -> Result<String> {
         }
         text = text.replace(published, &required(name));
     }
-    if marked == 0 {
+    if internal_keys == 0 {
         bail!("the sign-in setup calls no service");
+    }
+    if jwt_keys != 1 {
+        bail!("the sign-in setup must import exactly one JWT key");
     }
     Ok(text)
 }
 
-/// Stands for the internal key until `$` is escaped.
-const MARK: &str = "@internal-key@";
+/// Stand-ins for generated secrets until `$` is escaped.
+const INTERNAL_MARK: &str = "@internal-key@";
+const JWT_MARK: &str = "@jwt-key@";
 
 /// Fails when `text` still has a value this repository publishes. `published`
 /// are the local stack's own values by name.

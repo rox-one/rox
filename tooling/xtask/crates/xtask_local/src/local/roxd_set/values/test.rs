@@ -134,7 +134,11 @@ fn setup() -> serde_json::Value {
         "variables": { "price": "$5" },
         "apiKeys": [{ "key": identity::FUSIONAUTH_API_KEY }],
         "requests": [
-            { "body": { "jwt": identity::JWT_SECRET, "client": identity::CLIENT_SECRET } },
+            {
+                "url": "/api/key/import/test-key-id",
+                "body": { "key": { "secret": "generated-per-stack-jwt-secret" } }
+            },
+            { "body": { "client": identity::CLIENT_SECRET } },
             { "body": { "password": crate::local::kickstart::ADMIN_PASSWORD } },
             { "body": { "webhook": { "headers": { "x-internal-auth-key": "local" } } } },
         ],
@@ -156,6 +160,7 @@ fn the_sign_in_setup_has_only_the_installations_secrets() {
     }
     assert!(text.contains("$$5"), "another `$` is not a value: {text}");
     assert!(!text.contains(identity::FUSIONAUTH_API_KEY));
+    assert!(!text.contains("generated-per-stack-jwt-secret"));
     assert!(!text.contains(crate::local::kickstart::ADMIN_PASSWORD));
 }
 
@@ -163,8 +168,11 @@ fn the_sign_in_setup_has_only_the_installations_secrets() {
 fn a_changed_sign_in_setup_stops_the_build() {
     let mut without_webhook = setup();
     without_webhook["requests"].as_array_mut().unwrap().pop();
+    let mut without_jwt = setup();
+    without_jwt["requests"].as_array_mut().unwrap().remove(0);
 
     assert!(sign_in_setup(without_webhook).is_err());
+    assert!(sign_in_setup(without_jwt).is_err());
     assert!(sign_in_setup(serde_json::json!({ "requests": [] })).is_err());
 }
 

@@ -135,7 +135,9 @@ Run this command from the repository root if you do not have Doppler access:
 just run_local --no-doppler
 ```
 
-The local stack does not need Doppler. It uses the code-defined local configuration with dummy AWS credentials and fixed test secrets. Most contributors are not on the team, so this is the common path.
+The local stack does not need Doppler. It uses the code-defined local configuration with dummy AWS credentials, fixed integration stubs, and a machine-local per-instance session signing secret. Most contributors are not on the team, so this is the common path.
+
+The session secret lives under `~/.local/state/macro-local/identity/<instance>/` with owner-only permissions. Worktrees that control the same Docker instance reuse it; separately named instances do not.
 
 Local authentication includes a working signing key pair for Macro API tokens,
 which settings actions such as enabling CRM require. New teams start with CRM

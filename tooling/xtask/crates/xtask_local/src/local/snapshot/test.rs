@@ -1,11 +1,10 @@
 use super::*;
 use crate::local::instance::Instance;
 
-/// Two computes over identical inputs agree, and instances that differ only in
-/// their ports share a key: the kickstart's redirect URLs are left out of it,
-/// and FusionAuth gets each instance's own list after it starts.
+/// Two computes over identical inputs agree, while independent instances do
+/// not share a key because their kickstarts hold different signing secrets.
 #[test]
-fn key_is_deterministic_and_port_free() {
+fn key_is_deterministic_and_instance_scoped() {
     let instance = Instance::derive(None, None).unwrap();
     crate::local::fusionauth::write_kickstart(&instance, None, None, None).unwrap();
 
@@ -18,9 +17,9 @@ fn key_is_deterministic_and_port_free() {
     crate::local::fusionauth::write_kickstart(&other, None, None, None).unwrap();
     let c = Plan::compute(&other).unwrap();
     let _ = std::fs::remove_dir_all(other.artifact_dir());
-    assert_eq!(
+    assert_ne!(
         a.key, c.key,
-        "a different port window must share the snapshot"
+        "instances with distinct signing authority must not share a snapshot"
     );
 }
 
@@ -33,6 +32,7 @@ fn kickstart_without_instance_urls_keeps_everything_else() {
             urls.iter().map(|url| url.to_string()).collect(),
             lambda,
             "function reconcile() {}",
+            "snapshot-test-jwt-secret",
             None,
             None,
         )
