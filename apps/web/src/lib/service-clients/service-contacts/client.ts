@@ -1,4 +1,5 @@
 import { SERVER_HOSTS } from '@core/constant/servers';
+import { addressInId, isAddresslessId } from '@core/user/roxId';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { ok } from 'neverthrow';
 
@@ -35,15 +36,18 @@ export function normalizeContactPrincipal(
   if (!SIMPLE_EMAIL_PATTERN.test(email)) return null;
   return {
     userId: `macro|${email}`,
-    email,
+    email: isAddresslessId(email) ? '' : email,
   };
 }
 
-/** Extracts the readable email address from a `macro|<email>` user ID. */
+/**
+ * The email address a `macro|<email>` user ID was made from, or nothing for
+ * an ID that holds no address.
+ */
 export function emailFromContactUserId(userId: string): string {
   const trimmed = userId.trim();
   return trimmed.toLowerCase().startsWith('macro|')
-    ? trimmed.slice('macro|'.length)
+    ? (addressInId(trimmed) ?? '')
     : trimmed;
 }
 

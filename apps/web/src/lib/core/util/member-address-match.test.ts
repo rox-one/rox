@@ -31,6 +31,15 @@ describe('otherMemberAddresses', () => {
     expect(otherMemberAddresses(['macro|ana@example.com'], VIEWER)).toEqual([]);
   });
 
+  it('leaves out a member whose id holds no address', () => {
+    expect(
+      otherMemberAddresses(
+        [VIEWER, 'macro|0b1c@people.rox.internal', 'macro|ana@example.com'],
+        VIEWER
+      )
+    ).toEqual(['ana@example.com']);
+  });
+
   it('skips a participant a thin record left without an id', () => {
     expect(
       otherMemberAddresses([VIEWER, null, 'macro|ana@example.com'], VIEWER)

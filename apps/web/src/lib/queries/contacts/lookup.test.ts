@@ -95,6 +95,25 @@ it('uses only viewer-scoped point reads offline and leaves absent selections unr
   expect(fetch).not.toHaveBeenCalled();
 });
 
+it('finds the person who has an asked address when their id holds none', async () => {
+  const cache = host();
+  const id = 'macro|0b1c@people.rox.internal';
+  const fetch = vi.fn<typeof fetchContactDirectoryByIds>().mockResolvedValue({
+    user: {
+      id: VIEWER,
+      contactsByUserIds: [{ ...contact(id), email: 'other@example.com' }],
+    },
+  });
+  const result = await resolveContactDirectory(
+    VIEWER,
+    cache,
+    { kind: 'emails', values: ['other@example.com'] },
+    signal(),
+    fetch
+  );
+  expect(result).toMatchObject({ users: [{ id }], unresolved: [] });
+});
+
 it('bounds raw input before deduplication and empty input performs no IO', async () => {
   const cache = host();
   const fetch = server();

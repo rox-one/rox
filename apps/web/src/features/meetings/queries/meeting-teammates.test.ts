@@ -122,6 +122,19 @@ it('offers a teammate who has no address to show', async () => {
   chosen.clear();
 });
 
+it('offers a teammate whose id holds no address', async () => {
+  const person = 'macro|0b1c@people.rox.internal';
+  getTeam.mockResolvedValue(ok(roster([alice, person])));
+  chosen.set(person, undefined);
+  displayName.mockImplementation((id) => (id === person ? 'Pat Moss' : ''));
+  const { source } = setup();
+  await vi.waitFor(() => expect(source.loading()).toBe(false));
+  expect(source.people()).toEqual([
+    { id: person, email: '', name: 'Pat Moss' },
+  ]);
+  chosen.clear();
+});
+
 it("hides a previous account's roster and refreshes for the new account", async () => {
   const { source, setUserId } = setup();
   await vi.waitFor(() => expect(source.people()).toHaveLength(1));

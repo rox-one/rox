@@ -1,3 +1,4 @@
+import type * as FeatureFlags from '@core/constant/featureFlags';
 import type { EntityData } from '@entity';
 import { isSearchEntity, type WithSearch } from '@entity/types/search';
 import { createRoot } from 'solid-js';
@@ -20,7 +21,8 @@ const mocks = vi.hoisted(() => ({
     | undefined,
   enabled: undefined as (() => { enabled?: boolean }) | undefined,
 }));
-vi.mock('@core/constant/featureFlags', () => ({
+vi.mock('@core/constant/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof FeatureFlags>()),
   get ENABLE_SEARCH_SERVICE() {
     return mocks.serviceOn;
   },

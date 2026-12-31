@@ -157,15 +157,22 @@ function emailOf(id: string): string {
 
 /**
  * Whether the viewer is the hold's approver. A hold names its approver by
- * email; without one (an older harness), the session owner answers.
+ * email; without one (an older harness), the session owner answers. The
+ * viewer's own address is `userEmail`, as their id may hold none.
  */
 export function isApprover(options: {
   approver: string | null | undefined;
   ownerId: string | undefined;
   userId: string | undefined;
+  userEmail?: string;
 }): boolean {
-  const { approver, ownerId, userId } = options;
+  const { approver, ownerId, userId, userEmail } = options;
   if (!userId) return false;
-  if (approver) return emailOf(approver) === emailOf(userId);
+  if (approver)
+    return (
+      emailOf(approver) === emailOf(userId) ||
+      (!!userEmail &&
+        emailOf(approver).toLowerCase() === userEmail.toLowerCase())
+    );
   return ownerId !== undefined && ownerId === userId;
 }

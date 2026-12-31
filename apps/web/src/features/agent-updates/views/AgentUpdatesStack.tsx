@@ -1,5 +1,5 @@
 import { t } from '@app/lib/i18n';
-import { useUserId } from '@core/context/user';
+import { useEmail, useUserId } from '@core/context/user';
 import { NotificationStack } from '@ui';
 import { Show } from 'solid-js';
 import { AgentUpdateCard } from '../components/AgentUpdateCard';
@@ -19,7 +19,12 @@ export function AgentUpdatesStack(props: {
   home?: boolean;
 }) {
   const ownerId = useUserId();
-  const model = createAgentUpdates(() => props.sessions, ownerId);
+  const model = createAgentUpdates(
+    () => props.sessions,
+    ownerId,
+    undefined,
+    useEmail()
+  );
   return (
     <Show when={model.updates().length > 0}>
       <div

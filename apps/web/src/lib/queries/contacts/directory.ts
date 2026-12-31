@@ -3,6 +3,7 @@ import {
   isFeatureEnabled,
 } from '@core/constant/featureFlags';
 import { ROX_MAIL_DOMAIN } from '@core/constant/mailbox-handle';
+import { addressInId } from '@core/user/roxId';
 import type { IUser } from '@core/user/types';
 import { normalizeNameText, startsWordsOf } from '@core/util/name-match-score';
 import {
@@ -392,7 +393,11 @@ function namedBy(
 ): 'exactLocalPart' | 'exact' | 'wordStart' | undefined {
   // No text names nobody, whatever a blank name would equal.
   if (!text) return undefined;
-  if (identity) return user.id.toLowerCase() === identity ? 'exact' : undefined;
+  if (identity)
+    return user.id.toLowerCase() === identity ||
+      user.email.toLowerCase() === text
+      ? 'exact'
+      : undefined;
 
   if (text.includes('@'))
     return user.email.toLowerCase().startsWith(text) ? 'wordStart' : undefined;
@@ -434,7 +439,7 @@ function containsNameTerms(
 }
 
 function emailIdMatchesTyped(typed: TypedText, userId: string): boolean {
-  const email = userId.replace(/^macro\|/, '').toLowerCase();
+  const email = addressInId(userId)?.toLowerCase();
   if (!email) return false;
   if (typed.text.includes('@')) return email.startsWith(typed.text);
   if (typed.text.includes(' ')) return false;

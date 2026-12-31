@@ -1,4 +1,6 @@
 import { isNamedForPeople } from '@channel/group-chat-name';
+import { getDisplayName, getShownEmail } from '@core/user/displayName';
+import { emailToRoxId } from '@core/user/roxId';
 import { createFreshSearch } from '@core/util/freshSort';
 import { fuzzyMatch } from '@core/util/fuzzy';
 import {
@@ -215,16 +217,30 @@ export function shownMatchedMember(
 ): string | undefined {
   if (!showsMatchedMember(entity)) return undefined;
   if (query.includes('@'))
-    return onlyMemberAddressMatch(
-      entity.name,
-      otherMemberAddresses(members.participantIds, viewerId),
-      query
+    return memberShownAs(
+      onlyMemberAddressMatch(
+        entity.name,
+        otherMemberAddresses(members.participantIds, viewerId),
+        query
+      )
     );
-  return outsideMemberMatch(
-    entity.name,
-    members.outsideMembers ??
+  if (members.outsideMembers)
+    return outsideMemberMatch(entity.name, members.outsideMembers, query, {
+      unbrokenRuns: true,
+    });
+  return memberShownAs(
+    outsideMemberMatch(
+      entity.name,
       participantOutsideMembers(members.participantIds, viewerId),
-    query,
-    { unbrokenRuns: true }
+      query,
+      { unbrokenRuns: true }
+    )
   );
+}
+
+/** The member whose id was made from `address`, as they are shown to others:
+ * the address in an id is the one they sign in with. */
+function memberShownAs(address: string | undefined): string | undefined {
+  const id = address ? emailToRoxId(address) : undefined;
+  return id && (getShownEmail(id) ?? getDisplayName(id));
 }

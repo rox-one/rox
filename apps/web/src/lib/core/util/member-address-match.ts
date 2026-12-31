@@ -1,3 +1,4 @@
+import { addressInId } from '@core/user/roxId';
 import {
   holdsTokenRun,
   isCharacterSubsequence,
@@ -39,7 +40,8 @@ export function otherMemberAddresses(
   if (!members.includes(viewer)) return [];
   return members.flatMap((id) => {
     if (id === viewer || !id.startsWith(ROX_USER_PREFIX)) return [];
-    return [id.slice(ROX_USER_PREFIX.length)];
+    const address = addressInId(id);
+    return address ? [address] : [];
   });
 }
 

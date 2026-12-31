@@ -271,7 +271,7 @@ it('drops the kept rows once the field is cleared, though the next query is type
   dispose();
 });
 
-it("lists channels a member's address finds, naming it beside a name that doesn't show the person", () => {
+it("lists channels a member's address finds, naming the member, never the address, beside a name that doesn't show them", () => {
   const viewer = 'macro|viewer@example.com';
   const ana = 'macro|ana@example.com';
   const channel = (
@@ -329,7 +329,7 @@ it("lists channels a member's address finds, naming it beside a name that doesn'
 
   expect(byAddress).toEqual(
     new Map([
-      ['launch', 'ana@example.com'],
+      ['launch', 'ana'],
       ['dm', undefined],
       ['group', undefined],
     ])
@@ -338,7 +338,7 @@ it("lists channels a member's address finds, naming it beside a name that doesn'
   expect(byNameAndAddress.has('launch')).toBe(true);
 });
 
-it("names a member's address on the name and service rows Search lists, not only on the merged ones", () => {
+it('names a member found by address on the name and service rows Search lists, not only on the merged ones', () => {
   const viewer = 'macro|viewer@example.com';
   const ana = 'macro|ana@example.com';
   const launch: ChannelEntity = {
@@ -392,11 +392,11 @@ it("names a member's address on the name and service rows Search lists, not only
 
   expect(local).toEqual(
     new Map([
-      ['launch', 'ana@example.com'],
-      ['roadmap', 'ana@example.com'],
+      ['launch', 'ana'],
+      ['roadmap', 'ana'],
     ])
   );
-  expect(service).toEqual(new Map([['roadmap', 'ana@example.com']]));
+  expect(service).toEqual(new Map([['roadmap', 'ana']]));
 });
 
 const POOL_VIEWER = 'macro|viewer@example.com';
@@ -525,7 +525,7 @@ it('matches typed words in the local pool as unbroken runs only where asked', ()
   expect(channelMatches('copper', false)).toEqual(['paper']);
 });
 
-it('lists a channel its customer finds, naming the customer by name, or by address on a row without the list', () => {
+it('lists a channel its customer finds, naming the customer by name, also on a row without the list', () => {
   const viewer = 'macro|viewer@example.com';
   const support: ChannelEntity = {
     type: 'channel',
@@ -604,7 +604,7 @@ it('lists a channel its customer finds, naming the customer by name, or by addre
 
   expect(local).toEqual(new Map([['support', 'Ana Customer']]));
   expect(service).toEqual(new Map([['support', 'Ana Customer']]));
-  expect(fallback).toEqual(new Map([['older', 'ivo@north.example']]));
+  expect(fallback).toEqual(new Map([['older', 'ivo']]));
   // Only the server's list finds a channel on the device.
   expect(olderLocally.has('older')).toBe(false);
 });
@@ -903,5 +903,5 @@ it("names the member a service channel was found by with local search off, as th
   await vi.waitFor(() => expect(shown()).toBe('Ana Customer'));
   dispose();
 
-  expect(byAddress).toBe('ana@copper.example');
+  expect(byAddress).toBe('ana');
 });

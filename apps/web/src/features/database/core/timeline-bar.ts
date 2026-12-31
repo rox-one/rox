@@ -21,7 +21,7 @@ import {
 } from './database-view';
 import { type DatabaseRow, formatCellValue, rowValue } from './table';
 import type { TimelineLayout } from './timeline';
-import { laneLabel } from './views';
+import { laneLabel, type PersonName } from './views';
 
 /**
  * A timed bar's times: `9:30am – 4pm` within one day, or
@@ -58,11 +58,15 @@ export function timelineBarFieldColumns(
   );
 }
 
-function fieldText(column: DatabaseViewColumn, row: DatabaseRow): string {
+function fieldText(
+  column: DatabaseViewColumn,
+  row: DatabaseRow,
+  personName?: PersonName
+): string {
   const value = rowValue(row, column.id);
   if (value === null || value === '') return '';
   if (isPersonColumn(column))
-    return laneLabel(column, { kind: 'user', id: String(value) });
+    return laneLabel(column, { kind: 'user', id: String(value) }, personName);
   // Other mentions hold ids, which mean nothing as text.
   if (column.dataType === 'ENTITY' && !column.relation) return '';
   return formatCellValue(column, value);
@@ -76,13 +80,14 @@ export function timelineBarFields(
   row: DatabaseRow,
   layout: TimelineLayout,
   columns: readonly DatabaseViewColumn[],
-  titleColumnId: string | undefined
+  titleColumnId: string | undefined,
+  personName?: PersonName
 ): TimelineBarField[] {
   const shown = timelineBarFieldColumns(layout, columns, titleColumnId);
   return (layout.barFields ?? []).flatMap((id) => {
     const column = shown.find((entry) => entry.id === id);
     if (!column) return [];
-    const text = fieldText(column, row);
+    const text = fieldText(column, row, personName);
     if (!text) return [];
     return [
       {

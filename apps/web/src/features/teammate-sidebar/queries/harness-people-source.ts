@@ -1,11 +1,12 @@
 import { SERVER_HOSTS } from '@core/constant/servers';
+import { addressInId } from '@core/user/roxId';
 import {
   type FetchWithTokenErrorCode,
   fetchWithToken,
 } from '@core/util/fetchWithToken';
 import type { ResultError } from '@core/util/result';
-import { type Span, Telemetry } from '@rox-one/observability';
 import { recordAgentTelemetryId } from '@queries/team-agents/telemetry-id';
+import { type Span, Telemetry } from '@rox-one/observability';
 import {
   getGetTeammatePersonUrl,
   getListTeammatePeopleUrl,
@@ -72,15 +73,11 @@ const harnessPeopleClient: HarnessPeopleClient = {
     ),
 };
 
-const ROX_PREFIX = 'macro|';
-
 function toPersonSummary(row: PersonRow): PersonSummary {
   return {
     id: row.key,
     name: row.name,
-    handle: row.userId.startsWith(ROX_PREFIX)
-      ? row.userId.slice(ROX_PREFIX.length)
-      : row.userId,
+    handle: addressInId(row.userId) ?? row.name,
     feeling: row.feeling,
     known: row.known,
     status: statusOf(row.feeling, row.known),

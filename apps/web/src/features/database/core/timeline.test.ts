@@ -190,11 +190,12 @@ describe('a timeline grouped by a person', () => {
         rows: [research, kickoff, launch],
         rangeColumnId: 'dates',
         groupColumn: owner,
+        personName: () => 'Ada Byron',
       }).map((item) =>
         item.kind === 'group' ? `${item.label} (${item.count})` : item.id
       )
     ).toEqual([
-      'ada@rox.one (2)',
+      'Ada Byron (2)',
       'kickoff',
       'launch',
       'No owner (1)',

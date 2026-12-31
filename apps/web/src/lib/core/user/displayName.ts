@@ -5,7 +5,7 @@ import {
 import { userNameCache } from '@queries/auth/user-name-cache-runtime';
 import { AccountStatus } from '@service-auth/generated/schemas/accountStatus';
 import { getOwner, onCleanup } from 'solid-js';
-import { type RoxId, roxIdToEmail, tryRoxId } from './roxId';
+import { addressInId, type RoxId, tryRoxId } from './roxId';
 import { isPlaceholderAddress, shownEmail } from './shown-email';
 import type { UserNameItem, UserNamePreviewFetcher } from './types';
 
@@ -70,7 +70,7 @@ function display(
   // the ID's address stands in: for an agent teammate it is its name as it was
   // invited, and a person's login address may not be theirs to show.
   const shown = shownEmail(item);
-  const email = shown ?? roxIdToEmail(id);
+  const email = shown ?? addressInId(id) ?? '';
   const fallback =
     options?.emailFallback === 'local-part' || !shown
       ? email.split('@')[0] || email
@@ -179,7 +179,7 @@ export function hiddenAddressName(userId: string): string | undefined {
   if (!id) return undefined;
   const { firstName, lastName, fullName } = getDisplayNameParts(id);
   const shown = getShownEmail(id);
-  if (shown?.toLowerCase() === roxIdToEmail(id).toLowerCase()) return undefined;
+  if (shown?.toLowerCase() === addressInId(id)?.toLowerCase()) return undefined;
   return firstName || lastName ? fullName : undefined;
 }
 function useUserNameItem(id: RoxId) {

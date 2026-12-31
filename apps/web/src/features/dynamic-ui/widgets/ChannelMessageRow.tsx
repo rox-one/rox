@@ -4,7 +4,7 @@ import type { EntityIconSelector } from '@core/component/EntityIcon';
 import { useItemPreviewData } from '@core/component/ItemPreview';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { unifiedListMarkdownTheme } from '@core/component/LexicalMarkdown/theme';
-import { getDisplayName, tryRoxId } from '@core/user';
+import { addressInId, getDisplayName, tryRoxId } from '@core/user';
 import { formatDate } from '@core/util/date';
 import { Match, Switch } from 'solid-js';
 import { type MessageRow, messageRow } from '../core/message-row';
@@ -13,7 +13,10 @@ import { PlainRow } from './PlainRow';
 const kind = () => t('agentInteractions.channelMessage');
 
 function userName(senderId: string): string {
-  return getDisplayName(tryRoxId(senderId)) || senderId.replace('macro|', '');
+  return (
+    getDisplayName(tryRoxId(senderId)) ||
+    (addressInId(senderId)?.split('@')[0] ?? '')
+  );
 }
 
 /**

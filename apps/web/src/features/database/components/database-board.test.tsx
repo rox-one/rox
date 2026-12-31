@@ -123,15 +123,14 @@ describe('database board', () => {
         .getAllByRole('region')
         .filter((lane) => lane.hasAttribute('data-kanban-lane'))
         .map((lane) => lane.getAttribute('aria-label'))
-    ).toEqual(['ana@rox.one lane', 'sam@rox.one lane']);
+    ).toEqual(['ana lane', 'sam lane']);
     expect(screen.queryByRole('button', { name: 'New group' })).toBeNull();
     const trigger = screen.getByRole('button', { name: 'Move Launch project' });
     trigger.focus();
     fireEvent.keyDown(trigger, { key: 'Enter' });
-    fireEvent.keyDown(
-      await screen.findByRole('menuitem', { name: 'ana@rox.one' }),
-      { key: 'Enter' }
-    );
+    fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'ana' }), {
+      key: 'Enter',
+    });
     await waitFor(() =>
       expect(onMove).toHaveBeenCalledWith(
         'launch',

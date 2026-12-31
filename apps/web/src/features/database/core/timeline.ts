@@ -14,7 +14,7 @@ import {
   optionOf,
 } from './database-view';
 import { type DatabaseRow, rowValue } from './table';
-import { laneId, laneLabel } from './views';
+import { laneId, laneLabel, type PersonName } from './views';
 
 export type TimelineLayout = Extract<ViewLayout, { kind: 'timeline' }>;
 
@@ -88,6 +88,7 @@ export function timelineItems(params: {
   rangeColumnId: string;
   groupColumn?: DatabaseViewColumn;
   collapsed?: ReadonlySet<string>;
+  personName?: PersonName;
 }): TimelineItem[] {
   const records = params.rows.map((row) =>
     record(row, params.rangeColumnId, '')
@@ -135,7 +136,7 @@ export function timelineItems(params: {
       id: `group:${id}`,
       group: id,
       lane: entry.lane,
-      label: laneLabel(groupColumn, entry.lane),
+      label: laneLabel(groupColumn, entry.lane, params.personName),
       count: entry.rows.length,
     },
     ...(params.collapsed?.has(id)

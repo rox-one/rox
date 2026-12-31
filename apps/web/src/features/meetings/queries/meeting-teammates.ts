@@ -1,7 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { getShownEmail } from '@core/user/displayName';
 import { roxIdToEmail, tryRoxId } from '@core/user/roxId';
-import { isPlaceholderAddress } from '@core/user/shown-email';
+import { isAgentPlaceholder } from '@core/user/shown-email';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import * as EmailValidator from 'email-validator';
@@ -36,7 +36,7 @@ export function useMeetingTeammatesSource(
           const account = roxIdToEmail(id).toLowerCase();
           if (!EmailValidator.validate(email || account) || seen.has(account))
             return [];
-          if (!email && isPlaceholderAddress(account)) return [];
+          if (!email && isAgentPlaceholder(account)) return [];
           seen.add(account);
           return [{ id, email, name: displayName(id) || email }];
         }

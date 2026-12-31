@@ -7,8 +7,8 @@ import { toast } from '@core/component/Toast/Toast';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
 import { useUserId } from '@core/context/user';
 import {
+  addressInId,
   getShownEmailFor,
-  roxIdToEmail,
   tryRoxId,
   useIsConnectedSecondaryInbox,
 } from '@core/user';
@@ -97,10 +97,10 @@ export function useUserCardActions(
     canTreatAsUser() && !isBotPrincipalId(userId());
 
   // A CRM contact is kept under the address the person writes from, which their
-  // id carries. It only finds the contact and is never shown.
+  // id may carry. It only finds the contact and is never shown.
   const contactAddress = () => {
     const id = tryRoxId(userId() ?? '');
-    return id ? roxIdToEmail(id) : target().email;
+    return (id && addressInId(id)) ?? target().email;
   };
   const contactActions = createCrmUserCardActions(contactAddress);
   const settingsAction = createBotSettingsUserCardAction(userId);

@@ -420,11 +420,23 @@ describe('a board grouped by people', () => {
     ]);
   });
 
-  it('names a person lane by their email and the empty lane by the column', () => {
-    expect(laneLabel(owner, { kind: 'user', id: 'macro|sam@rox.one' })).toBe(
-      'sam@rox.one'
-    );
+  it('names a person lane by the person and the empty lane by the column', () => {
+    const lane = { kind: 'user', id: 'macro|sam@rox.one' } as const;
+    expect(laneLabel(owner, lane, () => 'Sam Reed')).toBe('Sam Reed');
     expect(laneLabel(owner, { kind: 'none' })).toBe('No owner');
+  });
+
+  it('never shows the address in the id of a person without a name', () => {
+    expect(laneLabel(owner, { kind: 'user', id: 'macro|sam@rox.one' })).toBe(
+      'sam'
+    );
+    expect(
+      laneLabel(
+        owner,
+        { kind: 'user', id: 'macro|0b1c@people.rox.internal' },
+        () => ''
+      )
+    ).toBe('');
   });
 
   it('starts a card created in a person lane with that person', () => {

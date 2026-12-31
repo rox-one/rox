@@ -75,12 +75,19 @@ export function contactLookupIds(lookup: ContactLookup): string[] {
 }
 
 function resolution(
+  { kind }: ContactLookup,
   ids: string[],
   users: IUser[],
   source: ContactResolution['source'],
   offline: boolean
 ): ContactResolution {
   const byId = new Map(users.map((user) => [user.id, user]));
+  // An asked address names whoever has it, whatever their id is made from.
+  if (kind === 'emails')
+    for (const user of users) {
+      const id = emailToRoxId(user.email.toLowerCase());
+      if (id && !byId.has(id)) byId.set(id, user);
+    }
   return {
     users: ids.flatMap((id) => {
       const user = byId.get(id);
@@ -107,11 +114,9 @@ export async function resolveContactDirectory(
     signal.throwIfAborted();
     const ids = contactLookupIds(lookup);
     span.setAttr('contacts.lookup_count', ids.length);
-    if (ids.length === 0) return resolution(ids, [], 'empty', !online);
+    if (ids.length === 0) return resolution(lookup, ids, [], 'empty', !online);
     if (!viewer) throw new Error('Contact lookup requires authentication');
-    const keysById = new Map(
-      ids.map((id) => [id, contactRecordKey(viewer, id)])
-    );
+    const askedIds = new Set<string>(ids);
     let cached: { users: IUser[]; generation: string } | undefined;
     if (host && !host.disabled) {
       try {
@@ -133,7 +138,7 @@ export async function resolveContactDirectory(
       span.setAttr('contacts.source', 'cache');
       span.setAttr('contacts.offline', true);
       span.setAttr('contacts.resolved_count', cached.users.length);
-      return resolution(ids, cached.users, 'cache', true);
+      return resolution(lookup, ids, cached.users, 'cache', true);
     }
     let guarded: HydrationScope | undefined;
     if (cached && host?.people) {
@@ -165,9 +170,15 @@ export async function resolveContactDirectory(
       if (data.user.contactsByUserIds.length > ids.length)
         throw new Error('Contact lookup response exceeds its batch bound');
       const contacts = data.user.contactsByUserIds.flatMap((record) => {
-        const expected = keysById.get(record.userId);
-        if (!expected) return [];
-        if (expected !== `GraphqlContact:${record.id}`)
+        const asked =
+          askedIds.has(record.userId) ||
+          (lookup.kind === 'emails' &&
+            askedIds.has(emailToRoxId(record.email.toLowerCase()) ?? ''));
+        if (!asked) return [];
+        if (
+          contactRecordKey(viewer, record.userId) !==
+          `GraphqlContact:${record.id}`
+        )
           throw new ContactDirectoryScopeError();
         return [record];
       });
@@ -204,7 +215,7 @@ export async function resolveContactDirectory(
       }
       signal.throwIfAborted();
       // An authoritative omission never resurrects a stale cached contact.
-      return resolution(ids, users, 'server', false);
+      return resolution(lookup, ids, users, 'server', false);
     } catch (error) {
       signal.throwIfAborted();
       if (
@@ -219,7 +230,7 @@ export async function resolveContactDirectory(
       span.setAttr('contacts.offline', true);
       span.setAttr('contacts.source', 'cache');
       span.setAttr('contacts.resolved_count', cached.users.length);
-      return resolution(ids, cached.users, 'cache', true);
+      return resolution(lookup, ids, cached.users, 'cache', true);
     }
   });
 }
