@@ -79,3 +79,36 @@ async fn an_installation_that_only_reads_links_the_task_without_a_comment() {
     assert_eq!(service.document_service.task_status_calls().len(), 1);
     assert!(service.client.pr_comments().is_empty());
 }
+
+#[tokio::test]
+async fn editing_a_closed_pull_request_keeps_the_status_of_its_tasks() {
+    for (state, merged, statuses) in [
+        ("open", false, vec!["In Review"]),
+        ("closed", true, vec![]),
+        ("closed", false, vec![]),
+    ] {
+        let service = make_sync_service_with_repo(team_task_repo());
+        let event = ValidatedGithubWebhookEvent::new(
+            "pull_request".to_string(),
+            serde_json::json!({
+                "action": "edited",
+                "pull_request": {
+                    "number": 7,
+                    "title": "some feature",
+                    "body": "a footer a bot added",
+                    "state": state,
+                    "merged": merged,
+                    "head": { "ref": "rox/eng-123-fix-some-bug" }
+                },
+                "repository": { "name": "my-repo", "owner": { "login": "my-org" } },
+                "installation": { "id": 12345 }
+            }),
+        );
+
+        service.process_webhook_event(&event).await.unwrap();
+
+        let calls = service.document_service.task_status_calls();
+        let set: Vec<_> = calls.iter().map(|call| call.status.as_str()).collect();
+        assert_eq!(set, statuses, "{state}, merged: {merged}");
+    }
+}
