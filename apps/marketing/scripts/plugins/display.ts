@@ -37,7 +37,6 @@ export const READY: readonly string[] = [
   'rox.conversation-groups',
   'rox.keep-awake',
   'rox.prompt-library',
-  'rox.russian-glossary',
   'rox.skills-matt-pocock',
   'rox.skills-pstack',
   'rox.team-tasks',
@@ -53,6 +52,12 @@ export interface DisplayText {
 
 /** Plain words for cards that were written for developers of the package. */
 export const TEXTS: Readonly<Record<string, DisplayText>> = {
+  // Its own card also promises mail, which bots cannot reach yet.
+  'rox.bots.day-outline': {
+    summary: 'Составляет выполнимый план дня из встреч и задач.',
+    description:
+      'Смотрит, сколько свободного времени осталось между встречами, и предлагает до трёх главных дел на день. Скажет, что не поместится. Встречи и задачи без вас не меняет.',
+  },
   'rox.ext.conversation-titles': {
     summary: 'Меняет название беседы, когда разговор ушёл в другую тему.',
     description:
@@ -464,9 +469,10 @@ export const TEXTS: Readonly<Record<string, DisplayText>> = {
       'Показывает, что умеет каждая программа для агентов, какие проверки она прошла и где не хватает настройки.',
   },
   'rox.activity-board': {
-    summary: 'Доска с работой агентов: что идёт, что готово, что ждёт вас.',
+    summary:
+      'Доска с работой агентов: что идёт, что готово, что не получилось.',
     description:
-      'Работа агентов по вашим проектам на одной доске. На карточке видно состояние, вопрос к вам и итог. Если данные перестали приходить, карточка так и скажет и не покажет ложный успех.',
+      'Беседы с агентами на одной доске, разложенные по состоянию. На карточке видно, чем занят агент и на какой он модели. Если данные перестали приходить, карточка так и скажет и не покажет ложный успех.',
   },
   'rox.agent-session-inspector': {
     summary: 'Помогает понять, что агент делал и на каком шаге ошибся.',
@@ -526,7 +532,7 @@ export const TEXTS: Readonly<Record<string, DisplayText>> = {
   'rox.russian-glossary': {
     summary: 'Объясняет по-русски команды и подсказки чужих расширений.',
     description:
-      'Рядом с английским описанием, командой или подсказкой появляется русское пояснение. Названия и сами команды остаются прежними. Перевод встроен в расширение, ваши тексты никуда не отправляются.',
+      'Показывает русское пояснение к английскому описанию, команде или подсказке. Названия и сами команды остаются прежними. Словарь встроен в расширение, ваши тексты никуда не отправляются.',
   },
   'rox.theme-ocean-dark': {
     summary: 'Тёмная тема в цветах глубокого океана.',

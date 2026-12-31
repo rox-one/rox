@@ -77,7 +77,7 @@ if (
   )
 )
   throw new Error(
-    'The live build is already listed under another day, or is unknown'
+    '--released dates a new release only: this build is unknown, brought nothing new or is already listed'
   );
 
 const list = (numbers: number[]) =>
