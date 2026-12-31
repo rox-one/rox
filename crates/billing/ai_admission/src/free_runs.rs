@@ -44,10 +44,12 @@ impl FreeRunAdmission {
 impl AiAdmissionService for FreeRunAdmission {
     fn admit<'a>(&'a self, user: &'a RoxUserIdStr<'_>, feature: AiFeature) -> AdmissionFuture<'a> {
         // Read here, not in the future, which may be polled in another task.
-        // A run's id is its agent session's id.
+        // A run's id is its agent session's id, and the code its agent runs
+        // calls with the session's credential.
         let run = context::current_routine_run()
             .map(|run| run.run_id)
-            .or_else(current_session);
+            .or_else(current_session)
+            .or_else(context::current_session);
         let Some(run) = run else {
             return self.allowance.admit(user, feature);
         };

@@ -138,6 +138,61 @@ async fn configured_recorders_preserve_analytics_and_count_only_enabled_billable
     assert_eq!(usage[0].used_cents, cost_cents(5.0));
 }
 
+/// Admission lets a free run's requests pass by its id, so a recorder that
+/// lost it would leave their AI without a bound.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn every_composed_recorder_names_the_run_a_request_acts_for(pool: PgPool) {
+    use agent_attribution::context::{Attribution, RoutineRun, scope_attribution};
+    use ai_usage_core::{UsageAmount, UsageContext};
+
+    let pricing = crate::pricing_fixture::pricing();
+    let off = AiUsageEnforcement::Disabled;
+    let recorders = [
+        ai_usage_outbound::composition::pg_recorder_with_enforcement(pool.clone(), off),
+        pg_settling_recorder(pool.clone(), NoTeams, off, pricing, SettlementRoute::Off),
+    ];
+    let run = RoutineRun {
+        routine_id: Uuid::from_u128(1),
+        run_id: Uuid::from_u128(2),
+        root_id: Uuid::from_u128(1),
+        step: Some(0),
+    };
+    let attribution = Attribution {
+        routine_run: Some(run),
+        ..Attribution::default()
+    };
+    let user = RoxUserIdStr::try_from("macro|run@example.com".to_owned()).unwrap();
+    scope_attribution(attribution, async {
+        for recorder in &recorders {
+            let context = UsageContext::new(AiFeature::AiEditing, user.clone());
+            let amount = UsageAmount::Tokens {
+                input: 1,
+                output: 1,
+                cache_read: 0,
+                cache_write: 0,
+            };
+            recorder.record(context.into_event("claude-opus-5".into(), amount));
+        }
+    })
+    .await;
+
+    let runs = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        loop {
+            let runs: Vec<Option<Uuid>> = sqlx::query_scalar("SELECT routine_run_id FROM ai_usage")
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+            if runs.len() == recorders.len() {
+                break runs;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("both calls are recorded");
+    assert_eq!(runs, [Some(run.run_id); 2]);
+}
+
 struct NothingPinned;
 
 #[async_trait::async_trait]

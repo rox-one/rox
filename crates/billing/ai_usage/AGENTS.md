@@ -39,9 +39,9 @@ crate's financial usage and never recomputes cost. Layers: [`core`](core/AGENTS.
 - `free_run_spend` bounds free routine runs, enforcement or price or not.
 - `message_translation` is non-billable but recorded per model attempt, including part retries.
 - `UsageContext::with_routine` records the routine, run and step a call was
-  made for. Code's calls are stamped by `for_requests` from the credential, so
-  a handler that records in a spawned task spawns it in
-  `agent_correlation::context::capture`.
+  made for. Composed recorders stamp code's calls from the credential
+  (`outbound/request.rs`). A spawned task that records needs
+  `agent_attribution::context::capture`; an agent-loop turn, `for_request`.
 - Personal bots: [rules](../../../docs/architecture/personal-bots.md).
 - `PgUsageRepo::insert_usage` announces counted rows on the `ai_usage_changed`
   NOTIFY channel (`outbound/usage_changes.rs`) for live usage meters, off the

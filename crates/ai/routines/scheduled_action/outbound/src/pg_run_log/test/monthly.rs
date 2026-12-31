@@ -1,10 +1,12 @@
 //! The month's count, its limit and the runs whose AI is free.
 
-use ai_admission::free_runs::FreeRuns;
+use agent_attribution::context::{Attribution, RoutineRun, scope_attribution};
+use ai_admission::free_runs::{FreeRunAdmission, FreeRuns};
 use ai_admission::pg_free_runs::PgFreeRuns;
+use ai_admission::{AdmissionFuture, AiAdmissionError, AiAdmissionService};
 use ai_usage_core::{
     AiFeature, CompletionUsage, FREE_RUN_AI_USD, ModelPricing, Price, RoutineUsage, Usage,
-    UsageAmount,
+    UsageAmount, UsageContext,
 };
 use ai_usage_outbound::PgUsageRepo;
 use chrono::TimeZone;
@@ -437,4 +439,67 @@ async fn a_model_without_a_price_uses_up_the_free_ai_too(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(priced, 0, "the calls stay on record as unpriced");
+}
+
+/// An allowance that is used up.
+struct NothingLeft;
+
+impl AiAdmissionService for NothingLeft {
+    fn admit<'a>(&'a self, _: &'a RoxUserIdStr<'_>, _: AiFeature) -> AdmissionFuture<'a> {
+        Box::pin(async { Err(AiAdmissionError::Unavailable) })
+    }
+}
+
+/// Requests to any service, such as AI document edits: what admits one and
+/// what records it must mean the same run.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_request_admitted_as_free_uses_up_the_free_ai_of_its_run(pool: PgPool) {
+    let f = fixture(pool).await;
+    let admission = FreeRunAdmission::new(
+        Arc::new(NothingLeft),
+        Arc::new(PgFreeRuns::new(f.pool.clone())),
+    );
+    let recorder = ai_usage_outbound::composition::pg_recorder(f.pool.clone());
+    let user = user();
+
+    for by_agent in [false, true] {
+        let (run, _) = f.by_hand(december(), None).await;
+        let request = if by_agent {
+            // The code its agent runs; the run's session has the run's id.
+            Attribution {
+                session_id: Some(run),
+                ..Attribution::default()
+            }
+        } else {
+            Attribution {
+                routine_run: Some(RoutineRun {
+                    routine_id: f.routine,
+                    run_id: run,
+                    root_id: f.routine,
+                    step: Some(0),
+                }),
+                ..Attribution::default()
+            }
+        };
+        scope_attribution(request, async {
+            admission.admit(&user, AiFeature::AiEditing).await.unwrap();
+            let edit = UsageContext::new(AiFeature::AiEditing, user.clone());
+            let amount = UsageAmount::Tokens {
+                input: 0,
+                output: 1_000_000,
+                cache_read: 0,
+                cache_write: 0,
+            };
+            recorder.record(edit.into_event("rox-r1-max".into(), amount));
+            // Recorded a moment later, off the request.
+            tokio::time::timeout(std::time::Duration::from_secs(5), async {
+                while admission.admit(&user, AiFeature::AiEditing).await.is_ok() {
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .expect("the edit counts toward the run's free AI");
+        })
+        .await;
+    }
 }

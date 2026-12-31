@@ -560,6 +560,8 @@ fn stream_and_save_message(
     cancellation_sub: CancellationSubscription,
 ) {
     tracing::trace!(message_count = request.len(), "streaming chat request");
+    // Read here: the stream runs in a task of its own.
+    let acts_for = ai_usage_outbound::request::current();
     let tool_context = ctx.tool_service_context.clone();
     let static_tools = ctx.all_tools.clone();
     let connectors = ctx.connectors.clone();
@@ -608,7 +610,8 @@ fn stream_and_save_message(
 
         let rig_messages = agent_loop::to_rig_messages(&request);
         let usage_ctx = ai_usage_core::UsageContext::new(ai_usage_core::AiFeature::Chat, user_id.clone())
-            .with_entity(rox_uuid::string_to_uuid(&chat_id).ok());
+            .with_entity(rox_uuid::string_to_uuid(&chat_id).ok())
+            .for_request(acts_for);
         // Carry the feature on the context so AI calls made by tools are attributed to it.
         let mut tool_context = tool_context;
         tool_context.usage_context = usage_ctx.clone();

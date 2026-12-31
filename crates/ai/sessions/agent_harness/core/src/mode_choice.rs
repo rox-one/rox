@@ -151,8 +151,8 @@ impl<C: YesNoClassifier, F: FeatureFlags + 'static> ModeChoiceService
         let question = YesNoQuestion::try_from(NEEDS_CODING_AGENT)
             .expect("the coding question is nonblank and under the length limit");
         // A timed-out caller detaches the task, which still records the usage
-        // the provider bills for.
-        let task = tokio::spawn(
+        // the provider bills for, as the request's (its routine run's too).
+        let task = tokio::spawn(agent_attribution::context::capture(
             async move {
                 classifier
                     .classify(
@@ -163,7 +163,7 @@ impl<C: YesNoClassifier, F: FeatureFlags + 'static> ModeChoiceService
                     .await
             }
             .instrument(tracing::Span::current()),
-        );
+        ));
         let probabilities = tokio::time::timeout(DECISION_TIMEOUT, task)
             .await
             .map_err(|_| ModeChoiceError::Timeout)?

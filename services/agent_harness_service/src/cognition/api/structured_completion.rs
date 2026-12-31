@@ -219,7 +219,9 @@ pub async fn structured_completion(
     let usage_ctx = ai_usage_core::UsageContext::new(
         ai_usage_core::AiFeature::DynamicCompletionsApi,
         user_id.clone(),
-    );
+    )
+    // The turn records in its own task.
+    .for_request(ai_usage_outbound::request::current());
     // Carry the feature on the context so AI calls made by tools are attributed to it.
     let mut tool_context = ctx.tool_service_context.clone();
     tool_context.usage_context = usage_ctx.clone();

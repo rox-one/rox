@@ -28,7 +28,8 @@ pub fn pg_recorder(pool: sqlx::PgPool) -> Arc<dyn UsageRecorder> {
 }
 
 /// Build configured prospective usage counting, retaining observational tracking.
-/// This does not enable financial accounting or settlement.
+/// This does not enable financial accounting or settlement. What a request
+/// spends is recorded as its session's and routine run's.
 pub fn pg_recorder_with_enforcement(
     pool: sqlx::PgPool,
     enforcement: AiUsageEnforcement,
@@ -36,5 +37,5 @@ pub fn pg_recorder_with_enforcement(
     let analytics = Arc::new(
         UsageServiceImpl::new(PgUsageRepo::new(pool.clone())).with_enforcement(enforcement),
     );
-    with_tracking(analytics, pg_tracking(pool))
+    crate::request::attributed(with_tracking(analytics, pg_tracking(pool)))
 }

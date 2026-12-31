@@ -30,6 +30,7 @@ roles_and_permissions_core = {workspace = true,  default-features = false}
 roles_and_permissions_outbound = {workspace = true, default-features = false}
 
 [dev-dependencies]
+agent_attribution = { workspace = true }
 stored_time = { workspace = true }
 futures = { workspace = true }
 teams_outbound = { workspace = true, default-features = false, features = ["ai_billing"] }
