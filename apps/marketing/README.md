@@ -49,6 +49,23 @@ in `src/features/marketing/motion/`:
 - `Page` in `components/PageParts.tsx` runs the shared behaviours for `.rx-card`,
   `.rx-tile`, headings, buttons and FAQs, so a new page gets them without code.
 
+Speed rules that the pages keep:
+
+- To start something when an element comes into view, use `fromBelow` in
+  `primitives/motion.ts` or an `IntersectionObserver`. Never call
+  `getBoundingClientRect` for it: it forces a layout in the middle of loading.
+- Reading progress runs on the `--rx-read` scroll timeline of `#app-scroll-root`,
+  declared in `App.tsx`; a script draws it only where the browser has none.
+- A scene that grows while it plays gets its tallest height as `min-height` on
+  `.rs-host[data-scene]` in `scenes.css`, or it pushes the page down.
+- Long lists use `content-visibility: auto` with a guessed size (`/changelog`,
+  `/plugins`).
+- `public/_headers` sets how long browsers keep files. `/assets` names carry a
+  hash and stay a year; anything else needs a new name or address to change early.
+
+A card that keeps its colours in both palettes, like the two model cards, sets its
+own `--rx-*` tokens: otherwise the dark palette turns its words white.
+
 The font files in `public/fonts/` hold weights 300 to 700 of Inter, split by
 `unicode-range` into Latin, Cyrillic and the rest of Latin. A weight outside
 that range or a glyph outside those sets needs new files, not a style.

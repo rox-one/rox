@@ -1,5 +1,6 @@
 import {
   drawIcon,
+  fromBelow,
   lean,
   magnet,
   revealWords,
@@ -70,16 +71,14 @@ function rippleHeading(heading: HTMLElement): Stop {
 /** The code sample appears piece by piece, the way it would be written. */
 function writeCode(panel: HTMLElement): Stop {
   return withAnime(({ animate, stagger, utils }) => {
-    // What is already on the screen stays as it is.
-    if (panel.getBoundingClientRect().top < window.innerHeight) return;
     const pieces = all<HTMLElement>(panel, 'pre code > span');
-    utils.set(pieces, { opacity: 0 });
     let writing: ReturnType<typeof animate> | undefined;
     const show = () => {
       for (const piece of pieces) piece.style.removeProperty('opacity');
     };
-    const stopSeen = whenSeen(
+    const stopSeen = fromBelow(
       panel,
+      () => utils.set(pieces, { opacity: 0 }),
       () => {
         writing = animate(pieces, {
           opacity: [0, 1],
@@ -88,8 +87,7 @@ function writeCode(panel: HTMLElement): Stop {
           ease: 'outQuad',
           onComplete: show,
         });
-      },
-      { once: true }
+      }
     );
     return () => {
       stopSeen();
@@ -101,7 +99,7 @@ function writeCode(panel: HTMLElement): Stop {
 
 /** The icon of a card draws itself when the card comes in and under a mouse. */
 function drawCardIcon(card: HTMLElement): Stop {
-  const icon = card.querySelector<SVGElement>('h3 svg');
+  const icon = card.querySelector<SVGElement>('h3 svg, :scope > svg');
   if (!icon) return () => {};
   let stop: Stop = () => {};
   const draw = () => {
@@ -131,7 +129,7 @@ export function animateHome(page: HTMLElement): Stop {
     ...(heading ? [rippleHeading(heading)] : []),
     ...(code ? [writeCode(code)] : []),
     ...all<HTMLElement>(page, '.rx-button-big').map((button) => magnet(button)),
-    ...all<HTMLElement>(page, '.rx-tile').map(drawCardIcon),
+    ...all<HTMLElement>(page, '.rx-tile, .rx-point').map(drawCardIcon),
     ...all<HTMLElement>(page, 'h2').map((title) =>
       revealWords(all<HTMLElement>(title, '.rx-word'))
     )

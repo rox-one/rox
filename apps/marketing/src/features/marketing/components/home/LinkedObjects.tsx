@@ -1,6 +1,13 @@
 import Check from '@icon/system/regular/check.svg';
 import Close from '@icon/system/regular/x.svg';
-import { createSignal, For, onCleanup, onMount } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+} from 'solid-js';
 import type { SiteIconName } from '../../core/site-links';
 import type { Tone } from '../../core/tones';
 import { whenSeen } from '../../primitives/motion';
@@ -177,6 +184,31 @@ export function LinkedObjects() {
     if (step() + 1 < links().length) setStep(step() + 1);
     else open(story() + 1);
   };
+  // The two answers come in one after the other: by hand first, then in Rox.
+  createEffect(
+    on(
+      current,
+      () => {
+        card
+          .querySelectorAll('.rx-linked-change span')
+          .forEach((line, order) => {
+            line.animate?.(
+              [
+                { opacity: 0, transform: 'translateX(-8px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              {
+                duration: 420,
+                delay: order * 140,
+                easing: 'cubic-bezier(0.22, 0.7, 0.3, 1)',
+                fill: 'backwards',
+              }
+            );
+          });
+      },
+      { defer: true }
+    )
+  );
   onMount(() =>
     onCleanup(
       whenSeen(card, () => setPlaying(true), {

@@ -102,6 +102,9 @@
   margin-top: 2px;
   color: var(--rx-vivid);
 }
+.rx-point:hover svg {
+  color: var(--rx-accent);
+}
 .rx-point h3 {
   font-size: 17px;
   font-weight: 400;
@@ -125,6 +128,42 @@
   border: 1px solid var(--rx-line);
   border-radius: 22px;
   background: var(--rx-card);
+}
+/* One mark slides from choice to choice, here and over the code sample. */
+@supports (anchor-scope: --rx-choice) {
+  :is(.rx-linked-stories, .rx-code-tabs) {
+    position: relative;
+    anchor-scope: --rx-choice;
+  }
+  :is(.rx-linked-stories, .rx-code-tabs) button {
+    position: relative;
+    z-index: 1;
+  }
+  :is(.rx-linked-stories, .rx-code-tabs) button[aria-pressed="true"] {
+    anchor-name: --rx-choice;
+  }
+  :is(.rx-linked-stories, .rx-code-tabs)::after {
+    content: "";
+    position: absolute;
+    position-anchor: --rx-choice;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    transition: inset 460ms var(--rx-ease);
+  }
+  .rx-linked-stories::after {
+    border-radius: 999px;
+    background: var(--rx-raised);
+    box-shadow: var(--rx-float);
+  }
+  .rx-code-tabs::after {
+    border-bottom: 2px solid var(--rx-accent);
+  }
+  .rx-page .rx-linked-stories button[aria-pressed="true"] {
+    background: none;
+    box-shadow: none;
+  }
+  .rx-page .rx-code-tabs button[aria-pressed="true"] {
+    border-color: transparent;
+  }
 }
 .rx-linked-stories {
   display: flex;
@@ -332,19 +371,7 @@ li[data-state="now"] .rx-linked-time {
   flex-wrap: wrap;
   gap: 10px;
 }
-.rx-dev-actions .rx-button-sdk {
-  background: var(--rx-button);
-  color: var(--rx-button-ink);
-}
-.rx-dev-actions .rx-button-api {
-  border: 1px solid color-mix(in srgb, var(--rx-accent) 28%, transparent);
-  background: color-mix(in srgb, var(--rx-accent) 10%, var(--rx-raised));
-  color: color-mix(in srgb, var(--rx-accent) 88%, var(--rx-ink));
-}
-.rx-dev-actions .rx-button-api:hover {
-  border-color: color-mix(in srgb, var(--rx-accent) 48%, transparent);
-  background: color-mix(in srgb, var(--rx-accent) 16%, var(--rx-raised));
-}
+
 .rx-code {
   grid-column: span 7;
   min-width: 0;
@@ -380,6 +407,44 @@ li[data-state="now"] .rx-linked-time {
   outline-color: var(--rx-accent);
   outline-offset: -4px;
 }
+.rx-code-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--rx-muted);
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.rx-code-copy:hover {
+  background: var(--rx-card);
+  color: var(--rx-ink);
+}
+.rx-code-copy:focus-visible {
+  outline: 2px solid var(--rx-accent);
+}
+.rx-code-copy[data-done="true"] {
+  color: var(--rx-good);
+}
+.rx-code-copy svg {
+  animation: rx-copied 360ms var(--rx-spring);
+}
+@keyframes rx-copied {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
 .rx-code-samples {
   display: grid;
 }
@@ -390,9 +455,19 @@ li[data-state="now"] .rx-linked-time {
   padding: 28px 32px;
   overflow-x: auto;
   font: 400 13.5px/1.7 var(--rx-mono);
+  transition:
+    opacity 260ms ease 80ms,
+    filter 320ms ease 80ms,
+    visibility 0s;
 }
 .rx-code-samples pre[data-shown="false"] {
   visibility: hidden;
+  opacity: 0;
+  filter: blur(4px);
+  transition:
+    opacity 160ms ease,
+    filter 160ms ease,
+    visibility 0s 160ms;
 }
 .rx-code-samples code {
   font: inherit;
@@ -455,6 +530,15 @@ li[data-state="now"] .rx-linked-time {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* The two ways in are equally wide, one under the other. */
+@media (max-width: 479px) {
+  .rx-home-actions {
+    align-self: stretch;
+  }
+  .rx-home-actions > :is(a, button) {
+    flex: 1 1 100%;
+  }
+}
 @media (max-width: 767px) {
   :is(.rx-linked, .rx-point, .rx-dev, .rx-code) {
     border-radius: 20px;
@@ -472,4 +556,8 @@ li[data-state="now"] .rx-linked-time {
     padding: 20px;
     font-size: 13px;
   }
+}
+/* A name that is never split over two lines. */
+.rx-whole {
+  white-space: nowrap;
 }

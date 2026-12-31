@@ -31,15 +31,7 @@
 .rx-sdk .rx-spaced {
   padding-block: clamp(36px, 4vw, 56px);
 }
-.rx-sdk .rx-features {
-  gap: 28px 32px;
-}
-/* Twelve columns with wide gaps are wider than a small phone. */
-@media (max-width: 599px) {
-  .rx-sdk .rx-features {
-    column-gap: 12px;
-  }
-}
+
 .rx-page.rx-sdk .rx-feature h2 {
   font-size: 15px;
   line-height: 22px;
@@ -71,12 +63,42 @@
   line-height: 21px;
 }
 .rx-sdk-prompt summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: fit-content;
-  margin-top: 10px;
+  min-height: 32px;
+  margin-top: 6px;
   color: var(--rx-accent);
   font-size: 14px;
   line-height: 24px;
+  list-style: none;
   cursor: pointer;
+}
+.rx-sdk-prompt summary::-webkit-details-marker {
+  display: none;
+}
+.rx-sdk-prompt summary svg {
+  transition: transform 420ms var(--rx-ease);
+}
+.rx-sdk-prompt [open] summary svg {
+  transform: rotate(180deg);
+}
+/* The text unfolds instead of jumping in. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  .rx-sdk-prompt details {
+    interpolate-size: allow-keywords;
+  }
+  .rx-sdk-prompt details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 460ms var(--rx-ease),
+      content-visibility 460ms allow-discrete;
+  }
+  .rx-sdk-prompt details[open]::details-content {
+    height: auto;
+  }
 }
 .rx-sdk-prompt pre {
   max-height: 420px;

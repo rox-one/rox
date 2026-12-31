@@ -154,23 +154,25 @@
 }
 
 /* ---- Questions ---- */
-.rx-questions {
-  padding-top: 12px;
+.rx-section.rx-questions {
+  padding-top: clamp(40px, 4.4vw, 64px);
   padding-bottom: 0;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  align-items: start;
   gap: 12px;
 }
-.rx-ask {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 32px;
+/* As tall as its text; it stays in view beside a long list of answers. */
+.rx-section > .rx-ask.rx-card {
+  position: sticky;
+  top: calc(var(--rx-header) + 20px);
+  display: grid;
+  gap: 12px;
   padding: 26px;
 }
 .rx-ask p {
   max-width: 280px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   color: var(--rx-muted);
   font-size: 16px;
   line-height: 24px;
@@ -277,11 +279,12 @@
   .rx-page .rx-related .rx-tile[data-kind] {
     grid-column: 1 / -1;
   }
-  .rx-questions {
+  .rx-section.rx-questions {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rx-ask {
-    gap: 16px;
+  .rx-section > .rx-ask.rx-card {
+    position: relative;
+    top: 0;
   }
 }
 @media (max-width: 767px) {
@@ -293,7 +296,7 @@
   }
   .rx-feature:nth-child(n) .rx-glyph {
     order: 0;
-    max-width: 300px;
+    max-width: 216px;
     margin: 0 auto;
   }
   .rx-stage {

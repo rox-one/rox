@@ -31,6 +31,11 @@
     timer = setTimeout(draw, Math.max(document.hidden ? 250 : 50,
       Math.ceil(samples[next][0] - time)));
   }
-  document.addEventListener('visibilitychange', draw);
-  draw();
+  // The page comes first: until it has loaded, the tab shows the still icon.
+  function start() {
+    document.addEventListener('visibilitychange', draw);
+    draw();
+  }
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', () => setTimeout(start, 1500));
 })();

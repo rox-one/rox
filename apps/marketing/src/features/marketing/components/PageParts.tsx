@@ -104,7 +104,7 @@ export function PageQuestions(props: { items: readonly Question[] }) {
       <div class="rx-ask rx-card" data-rise>
         <h2 id="questions">Вопросы</h2>
         <div>
-          <p>Не нашли ответ? Напишите нам, и мы поможем.</p>
+          <p>Не нашли ответ? Напишите нам, поможем разобраться.</p>
           <a class="rx-button rx-button-line" href="/docs/support">
             Поддержка
           </a>

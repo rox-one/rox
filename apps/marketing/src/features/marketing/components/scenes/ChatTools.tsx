@@ -8,7 +8,7 @@ import { AgentAvatar, Avatar, type Person, Tick } from './parts';
 /** What a channel holds besides the talk. Each opens beside it. */
 export const TOOLS = [
   { id: 'tasks', icon: 'task', title: 'Задачи', note: '6 из 8' },
-  { id: 'call', icon: 'call', title: 'Созвон', note: 'идёт' },
+  { id: 'call', icon: 'call', title: 'Звонок', note: 'идёт' },
   { id: 'files', icon: 'drive', title: 'Файлы', note: '12' },
   { id: 'review', icon: 'review', title: 'GitHub', note: '2' },
   { id: 'routine', icon: 'routine', title: 'Сценарии', note: '3' },
@@ -102,9 +102,9 @@ function Call() {
         class="rs-tool-main"
         aria-pressed={isIn()}
         onClick={() => setIsIn((now) => !now)}
-        ref={hint('Войти в созвон прямо из канала')}
+        ref={hint('Войти в звонок прямо из канала')}
       >
-        {isIn() ? 'Вы в созвоне' : 'Присоединиться'}
+        {isIn() ? 'Вы на звонке' : 'Присоединиться'}
       </button>
     </>
   );

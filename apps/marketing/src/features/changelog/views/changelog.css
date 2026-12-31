@@ -136,11 +136,30 @@
 .changelog-day:hover::before {
 	background: var(--rx-mail);
 }
+/* The point grows once its day is reached. */
+@supports (animation-timeline: view()) {
+	.changelog-day::before {
+		animation: changelog-point linear backwards;
+		animation-timeline: view();
+		animation-range: entry 0% entry 100%;
+	}
+}
+@keyframes changelog-point {
+	from {
+		transform: scale(0.2);
+	}
+}
 @media (max-width: 1119px) {
 	.changelog-days::before,
 	.changelog-line,
 	.changelog-day::before {
 		display: none;
+	}
+	/* Hundreds of days: those out of view cost no layout. A wide screen keeps
+	   them, because this would cut off the points to the left of the days. */
+	.changelog-day {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 640px;
 	}
 }
 

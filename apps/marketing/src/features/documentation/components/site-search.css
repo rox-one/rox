@@ -36,6 +36,10 @@
   letter-spacing: 0;
   appearance: none;
 }
+/* The rounded field around it shows the focus. */
+.rx-search .rx-search-field input:focus-visible {
+  outline: 0;
+}
 .rx-search-field input::placeholder {
   color: var(--rx-muted);
   opacity: 1;
@@ -127,6 +131,21 @@
   border-radius: 24px;
   background: var(--rx-bg);
   box-shadow: var(--rx-shadow);
+  animation: rx-search-in 360ms var(--rx-ease);
+}
+.rx-search-overlay {
+  animation: rx-search-dim 240ms ease;
+}
+@keyframes rx-search-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px) scale(0.98);
+  }
+}
+@keyframes rx-search-dim {
+  from {
+    opacity: 0;
+  }
 }
 .rx-search-dialog .rx-search-field {
   border: 0;

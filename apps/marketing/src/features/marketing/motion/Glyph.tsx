@@ -55,16 +55,18 @@ export function Glyph(props: { name: SiteIconName }) {
   onEngine(loadAnime, (anime) => {
     const { name } = props;
     let time: ReturnType<typeof compose> | undefined;
-    const isBelow = sheet.getBoundingClientRect().top > window.innerHeight;
-    // Emptied only while nobody sees it: a drawing already on screen starts
-    // over instead of vanishing first.
-    if (isBelow) {
-      time = compose(sheet, name, anime);
-      time.seek(0);
-    }
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
+        if (!entry) return;
+        if (!entry.isIntersecting) {
+          // Emptied only while nobody sees it: a drawing already on screen
+          // starts over instead of vanishing first.
+          if (!time && entry.boundingClientRect.top > window.innerHeight) {
+            time = compose(sheet, name, anime);
+            time.seek(0);
+          }
+          return;
+        }
         observer.disconnect();
         time ??= compose(sheet, name, anime);
         time.play();
