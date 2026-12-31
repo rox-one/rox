@@ -1,7 +1,7 @@
 import { setPageSeo } from '../../../app/utils/utilSeo';
+import { ClosingCall } from '../components/ClosingCall';
 import {
   Page,
-  PageEnd,
   PageHero,
   PageQuestions,
   type Question,
@@ -118,7 +118,7 @@ export default function PricingPage() {
       </section>
       <CostsCall />
       <PageQuestions items={QUESTIONS} />
-      <PageEnd />
+      <ClosingCall />
     </Page>
   );
 }

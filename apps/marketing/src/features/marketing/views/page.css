@@ -77,6 +77,8 @@
 .rx-tile::before {
   content: "";
   position: absolute;
+  /* Under the text: the light is white and would wash it out. */
+  z-index: -1;
   inset: 0;
   border-radius: inherit;
   background: radial-gradient(
@@ -158,6 +160,7 @@
 }
 .rx-tile {
   position: relative;
+  isolation: isolate;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -265,131 +268,6 @@
 /* Opened from another page there is no prerendered scene yet. */
 .rx-tile .rs-host:empty {
   min-height: 270px;
-}
-
-/* ---- End ---- */
-.rx-closing {
-  padding-block: clamp(56px, 6.4vw, 92px) clamp(40px, 4.4vw, 64px);
-}
-.rx-end {
-  --rx-ink: #f6f7f9;
-  --rx-muted: #96a0b0;
-  --rx-line: rgb(255 255 255 / 11%);
-  --rx-line-strong: rgb(255 255 255 / 26%);
-  --rx-raised: rgb(255 255 255 / 6%);
-  --rx-button: #f6f7f9;
-  --rx-button-ink: #0b0e14;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: clamp(52px, 6.4vw, 88px) 24px;
-  overflow: hidden;
-  border: 1px solid #1d222b;
-  border-radius: 26px;
-  background: #0c0f15;
-  color: var(--rx-ink);
-  text-align: center;
-  box-shadow: 0 28px 64px -32px rgb(9 12 18 / 45%);
-}
-.rx-end::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 5%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 5%) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: center top;
-  -webkit-mask-image: radial-gradient(
-    72% 85% at 50% 42%,
-    #000 0%,
-    rgb(0 0 0 / 35%) 55%,
-    transparent 88%
-  );
-  mask-image: radial-gradient(
-    72% 85% at 50% 42%,
-    #000 0%,
-    rgb(0 0 0 / 35%) 55%,
-    transparent 88%
-  );
-}
-.rx-end::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 14%;
-  right: 14%;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(255 255 255 / 26%),
-    transparent
-  );
-}
-.rx-end > * {
-  position: relative;
-  z-index: 1;
-}
-.rx-end-kicker {
-  padding: 4px 12px;
-  border: 1px solid rgb(255 255 255 / 12%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 4%);
-  color: #b7c0ce;
-  font: 400 12px/16px var(--rx-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.rx-end h2 {
-  max-width: 720px;
-}
-.rx-end p {
-  color: var(--rx-muted);
-  font-size: clamp(0.98rem, 0.92rem + 0.25vw, 1.08rem);
-  font-weight: 300;
-  line-height: 1.5;
-}
-.rx-end-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 8px;
-}
-.rx-end .rx-button-line {
-  background: rgb(255 255 255 / 5%);
-  color: var(--rx-ink);
-}
-.rx-end .rx-button-line:hover {
-  background: rgb(255 255 255 / 10%);
-}
-.rx-end-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 20px;
-  margin-top: 12px;
-  padding-top: 18px;
-  border-top: 1px solid rgb(255 255 255 / 9%);
-  color: #8791a2;
-  font: 300 13px/18px var(--rx-font);
-}
-.rx-end-meta li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.rx-end-meta li::before {
-  content: "";
-  width: 4px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 32%);
 }
 
 @media (max-width: 1023px) {

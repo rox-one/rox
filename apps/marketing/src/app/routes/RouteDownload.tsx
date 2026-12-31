@@ -1,10 +1,7 @@
 import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import { ClosingCall } from '../../features/marketing/components/ClosingCall';
 import { InstallerNeeds } from '../../features/marketing/components/DownloadButton';
-import {
-  Page,
-  PageEnd,
-  PageHero,
-} from '../../features/marketing/components/PageParts';
+import { Page, PageHero } from '../../features/marketing/components/PageParts';
 import { RoxAppIcon } from '../../features/marketing/components/RoxAppIcon';
 import { OPEN } from '../../features/marketing/core/availability';
 import {
@@ -167,7 +164,7 @@ export function RouteDownload() {
           <DevicesScene />
         </div>
       </div>
-      <PageEnd />
+      <ClosingCall plans />
     </Page>
   );
 }

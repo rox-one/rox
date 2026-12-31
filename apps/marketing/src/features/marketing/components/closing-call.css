@@ -1,0 +1,207 @@
+.rx-closing {
+  padding-block: clamp(56px, 6.4vw, 92px) clamp(40px, 4.4vw, 64px);
+}
+.rx-end {
+  --rx-ink: #f6f7f9;
+  --rx-muted: #a3adbd;
+  --rx-line: rgb(255 255 255 / 11%);
+  --rx-line-strong: rgb(255 255 255 / 26%);
+  --rx-raised: rgb(255 255 255 / 6%);
+  --rx-button: #f6f7f9;
+  --rx-button-ink: #0b0e14;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  align-items: center;
+  gap: clamp(32px, 5vw, 72px);
+  padding: clamp(28px, 4.4vw, 60px);
+  padding-left: clamp(28px, 6vw, 84px);
+  overflow: hidden;
+  border: 1px solid #1d222b;
+  border-radius: 26px;
+  background: #0c0f15;
+  color: var(--rx-ink);
+  box-shadow: 0 28px 64px -32px rgb(9 12 18 / 45%);
+}
+.rx-end-text {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+.rx-end h2 {
+  max-width: none;
+  text-align: left;
+}
+.rx-end h2 .rx-quiet {
+  display: block;
+}
+.rx-end p {
+  color: var(--rx-muted);
+  font-size: clamp(1rem, 0.94rem + 0.25vw, 1.125rem);
+  font-weight: 300;
+  line-height: 1.5;
+}
+.rx-end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.rx-end .rx-button-line {
+  background: rgb(255 255 255 / 5%);
+  color: var(--rx-ink);
+}
+.rx-end .rx-button-line:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+/* The board: every cell is a quarter wide and stands where its numbers say. */
+.rx-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+.rx-board > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 25%;
+  height: 25%;
+  box-sizing: border-box;
+  padding: 1.1cqw;
+  transform: translate(
+    calc(var(--column) * 100%),
+    calc(var(--row) * 100%)
+  );
+  transition: transform 720ms cubic-bezier(0.3, 1.25, 0.4, 1);
+}
+.rx-board > a {
+  --part: #58a9f2;
+  border-radius: 24%;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.rx-board > a[data-tone="task"] {
+  --part: #41c386;
+}
+.rx-board > a[data-tone="call"] {
+  --part: #f29a55;
+}
+.rx-board > a[data-tone="doc"] {
+  --part: #a993f5;
+}
+.rx-board > a > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  border: 1px solid color-mix(in oklab, var(--part) 20%, transparent);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--part) 11%, #0c0f15);
+  transition:
+    transform 420ms cubic-bezier(0.3, 1.5, 0.4, 1),
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+.rx-board > a svg {
+  color: var(--part);
+}
+.rx-board > a b {
+  color: #c9d0db;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 14px;
+  text-align: center;
+}
+.rx-board > a:focus-visible {
+  outline: 2px solid var(--part);
+  outline-offset: -3px;
+}
+.rx-board > a:active > span {
+  transform: scale(0.95);
+}
+@media (hover: hover) {
+  .rx-board > a:hover {
+    z-index: 2;
+  }
+  .rx-board > a:hover > span {
+    transform: scale(1.06);
+    border-color: color-mix(in oklab, var(--part) 60%, transparent);
+    background: color-mix(in oklab, var(--part) 24%, #0c0f15);
+  }
+  .rx-board > a:hover b {
+    color: #fff;
+  }
+}
+.rx-board-rox {
+  z-index: 1;
+  pointer-events: none;
+}
+.rx-board-rox img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Before the board is seen its parts lie apart; then they come together. */
+.rx-board > a > span,
+.rx-board-rox img {
+  scale: 1;
+  translate: 0 0;
+  rotate: 0deg;
+  opacity: 1;
+}
+.rx-board:not(.is-apart) > * > * {
+  transition:
+    translate 900ms cubic-bezier(0.2, 1.15, 0.35, 1),
+    rotate 900ms cubic-bezier(0.2, 1.15, 0.35, 1),
+    opacity 400ms ease,
+    transform 420ms cubic-bezier(0.3, 1.5, 0.4, 1),
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+.rx-board.is-apart > * > * {
+  translate: calc((var(--column) - 1.5) * 46%) calc((var(--row) - 1.5) * 46%);
+  rotate: calc((var(--column) - 1.5) * (var(--row) - 1.5) * 9deg);
+  opacity: 0.25;
+}
+
+@container (max-width: 340px) {
+  .rx-board > * {
+    padding: 2px;
+  }
+  .rx-board > a > span {
+    gap: 5px;
+    border-radius: 16px;
+  }
+  .rx-board > a b {
+    font-size: 9.5px;
+    line-height: 11px;
+    letter-spacing: -0.035em;
+  }
+}
+@container (max-width: 300px) {
+  .rx-board > a b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 899px) {
+  .rx-end {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 32px 20px 20px;
+  }
+  .rx-end-text {
+    padding-inline: 8px;
+  }
+  .rx-board {
+    max-width: 460px;
+    margin-inline: auto;
+  }
+}

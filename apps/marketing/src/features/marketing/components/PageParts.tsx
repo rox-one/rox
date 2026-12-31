@@ -18,8 +18,7 @@ import {
 import { loadSpring, onEngine } from '../motion/engines';
 import { followPointer } from '../primitives/followPointer';
 import { revealWords, stopAll } from '../primitives/motion';
-import { PageHeading, Words } from './PageHeading';
-import { SignupButton } from './SignupButton';
+import { PageHeading } from './PageHeading';
 import '../views/page.css';
 import '../views/product-page.css';
 import '../views/inner-pages.css';
@@ -123,21 +122,6 @@ export function PageQuestions(props: { items: readonly Question[] }) {
             </details>
           )}
         </For>
-      </div>
-    </section>
-  );
-}
-
-/** Every page closes with the same call. */
-export function PageEnd(props: { heading?: string }) {
-  return (
-    <section class="rx-section rx-closing" aria-labelledby="rx-begin">
-      <div class="rx-end">
-        <h2 id="rx-begin">
-          <Words text={props.heading ?? 'Соберите работу в одном приложении'} />
-        </h2>
-        <p>Начните один или позовите команду.</p>
-        <SignupButton event="closing" big />
       </div>
     </section>
   );

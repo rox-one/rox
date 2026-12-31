@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, on, untrack } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
-import { Page, PageEnd, PageHero } from '../components/PageParts';
+import { ClosingCall } from '../components/ClosingCall';
+import { Page, PageHero } from '../components/PageParts';
 import { AppLogo } from '../components/pricing/AppLogo';
 import { RoxAppIcon } from '../components/RoxAppIcon';
 import { SignupButton } from '../components/SignupButton';
@@ -256,7 +257,7 @@ export default function ReplaceAppsPage() {
       <section class="rx-section" aria-label="Сравнение расходов">
         <Costs />
       </section>
-      <PageEnd />
+      <ClosingCall plans />
     </Page>
   );
 }

@@ -7,6 +7,7 @@ import {
   Show,
 } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
+import { ClosingCall } from '../components/ClosingCall';
 import { DownloadButton } from '../components/DownloadButton';
 import { animateHome } from '../components/home/animateHome';
 import { LinkedObjects } from '../components/home/LinkedObjects';
@@ -70,7 +71,7 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
         {' { Rox } '}
         <Key>from</Key> <Text>'@rox-one/sdk'</Text>
         {';\n\n'}
-        <Note>// ключ берётся из ROX_API_KEY</Note>
+        <Note>{'// ключ берётся из ROX_API_KEY'}</Note>
         {'\n'}
         <Key>const</Key>
         {' rox = '}
@@ -289,28 +290,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section class="rx-section rx-closing" aria-labelledby="rx-begin">
-        <div class="rx-end">
-          <span class="rx-end-kicker">Rox Workspace</span>
-          <h2 id="rx-begin">
-            <Words text="Соберите работу" />{' '}
-            <span class="rx-quiet">
-              <Words text="в одном приложении" />
-            </span>
-          </h2>
-          <p>Начните один или позовите команду.</p>
-          <div class="rx-end-actions">
-            <SignupButton event="closing" big />
-            <a class="rx-button rx-button-big rx-button-line" href="/pricing">
-              Тарифы и модели
-            </a>
-          </div>
-          <ul class="rx-end-meta" aria-label="Включено на старте">
-            <li>1 ТБ бесплатно</li>
-            <li>AGPL-3.0</li>
-          </ul>
-        </div>
-      </section>
+      <ClosingCall plans />
     </main>
   );
 }
