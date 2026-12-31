@@ -241,7 +241,7 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
         'До 2 почтовых ящиков',
         `${LIMITS.free.storage} на Диске навсегда`,
         'Звонки, гости входят по ссылке',
-        `${LIMITS.free.routines} включённых сценариев`,
+        `${LIMITS.free.routines} включённых автоматизаций`,
       ],
     },
     {
@@ -262,7 +262,7 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
         'Всё, что есть в Free',
         'Модели Anthropic, OpenAI и Google на каждый день',
         'Почтовые ящики без ограничений',
-        `${LIMITS.pro.routines} включённых сценариев`,
+        `${LIMITS.pro.routines} включённых автоматизаций`,
       ],
     },
     {
@@ -303,7 +303,7 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       features: [
         'Всё, что есть в Business',
         'Сильных моделей в 10 раз больше, чем в Pro',
-        `${LIMITS.max.routines} включённых сценариев`,
+        `${LIMITS.max.routines} включённых автоматизаций`,
       ],
     },
   ],
@@ -322,7 +322,7 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
           true,
           true
         ),
-        limitRow('routines', 'Включённые сценарии'),
+        limitRow('routines', 'Включённые автоматизации'),
         row(
           'routineRuns',
           'Автоматизации в месяц',
