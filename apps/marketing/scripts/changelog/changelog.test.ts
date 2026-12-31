@@ -15,6 +15,7 @@ import {
   type MergedPull,
 } from './build';
 import {
+  dayOfRelease,
   type FetchJson,
   readLiveBuild,
   readLiveManifest,
@@ -478,6 +479,18 @@ describe('GitHub and the live manifest', () => {
       sha: sha('1'),
       date: '2026-01-10',
     });
+  });
+
+  it('dates a build that went live later by hand', () => {
+    expect(dayOfRelease('2026-01-10')).toBe('2026-01-10');
+    expect(dayOfRelease('2026-01-10', '2026-01-12')).toBe('2026-01-12');
+    for (const wrong of [
+      '2026-01-09',
+      '2026-02-30',
+      '12.01.2026',
+      '9999-01-01',
+    ])
+      expect(() => dayOfRelease('2026-01-10', wrong)).toThrow('--released');
   });
 
   it('collects every page of commits', async () => {

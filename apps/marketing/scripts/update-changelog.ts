@@ -2,7 +2,10 @@
  * Updates the public changelog from merged pull requests and the live app.
  *
  *   bun run changelog
+ *   bun run changelog --released 2026-12-30
  *   bun run changelog --preview <commit> --out /tmp/changelog.json
+ *
+ * The second form is for a build that went live later than it was made.
  *
  * The preview shows the page as if the commit were already live. It never
  * touches the published file. Rules: README.md, "Changelog".
@@ -13,6 +16,7 @@ import { parseArgs } from 'node:util';
 import type { Changelog } from '../src/features/changelog/core/changelog';
 import { buildChangelog, type LiveBuild } from './changelog/build';
 import {
+  dayOfRelease,
   httpJson,
   moscowDay,
   readLiveBuild,
@@ -28,10 +32,16 @@ const NOTES = path.join(root, 'changelog/notes.md');
 const LIVE_MANIFEST = 'https://app.rox.one/app/bundle-manifest.json';
 
 const { values: options } = parseArgs({
-  options: { preview: { type: 'string' }, out: { type: 'string' } },
+  options: {
+    preview: { type: 'string' },
+    out: { type: 'string' },
+    released: { type: 'string' },
+  },
 });
 if (Boolean(options.preview) !== Boolean(options.out))
   throw new Error('--preview and --out go together');
+if (options.preview && options.released)
+  throw new Error('--released is only for the live build');
 const target = options.out ? path.resolve(options.out) : PUBLISHED;
 if (options.preview && target === PUBLISHED)
   throw new Error('A preview must not overwrite the published changelog');
@@ -50,12 +60,25 @@ async function findLiveBuild(): Promise<LiveBuild | undefined> {
     );
     return undefined;
   }
-  return readLiveBuild(fetchJson, previous.repository, previous.since, release);
+  return readLiveBuild(fetchJson, previous.repository, previous.since, {
+    ...release,
+    date: dayOfRelease(release.date, options.released),
+  });
 }
 
 const live = await findLiveBuild();
 const pulls = await readMergedPulls(fetchJson, previous.repository);
 const { changelog, report } = buildChangelog({ previous, pulls, notes, live });
+
+if (
+  options.released &&
+  !changelog.releases.some(
+    ({ sha, date }) => sha === live?.sha && date === options.released
+  )
+)
+  throw new Error(
+    'The live build is already listed under another day, or is unknown'
+  );
 
 const list = (numbers: number[]) =>
   numbers.length ? numbers.map((number) => `#${number}`).join(', ') : 'none';
