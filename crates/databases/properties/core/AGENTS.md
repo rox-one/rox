@@ -18,6 +18,7 @@ The domain: models, ports and services. No I/O. Family guide: [`properties`](../
 - `database_definition_writer`: Atomic schema composition for database-owned definitions.
 - `database_cell_writer`: Atomic cell writes for database rows, and the transaction they share.
 - `database_option_writer`: Atomic option writes for database select and tag properties.
+- `task_start`: Whether anybody has started a task yet.
 - `tag_color`: The fixed tag color palette the AI may choose from, and that new options take their colors from by position.
 
 ## Domain contracts

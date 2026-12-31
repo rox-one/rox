@@ -19,6 +19,7 @@ pub mod status_options;
 pub mod status_repoints;
 pub mod task_dependency_state;
 pub mod task_settings;
+pub mod task_start;
 #[cfg(test)]
 mod test;
 

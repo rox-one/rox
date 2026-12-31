@@ -305,8 +305,56 @@ fn event_type_unknown() {
     );
     assert_eq!(
         GithubWebhookEventType::from_event_header("push"),
-        GithubWebhookEventType::Unknown("push".to_string())
+        GithubWebhookEventType::Push
     );
+}
+
+// ---------------------------------------------------------------------------
+// ValidatedGithubWebhookEvent::created_branch
+// ---------------------------------------------------------------------------
+
+#[test]
+fn created_branch_reads_only_a_push_that_makes_a_branch() {
+    let push = |payload| ValidatedGithubWebhookEvent::new("push".to_string(), payload);
+
+    assert_eq!(
+        push(serde_json::json!({"ref": "refs/heads/rox/eng-1-fix", "created": true}))
+            .created_branch(),
+        Some("rox/eng-1-fix")
+    );
+    for payload in [
+        serde_json::json!({"ref": "refs/heads/rox/eng-1-fix", "created": false}),
+        serde_json::json!({"ref": "refs/heads/rox/eng-1-fix"}),
+        serde_json::json!({"ref": "refs/tags/v1", "created": true}),
+        serde_json::json!({"created": true}),
+    ] {
+        assert_eq!(push(payload.clone()).created_branch(), None, "{payload}");
+    }
+    assert_eq!(
+        ValidatedGithubWebhookEvent::new(
+            "pull_request".to_string(),
+            serde_json::json!({"ref": "refs/heads/a", "created": true}),
+        )
+        .created_branch(),
+        None
+    );
+}
+
+#[test]
+fn an_installation_may_comment_only_with_write_access() {
+    let token = |permissions: serde_json::Value| -> GithubInstallationAccessToken {
+        serde_json::from_value(serde_json::json!({
+            "token": "t",
+            "expires_at": "2099-01-01T00:00:00Z",
+            "permissions": permissions,
+        }))
+        .unwrap()
+    };
+
+    assert!(token(serde_json::json!({"issues": "write"})).may_comment());
+    assert!(token(serde_json::json!({"pull_requests": "write"})).may_comment());
+    assert!(!token(serde_json::json!({"issues": "read", "pull_requests": "read"})).may_comment());
+    assert!(!token(serde_json::json!({"contents": "write"})).may_comment());
 }
 
 // ---------------------------------------------------------------------------

@@ -196,6 +196,14 @@ impl TaskPropertiesPort for TestTaskPropertiesPort {
         Ok(())
     }
 
+    async fn start_task(
+        &self,
+        _access: &EntityAccessReceipt<EditAccessLevel>,
+        _credited_user: Option<&rox_user_id::user_id::RoxUserIdStr<'static>>,
+    ) -> anyhow::Result<()> {
+        Ok(())
+    }
+
     async fn set_entity_property(
         &self,
         _principal: &CreationPrincipal,
@@ -3236,6 +3244,14 @@ impl TaskPropertiesPort for RecordingTaskPropertiesPort {
         Ok(())
     }
 
+    async fn start_task(
+        &self,
+        _access: &EntityAccessReceipt<EditAccessLevel>,
+        _credited_user: Option<&rox_user_id::user_id::RoxUserIdStr<'static>>,
+    ) -> anyhow::Result<()> {
+        Ok(())
+    }
+
     async fn set_entity_property(
         &self,
         principal: &CreationPrincipal,
@@ -3337,6 +3353,14 @@ impl TaskPropertiesPort for InheritingTaskProperties {
         _credited_user: Option<&rox_user_id::user_id::RoxUserIdStr<'static>>,
         _source: Option<&properties_types::service::property_change_source::PropertyChangeSource>,
         _status: &str,
+    ) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    async fn start_task(
+        &self,
+        _access: &EntityAccessReceipt<EditAccessLevel>,
+        _credited_user: Option<&rox_user_id::user_id::RoxUserIdStr<'static>>,
     ) -> anyhow::Result<()> {
         Ok(())
     }

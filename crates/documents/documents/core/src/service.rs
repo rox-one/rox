@@ -836,6 +836,24 @@ impl<
             .map_err(|e| DocumentError::Internal(e.into()))
     }
 
+    /// Tell open clients the task's properties changed. A failure is logged and
+    /// dropped: the change is already saved.
+    async fn announce_task_status(&self, receipt: &EntityAccessReceipt<EditAccessLevel>) {
+        let _ = self
+            .connection_service
+            .send_invalidation_event(InvalidationEvent::<()> {
+                invalidation_reason: InvalidationReason::Metadata,
+                entity_id: Cow::Borrowed(&receipt.entity().entity_id),
+                entity_type: receipt.entity().entity_type,
+                invalidated_by: receipt.auth().clone(),
+                metadata: None,
+            })
+            .await
+            .inspect_err(|e| {
+                tracing::error!(error=?e, "failed to send invalidation event");
+            });
+    }
+
     /// Publish a document lifecycle event; failures are logged and dropped.
     fn publish_document_event(&self, event: &DocumentMacroEvent) {
         let _ = self.rox_event_broker.send_event(event).inspect_err(|e| {
@@ -2961,20 +2979,29 @@ impl<
             .await
             .map_err(DocumentError::Internal)?;
 
-        let _ = self
-            .connection_service
-            .send_invalidation_event(InvalidationEvent::<()> {
-                invalidation_reason: InvalidationReason::Metadata,
-                entity_id: Cow::Borrowed(&entity_access_receipt.entity().entity_id),
-                entity_type: entity_access_receipt.entity().entity_type,
-                invalidated_by: entity_access_receipt.auth().clone(),
-                metadata: None,
-            })
-            .await
-            .inspect_err(|e| {
-                tracing::error!(error=?e, "failed to send invalidation event");
-            });
+        self.announce_task_status(&entity_access_receipt).await;
+        Ok(())
+    }
 
+    #[tracing::instrument(
+        skip_all,
+        fields(
+            task_id = %entity_access_receipt.entity().entity_id,
+            credit_requested = credited_user.is_some()
+        ),
+        err
+    )]
+    async fn start_task(
+        &self,
+        entity_access_receipt: EntityAccessReceipt<entity_access_core::models::EditAccessLevel>,
+        credited_user: Option<RoxUserIdStr<'static>>,
+    ) -> Result<(), DocumentError> {
+        self.task_properties_service
+            .start_task(&entity_access_receipt, credited_user.as_ref())
+            .await
+            .map_err(DocumentError::Internal)?;
+
+        self.announce_task_status(&entity_access_receipt).await;
         Ok(())
     }
 
