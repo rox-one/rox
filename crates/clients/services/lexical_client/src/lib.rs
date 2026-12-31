@@ -38,10 +38,8 @@ impl LexicalClient {
                 .default_headers(headers)
                 .redirect(redirect);
             if is_local_https(&url) {
-                let ca = reqwest::Certificate::from_pem(include_bytes!(
-                    "../../../../../infra/local/certs/ca.pem"
-                ))
-                .expect("checked-in local CA must be valid PEM");
+                let ca = reqwest::Certificate::from_pem(&local_ca_pem())
+                    .expect("generated local CA must be valid PEM");
                 builder = builder.add_root_certificate(ca);
             }
             builder.build().unwrap()
@@ -49,6 +47,32 @@ impl LexicalClient {
 
         Self { url, client }
     }
+}
+
+fn local_ca_pem() -> Vec<u8> {
+    if let Ok(pem) = std::env::var("ROX_LOCAL_CA_PEM") {
+        return pem.into_bytes();
+    }
+
+    const RELATIVE_PATH: &str = "infra/local/generated/authority/ca.pem";
+    if let Ok(mut dir) = std::env::current_dir() {
+        loop {
+            let path = dir.join(RELATIVE_PATH);
+            if path.is_file() {
+                return std::fs::read(&path).unwrap_or_else(|error| {
+                    panic!("reading local CA {}: {error}", path.display())
+                });
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../../infra/local/generated/authority/ca.pem");
+    std::fs::read(&path)
+        .unwrap_or_else(|error| panic!("reading local CA {}: {error}", path.display()))
 }
 
 fn is_local_https(url: &str) -> bool {

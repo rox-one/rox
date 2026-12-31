@@ -44,7 +44,7 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | [observability.md](observability.md) | Correlating a UI action to backend traces/logs with the Grafana MCP |
 
 Local stack conventions used in examples: frontend `http://localhost:<fe>/app`, backend proxy
-`https://localhost:<be>` (checked-in self-signed cert; trust `infra/local/certs/ca.pem`), Mailpit `http://localhost:<mp>` (ports come from the `--instance`;
+`https://localhost:<be>` (checkout-local self-signed cert; trust `infra/local/generated/authority/ca.pem`), Mailpit `http://localhost:<mp>` (ports come from the `--instance`;
 e.g. the `lgtm` instance uses 27910 / 27909 / 27908).
 
 Feature flags on a local stack come from its flagPig: flip one in the
@@ -55,7 +55,7 @@ browser (Playwright or Puppeteer) gets no PostHog flags: PostHog answers a
 `HeadlessChrome` user agent with an empty flag list, so set a normal Chrome
 `userAgent` on the browser context when a check depends on a flag.
 
-For remote browser testing, trust `infra/local/certs/ca.pem` and open the
+For remote browser testing, trust `infra/local/generated/authority/ca.pem` and open the
 printed `https://<hostname>:<proxy-port>/app/` URL. The launcher calls `hostname`
 and includes it in both the generated certificate and Vite's allowed hosts.
 Caddy forwards frontend assets and HMR to Vite while routing API and backend

@@ -104,7 +104,10 @@ it('forwards authenticated HTTP and WS over HTTPS, rewrites cookies, and rejects
       port: address.port,
       servername: 'localhost',
       ca: readFileSync(
-        new URL('../../../infra/local/certs/ca.pem', import.meta.url)
+        new URL(
+          '../../../infra/local/generated/authority/ca.pem',
+          import.meta.url
+        )
       ),
     };
     const cookie = 'dev-macro-access-token=fixture';
@@ -237,7 +240,10 @@ it('keeps HTTP/2 for remote browsers while proxying', async () => {
       host: '127.0.0.1',
       servername: 'localhost',
       ca: readFileSync(
-        new URL('../../../infra/local/certs/ca.pem', import.meta.url)
+        new URL(
+          '../../../infra/local/generated/authority/ca.pem',
+          import.meta.url
+        )
       ),
     });
     try {

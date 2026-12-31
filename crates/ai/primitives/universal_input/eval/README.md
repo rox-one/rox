@@ -34,7 +34,7 @@ Run against a local or test harness with an existing account's bearer token in
 ```sh
 python3 crates/ai/primitives/universal_input/eval/compare.py \
   --url https://localhost:8090/agent-harness \
-  --ca-file infra/local/certs/ca.pem \
+  --ca-file infra/local/generated/authority/ca.pem \
   --report /tmp/universal-input-before.json
 ```
 
@@ -69,7 +69,7 @@ After changing prompts or providers, compare another run with the saved report:
 ```sh
 python3 crates/ai/primitives/universal_input/eval/compare.py \
   --url https://localhost:8090/agent-harness \
-  --ca-file infra/local/certs/ca.pem \
+  --ca-file infra/local/generated/authority/ca.pem \
   --report /tmp/universal-input-after.json \
   --compare /tmp/universal-input-before.json
 ```

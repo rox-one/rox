@@ -106,7 +106,7 @@ fn open_origin(instance: &Instance, name: &str, origin: &str) -> Result<QuickTun
     let mut cmd = Command::new("cloudflared");
     cmd.args(["tunnel", "--no-autoupdate"]);
     if origin.starts_with("https://") {
-        // Trust only the checked-in CA for the tunnel's local HTTPS origin.
+        // Trust only the generated CA for the tunnel's local HTTPS origin.
         cmd.arg("--origin-ca-pool").arg(super::proxy::ca_pem());
     }
     cmd.args(["--url", origin]);

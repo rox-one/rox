@@ -1,6 +1,6 @@
 // One HTTP request, to a plain address or to the local stack's proxy, whose
-// certificate is signed by the repository's development authority
-// (`infra/local/certs`). `fetch` cannot be told to trust that authority
+// certificate is signed by this checkout's private development authority
+// (`infra/local/generated/authority`). `fetch` cannot be told to trust it
 // without a process-wide setting, so the request is made with `node:https`.
 
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,10 @@ import { request as httpsRequest } from 'node:https';
 import { fileURLToPath } from 'node:url';
 
 const AUTHORITY = fileURLToPath(
-  new URL('../../../../../infra/local/certs/ca.pem', import.meta.url)
+  new URL(
+    '../../../../../infra/local/generated/authority/ca.pem',
+    import.meta.url
+  )
 );
 
 let authority: Buffer | undefined;

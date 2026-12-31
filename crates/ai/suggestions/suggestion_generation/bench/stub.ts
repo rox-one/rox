@@ -118,7 +118,7 @@ function startMail(instance: string, dir: string) {
     '-v', `${binary}:/app/${MAIL_BINARY}:ro`, '-v', '/nix/store:/nix/store:ro',
     '-v', `${dir}:/srv:ro`,
     '-v', `${join(REPO, 'infra/local/generated', instance, 'internal-rpc')}:/certs:ro`,
-    '-v', `${join(REPO, 'infra/local/certs/ca.pem')}:/ca.pem:ro`,
+    '-v', `${join(REPO, 'infra/local/generated/authority/ca.pem')}:/ca.pem:ro`,
     image,
     `/app/${MAIL_BINARY}`, '--mailboxes', '/srv', '--certificates', '/certs', '--ca-bundle', '/ca.pem',
   ]);

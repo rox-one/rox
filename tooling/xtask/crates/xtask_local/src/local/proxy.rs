@@ -7,9 +7,9 @@
 //! nginx CDN fan-out (S3 via LocalStack + the static-file service).
 //!
 //! The host-facing listener is HTTPS using a machine certificate signed by
-//! the development CA in `infra/local/certs`. Local mode permits cross-origin
-//! development requests addressed to loopback hosts. Public and tunnel hosts
-//! retain each upstream service's CORS policy.
+//! a private development CA in `infra/local/generated`. Local mode permits
+//! cross-origin development requests addressed to loopback hosts. Public and
+//! tunnel hosts retain each upstream service's CORS policy.
 //!
 //! Browsers scope cookies by host and ignore the port, so every stack on one
 //! machine name shares a cookie jar. Local mode therefore namespaces cookies
@@ -21,12 +21,12 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 
-use super::gen_compose::{caddyfile_path, tls_certs_dir};
+use super::gen_compose::caddyfile_path;
 use super::instance::{Instance, Port};
 use super::{Mode, inventory};
 
 /// The host-facing proxy origin. The local reverse proxy speaks HTTPS using
-/// a machine certificate signed by the checked-in development CA.
+/// a machine certificate signed by this checkout's private development CA.
 pub fn url(instance: &Instance) -> String {
     format!("https://localhost:{}", instance.port(Port::Proxy))
 }
@@ -36,10 +36,10 @@ pub fn ws_url(instance: &Instance) -> String {
     format!("wss://localhost:{}", instance.port(Port::Proxy))
 }
 
-/// Path to the checked-in local CA. Pass to `curl --cacert` when probing the
+/// Path to the generated local CA. Pass to `curl --cacert` when probing the
 /// proxy so health checks verify TLS instead of skipping it.
 pub fn ca_pem() -> PathBuf {
-    tls_certs_dir().join("ca.pem")
+    super::tls::authority_dir().join("ca.pem")
 }
 
 /// Extra curl arguments that trust the local proxy CA. Empty for `http://`.

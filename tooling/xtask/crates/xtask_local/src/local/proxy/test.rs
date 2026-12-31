@@ -297,10 +297,9 @@ fn proxy_origin_is_https() {
     let instance = crate::local::instance::Instance::derive(None, None).unwrap();
     assert_eq!(url(&instance), "https://localhost:8090");
     assert_eq!(ws_url(&instance), "wss://localhost:8090");
-    assert!(
-        ca_pem().is_file(),
-        "checked-in CA is missing at {}",
-        ca_pem().display()
+    assert_eq!(
+        ca_pem(),
+        repo_root().join("infra/local/generated/authority/ca.pem")
     );
 }
 

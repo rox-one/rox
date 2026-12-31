@@ -8,7 +8,6 @@ fn machine_certificate_verifies_with_existing_ca_and_rejects_other_hosts() {
         .as_nanos();
     let dir = std::env::temp_dir().join(format!("macro-tls-{unique}"));
     let ca = super::super::proxy::ca_pem();
-    let ca_before = std::fs::read(&ca).unwrap();
     let status = Command::new("bash")
         .arg(repo_root().join("infra/local/certs/issue-host.sh"))
         .arg(&dir)
@@ -20,6 +19,7 @@ fn machine_certificate_verifies_with_existing_ca_and_rejects_other_hosts() {
         "{}",
         String::from_utf8_lossy(&status.stderr)
     );
+    let ca_before = std::fs::read(&ca).unwrap();
     for host in ["coworker-dev", "localhost"] {
         let result = Command::new("openssl")
             .args(["verify", "-CAfile"])

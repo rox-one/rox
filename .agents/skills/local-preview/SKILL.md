@@ -69,7 +69,7 @@ The certificate is issued from the repo's development CA for the output of
 `hostname` (plus `localhost` and loopback); an IP address isn't in it, so an IP
 link fails TLS. Tell the user, once:
 
-- Trust `infra/local/certs/ca.pem` on the viewing machine (see
+- Trust `infra/local/generated/authority/ca.pem` on the viewing machine (see
   `infra/local/certs/README.md`).
 - The viewer must resolve the hostname and reach the port (same network or
   tailnet).
