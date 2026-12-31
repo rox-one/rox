@@ -24002,6 +24002,7 @@ dependencies = [
  "anyhow",
  "bot_id",
  "chrono",
+ "enterprise",
  "entity_access_core",
  "entity_access_db_utils",
  "entity_access_outbound",

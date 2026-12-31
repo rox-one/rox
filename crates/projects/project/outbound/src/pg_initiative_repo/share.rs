@@ -72,6 +72,27 @@ pub(super) async fn insert_share_permission(
     Ok(row.id)
 }
 
+/// Whether `update` turns on a share link that is off now. Locks the row, so
+/// of two concurrent updates only the first one enables it.
+pub(super) async fn enables_link(
+    tx: &mut Transaction<'_, Postgres>,
+    share_permission_id: &str,
+    update: &UpdateSharePermissionRequestV2,
+) -> Result<bool, InitiativeError> {
+    if !matches!(update.link_share, Some(Some(_))) {
+        return Ok(false);
+    }
+    let existing = sqlx::query_scalar!(
+        r#"SELECT "linkShare" FROM "SharePermission" WHERE id = $1 FOR UPDATE"#,
+        share_permission_id,
+    )
+    .fetch_one(tx.as_mut())
+    .await
+    .map_err(AdapterError::Sqlx)
+    .map_err(map_sqlx)?;
+    Ok(existing.is_none())
+}
+
 pub(super) async fn apply_share_patch(
     tx: &mut Transaction<'_, Postgres>,
     target: ShareTarget<'_>,
