@@ -5,9 +5,9 @@ use super::*;
 use rox_authorization_core::ports::BotAuthorizationRepo as _;
 
 const TOKEN: &str = "mbot_authorization_test_secret";
-const USER_ID: &str = "macro|bot-authorization@example.com";
+// Not made from USER_EMAIL: the stored id is the only source of the identity.
+const USER_ID: &str = "macro|bot-authorization-id@people.example.com";
 const USER_EMAIL: &str = "bot-authorization@example.com";
-const FUSION_USER_ID: &str = "fusion-bot-authorization";
 
 async fn insert_bot_token(
     pool: &PgPool,
@@ -65,7 +65,7 @@ async fn insert_user(pool: &PgPool) {
         INSERT INTO "User" (id, email, rox_user_id)
         VALUES ($1, $2, $3)
         "#,
-        FUSION_USER_ID,
+        USER_ID,
         USER_EMAIL,
         rox_user_id,
     )
@@ -149,7 +149,7 @@ async fn resolves_acting_users_by_macro_or_fusion_identifier(pool: PgPool) {
         },
         BotActingUserClaims {
             user_id: None,
-            fusion_user_id: Some(FUSION_USER_ID.to_string()),
+            fusion_user_id: Some(USER_ID.to_string()),
             organization_id: None,
         },
     ] {
@@ -159,9 +159,16 @@ async fn resolves_acting_users_by_macro_or_fusion_identifier(pool: PgPool) {
             .unwrap()
             .expect("acting user");
         assert_eq!(user.rox_user_id.as_ref(), USER_ID);
-        assert_eq!(user.fusion_user_id, FUSION_USER_ID);
+        assert_eq!(user.fusion_user_id, USER_ID);
         assert_eq!(user.organization_id, None);
     }
+
+    let claims = BotActingUserClaims {
+        user_id: Some(format!("macro|{USER_EMAIL}")),
+        fusion_user_id: None,
+        organization_id: None,
+    };
+    assert!(repo.find_acting_user(&claims).await.unwrap().is_none());
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
@@ -171,7 +178,7 @@ async fn checks_current_team_membership(pool: PgPool) {
     sqlx::query!(
         r#"INSERT INTO team (id, name, owner_id) VALUES ($1, 'Authorization team', $2)"#,
         team_id,
-        FUSION_USER_ID,
+        USER_ID,
     )
     .execute(&pool)
     .await
@@ -181,7 +188,7 @@ async fn checks_current_team_membership(pool: PgPool) {
         INSERT INTO team_user (user_id, team_id, team_role)
         VALUES ($1, $2, 'member'::team_role)
         "#,
-        FUSION_USER_ID,
+        USER_ID,
         team_id,
     )
     .execute(&pool)
@@ -189,5 +196,5 @@ async fn checks_current_team_membership(pool: PgPool) {
     .unwrap();
 
     let repo = PgBotAuthorizationRepo::new(pool);
-    assert!(repo.user_has_team(FUSION_USER_ID, team_id).await.unwrap());
+    assert!(repo.user_has_team(USER_ID, team_id).await.unwrap());
 }

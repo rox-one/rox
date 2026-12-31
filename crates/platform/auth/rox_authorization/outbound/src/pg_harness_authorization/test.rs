@@ -5,9 +5,9 @@ use super::*;
 use rox_authorization_core::ports::HarnessAuthorizationRepo as _;
 
 const TOKEN: &str = "mhns_authorization_test_secret";
-const USER_ID: &str = "macro|harness-authorization@example.com";
+// Not made from USER_EMAIL: the stored id is the only source of the identity.
+const USER_ID: &str = "macro|harness-authorization-id@people.example.com";
 const USER_EMAIL: &str = "harness-authorization@example.com";
-const FUSION_USER_ID: &str = "fusion-harness-authorization";
 
 async fn insert_harness_token(
     pool: &PgPool,
@@ -67,7 +67,7 @@ async fn insert_user(pool: &PgPool) {
         INSERT INTO "User" (id, email, rox_user_id)
         VALUES ($1, $2, $3)
         "#,
-        FUSION_USER_ID,
+        USER_ID,
         USER_EMAIL,
         rox_user_id,
     )
@@ -197,7 +197,7 @@ async fn row_naming_only_a_team_belongs_to_its_registrant(pool: PgPool) {
     sqlx::query!(
         r#"INSERT INTO team (id, name, owner_id) VALUES ($1, 'Harness team', $2)"#,
         team_id,
-        FUSION_USER_ID,
+        USER_ID,
     )
     .execute(&pool)
     .await
@@ -259,9 +259,11 @@ async fn resolves_users_by_rox_identifier(pool: PgPool) {
 
     let user = repo.find_user(USER_ID).await.unwrap().expect("user");
     assert_eq!(user.rox_user_id.as_ref(), USER_ID);
-    assert_eq!(user.fusion_user_id, FUSION_USER_ID);
+    assert_eq!(user.fusion_user_id, USER_ID);
 
     assert!(repo.find_user("not-a-macro-id").await.unwrap().is_none());
+    let id_from_email = format!("macro|{USER_EMAIL}");
+    assert!(repo.find_user(&id_from_email).await.unwrap().is_none());
     assert!(
         repo.find_user("macro|missing@example.com")
             .await
@@ -277,7 +279,7 @@ async fn may_use_harness_follows_its_team_grant(pool: PgPool) {
     sqlx::query!(
         r#"INSERT INTO team (id, name, owner_id) VALUES ($1, 'Harness team', $2)"#,
         team_id,
-        FUSION_USER_ID,
+        USER_ID,
     )
     .execute(&pool)
     .await
@@ -287,7 +289,7 @@ async fn may_use_harness_follows_its_team_grant(pool: PgPool) {
         INSERT INTO team_user (user_id, team_id, team_role)
         VALUES ($1, $2, 'member'::team_role)
         "#,
-        FUSION_USER_ID,
+        USER_ID,
         team_id,
     )
     .execute(&pool)
@@ -297,12 +299,7 @@ async fn may_use_harness_follows_its_team_grant(pool: PgPool) {
         insert_harness_token(&pool, Some("macro|owner@example.com"), None, false).await;
     let harness = HarnessId::new_from_uuid(harness_id);
     let repo = PgHarnessAuthorizationRepo::new(pool.clone());
-    assert!(
-        !repo
-            .user_may_use_harness(harness, FUSION_USER_ID)
-            .await
-            .unwrap()
-    );
+    assert!(!repo.user_may_use_harness(harness, USER_ID).await.unwrap());
 
     sqlx::query!(
         r#"
@@ -316,11 +313,7 @@ async fn may_use_harness_follows_its_team_grant(pool: PgPool) {
     .await
     .unwrap();
 
-    assert!(
-        repo.user_may_use_harness(harness, FUSION_USER_ID)
-            .await
-            .unwrap()
-    );
+    assert!(repo.user_may_use_harness(harness, USER_ID).await.unwrap());
     assert!(
         !repo
             .user_may_use_harness(harness, "macro|someone-else@example.com")
