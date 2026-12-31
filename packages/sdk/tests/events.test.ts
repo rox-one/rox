@@ -617,6 +617,40 @@ describe('RoxEvents', () => {
     expect(() => macro.events.webhook()).toThrow(RoxError);
   });
 
+  test('webhook() rejects an oversized declared body before verification', async () => {
+    const macro = new Macro({
+      token: 'user-token',
+      webhookSecret: 'whsec_test',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+    const response = await macro.events.webhook()(
+      new Request('https://example.test/webhook', {
+        method: 'POST',
+        body: '{}',
+        headers: { 'content-length': String(1024 * 1024 + 1) },
+      }),
+    );
+
+    expect(response.status).toBe(413);
+  });
+
+  test('webhook() stops an oversized body without a declared length', async () => {
+    const macro = new Macro({
+      token: 'user-token',
+      webhookSecret: 'whsec_test',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+    const request = new Request('https://example.test/webhook', {
+      method: 'POST',
+      body: 'x'.repeat(1024 * 1024 + 1),
+    });
+    expect(request.headers.has('content-length')).toBe(false);
+
+    const response = await macro.events.webhook()(request);
+
+    expect(response.status).toBe(413);
+  });
+
   test('webhook() verifies the signature and dispatches', async () => {
     const rawBody = JSON.stringify(created);
     const timestamp = '1710000000';
