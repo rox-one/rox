@@ -850,6 +850,32 @@ async fn presigned_disable_succeeds_on_gateway_prefix() {
     assert_eq!(resp.status(), StatusCode::OK);
 }
 
+/// The link is signed for `/notification/...`, and the proxy hands the service the rest.
+#[tokio::test]
+async fn presigned_disable_survives_a_proxy_that_strips_the_prefix() {
+    let signed = signed_disable_uri_at(
+        "https://app.rox.one/notification",
+        "test_type",
+        "macro|user@example.com",
+    );
+    let stripped = signed.strip_prefix("/notification").unwrap();
+    let forged = stripped.replace("user%40example.com", "other%40example.com");
+    assert_ne!(forged, stripped);
+
+    for (uri, host, expected) in [
+        (stripped, "app.rox.one", StatusCode::OK),
+        (signed.as_str(), "app.rox.one", StatusCode::OK),
+        (forged.as_str(), "app.rox.one", StatusCode::BAD_REQUEST),
+        (stripped, "other.rox.one", StatusCode::BAD_REQUEST),
+    ] {
+        let resp = presigned_router()
+            .oneshot(presigned_get(uri, host))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), expected, "{host}{uri}");
+    }
+}
+
 #[tokio::test]
 async fn presigned_disable_fails_with_invalid_hmac() {
     let router = presigned_router();

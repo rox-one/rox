@@ -167,6 +167,7 @@ where
                 digest_window: config.digest_window,
             },
             digest_batcher: RedisDigestBatcher::new(redis_conn.clone()),
+            email_policy: notification_core::service::EmailPolicy::unlimited(),
         });
 
         let egress_bg = Arc::clone(&egress_service);

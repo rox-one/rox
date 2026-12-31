@@ -543,6 +543,12 @@ pub enum DeliveryFailure {
     /// The rate limit for this notification type was exceeded.
     #[error("The rate limit was exceeded")]
     RateLimit(RateLimitExceeded),
+    /// This deployment has sent as many emails today as it may.
+    #[error("The daily email limit was reached")]
+    DailyEmailLimit {
+        /// How long until the next day's emails can go.
+        retry_in: std::time::Duration,
+    },
     /// a timeout limit was reached trying to deliver the notif
     #[error("A timeout was reached")]
     Timeout,

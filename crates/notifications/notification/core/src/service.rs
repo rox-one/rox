@@ -15,7 +15,7 @@ mod voip;
 
 use thiserror::Error;
 
-pub use egress::NotificationEgressService;
+pub use egress::{EmailPolicy, NotificationEgressService};
 pub use ingress::NotificationIngress;
 pub use ingress::NotificationIngressService;
 pub use ingress::NotificationReader;
