@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Button, cn, Item, Card as UiCard } from '@ui';
 import {
   createContext,
@@ -234,8 +235,8 @@ export function CardFooter(
 export function CardHiddenCount(props: {
   /** Everything the body holds, for "Show all N". */
   total: number;
-  /** What the rows are, for the count: `files`, `events`. */
-  noun?: string;
+  /** The count in words: `9 files`, `12 events`. */
+  counted?: string;
 }) {
   const card = useCard();
   const hidden = () => card?.hidden() ?? 0;
@@ -244,11 +245,13 @@ export function CardHiddenCount(props: {
       when={hidden() > 0}
       fallback={
         <UiCard.Metadata>
-          {props.total} {props.noun ?? (props.total === 1 ? 'item' : 'items')}
+          {props.counted ?? t('agentCards.itemCount', { count: props.total })}
         </UiCard.Metadata>
       }
     >
-      <UiCard.Metadata>{hidden()} more below</UiCard.Metadata>
+      <UiCard.Metadata>
+        {t('agentCards.moreBelow', { count: hidden() })}
+      </UiCard.Metadata>
       <Button
         size="sm"
         variant="ghost"
@@ -258,7 +261,7 @@ export function CardHiddenCount(props: {
           card?.expand();
         }}
       >
-        Show all {props.total}
+        {t('agentCards.showAll', { count: props.total })}
       </Button>
     </Show>
   );

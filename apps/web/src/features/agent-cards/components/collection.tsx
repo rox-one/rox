@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   EntityIcon,
   type EntityIconSelector,
@@ -25,8 +26,7 @@ export function CollectionCard(
     icon?: EntityIconSelector;
     /** How many rows the card holds. */
     count: number;
-    /** What the rows are, for the count: `items`, `tasks`. */
-    noun?: string;
+
     /** The rows come from a query and keep updating. */
     live?: boolean;
     state: 'loading' | 'ready';
@@ -66,7 +66,7 @@ export function CollectionCard(
                   class="size-1.5 rounded-full bg-current"
                   aria-hidden="true"
                 />
-                Live
+                {t('agentCards.live')}
               </Badge>
             </Item.Actions>
           </Show>
@@ -77,7 +77,9 @@ export function CollectionCard(
           <Show
             when={props.count > 0}
             fallback={
-              <p class="px-2 py-2 text-xs text-ink-muted">Nothing matches.</p>
+              <p class="px-2 py-2 text-xs text-ink-muted">
+                {t('agentCards.nothingMatches')}
+              </p>
             }
           >
             {props.children}
@@ -86,7 +88,7 @@ export function CollectionCard(
       </CardBody>
       <Show when={props.state === 'ready' && props.count > COLLECTION_ROWS}>
         <CardFooter small>
-          <CardHiddenCount total={props.count} noun={props.noun} />
+          <CardHiddenCount total={props.count} />
         </CardFooter>
       </Show>
     </Card>

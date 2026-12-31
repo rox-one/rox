@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -31,7 +32,7 @@ export function TagsCardView(props: {
   title?: string;
   rows: readonly TagRowView[];
 }) {
-  const title = () => props.title || 'Tags';
+  const title = () => props.title || t('agentCards.tags');
   const count = createMemo(() => countRows(props.rows));
   return (
     <Card
@@ -48,7 +49,7 @@ export function TagsCardView(props: {
           <Item.Content class="gap-0">
             <UiCard.Title class="truncate">{title()}</UiCard.Title>
             <UiCard.Description>
-              {count()} {count() === 1 ? 'tag' : 'tags'}
+              {t('agentCards.tagCount', { count: count() })}
             </UiCard.Description>
           </Item.Content>
         </Item>
@@ -56,14 +57,21 @@ export function TagsCardView(props: {
       <CardBody tight>
         <Show
           when={count() > 0}
-          fallback={<p class="px-2 py-2 text-xs text-ink-muted">No tags.</p>}
+          fallback={
+            <p class="px-2 py-2 text-xs text-ink-muted">
+              {t('agentCards.noTags')}
+            </p>
+          }
         >
           <TagList rows={props.rows} />
         </Show>
       </CardBody>
       <Show when={count() > TAG_ROWS}>
         <CardFooter small>
-          <CardHiddenCount total={count()} noun="tags" />
+          <CardHiddenCount
+            total={count()}
+            counted={t('agentCards.tagCount', { count: count() })}
+          />
         </CardFooter>
       </Show>
     </Card>

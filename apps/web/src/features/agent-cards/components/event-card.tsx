@@ -2,6 +2,7 @@ import {
   type CalendarEventOpenTarget,
   openCalendarEventSplit,
 } from '@app/features/calendar-view/open-calendar-event';
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CalendarBlank from '@icon/system/regular/calendar-blank.svg';
 import { useCalendarMentionPreviewQuery } from '@queries/calendar/mention-preview';
@@ -38,7 +39,8 @@ export function eventOpenTarget(
 /** One line about who and where: the place, else the people. */
 export function eventDetail(event: CalendarMentionEvent): string | undefined {
   if (event.location) return event.location;
-  if (event.attendeeCount > 1) return `${event.attendeeCount} guests`;
+  if (event.attendeeCount > 1)
+    return t('agentCards.guestCount', { count: event.attendeeCount });
   return event.organizerName ?? event.organizerEmail ?? undefined;
 }
 
@@ -62,7 +64,7 @@ export function EventCardView(props: {
       height={72}
       placement={props.placement}
       onOpen={props.onOpen}
-      label={`Open ${props.title}`}
+      label={t('agentCards.openItem', { title: props.title })}
       muted={props.muted}
       data-agent-card="event"
     >
@@ -114,12 +116,14 @@ export function EventCard(props: {
     return loaded ? eventOpenTarget(props.occurrenceKey, loaded) : undefined;
   };
   const unavailable = () => queryReadyGate(query) && query.data === null;
-  const title = () => event()?.title || 'Event';
+  const title = () => event()?.title || t('agentCards.event');
   const meta = () => {
     const when = schedule();
     if (!when) {
-      if (unavailable()) return 'Event · Not on your calendar';
-      return query.isError ? "Event · Couldn't load" : 'Event · Loading…';
+      if (unavailable()) return t('agentCards.eventNotOnCalendar');
+      return query.isError
+        ? t('agentCards.eventFailed')
+        : t('agentCards.eventLoading');
     }
     const loaded = event();
     return [

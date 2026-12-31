@@ -1,3 +1,4 @@
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import type { NotionImportReport } from '@queries/import';
 import type { ImportDraft as SavedImportDraft } from '@service-agent-reviews/generated/types';
 import type { CrmLoss } from '@service-cognition/generated/schemas';
@@ -117,7 +118,9 @@ export function omissionTotals(
 }
 
 /** Use the same noun for a choice's total and sample size. */
-export function omissionNoun(totals: ReturnType<typeof omissionTotals>) {
+export function omissionNoun(
+  totals: ReturnType<typeof omissionTotals>
+): CountNoun {
   if (totals.total === totals.pages) return 'page';
   if (totals.total === totals.databases) return 'database';
   return 'item';
@@ -127,7 +130,7 @@ export function omissionCountLabel(
   totals: ReturnType<typeof omissionTotals>
 ): string {
   const noun = omissionNoun(totals);
-  return plural(totals.total, noun, noun + 's');
+  return countLabel(noun, totals.total);
 }
 
 /** Where the import run stands, as the server reports it. */
@@ -483,12 +486,12 @@ export function sharingSummary(
   }
   if (!onTeam) {
     return personal > 0
-      ? `${personal} only you — you're not on a team, so nothing is shared`
+      ? t('agentReviews.onlyYouNoTeam', { count: personal })
       : '';
   }
   return [
-    team > 0 ? `${team} shared with your team` : '',
-    personal > 0 ? `${personal} only you` : '',
+    team > 0 ? t('agentReviews.sharedWithTeam', { count: team }) : '',
+    personal > 0 ? t('agentReviews.onlyYouCount', { count: personal }) : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -499,7 +502,10 @@ export function alreadyInMacroSummary(entries: ImportPlanEntry[]): string {
   const copies = alreadyInMacro(entries);
   if (copies.length === 0) return '';
   const by = [...new Set(copies.map((entry) => entry.alreadyImported.by))];
-  return `${copies.length} already in Rox (imported by ${by.join(', ')})`;
+  return t('agentReviews.alreadyInRoxBy', {
+    count: copies.length,
+    people: by.join(', '),
+  });
 }
 
 /** Objects the import will write once approved. */
@@ -601,76 +607,114 @@ export function planTotals(
   const already = alreadyInMacro(entries).length;
   return [
     volume.projects > 0
-      ? { label: 'Projects', value: `${volume.projects}` }
+      ? {
+          label: t('agentReviews.totalProjects'),
+          value: formatCount(volume.projects),
+        }
       : null,
     volume.pipelines > 0
-      ? { label: 'Pipelines', value: `${volume.pipelines}` }
+      ? {
+          label: t('agentReviews.totalPipelines'),
+          value: formatCount(volume.pipelines),
+        }
       : null,
     volume.companies > 0
-      ? { label: 'Companies', value: `${volume.companies}` }
+      ? {
+          label: t('agentReviews.totalCompanies'),
+          value: formatCount(volume.companies),
+        }
       : null,
     volume.contacts > 0
       ? {
-          label: source === 'attio' ? 'People' : 'Contacts',
-          value: `${volume.contacts}`,
+          label:
+            source === 'attio'
+              ? t('agentReviews.totalPeople')
+              : t('agentReviews.totalContacts'),
+          value: formatCount(volume.contacts),
         }
       : null,
-    volume.deals > 0 ? { label: 'Deals', value: `${volume.deals}` } : null,
-    volume.folders > 0
-      ? { label: 'Folders', value: `${volume.folders}` }
+    volume.deals > 0
+      ? {
+          label: t('agentReviews.totalDeals'),
+          value: formatCount(volume.deals),
+        }
       : null,
-    volume.files > 0 ? { label: 'Files', value: `${volume.files}` } : null,
+    volume.folders > 0
+      ? {
+          label: t('agentReviews.totalFolders'),
+          value: formatCount(volume.folders),
+        }
+      : null,
+    volume.files > 0
+      ? {
+          label: t('agentReviews.totalFiles'),
+          value: formatCount(volume.files),
+        }
+      : null,
     volume.tasks > 0 && volume.taskLists === 0
-      ? { label: 'Tasks', value: `${volume.tasks}` }
+      ? { label: t('agentReviews.tasks'), value: formatCount(volume.tasks) }
       : null,
     volume.documents > 0
-      ? { label: 'Documents', value: `${volume.documents}` }
+      ? {
+          label: t('agentReviews.totalDocuments'),
+          value: formatCount(volume.documents),
+        }
       : null,
     volume.databases > 0
       ? {
-          label: 'Databases',
-          value: `${volume.databases} (${plural(volume.rows, 'row', 'rows')})`,
+          label: t('agentReviews.totalDatabases'),
+          value: `${formatCount(volume.databases)} (${countLabel('row', volume.rows)})`,
         }
       : null,
     volume.taskLists > 0
       ? {
-          label: 'Task lists',
-          value: `${volume.taskLists} (${plural(volume.tasks, 'task', 'tasks')})`,
+          label: t('agentReviews.totalTaskLists'),
+          value: `${formatCount(volume.taskLists)} (${countLabel('task', volume.tasks)})`,
         }
       : null,
-    skipped > 0 ? { label: 'Skipped', value: `${skipped}` } : null,
-    already > 0 ? { label: 'Already in Rox', value: `${already}` } : null,
+    skipped > 0
+      ? { label: t('agentReviews.totalSkipped'), value: formatCount(skipped) }
+      : null,
+    already > 0
+      ? { label: t('agentReviews.alreadyInRox'), value: formatCount(already) }
+      : null,
   ].filter((total): total is ImportTotal => total !== null);
 }
 
 /** How each CRM loss reads in the plan's totals; Attio's contacts are people. */
 function crmLossLabel(loss: CrmLoss, source: ImportDraft['source']): string {
-  const contacts = source === 'attio' ? 'People' : 'Contacts';
   return (
     match(loss)
       // Attio counts deals (one per deal, an owner may hold many) whose owner
       // is no team member or no workspace member at all.
       .with('owner_not_member', () =>
         source === 'attio'
-          ? 'Deals with an unmapped owner'
-          : 'Owners not on your team'
+          ? t('agentReviews.lossUnmappedOwner')
+          : t('agentReviews.lossOwnerNotMember')
       )
-      .with('deal_without_company', () => 'Deals without a company')
-      .with('deal_without_pipeline', () => 'Deals in archived pipelines')
-      .with('extra_company_links', () => 'Extra company links')
-      .with('domain_rejected', () => 'Companies without a usable domain')
-      .with('unsupported_currency', () => 'Unsupported currencies')
-      .with('additional_domains', () => 'Extra company domains')
-      .with('company_owner', () => 'Company owners')
-      .with('merged_company', () => 'Companies merged by domain')
-      .with('merged_contact', () => `${contacts} merged by email`)
-      .with(
-        'contact_without_company',
-        () => `${contacts} without their company`
+      .with('deal_without_company', () => t('agentReviews.lossDealNoCompany'))
+      .with('deal_without_pipeline', () =>
+        t('agentReviews.lossArchivedPipelines')
+      )
+      .with('extra_company_links', () => t('agentReviews.lossCompanyLinks'))
+      .with('domain_rejected', () => t('agentReviews.lossDomain'))
+      .with('unsupported_currency', () => t('agentReviews.lossCurrency'))
+      .with('additional_domains', () => t('agentReviews.lossExtraDomains'))
+      .with('company_owner', () => t('agentReviews.lossCompanyOwners'))
+      .with('merged_company', () => t('agentReviews.lossMergedCompanies'))
+      .with('merged_contact', () =>
+        source === 'attio'
+          ? t('agentReviews.peopleMergedByEmail')
+          : t('agentReviews.contactsMergedByEmail')
+      )
+      .with('contact_without_company', () =>
+        source === 'attio'
+          ? t('agentReviews.peopleWithoutCompany')
+          : t('agentReviews.contactsWithoutCompany')
       )
       // A pipeline entry tracks a deal's company, not its people.
-      .with('deal_people', () => 'People linked to deals')
-      .with('archived_stage', () => 'Deals in archived stages')
+      .with('deal_people', () => t('agentReviews.lossDealPeople'))
+      .with('archived_stage', () => t('agentReviews.lossArchivedStages'))
       .exhaustive()
   );
 }
@@ -689,21 +733,34 @@ export function crmTotals(
             // as deals with an unmapped owner.
             label:
               source === 'attio'
-                ? 'Workspace-member owners matched'
-                : 'Owners matched',
-            value: `${report.ownersMatched} of ${report.owners}`,
+                ? t('agentReviews.ownersMatchedWorkspace')
+                : t('agentReviews.ownersMatched'),
+            value: t('agentReviews.countOf', {
+              count: report.ownersMatched,
+              total: report.owners,
+            }),
           },
         ]
       : []),
     ...(report.created > 0
-      ? [{ label: 'Created', value: `${report.created}` }]
+      ? [
+          {
+            label: t('agentReviews.crmCreated'),
+            value: formatCount(report.created),
+          },
+        ]
       : []),
     ...(report.linked > 0
-      ? [{ label: 'Matched existing', value: `${report.linked}` }]
+      ? [
+          {
+            label: t('agentReviews.crmLinked'),
+            value: formatCount(report.linked),
+          },
+        ]
       : []),
     ...report.losses.map((loss) => ({
       label: crmLossLabel(loss.loss, source),
-      value: `${loss.count}`,
+      value: formatCount(loss.count),
     })),
   ];
 }
@@ -711,15 +768,16 @@ export function crmTotals(
 /** How each Google Drive loss reads in the plan's totals. */
 function driveLossLabel(loss: DriveLoss, fileLimit: number): string {
   return match(loss)
-    .with(
-      'too_large',
-      () => `Files over ${Math.round(fileLimit / (1024 * 1024))} MB`
+    .with('too_large', () =>
+      t('agentReviews.filesOver', {
+        size: Math.round(fileLimit / (1024 * 1024)),
+      })
     )
-    .with('unknown_size', () => 'Files Drive lists without a size')
-    .with('restricted', () => "Files their owners don't allow downloading")
-    .with('unsupported_file_type', () => 'File types Rox cannot store')
-    .with('unsupported_google_type', () => 'Forms and other Google types')
-    .with('shortcut', () => 'Shortcuts')
+    .with('unknown_size', () => t('agentReviews.lossUnknownSize'))
+    .with('restricted', () => t('agentReviews.lossRestricted'))
+    .with('unsupported_file_type', () => t('agentReviews.lossFileType'))
+    .with('unsupported_google_type', () => t('agentReviews.lossGoogleType'))
+    .with('shortcut', () => t('agentReviews.lossShortcuts'))
     .exhaustive();
 }
 
@@ -730,15 +788,11 @@ function downloadSize(report: DrivePlanReport): string {
     report.bytes === 0
       ? ''
       : megabytes < 1
-        ? 'under 1 MB'
-        : `${Math.round(megabytes)} MB`;
+        ? t('agentReviews.underOneMb')
+        : t('agentReviews.megabytes', { size: Math.round(megabytes) });
   if (report.exports === 0) return size;
-  const exports = plural(
-    report.exports,
-    'Sheet or Slides deck',
-    'Sheets and Slides decks'
-  );
-  return size ? `${size} plus ${exports}` : exports;
+  const exports = countLabel('googleExport', report.exports);
+  return size ? t('agentReviews.sizePlusExports', { size, exports }) : exports;
 }
 
 /** What a Google Drive plan leaves in Drive. */
@@ -748,17 +802,27 @@ export function driveTotals(
   if (!report) return [];
   return [
     ...(report.bytes > 0 || report.exports > 0
-      ? [{ label: 'To download', value: downloadSize(report) }]
+      ? [{ label: t('agentReviews.toDownload'), value: downloadSize(report) }]
       : []),
     ...report.losses.map((loss) => ({
       label: driveLossLabel(loss.loss, report.fileLimit),
-      value: `${loss.count}`,
+      value: formatCount(loss.count),
     })),
     ...(report.outsideMyDrive > 0
-      ? [{ label: 'Outside My Drive', value: `${report.outsideMyDrive}` }]
+      ? [
+          {
+            label: t('agentReviews.outsideMyDrive'),
+            value: formatCount(report.outsideMyDrive),
+          },
+        ]
       : []),
     ...(report.alreadyImported > 0
-      ? [{ label: 'Already in Rox', value: `${report.alreadyImported}` }]
+      ? [
+          {
+            label: t('agentReviews.alreadyInRox'),
+            value: formatCount(report.alreadyImported),
+          },
+        ]
       : []),
   ];
 }
@@ -775,11 +839,15 @@ export function planningStatus(
   if (entries.length === 0) {
     const scanned = progress?.scanned;
     return scanned
-      ? `Reading ${sourceLabel(source)}: ${plural(scanned.pages, ...scanUnits(source).items)}, ${plural(scanned.databases, ...scanUnits(source).groups)}`
-      : `Reading ${sourceLabel(source)}…`;
+      ? t('agentReviews.readingFound', {
+          source: sourceLabel(source),
+          items: countLabel(scanUnits(source).items, scanned.pages),
+          groups: countLabel(scanUnits(source).groups, scanned.databases),
+        })
+      : t('agentReviews.readingSource', { source: sourceLabel(source) });
   }
   const decided = entries.filter((entry) => entry.decision !== null).length;
-  return `Deciding what to import: ${decided} of ${entries.length} decided`;
+  return t('agentReviews.decidingProgress', { decided, total: entries.length });
 }
 
 /** e.g. "54 pages, 18 databases (405 rows), 33 tasks". */
@@ -788,28 +856,26 @@ export function volumeLabel(
   source: ImportDraft['source'] = 'notion'
 ): string {
   const parts = [
-    volume.documents > 0 ? plural(volume.documents, 'page', 'pages') : '',
+    volume.documents > 0 ? countLabel('page', volume.documents) : '',
     volume.databases > 0
-      ? `${plural(volume.databases, 'database', 'databases')} (${plural(volume.rows, 'row', 'rows')})`
+      ? `${countLabel('database', volume.databases)} (${countLabel('row', volume.rows)})`
       : '',
-    volume.tasks > 0 ? plural(volume.tasks, 'task', 'tasks') : '',
-    volume.projects > 0 ? plural(volume.projects, 'project', 'projects') : '',
-    volume.pipelines > 0
-      ? plural(volume.pipelines, 'pipeline', 'pipelines')
-      : '',
-    volume.companies > 0
-      ? plural(volume.companies, 'company', 'companies')
-      : '',
+    volume.tasks > 0 ? countLabel('task', volume.tasks) : '',
+    volume.projects > 0 ? countLabel('project', volume.projects) : '',
+    volume.pipelines > 0 ? countLabel('pipeline', volume.pipelines) : '',
+    volume.companies > 0 ? countLabel('company', volume.companies) : '',
     volume.contacts > 0
       ? source === 'attio'
-        ? plural(volume.contacts, 'person', 'people')
-        : plural(volume.contacts, 'contact', 'contacts')
+        ? countLabel('person', volume.contacts)
+        : countLabel('contact', volume.contacts)
       : '',
-    volume.deals > 0 ? plural(volume.deals, 'deal', 'deals') : '',
-    volume.folders > 0 ? plural(volume.folders, 'folder', 'folders') : '',
-    volume.files > 0 ? plural(volume.files, 'file', 'files') : '',
+    volume.deals > 0 ? countLabel('deal', volume.deals) : '',
+    volume.folders > 0 ? countLabel('folder', volume.folders) : '',
+    volume.files > 0 ? countLabel('file', volume.files) : '',
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(', ') : 'nothing';
+  return parts.length > 0
+    ? parts.join(', ')
+    : t('agentReviews.nothingToImport');
 }
 
 export function planCounts(entries: ImportPlanEntry[]): ImportPlanCounts {
@@ -836,8 +902,41 @@ export function planCounts(entries: ImportPlanEntry[]): ImportPlanCounts {
   return counts;
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
+const COUNT_KEYS = {
+  page: 'agentReviews.pageCount',
+  database: 'agentReviews.databaseCount',
+  row: 'agentReviews.rowCount',
+  task: 'agentReviews.taskCount',
+  project: 'agentReviews.projectCount',
+  pipeline: 'agentReviews.pipelineCount',
+  company: 'agentReviews.companyCount',
+  contact: 'agentReviews.contactCount',
+  person: 'agentReviews.personCount',
+  deal: 'agentReviews.dealCount',
+  folder: 'agentReviews.folderCount',
+  file: 'agentReviews.fileCount',
+  object: 'agentReviews.objectCount',
+  item: 'agentReviews.itemCount',
+  taskList: 'agentReviews.taskListCount',
+  record: 'agentReviews.recordCount',
+  issue: 'agentReviews.issueCount',
+  notice: 'agentReviews.noticeCount',
+  view: 'agentReviews.viewCount',
+  change: 'agentReviews.changeCount',
+  placement: 'agentReviews.placementCount',
+  googleExport: 'agentReviews.googleExportCount',
+} as const satisfies Record<string, TranslationKey>;
+
+/** What an import counts. */
+export type CountNoun = keyof typeof COUNT_KEYS;
+
+function formatCount(count: number): string {
+  return count.toLocaleString(formatLocale());
+}
+
+/** e.g. "3 pages". */
+export function countLabel(noun: CountNoun, count: number): string {
+  return t(COUNT_KEYS[noun], { count });
 }
 
 /**
@@ -849,27 +948,38 @@ export function planSummary(
   volume: ImportVolume,
   source: ImportDraft['source'] = 'notion'
 ): string {
-  const shared = [
-    counts.pages > 0 ? plural(counts.pages, ...scanUnits(source).items) : '',
-    counts.databases > 0
-      ? plural(counts.databases, ...scanUnits(source).groups)
-      : '',
-  ]
-    .filter(Boolean)
-    .join(' and ');
+  const shared = new Intl.ListFormat(formatLocale(), {
+    type: 'conjunction',
+  }).format(
+    [
+      counts.pages > 0 ? countLabel(scanUnits(source).items, counts.pages) : '',
+      counts.databases > 0
+        ? countLabel(scanUnits(source).groups, counts.databases)
+        : '',
+    ].filter(Boolean)
+  );
   const left = [
-    counts.skip > 0 ? `${counts.skip} skipped` : '',
+    counts.skip > 0
+      ? t('agentReviews.skippedCount', { count: counts.skip })
+      : '',
     counts.hand > 0
-      ? `${counts.hand} ${counts.hand === 1 ? 'needs' : 'need'} you`
+      ? t('agentReviews.byHandCount', { count: counts.hand })
       : '',
   ]
     .filter(Boolean)
     .join(', ');
   return [
-    shared ? `${sourceLabel(source)} shared ${shared}` : '',
+    shared
+      ? t('agentReviews.sourceShared', {
+          source: sourceLabel(source),
+          what: shared,
+        })
+      : '',
     counts.deciding > 0
-      ? 'Deciding what to import…'
-      : `importing ${volumeLabel(volume, source)}`,
+      ? t('agentReviews.decidingWhat')
+      : t('agentReviews.importingVolume', {
+          what: volumeLabel(volume, source),
+        }),
   ]
     .filter(Boolean)
     .join(' — ')
@@ -982,33 +1092,33 @@ export function sourceLabel(source: ImportDraft['source']): string {
     .exhaustive();
 }
 
-/** What a source's scan counts, singular and plural, in the source's own
+/** What a source's scan counts, in the source's own
  * words: Notion pages and databases, Linear and Jira issues, Asana tasks,
  * tracker projects, HubSpot and Attio records and pipelines. */
 function scanUnits(source: ImportDraft['source']): {
-  items: [string, string];
-  groups: [string, string];
+  items: CountNoun;
+  groups: CountNoun;
 } {
   return match(source)
     .with('notion', () => ({
-      items: ['page', 'pages'] as [string, string],
-      groups: ['database', 'databases'] as [string, string],
+      items: 'page' as const,
+      groups: 'database' as const,
     }))
     .with('linear', 'jira', 'clickup', () => ({
-      items: ['issue', 'issues'] as [string, string],
-      groups: ['project', 'projects'] as [string, string],
+      items: 'issue' as const,
+      groups: 'project' as const,
     }))
     .with('asana', () => ({
-      items: ['task', 'tasks'] as [string, string],
-      groups: ['project', 'projects'] as [string, string],
+      items: 'task' as const,
+      groups: 'project' as const,
     }))
     .with('hubspot', 'attio', () => ({
-      items: ['record', 'records'] as [string, string],
-      groups: ['pipeline', 'pipelines'] as [string, string],
+      items: 'record' as const,
+      groups: 'pipeline' as const,
     }))
     .with('google_drive', () => ({
-      items: ['item', 'items'] as [string, string],
-      groups: ['folder', 'folders'] as [string, string],
+      items: 'item' as const,
+      groups: 'folder' as const,
     }))
     .exhaustive();
 }
@@ -1031,53 +1141,26 @@ export function failureCopy(
   const name = sourceLabel(source);
   const detail = match(errorKind)
     .returnType<string | null>()
-    .with(
-      'not_found',
-      () =>
-        `${name} said something in the plan is missing or isn’t shared with Rox.`
+    .with('not_found', () => t('agentReviews.failNotFound', { name }))
+    .with('forbidden', () => t('agentReviews.failForbidden', { name }))
+    .with('access_lost', () => t('agentReviews.failAccessLost', { name }))
+    .with('connection_unavailable', () =>
+      t('agentReviews.failConnection', { name })
     )
-    .with('forbidden', () => `${name} doesn’t let Rox read part of it.`)
-    .with(
-      'access_lost',
-      () =>
-        `${name} no longer accepts Rox’s connection. Reconnect ${name}, then plan the import again.`
-    )
-    .with(
-      'connection_unavailable',
-      () =>
-        `Rox couldn’t use your ${name} connection. Reconnect ${name}, then plan the import again.`
-    )
-    .with(
-      'not_connected',
-      () => `${name} isn’t connected. Connect it, then plan the import again.`
-    )
-    .with(
-      'rate_limited',
-      () =>
-        `${name} is limiting requests right now. Try again in a few minutes.`
-    )
-    .with(
-      'project_quota',
-      () => `Rox’s daily ${name} quota is used up. Try again tomorrow.`
-    )
-    .with('unreachable', () => `${name} couldn’t be reached. Try again later.`)
-    .with(
-      'usage_refused',
-      () => 'The AI work to plan it was refused. Check your plan’s usage.'
-    )
-    .with(
-      'interrupted',
-      () =>
-        'It stopped before it finished. Start it again to pick up what is left.'
-    )
-    .with('internal', () => 'Something went wrong on Rox’s side. Try again.')
+    .with('not_connected', () => t('agentReviews.failNotConnected', { name }))
+    .with('rate_limited', () => t('agentReviews.failRateLimited', { name }))
+    .with('project_quota', () => t('agentReviews.failQuota', { name }))
+    .with('unreachable', () => t('agentReviews.failUnreachable', { name }))
+    .with('usage_refused', () => t('agentReviews.failUsage'))
+    .with('interrupted', () => t('agentReviews.failInterrupted'))
+    .with('internal', () => t('agentReviews.failInternal'))
     .with(null, () => null)
     .exhaustive();
   return {
     headline:
       stage === 'plan'
-        ? "Couldn't plan this import."
-        : "Couldn't finish this import.",
+        ? t('agentReviews.planFailed')
+        : t('agentReviews.writeFailed'),
     detail,
     reconnect:
       errorKind === 'access_lost' || errorKind === 'connection_unavailable',

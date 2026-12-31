@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { CalendarDraftComposer } from '@core/component/AI/component/tool/calendar/DraftComposer';
 import { EmailDraftComposer } from '@core/component/AI/component/tool/email/DraftComposer';
 import type { UserToolReviewSink } from '@core/component/AI/component/tool/user-tool-review';
@@ -154,9 +155,7 @@ export function ReviewStack(props: {
       !locked() &&
       record().items.find((item) => item.id === id)?.status === 'pending',
     lockedNotice: () =>
-      !props.canAct
-        ? 'Only the person whose account this review uses can submit it.'
-        : undefined,
+      !props.canAct ? t('agentReviews.onlyOwnerSubmits') : undefined,
     onEdit: (draft) => {
       controller.edit(id, toDraft(draft));
     },
@@ -181,13 +180,17 @@ export function ReviewStack(props: {
   const progress = () =>
     [
       completed() > 0
-        ? `${completed()} ${reviewWording(record().kind).done.toLowerCase()}`
+        ? reviewWording(record().kind).doneCount(completed())
         : '',
-      dismissed() > 0 ? `${dismissed()} dismissed` : '',
+      dismissed() > 0
+        ? t('agentReviews.dismissedCount', { count: dismissed() })
+        : '',
       needsAttention() > 0
-        ? `${needsAttention()} ${needsAttention() === 1 ? 'needs' : 'need'} attention`
+        ? t('agentReviews.attentionCount', { count: needsAttention() })
         : '',
-      pending() > 0 ? `${pending()} remaining` : '',
+      pending() > 0
+        ? t('agentReviews.remainingCount', { count: pending() })
+        : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -210,12 +213,15 @@ export function ReviewStack(props: {
           onNavigate={navigate}
         />
         <span class="sr-only" role="status">
-          Draft {index() + 1} of {record().items.length}
+          {t('agentReviews.draftOf', {
+            position: index() + 1,
+            total: record().items.length,
+          })}
         </span>
       </Show>
       <Show when={record().presentedAt == null}>
         <p role="status" class="mb-2 text-xs text-ink-muted">
-          Preparing saved review…
+          {t('agentReviews.preparingReview')}
         </p>
       </Show>
       <Show when={controller.error()}>
@@ -231,10 +237,10 @@ export function ReviewStack(props: {
             disabled={working()}
             onClick={() => fireAndForget(controller.reload(), 'agent-reviews')}
           >
-            Reload saved review
+            {t('agentReviews.reloadReview')}
           </Button>
           <span class="text-xs text-ink-muted">
-            Reloading replaces unsaved edits with the saved draft.
+            {t('agentReviews.reloadingReplaces')}
           </span>
         </div>
       </Show>
@@ -255,7 +261,7 @@ export function ReviewStack(props: {
       </Show>
       <Show when={startedByAgent(record(), current())}>
         <p class="mb-2 px-1 text-xs text-ink-muted">
-          Started by the agent at your request
+          {t('agentReviews.startedAtYourRequest')}
         </p>
       </Show>
       <ReviewDeck
@@ -337,15 +343,17 @@ export function ReviewStack(props: {
               setConfirmationOpen(true);
             }}
           >
-            {reviewWording(record().kind).verb} all ({pending()})
+            {reviewWording(record().kind).all(pending())}
           </Button>
         </footer>
         <ConfirmDialog
           open={confirmationOpen()}
           onOpenChange={setConfirmationOpen}
-          title={`${batchLabel(record().kind, confirmingBatch().length)}?`}
+          title={`${reviewWording(record().kind).batch(confirmingBatch().length)}?`}
           body={reviewWording(record().kind).batchBody}
-          confirmLabel={batchLabel(record().kind, confirmingBatch().length)}
+          confirmLabel={reviewWording(record().kind).batch(
+            confirmingBatch().length
+          )}
           onConfirm={() => {
             const items = confirmingBatch();
             if (items.length === 0 || !confirmationOpen()) return;
@@ -376,41 +384,42 @@ function mapDraft<T>(
 function reviewWording(kind: Review['kind']) {
   return match(kind)
     .with('email', () => ({
-      verb: 'Send',
-      noun: 'email',
-      working: 'Sending…',
-      done: 'Sent',
-      batchBody:
-        'Each email will be sent to the recipients shown in its draft.',
+      all: (count: number) => t('agentReviews.emailAll', { count }),
+      batch: (count: number) => t('agentReviews.emailBatch', { count }),
+      doneCount: (count: number) => t('agentReviews.emailDoneCount', { count }),
+      working: t('agentReviews.emailWorking'),
+      done: t('agentReviews.emailDone'),
+      batchBody: t('agentReviews.emailBatchBody'),
     }))
     .with('calendar', () => ({
-      verb: 'Create',
-      noun: 'event',
-      working: 'Creating…',
-      done: 'Created',
-      batchBody:
-        'These events will be created and guests will receive invitations.',
+      all: (count: number) => t('agentReviews.eventAll', { count }),
+      batch: (count: number) => t('agentReviews.eventBatch', { count }),
+      doneCount: (count: number) => t('agentReviews.eventDoneCount', { count }),
+      working: t('agentReviews.eventWorking'),
+      done: t('agentReviews.eventDone'),
+      batchBody: t('agentReviews.eventBatchBody'),
     }))
     .with('import', () => ({
-      verb: 'Import',
-      noun: 'import',
-      working: 'Importing…',
-      done: 'Imported',
-      batchBody: 'These imports will start right away.',
+      all: (count: number) => t('agentReviews.importReviewAll', { count }),
+      batch: (count: number) => t('agentReviews.importReviewBatch', { count }),
+      doneCount: (count: number) =>
+        t('agentReviews.importReviewDoneCount', { count }),
+      working: t('agentReviews.importReviewWorking'),
+      done: t('agentReviews.importReviewDone'),
+      batchBody: t('agentReviews.importReviewBatchBody'),
     }))
     .with('crm_deletion', () => ({
-      verb: 'Delete',
-      noun: 'deletion',
-      working: 'Deleting…',
-      done: 'Deleted',
-      batchBody: 'These companies and people will be deleted.',
+      all: (count: number) => t('agentReviews.deletionAll', { count }),
+      batch: (count: number) => t('agentReviews.deletionBatch', { count }),
+      doneCount: (count: number) =>
+        t('agentReviews.deletionDoneCount', { count }),
+      working: t('agentReviews.deletionWorking'),
+      done: t('agentReviews.deletionDone'),
+      batchBody: t('agentReviews.deletionBatchBody'),
     }))
     .exhaustive();
 }
-function batchLabel(kind: Review['kind'], count: number): string {
-  const wording = reviewWording(kind);
-  return `${wording.verb} ${count} ${wording.noun}${count === 1 ? '' : 's'}`;
-}
+
 function statusLabel(
   status: ReviewItem['status'] | undefined,
   kind: Review['kind']
@@ -418,12 +427,9 @@ function statusLabel(
   return match(status)
     .with('submitting', () => reviewWording(kind).working)
     .with('completed', () => reviewWording(kind).done)
-    .with('dismissed', () => 'Dismissed')
-    .with(
-      'unknown',
-      () => 'Outcome unknown — check the destination before trying again.'
-    )
-    .with('pending', undefined, () => 'Draft')
+    .with('dismissed', () => t('agentReviews.dismissed'))
+    .with('unknown', () => t('agentReviews.outcomeUnknown'))
+    .with('pending', undefined, () => t('agentReviews.draft'))
     .exhaustive();
 }
 function reviewSummary(
@@ -433,12 +439,12 @@ function reviewSummary(
 ): ReviewSummary {
   const summary = {
     id: item.id,
-    title: 'Import plan',
+    title: t('agentReviews.importPlan'),
     description: '',
     status: item.error
-      ? 'Needs attention'
+      ? t('agentReviews.needsAttention')
       : item.status === 'unknown'
-        ? 'Check status'
+        ? t('agentReviews.checkStatus')
         : statusLabel(item.status, review.kind),
     needsAttention: Boolean(item.error) || item.status === 'unknown',
   };
@@ -448,7 +454,7 @@ function reviewSummary(
       if (!email) return summary;
       return {
         ...summary,
-        title: email.subject || '(No subject)',
+        title: email.subject || t('agentReviews.noSubject'),
         description:
           email.to
             .map((recipient) =>
@@ -456,7 +462,7 @@ function reviewSummary(
                 ? `${recipient.name} <${recipient.email}>`
                 : recipient.email
             )
-            .join(', ') || 'No recipients',
+            .join(', ') || t('agentReviews.noRecipients'),
       };
     })
     .with({ kind: 'calendar' }, (review) => {
@@ -465,8 +471,8 @@ function reviewSummary(
       const time = event.time;
       const description =
         time.kind === 'allDay'
-          ? `${time.startDate} · All day`
-          : new Date(time.startsAt).toLocaleString(undefined, {
+          ? t('agentReviews.allDay', { date: time.startDate })
+          : new Date(time.startsAt).toLocaleString(formatLocale(), {
               month: 'short',
               day: 'numeric',
               hour: 'numeric',
@@ -475,7 +481,7 @@ function reviewSummary(
             });
       return {
         ...summary,
-        title: event.title || '(Untitled event)',
+        title: event.title || t('agentReviews.untitledEvent'),
         description,
       };
     })

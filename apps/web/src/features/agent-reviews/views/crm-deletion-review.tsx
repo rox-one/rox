@@ -3,6 +3,7 @@ import {
   crmDeletionReviewTitle,
   useCrmDeletionReview,
 } from '@app/features/crm/crm-deletion-review';
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui/components/Button';
 import { Card } from '@ui/components/Card';
@@ -53,7 +54,7 @@ export function CrmDeletionReview(props: {
     match(crm.availability())
       .with('loading', () => (
         <Skeleton.Root
-          label="Loading review"
+          label={t('agentReviews.loadingReview')}
           class="my-3 flex flex-col gap-2 rounded-xl border border-edge-muted p-3"
         >
           <Skeleton.Line size="sm" width="1/3" />
@@ -62,9 +63,7 @@ export function CrmDeletionReview(props: {
       ))
       .with('off', () => (
         <div class="my-3 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-sm text-ink-muted">
-            Deleting companies and people isn’t turned on.
-          </p>
+          <p class="text-sm text-ink-muted">{t('agentReviews.deletionOff')}</p>
           <Show when={props.canAct && review.pending()}>
             <Button
               variant="ghost"
@@ -74,7 +73,7 @@ export function CrmDeletionReview(props: {
                 fireAndForget(decide(review.dismiss), 'agent-reviews')
               }
             >
-              Dismiss
+              {t('agentReviews.dismiss')}
             </Button>
           </Show>
         </div>
@@ -92,7 +91,7 @@ export function CrmDeletionReview(props: {
               when={review.preview()}
               fallback={
                 <p class="text-sm text-ink-muted">
-                  Counting what this deletes…
+                  {t('agentReviews.countingDeletion')}
                 </p>
               }
             >
@@ -129,7 +128,7 @@ export function CrmDeletionReview(props: {
                     fireAndForget(review.reload(), 'agent-reviews')
                   }
                 >
-                  Reload saved review
+                  {t('agentReviews.reloadReview')}
                 </Button>
               </div>
             </Show>
@@ -143,7 +142,7 @@ export function CrmDeletionReview(props: {
                     fireAndForget(decide(review.dismiss), 'agent-reviews')
                   }
                 >
-                  Dismiss
+                  {t('agentReviews.dismiss')}
                 </Button>
                 <Button
                   variant="danger"
@@ -153,7 +152,7 @@ export function CrmDeletionReview(props: {
                     fireAndForget(decide(review.approve), 'agent-reviews')
                   }
                 >
-                  Delete
+                  {t('agentReviews.delete')}
                 </Button>
               </footer>
             </Show>

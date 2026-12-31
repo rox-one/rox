@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   EntityIcon,
   type EntityIconSelector,
@@ -69,7 +70,9 @@ export function PlainRow(props: {
             class={cn(
               'mx-1 flex w-full min-w-0 items-start gap-2 rounded-xl px-2 py-2 text-left touch:min-h-[44px] not-touch:hover:bg-list-hover focus-visible:bg-list-hover'
             )}
-            aria-label={props.label ?? `Open ${props.title}`}
+            aria-label={
+              props.label ?? t('agentCards.openItem', { title: props.title })
+            }
             onClick={(event) => onOpen()(event)}
           >
             {content()}

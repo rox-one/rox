@@ -1,4 +1,5 @@
 import { LiveQuestionCard } from '@app/features/agent-interactions/components/LiveElicitation';
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { PendingInteraction } from '@service-agent-fold/generated/types';
 import type { ElicitationAnswer } from '@service-agent-harness/generated/schemas';
@@ -50,7 +51,7 @@ function RequestActions(props: {
               disabled={props.answering}
               onClick={() => send({ approval: 'approve' })}
             >
-              Approve
+              {t('agentCards.approve')}
             </Button>
             <Button
               type="button"
@@ -60,7 +61,7 @@ function RequestActions(props: {
               disabled={props.answering}
               onClick={() => send({ approval: 'approve_and_remember' })}
             >
-              Always allow
+              {t('agentCards.alwaysAllow')}
             </Button>
             <Button
               type="button"
@@ -70,7 +71,7 @@ function RequestActions(props: {
               disabled={props.answering}
               onClick={() => send({ approval: 'deny' })}
             >
-              Deny
+              {t('agentCards.deny')}
             </Button>
           </>
         ))
@@ -111,7 +112,9 @@ export function AgentUpdateCard(props: {
           aria-hidden="true"
         />
         <div class="min-w-0 flex-1">
-          <div class="font-semibold truncate">{props.update.sessionName}</div>
+          <div class="font-semibold truncate">
+            {props.update.sessionName || t('agentCards.untitledConversation')}
+          </div>
           <p class="text-ink-muted truncate">{props.update.summary}</p>
         </div>
         <span class="shrink-0 text-xs text-ink-extra-muted">
@@ -137,7 +140,7 @@ export function AgentUpdateCard(props: {
               class="touch:min-h-11"
               onClick={() => onChatAbout()()}
             >
-              Chat about this
+              {t('agentCards.chatAboutThis')}
             </Button>
           )}
         </Show>
@@ -148,7 +151,7 @@ export function AgentUpdateCard(props: {
           class="touch:min-h-11"
           onClick={props.onOpenSession}
         >
-          Open session
+          {t('agentCards.openSession')}
         </Button>
       </div>
     </div>

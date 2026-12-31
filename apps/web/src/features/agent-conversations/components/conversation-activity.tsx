@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Button } from '@ui';
 import { Show } from 'solid-js';
 
@@ -13,13 +14,15 @@ export function ConversationActivity(props: {
     <Show when={props.queued > 0 || props.failed}>
       <div class="flex items-center justify-between gap-3 px-4 py-2 text-sm text-ink-muted">
         <div role="status" aria-live="polite">
-          <Show when={props.queued > 0}>{props.queued} queued</Show>
+          <Show when={props.queued > 0}>
+            {t('agentCards.queuedCount', { count: props.queued })}
+          </Show>
           <Show when={props.queued === 0 && props.failed}>
             {props.failed === 'interrupted'
-              ? 'Connection interrupted. Review any completed actions before retrying.'
+              ? t('agentCards.conversationInterrupted')
               : props.failed === 'stopped'
-                ? 'The last attempt was stopped.'
-                : 'The last attempt could not finish.'}
+                ? t('agentCards.attemptStopped')
+                : t('agentCards.attemptFailed')}
           </Show>
         </div>
         <Show when={props.failed && props.canRetry}>
@@ -29,7 +32,7 @@ export function ConversationActivity(props: {
             disabled={props.pending}
             onClick={props.onRetry}
           >
-            Retry message
+            {t('agentCards.retryMessage')}
           </Button>
         </Show>
       </div>

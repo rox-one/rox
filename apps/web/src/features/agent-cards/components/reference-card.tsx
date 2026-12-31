@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   EntityIcon,
   type EntityIconSelector,
@@ -82,7 +83,7 @@ export function ReferenceCardView(props: {
       width="compact"
       height={72}
       onOpen={props.onOpen}
-      label={`Open ${props.title}`}
+      label={t('agentCards.openItem', { title: props.title })}
       muted={props.muted}
       data-agent-card="reference"
     >
@@ -140,8 +141,10 @@ export function useReferenceItem(
     });
   const title = () => (accessible() ? data.name() : undefined) || kind();
   const meta = () => {
-    if (missing() === 'no_access') return `${kind()} · You don't have access`;
-    if (missing() === 'does_not_exist') return `${kind()} · Deleted`;
+    if (missing() === 'no_access')
+      return t('agentCards.kindNoAccess', { kind: kind() });
+    if (missing() === 'does_not_exist')
+      return t('agentCards.kindDeleted', { kind: kind() });
     const isEmail = props().type === 'email_thread';
     const owner = isEmail ? accessible()?.owner : undefined;
     const updatedAt = accessible()?.updatedAt;
@@ -149,7 +152,8 @@ export function useReferenceItem(
     return [
       kind(),
       owner,
-      updated && (isEmail ? updated : `Updated ${updated}`),
+      updated &&
+        (isEmail ? updated : t('agentCards.updatedOn', { date: updated })),
     ]
       .filter(Boolean)
       .join(' · ');

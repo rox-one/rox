@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type {
   CrmDeletionDraft,
   CrmDeletionResult,
@@ -82,13 +83,10 @@ export function createCrmDeletionReview(options: {
       undefined,
     status: () =>
       match(item()?.status)
-        .with('submitting', () => 'Deleting…')
-        .with('completed', () => 'Deleted')
-        .with('dismissed', () => 'Dismissed')
-        .with(
-          'unknown',
-          () => 'Outcome unknown — check the CRM Trash before asking again.'
-        )
+        .with('submitting', () => t('agentReviews.deleting'))
+        .with('completed', () => t('agentReviews.deleted'))
+        .with('dismissed', () => t('agentReviews.dismissed'))
+        .with('unknown', () => t('agentReviews.deletionUnknown'))
         .with('pending', () => undefined)
         .exhaustive(),
     stale: () => controller.stale() || Boolean(controller.error()),

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { aiChatTheme } from '@core/component/LexicalMarkdown/theme';
 import { Show } from 'solid-js';
@@ -22,7 +23,7 @@ export default function DashboardToolView(props: {
       fallback={
         <Show when={!props.pending}>
           <div class="text-ink-extra-muted rounded-lg border border-card-line bg-card-fill p-3 text-xs">
-            Couldn't render dashboard.
+            {t('agentCards.dashboardFailed')}
           </div>
         </Show>
       }

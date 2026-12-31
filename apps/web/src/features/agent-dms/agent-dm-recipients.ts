@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ROX_AGENT_HANDLE } from '@core/constant/macroAgent';
 import { ROX_NEW_BOT_ID } from '@core/constant/macroNew';
 import { useUserId } from '@core/context/user';
@@ -20,7 +21,7 @@ export function useAgentDmRecipients() {
         id: ROX_NEW_BOT_ID,
         name: 'Rox',
         handle: ROX_AGENT_HANDLE,
-        description: 'Your private conversation with Rox',
+        description: t('agentCards.privateConversation'),
       }),
       ...visibleAgents
         .filter((agent) =>

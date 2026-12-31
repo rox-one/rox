@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
@@ -50,13 +51,13 @@ export function ReviewNavigation(props: {
       <header class="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
         <h3 class="min-w-0 text-sm font-medium text-ink">{props.title}</h3>
         <nav
-          aria-label="Draft navigation"
+          aria-label={t('agentReviews.draftNavigation')}
           class="ml-auto flex shrink-0 items-center gap-0.5"
         >
           <Button
             variant="ghost"
-            aria-label="Previous draft"
-            tooltip="Previous draft"
+            aria-label={t('agentReviews.previousDraft')}
+            tooltip={t('agentReviews.previousDraft')}
             size="icon-sm"
             disabled={props.disabled || props.index === 0}
             onClick={() =>
@@ -67,8 +68,14 @@ export function ReviewNavigation(props: {
           </Button>
           <Button
             variant="ghost"
-            aria-label={`Choose draft, ${props.index + 1} of ${props.items.length}`}
-            tooltip={`Choose draft, ${props.index + 1} of ${props.items.length}`}
+            aria-label={t('agentReviews.chooseDraftOf', {
+              position: props.index + 1,
+              total: props.items.length,
+            })}
+            tooltip={t('agentReviews.chooseDraftOf', {
+              position: props.index + 1,
+              total: props.items.length,
+            })}
             size="sm"
             aria-haspopup="dialog"
             aria-expanded={open()}
@@ -76,14 +83,17 @@ export function ReviewNavigation(props: {
             onClick={openPicker}
           >
             <span class="tabular-nums">
-              {props.index + 1} of {props.items.length}
+              {t('agentReviews.countOf', {
+                count: props.index + 1,
+                total: props.items.length,
+              })}
             </span>
             <CaretDown class="size-3" />
           </Button>
           <Button
             variant="ghost"
-            aria-label="Next draft"
-            tooltip="Next draft"
+            aria-label={t('agentReviews.nextDraft')}
+            tooltip={t('agentReviews.nextDraft')}
             size="icon-sm"
             disabled={props.disabled || props.index === props.items.length - 1}
             onClick={() =>
@@ -108,20 +118,23 @@ export function ReviewNavigation(props: {
           </Panel.Header>
           <Panel.Body class="flex min-h-0 flex-col gap-3 p-3">
             <Dialog.Description class="sr-only">
-              Choose a draft to review or edit.
+              {t('agentReviews.chooseDraft')}
             </Dialog.Description>
             <Input
-              aria-label="Search drafts"
-              placeholder="Search drafts…"
+              aria-label={t('agentReviews.searchDrafts')}
+              placeholder={t('agentReviews.searchDraftsPlaceholder')}
               value={search()}
               onInput={(event) => setSearch(event.currentTarget.value)}
             />
-            <div class="max-h-80 overflow-y-auto" aria-label="Drafts">
+            <div
+              class="max-h-80 overflow-y-auto"
+              aria-label={t('agentReviews.drafts')}
+            >
               <For
                 each={visible()}
                 fallback={
                   <p role="status" class="p-3 text-sm text-ink-muted">
-                    No matching drafts.
+                    {t('agentReviews.noDrafts')}
                   </p>
                 }
               >
@@ -167,7 +180,7 @@ export function ReviewNavigation(props: {
           </Panel.Body>
           <Panel.Footer class="justify-end p-3">
             <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-              Done
+              {t('agentReviews.done')}
             </Button>
           </Panel.Footer>
         </Panel>

@@ -94,10 +94,16 @@ export function eventSchedule(
   };
 }
 
+/** Whole days from today: 0 today, 1 tomorrow, -1 yesterday. */
+function dayOffset(day: Date, now: Date): number {
+  return Math.round(
+    (midnight(day).getTime() - midnight(now).getTime()) / 86_400_000
+  );
+}
+
 /** `Today`, `Tomorrow`, `Yesterday`, or the date, with the year when it differs. */
 export function dayLabel(day: Date, now: Date = new Date()): string {
-  const today = midnight(now).getTime();
-  const offset = Math.round((midnight(day).getTime() - today) / 86_400_000);
+  const offset = dayOffset(day, now);
   if (offset === 0) return t('agentCards.agendaToday');
   if (offset === 1) return t('agentCards.agendaTomorrow');
   if (offset === -1) return t('agentCards.agendaYesterday');
@@ -115,17 +121,25 @@ export function dayAndTime(date: Date, now: Date = new Date()): string {
   });
 }
 
+/** One day's entries, its name and how many days it is from today. */
+type DayGroup<T> = {
+  day: Date;
+  label: string;
+  offset: number;
+  entries: T[];
+};
+
 /** Entries grouped by the day they start, days and entries in time order. */
 export function groupByDay<T extends { schedule: EventSchedule }>(
   entries: readonly T[],
   now: Date = new Date()
-): { day: Date; label: string; entries: T[] }[] {
+): DayGroup<T>[] {
   const sorted = [...entries].sort(
     (a, b) =>
       a.schedule.start - b.schedule.start ||
       Number(b.schedule.allDay) - Number(a.schedule.allDay)
   );
-  const days: { day: Date; label: string; entries: T[] }[] = [];
+  const days: DayGroup<T>[] = [];
   for (const entry of sorted) {
     const last = days.at(-1);
     if (last && last.day.getTime() === entry.schedule.day.getTime()) {
@@ -134,6 +148,7 @@ export function groupByDay<T extends { schedule: EventSchedule }>(
       days.push({
         day: entry.schedule.day,
         label: dayLabel(entry.schedule.day, now),
+        offset: dayOffset(entry.schedule.day, now),
         entries: [entry],
       });
     }

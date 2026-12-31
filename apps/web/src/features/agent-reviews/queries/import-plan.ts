@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ImportEntity, NotionImportReport } from '@queries/import';
 import { parseRunErrorKind } from '@service-cognition/import';
 import { match } from 'ts-pattern';
@@ -74,10 +75,14 @@ export function decodePlanEntries(
     if (!metadata.success) return [];
     const plan = metadata.data.plan;
     const linkedFrom =
-      plan.dependencyOf?.map((id) => titles.get(id) ?? 'a row page') ?? [];
+      plan.dependencyOf?.map(
+        (id) => titles.get(id) ?? t('agentReviews.aRowPage')
+      ) ?? [];
     const dependency = linkedFrom.length > 0 ? { linkedFrom } : {};
     const inlineOn =
-      plan.inlineOn?.map((id) => titles.get(id) ?? 'a row page') ?? [];
+      plan.inlineOn?.map(
+        (id) => titles.get(id) ?? t('agentReviews.aRowPage')
+      ) ?? [];
     const placement = inlineOn.length > 0 ? { inlineOn } : {};
     return [
       {

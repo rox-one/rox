@@ -1,4 +1,5 @@
 import { channelMessagePreview } from '@app/features/notifications/notification-metadata';
+import { t } from '@app/lib/i18n';
 import { getBotDisplayName } from '@queries/messages/message-sender';
 import { isChannelPreviewItem, type PreviewItem } from '@queries/preview';
 import type { MessageContext } from '@queries/preview/types';
@@ -31,7 +32,8 @@ function messageAuthor(
   message: MessageContext,
   userName: (senderId: string) => string
 ): string {
-  if (message.guest_name) return `${message.guest_name} (Guest)`;
+  if (message.guest_name)
+    return t('agentCards.guestName', { name: message.guest_name });
   const imported = message.imported_author?.name?.trim();
   if (imported) return imported;
   return (

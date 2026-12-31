@@ -1,8 +1,11 @@
+import { t } from '@app/lib/i18n';
 import { ScrollIndicators } from '@core/component/VerticalScrollIndicators';
 import type { NotionImportReport } from '@queries/import';
 import { cn } from '@ui/utils/classname';
 import { createMemo, createSignal, For, type JSX, Show } from 'solid-js';
 import {
+  type CountNoun,
+  countLabel,
   type ImportReportItem,
   omissionCountLabel,
   omissionNoun,
@@ -12,14 +15,20 @@ import {
 
 type Details = NonNullable<NotionImportReport['details']>;
 
-const choicesByKind = [
-  { kind: 'left_out', label: 'Left out by the reviewed plan' },
-  { kind: 'excluded', label: 'Excluded in the review' },
+const CHOICES_BY_KIND = [
+  {
+    kind: 'left_out',
+    get label() {
+      return t('agentReviews.leftOutByPlan');
+    },
+  },
+  {
+    kind: 'excluded',
+    get label() {
+      return t('agentReviews.excludedInReview');
+    },
+  },
 ] satisfies { kind: ReviewOmission['kind']; label: string }[];
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}
 
 function Disclosure(props: {
   label: string;
@@ -47,11 +56,14 @@ function Disclosure(props: {
   );
 }
 
-function SampleHint(props: { shown: number; total: number; noun: string }) {
+function SampleHint(props: { shown: number; total: number; noun: CountNoun }) {
   return (
     <Show when={props.shown < props.total}>
       <p>
-        Showing {props.shown} of {plural(props.total, props.noun)}.
+        {t('agentReviews.showingOf', {
+          shown: props.shown,
+          what: countLabel(props.noun, props.total),
+        })}
       </p>
     </Show>
   );
@@ -67,7 +79,9 @@ function OmissionList(props: {
         <For each={props.items}>
           {({ item }) => (
             <li>
-              <span class="text-ink">{item.title || 'Untitled'}</span>
+              <span class="text-ink">
+                {item.title || t('agentReviews.untitled')}
+              </span>
               <Show when={item.reason}>{(reason) => <p>{reason()}</p>}</Show>
             </li>
           )}
@@ -88,16 +102,10 @@ function PartialWrites(props: { confirmed: NotionImportReport['confirmed'] }) {
   return (
     <>
       <Show when={rows() > 0}>
-        <p>
-          {plural(rows(), 'row')} {rows() === 1 ? 'was' : 'were'} copied into
-          databases that did not finish importing.
-        </p>
+        <p>{t('agentReviews.partialRows', { count: rows() })}</p>
       </Show>
       <Show when={tasks() > 0}>
-        <p>
-          {plural(tasks(), 'task')} {tasks() === 1 ? 'was' : 'were'} copied into
-          lists that did not finish importing.
-        </p>
+        <p>{t('agentReviews.partialTasks', { count: tasks() })}</p>
       </Show>
     </>
   );
@@ -109,7 +117,7 @@ function ReportScroller(props: { children: JSX.Element }) {
     <div class="relative min-w-0 shrink-0">
       <section
         ref={setScrollRef}
-        aria-label="Import report"
+        aria-label={t('agentReviews.importReport')}
         class="max-h-[40dvh] min-w-0 overflow-y-auto"
       >
         <div>{props.children}</div>
@@ -132,10 +140,14 @@ export function ImportReportDetails(props: {
       database.views.map((view) => ({ database: database.title, view }))
     );
   const choices = createMemo(() =>
-    choicesByKind.map(({ kind, label }) => ({
-      label,
-      totals: omissionTotals(props.details, kind),
-      items: props.details.notImported.filter((choice) => choice.kind === kind),
+    CHOICES_BY_KIND.map((choice) => ({
+      get label() {
+        return choice.label;
+      },
+      totals: omissionTotals(props.details, choice.kind),
+      items: props.details.notImported.filter(
+        (entry) => entry.kind === choice.kind
+      ),
     }))
   );
   const omissions = createMemo(() =>
@@ -188,8 +200,10 @@ export function ImportReportDetails(props: {
           <Disclosure
             label={
               props.failureCount > 0
-                ? `Needs attention · ${plural(props.failureCount, 'item')}`
-                : 'Needs attention'
+                ? t('agentReviews.attentionWhat', {
+                    what: countLabel('item', props.failureCount),
+                  })
+                : t('agentReviews.needsAttention')
             }
             failure
           >
@@ -201,7 +215,7 @@ export function ImportReportDetails(props: {
                   {(failure) => (
                     <li>
                       <span class="text-ink">
-                        {failure.title || 'Untitled'}
+                        {failure.title || t('agentReviews.untitled')}
                       </span>
                       <Show when={failure.reason}> — {failure.reason}</Show>
                     </li>
@@ -219,22 +233,26 @@ export function ImportReportDetails(props: {
         <Show when={needsYou().total > 0}>
           <Disclosure
             expanded
-            label={`Needs you · ${omissionCountLabel(needsYou())}`}
+            label={t('agentReviews.needsYouWhat', {
+              what: omissionCountLabel(needsYou()),
+            })}
           >
             <OmissionList items={byHandItems()} totals={needsYou()} />
           </Disclosure>
         </Show>
         <Show when={reviewed().total > 0}>
           <Disclosure
-            label={`Not imported · ${omissionCountLabel(reviewed())}`}
+            label={t('agentReviews.notImportedWhat', {
+              what: omissionCountLabel(reviewed()),
+            })}
           >
             <For each={choices()}>
-              {({ label, items, totals }) => (
-                <Show when={totals.total > 0}>
+              {(choice) => (
+                <Show when={choice.totals.total > 0}>
                   <p class="font-medium text-ink">
-                    {label} · {omissionCountLabel(totals)}
+                    {choice.label} · {omissionCountLabel(choice.totals)}
                   </p>
-                  <OmissionList items={items} totals={totals} />
+                  <OmissionList items={choice.items} totals={choice.totals} />
                 </Show>
               )}
             </For>
@@ -242,7 +260,9 @@ export function ImportReportDetails(props: {
         </Show>
         <Show when={omitted().count > 0}>
           <Disclosure
-            label={`Couldn’t be copied · ${plural(omitted().count, 'item')}`}
+            label={t('agentReviews.notCopiedWhat', {
+              what: countLabel('item', omitted().count),
+            })}
           >
             <ul class="list-disc space-y-2 pl-4">
               <For each={omissions()}>{(note) => <li>{note.message}</li>}</For>
@@ -255,7 +275,11 @@ export function ImportReportDetails(props: {
           </Disclosure>
         </Show>
         <Show when={viewCount() > 0}>
-          <Disclosure label={`View changes · ${plural(viewCount(), 'view')}`}>
+          <Disclosure
+            label={t('agentReviews.viewChangesWhat', {
+              what: countLabel('view', viewCount()),
+            })}
+          >
             <ul class="list-disc space-y-2 pl-4">
               <For each={views()}>
                 {({ database, view }) => (
@@ -293,7 +317,9 @@ export function ImportReportDetails(props: {
         </Show>
         <Show when={tabCount() > 0}>
           <Disclosure
-            label={`Tab choices · ${plural(tabCount(), 'placement')}`}
+            label={t('agentReviews.tabChoicesWhat', {
+              what: countLabel('placement', tabCount()),
+            })}
           >
             <ul class="list-disc space-y-2 pl-4">
               <For each={props.details.tabChoices}>
@@ -306,15 +332,12 @@ export function ImportReportDetails(props: {
                       {choice.database}
                     </span>
                     {' · '}
-                    Notion didn’t say which tab was showing. We used{' '}
-                    {choice.tab}.
+                    {t('agentReviews.tabUsed', { tab: choice.tab })}
                   </li>
                 )}
               </For>
             </ul>
-            <p>
-              For these references, Rox used the first tab returned by Notion.
-            </p>
+            <p>{t('agentReviews.firstTab')}</p>
             <SampleHint
               shown={props.details.tabChoices.length}
               total={tabCount()}
@@ -324,7 +347,9 @@ export function ImportReportDetails(props: {
         </Show>
         <Show when={otherCount() > 0}>
           <Disclosure
-            label={`Other details · ${plural(otherCount(), 'notice')}`}
+            label={t('agentReviews.otherDetailsWhat', {
+              what: countLabel('notice', otherCount()),
+            })}
           >
             <ul class="list-disc space-y-2 pl-4">
               <For each={otherNotes()}>{(note) => <li>{note.message}</li>}</For>

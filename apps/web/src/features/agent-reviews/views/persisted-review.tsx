@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Skeleton } from '@ui/components/Skeleton';
@@ -61,13 +62,13 @@ export function PersistedReview(props: {
       </Show>
       <Show when={query.isError}>
         <p role="alert" class="text-sm text-ink-muted">
-          This review could not be loaded.{' '}
+          {t('agentReviews.reviewLoadFailed')}{' '}
           <button
             type="button"
             class="underline"
             onClick={() => fireAndForget(query.refetch(), 'agent-reviews')}
           >
-            Retry
+            {t('agentReviews.retry')}
           </button>
         </p>
       </Show>
@@ -109,7 +110,7 @@ export function PersistedReview(props: {
               // A kind newer than this app: say so instead of failing to draw.
               .exhaustive(() => (
                 <p class="text-sm text-ink-muted">
-                  This review can’t be shown in this version of Rox.
+                  {t('agentReviews.reviewUnsupported')}
                 </p>
               ))
           );
@@ -129,7 +130,7 @@ function crmDeletionReview(review: Review) {
 function ReviewCardSkeleton() {
   return (
     <Skeleton.Root
-      label="Loading review"
+      label={t('agentReviews.loadingReview')}
       class="flex flex-col gap-2 rounded-xl border border-edge-muted p-3"
     >
       <Skeleton.Line size="sm" width="1/3" />

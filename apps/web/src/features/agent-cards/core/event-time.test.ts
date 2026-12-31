@@ -111,10 +111,10 @@ describe('agenda days', () => {
       NOW
     );
     expect(
-      days.map((day) => [day.label, day.entries.map((e) => e.name)])
+      days.map((day) => [day.label, day.offset, day.entries.map((e) => e.name)])
     ).toEqual([
-      ['Today', ['standup', 'lunch']],
-      ['Tomorrow', ['offsite', 'review']],
+      ['Today', 0, ['standup', 'lunch']],
+      ['Tomorrow', 1, ['offsite', 'review']],
     ]);
   });
 });

@@ -11,7 +11,7 @@ import type { FieldFilters } from '@app/features/next-soup/filters/filter-store/
 import { entityMatchesQuery } from '@app/features/next-soup/filters/query-filters';
 import { openEntityInSplitFromUnifiedList } from '@app/features/next-soup/utils';
 import { withEntityNotifications } from '@app/features/soup/entity-notifications';
-import { t } from '@app/lib/i18n';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import type { EntityIconSelector } from '@core/component/EntityIcon';
 import { ListEntityMetadataQueryProvider } from '@entity';
@@ -173,20 +173,36 @@ function LoadedReferenceRow(props: { type: LoadableType; id: string }) {
   );
 }
 
-/** CRM kinds by the names the CRM gives them. */
-const KIND_LABEL_BY_TYPE: Partial<Record<EntityRef['type'], string>> = {
-  crm_company: 'Company',
-  crm_contact: 'Person',
-  crm_pipeline: 'Pipeline',
+/** A kind of item, as a reader would name it. */
+const KIND_LABEL_BY_TYPE: Record<EntityRef['type'], TranslationKey> = {
+  user: 'agentCards.kindPerson',
+  chat: 'agentCards.kindChat',
+  document: 'agentCards.kindDocument',
+  project: 'agentCards.kindFolder',
+  email_thread: 'agentCards.kindEmail',
+  email: 'agentCards.kindEmail',
+  calendar_event: 'agentCards.kindEvent',
+  team: 'agentCards.kindTeam',
+  call: 'agentCards.kindCall',
+  foreign_entity: 'agentCards.kindExternalItem',
+  static_file: 'agentCards.kindFile',
+  crm_company: 'agentCards.kindCompany',
+  crm_contact: 'agentCards.kindPerson',
+  crm_pipeline: 'agentCards.kindPipeline',
+  reminder: 'agentCards.kindReminder',
+  skill: 'agentCards.kindSkill',
+  agent_session: 'agentCards.kindAgentSession',
+  scheduled_action: 'agentCards.kindRoutine',
+  routine: 'agentCards.kindRoutine',
+  initiative: 'agentCards.kindProject',
+  database: 'agentCards.kindDatabase',
+  database_row: 'agentCards.kindDatabaseRow',
+  form: 'agentCards.kindForm',
+  external_chat: 'agentCards.kindExternalChat',
+  channel: 'agentCards.kindChannel',
+  channel_message: 'agentCards.kindChannelMessage',
+  channel_thread: 'agentCards.kindChannelThread',
 };
-
-/** A kind of item, as a reader would name it: `static_file` → `Static file`. */
-function kindLabel(type: EntityRef['type']): string {
-  const label = KIND_LABEL_BY_TYPE[type];
-  if (label) return label;
-  const words = type.replaceAll('_', ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 /**
  * A ref the soup query did not return. A channel message loads through its
@@ -199,8 +215,10 @@ function ReferenceRow(props: { entity: EntityRef }) {
       fallback={
         <PlainRow
           icon="default"
-          title={kindLabel(props.entity.type)}
-          meta="Can't be shown here"
+          title={t(
+            KIND_LABEL_BY_TYPE[props.entity.type] ?? 'agentCards.kindOther'
+          )}
+          meta={t('agentCards.cannotShowHere')}
           muted
         />
       }
@@ -310,7 +328,7 @@ function Rows(props: ListProps) {
     return missing.slice(0, rowsLeft);
   });
   const count = () => entities().length + unresolved().length;
-  const counted = () => `${count()} ${count() === 1 ? 'item' : 'items'}`;
+  const counted = () => t('agentCards.itemCount', { count: count() });
 
   return (
     <CollectionCard

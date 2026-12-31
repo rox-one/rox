@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ThrownResultError, thrownResultErrorHasCode } from '@core/util/result';
 import { INVALID_REVIEW_DECISION } from '@service-agent-harness/reviews';
@@ -16,7 +17,11 @@ export function createReviewController(
 ) {
   const [saved, setSaved] = createSignal(source());
   const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal<string>();
+  const [errorKey, setError] = createSignal<TranslationKey>();
+  const error = () => {
+    const key = errorKey();
+    return key ? t(key) : undefined;
+  };
   const [saving, setSaving] = createSignal(false);
   const [validation, setValidation] = createSignal<string>();
   // Bumped whenever the saved drafts replace what the editors were mounted
@@ -71,9 +76,7 @@ export function createReviewController(
       await saveDrafts();
       return true;
     } catch {
-      setError(
-        'This review could not be saved. Your edits remain here. Reload the saved review before trying again.'
-      );
+      setError('agentReviews.saveFailed');
       return false;
     } finally {
       setSaving(false);
@@ -115,9 +118,7 @@ export function createReviewController(
         setValidation(failure.message);
         return false;
       }
-      setError(
-        'The review changed or the request could not be confirmed. Reload its saved status before taking another action.'
-      );
+      setError('agentReviews.actionUnconfirmed');
       return false;
     } finally {
       setBusy(false);
@@ -137,7 +138,7 @@ export function createReviewController(
       setError(undefined);
       return true;
     } catch {
-      setError('The saved review could not be loaded. Please try again.');
+      setError('agentReviews.reloadFailed');
       return false;
     } finally {
       setBusy(false);

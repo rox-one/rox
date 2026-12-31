@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { EntityIcon } from '@core/component/EntityIcon';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import { Badge, badgeTriggerClasses } from '@ui/components/Badge';
@@ -8,6 +9,7 @@ import { Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import {
   canCopySkippedPage,
+  countLabel,
   type ImportDraft,
   type ImportPlanDecision,
   type ImportPlanNode,
@@ -20,38 +22,46 @@ const MAX_INDENT_LEVEL = 4;
 
 function decisionLabel(decision: ImportPlanDecision | null): string {
   return match(decision)
-    .with('copy', () => 'Copy')
-    .with('tasks', () => 'Tasks')
-    .with('skip', () => 'Skip')
-    .with('hand', () => 'Needs you')
-    .with(null, () => 'Deciding…')
+    .with('copy', () => t('agentReviews.decisionCopy'))
+    .with('tasks', () => t('agentReviews.tasks'))
+    .with('skip', () => t('agentReviews.decisionSkip'))
+    .with('hand', () => t('agentReviews.needsYou'))
+    .with(null, () => t('agentReviews.deciding'))
     .exhaustive();
 }
 
 /** e.g. "2,365 tasks — Fix login redirect, Q3 pricing page, …". */
 function rowsLine(node: ImportPlanNode, showEstimate: boolean): string {
-  const titles = node.sampleTitles.map((title) => title || 'Untitled');
+  const titles = node.sampleTitles.map(
+    (title) => title || t('agentReviews.untitled')
+  );
   if (!showEstimate) {
-    return titles.length > 0 ? `Plan sample — ${titles.join(', ')}` : '';
+    return titles.length > 0
+      ? t('agentReviews.planSample', { titles: titles.join(', ') })
+      : '';
   }
-  const count = (node.rows ?? node.sampleTitles.length).toLocaleString('en-US');
-  const noun = node.decision === 'tasks' ? 'tasks' : 'rows';
+  const rows = node.rows ?? node.sampleTitles.length;
+  const count = countLabel(node.decision === 'tasks' ? 'task' : 'row', rows);
   const more =
     (node.rows ?? 0) > node.sampleTitles.length && node.sampleTitles.length > 0
       ? ', …'
       : '';
-  return titles.length > 0
-    ? `${count} ${noun} — ${titles.join(', ')}${more}`
-    : `${count} ${noun}`;
+  return titles.length > 0 ? `${count} — ${titles.join(', ')}${more}` : count;
 }
 
 /** e.g. "Status from “Stage” · Due from “Deadline”". */
 function taskFieldsLine(fields: ImportTaskFields): string {
   return [
-    fields.status ? `Status from “${fields.status}”` : '',
-    fields.priority ? `Priority from “${fields.priority}”` : '',
-    fields.due ? `Due from “${fields.due}”` : '',
-    fields.assignee ? `Assignee from “${fields.assignee}”` : '',
+    fields.status
+      ? t('agentReviews.statusFrom', { column: fields.status })
+      : '',
+    fields.priority
+      ? t('agentReviews.priorityFrom', { column: fields.priority })
+      : '',
+    fields.due ? t('agentReviews.dueFrom', { column: fields.due }) : '',
+    fields.assignee
+      ? t('agentReviews.assigneeFrom', { column: fields.assignee })
+      : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -73,7 +83,9 @@ function DecisionBadge(props: {
           'text-ink-extra-muted'
       )}
     >
-      {props.link ? 'Link' : decisionLabel(props.decision)}
+      {props.link
+        ? t('agentReviews.decisionLink')
+        : decisionLabel(props.decision)}
     </Badge>
   );
   return (
@@ -96,7 +108,8 @@ function SharingBadge(props: {
   muted: boolean;
   onSharedChange: (shared: boolean) => void;
 }) {
-  const label = () => (props.shared ? 'Team' : 'Only you');
+  const label = () =>
+    props.shared ? t('agentReviews.sharedTeam') : t('agentReviews.onlyYou');
   const tone = () =>
     cn(
       props.shared && !props.muted ? 'text-accent' : 'text-ink-muted',
@@ -116,8 +129,8 @@ function SharingBadge(props: {
         aria-pressed={props.shared}
         aria-label={
           props.shared
-            ? `Make ${props.title} only visible to you`
-            : `Share ${props.title} with your team`
+            ? t('agentReviews.makePrivate', { title: props.title })
+            : t('agentReviews.shareWithTeam', { title: props.title })
         }
         class={badgeTriggerClasses({
           variant: 'outline',
@@ -152,16 +165,18 @@ function RowStatus(props: { node: ImportPlanNode; excluded: boolean }) {
       fallback={
         <span class="shrink-0 text-xs text-ink-muted">
           {match(props.node.status)
-            .with('imported', () => 'Imported')
-            .with('importing', () => 'Writing…')
+            .with('imported', () => t('agentReviews.rowImported'))
+            .with('importing', () => t('agentReviews.rowWriting'))
             .with('discarded', () =>
-              props.node.decision === 'hand' ? 'Needs you' : 'Left out'
+              props.node.decision === 'hand'
+                ? t('agentReviews.needsYou')
+                : t('agentReviews.rowLeftOut')
             )
             .with('staged', () =>
               props.node.decision === 'hand'
-                ? 'Needs you'
+                ? t('agentReviews.needsYou')
                 : isWritten(props.node.decision) && !props.excluded
-                  ? 'Waiting'
+                  ? t('agentReviews.rowWaiting')
                   : ''
             )
             .exhaustive()}
@@ -171,9 +186,9 @@ function RowStatus(props: { node: ImportPlanNode; excluded: boolean }) {
       {(error) => (
         <span
           class="shrink-0 text-xs text-failure"
-          aria-label={`Failed: ${error()}`}
+          aria-label={t('agentReviews.failedReason', { reason: error() })}
         >
-          Failed
+          {t('agentReviews.failed')}
         </span>
       )}
     </Show>
@@ -240,7 +255,15 @@ export function ImportPlanRow(props: {
                 type="button"
                 class="flex size-4 shrink-0 items-center justify-center rounded-sm text-ink-muted touch:size-8 not-touch:hover:text-ink"
                 aria-expanded={props.showingRows}
-                aria-label={`${props.showingRows ? 'Hide' : 'Show'} rows of ${props.node.title || 'Untitled'}`}
+                aria-label={
+                  props.showingRows
+                    ? t('agentReviews.hideRows', {
+                        title: props.node.title || t('agentReviews.untitled'),
+                      })
+                    : t('agentReviews.showRows', {
+                        title: props.node.title || t('agentReviews.untitled'),
+                      })
+                }
                 onClick={() => props.onToggleRows()}
               >
                 <CaretDown
@@ -257,7 +280,11 @@ export function ImportPlanRow(props: {
             type="button"
             class="flex size-4 shrink-0 items-center justify-center rounded-sm text-ink-muted touch:size-8 not-touch:hover:text-ink"
             aria-expanded={!props.collapsed}
-            aria-label={`${props.collapsed ? 'Show' : 'Hide'} what is inside ${props.node.title}`}
+            aria-label={
+              props.collapsed
+                ? t('agentReviews.showInside', { title: props.node.title })
+                : t('agentReviews.hideInside', { title: props.node.title })
+            }
             onClick={() => props.onToggleExpanded()}
           >
             <CaretDown
@@ -280,7 +307,7 @@ export function ImportPlanRow(props: {
           >
             <Checkbox.Control />
             <Checkbox.Label class="sr-only">
-              Import {props.node.title}
+              {t('agentReviews.importTitle', { title: props.node.title })}
             </Checkbox.Label>
           </Checkbox>
         </Show>
@@ -302,12 +329,14 @@ export function ImportPlanRow(props: {
         <span class="flex min-w-0 flex-1 flex-col mobile:contents">
           <TruncatedText
             class="text-sm mobile:min-w-0 mobile:flex-1 mobile:whitespace-normal mobile:wrap-break-word"
-            text={props.node.title || 'Untitled'}
+            text={props.node.title || t('agentReviews.untitled')}
           />
           <Show when={linkedFrom()?.length}>
             <TruncatedText
               class="text-xs text-ink-muted mobile:order-last mobile:basis-full mobile:whitespace-normal mobile:wrap-break-word"
-              text={`Linked from ${linkedFrom()?.join(', ')}`}
+              text={t('agentReviews.linkedFrom', {
+                titles: linkedFrom()?.join(', ') ?? '',
+              })}
             />
           </Show>
           <Show when={props.node.decision === 'hand' && props.node.reason}>
@@ -333,12 +362,12 @@ export function ImportPlanRow(props: {
             }
           >
             <span class="shrink-0 text-xs text-ink-muted">
-              {props.node.rows} rows
+              {countLabel('row', props.node.rows ?? 0)}
             </span>
           </Show>
           <Show when={written()}>
             <SharingBadge
-              title={props.node.title || 'Untitled'}
+              title={props.node.title || t('agentReviews.untitled')}
               shared={props.shared}
               reason={props.node.sharedReason}
               toggleable={

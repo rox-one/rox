@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import type { AgentConversation } from '@service-agent-harness/agent-conversations';
 import { ConversationActivity } from './components/conversation-activity';
@@ -32,10 +33,7 @@ export function AgentConversationControls(props: {
     );
   const mutation = useAgentConversationControl({
     onSuccess: props.onChanged,
-    onError: () =>
-      toast.failure(
-        'Could not update this conversation. Refresh and try again.'
-      ),
+    onError: () => toast.failure(t('agentCards.conversationUpdateFailed')),
   });
   const failure = () => {
     const state = failed()?.state;

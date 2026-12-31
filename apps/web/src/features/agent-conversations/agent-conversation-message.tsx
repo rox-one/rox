@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import type {
   AgentConversation,
@@ -30,7 +31,7 @@ export function AgentConversationContextBoundary(props: { messageId: string }) {
         class="my-5 flex items-center gap-3 text-xs text-ink-muted"
       >
         <span class="h-px flex-1 bg-edge-muted" />
-        Fresh context · earlier messages kept
+        {t('agentCards.freshContext')}
         <span class="h-px flex-1 bg-edge-muted" />
       </div>
     </Show>
@@ -85,8 +86,7 @@ function TurnStatus(props: {
   const failed = () => FAILED.includes(props.turn.state);
   const mutation = useAgentConversationControl({
     onSuccess: props.onChanged,
-    onError: () =>
-      toast.failure('Could not retry this message. Refresh and try again.'),
+    onError: () => toast.failure(t('agentCards.messageRetryFailed')),
   });
   return (
     <div
@@ -95,12 +95,12 @@ function TurnStatus(props: {
     >
       <span>
         {props.turn.state === 'queued'
-          ? 'Queued'
+          ? t('agentCards.queued')
           : props.turn.state === 'interrupted'
-            ? 'Interrupted. Review completed actions before retrying.'
+            ? t('agentCards.interrupted')
             : props.turn.state === 'stopped'
-              ? 'Stopped'
-              : 'Could not finish this message.'}
+              ? t('agentCards.stopped')
+              : t('agentCards.messageFailed')}
       </span>
       <Show when={failed() && retryable()}>
         <Button
@@ -115,7 +115,7 @@ function TurnStatus(props: {
             })
           }
         >
-          Retry message
+          {t('agentCards.retryMessage')}
         </Button>
       </Show>
     </div>

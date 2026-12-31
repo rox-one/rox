@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { isMobile } from '@core/mobile/isMobile';
 import IconAsana from '@icon/import/asana.svg';
 import { ClickUpIcon } from '@icon/import/clickup-icon';
@@ -18,6 +19,7 @@ import { cn } from '@ui/utils/classname';
 import { createMemo, createSignal, For, type JSX, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import {
+  countLabel,
   failureCopy,
   type ImportDraft,
   type ImportedCopy,
@@ -36,17 +38,13 @@ import {
 import { ImportPlanRow } from './import-plan-row';
 import { ImportReportDetails } from './import-report-details';
 
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}
-
 function ProgressBar(props: { done: number; total: number }) {
   const percent = () =>
     props.total > 0 ? Math.round((props.done / props.total) * 100) : 0;
   return (
     <div
       role="progressbar"
-      aria-label="Import progress"
+      aria-label={t('agentReviews.importProgress')}
       aria-valuemin={0}
       aria-valuemax={props.total}
       aria-valuenow={props.done}
@@ -61,7 +59,7 @@ function ProgressBar(props: { done: number; total: number }) {
 }
 
 function failedItemSentence(count: number) {
-  return `${count}\u00a0${count === 1 ? 'item' : 'items'} couldn’t be imported.`;
+  return t('agentReviews.itemsFailed', { count });
 }
 
 /** A failed plan or write: a plain first line, then what happened, muted. */
@@ -78,7 +76,10 @@ function Failure(props: {
       <p class="text-sm text-failure">
         {copy().headline}
         <Show when={props.dismissed}>
-          <span class="text-ink-muted"> Dismissed.</span>
+          <span class="text-ink-muted">
+            {' '}
+            {t('agentReviews.dismissedSentence')}
+          </span>
         </Show>
       </p>
       <Show when={copy().detail}>
@@ -100,10 +101,14 @@ function PhaseStatus(props: {
   const imported = () => props.progress?.imported ?? 0;
   const outcome = () => {
     if (isCrmSource(props.source)) {
-      return `Imported ${plural(imported(), 'object')}`;
+      return t('agentReviews.importedWhat', {
+        what: countLabel('object', imported()),
+      });
     }
     if (props.source === 'google_drive') {
-      return `Imported ${plural(imported(), 'item')}`;
+      return t('agentReviews.importedWhat', {
+        what: countLabel('item', imported()),
+      });
     }
     const confirmed = props.progress?.confirmed;
     const failures =
@@ -112,29 +117,38 @@ function PhaseStatus(props: {
     if (!confirmed) {
       // Without confirmed counts, say how many of the planned objects made it.
       return failures > 0
-        ? `Imported ${imported()} of ${plural(imported() + failures, 'object')}`
-        : `Imported ${plural(imported(), 'object')}`;
+        ? t('agentReviews.importedOf', {
+            done: imported(),
+            what: countLabel('object', imported() + failures),
+          })
+        : t('agentReviews.importedWhat', {
+            what: countLabel('object', imported()),
+          });
     }
     const parts = [
-      confirmed.documents > 0 ? plural(confirmed.documents, 'page') : '',
+      confirmed.documents > 0 ? countLabel('page', confirmed.documents) : '',
       confirmed.databases > 0
-        ? `${plural(confirmed.databases, 'database')} (${plural(confirmed.databaseRows - (confirmed.partialDatabaseRows ?? 0), 'row')})`
+        ? `${countLabel('database', confirmed.databases)} (${countLabel('row', confirmed.databaseRows - (confirmed.partialDatabaseRows ?? 0))})`
         : '',
       confirmed.taskLists > 0
-        ? `${plural(confirmed.taskLists, 'task list')} (${plural(confirmed.tasks - (confirmed.partialTasks ?? 0), 'task')})`
+        ? `${countLabel('taskList', confirmed.taskLists)} (${countLabel('task', confirmed.tasks - (confirmed.partialTasks ?? 0))})`
         : '',
     ].filter(Boolean);
-    const volume = new Intl.ListFormat('en', { type: 'conjunction' }).format(
-      parts
-    );
+    const volume = new Intl.ListFormat(formatLocale(), {
+      type: 'conjunction',
+    }).format(parts);
     const leftOut = omissionTotals(props.progress?.details);
     const needsYou = omissionTotals(props.progress?.details, 'by_hand');
-    const written = volume ? `Imported ${volume}.` : 'Nothing was imported.';
+    const written = volume
+      ? t('agentReviews.importedSentence', { what: volume })
+      : t('agentReviews.nothingImported');
     const choices =
-      leftOut.total > 0 ? ` ${omissionCountLabel(leftOut)} left out.` : '';
+      leftOut.total > 0
+        ? ` ${t('agentReviews.leftOutSentence', { what: omissionCountLabel(leftOut) })}`
+        : '';
     const byHand =
       needsYou.total > 0
-        ? ` ${omissionCountLabel(needsYou)} ${needsYou.total === 1 ? 'needs' : 'need'} you.`
+        ? ` ${t('agentReviews.byHandSentence', { count: needsYou.total, what: omissionCountLabel(needsYou) })}`
         : '';
     return written + choices + byHand + failed;
   };
@@ -166,23 +180,29 @@ function PhaseStatus(props: {
         .returnType<JSX.Element>()
         .with('preparing', () => (
           <p role="status" class="text-xs text-ink-muted">
-            Preparing the import plan…
+            {t('agentReviews.preparingPlan')}
           </p>
         ))
         .with('planning', 'plan', () => null)
         .with('starting', () => (
           <p role="status" class="text-xs text-ink-muted">
-            Starting the import…
+            {t('agentReviews.startingImport')}
           </p>
         ))
         .with('importing', () => (
           <div class="flex flex-col gap-1.5">
             <ProgressBar done={imported()} total={total()} />
             <p role="status" class="text-xs text-ink-muted">
-              {imported()} of {total()} imported
+              {t('agentReviews.importProgressCount', {
+                done: imported(),
+                total: total(),
+              })}
               <Show when={(props.progress?.writing ?? 0) > 0}>
                 {' '}
-                · {props.progress?.writing} writing
+                ·{' '}
+                {t('agentReviews.writingCount', {
+                  count: props.progress?.writing ?? 0,
+                })}
               </Show>
             </p>
           </div>
@@ -197,12 +217,9 @@ function PhaseStatus(props: {
         ))
         .with('stopped', () => (
           <p role="status" class="text-sm text-ink">
-            Import stopped —{' '}
-            {plural(
-              imported(),
-              isCrmSource(props.source) ? 'imported object' : 'imported item'
-            )}{' '}
-            {imported() === 1 ? 'stays' : 'stay'}
+            {isCrmSource(props.source)
+              ? t('agentReviews.stoppedObjects', { count: imported() })
+              : t('agentReviews.stoppedItems', { count: imported() })}
           </p>
         ))
         .with('failed', () => (
@@ -218,7 +235,7 @@ function PhaseStatus(props: {
             when={planFailure()}
             fallback={
               <p role="status" class="text-sm text-ink-muted">
-                Dismissed — nothing was imported
+                {t('agentReviews.dismissedNothing')}
               </p>
             }
           >
@@ -234,8 +251,7 @@ function PhaseStatus(props: {
         ))
         .with('unknown', () => (
           <p role="alert" class="text-sm text-failure">
-            {error() ??
-              'The import may not have started. Check Rox before trying again.'}
+            {error() ?? t('agentReviews.importUnknown')}
           </p>
         ))
         .exhaustive()}
@@ -252,7 +268,10 @@ function AlreadyInMacro(props: {
 }) {
   const [expanded, setExpanded] = createSignal(false);
   return (
-    <section aria-label="Already in Rox" class="flex min-w-0 flex-col gap-1">
+    <section
+      aria-label={t('agentReviews.alreadyInRox')}
+      class="flex min-w-0 flex-col gap-1"
+    >
       <button
         type="button"
         class="flex min-w-0 items-center gap-1.5 self-start rounded-sm text-left text-xs text-ink-muted touch:min-h-[44px] not-touch:hover:text-ink"
@@ -271,7 +290,7 @@ function AlreadyInMacro(props: {
         <ul class="flex min-w-0 flex-col gap-0.5 pl-4.5">
           <For each={props.entries}>
             {(entry) => {
-              const title = () => entry.title || 'Untitled';
+              const title = () => entry.title || t('agentReviews.untitled');
               const href = () => props.entityHref(entry.alreadyImported);
               return (
                 <li class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 py-1 text-sm touch:min-h-[44px]">
@@ -294,7 +313,9 @@ function AlreadyInMacro(props: {
                     )}
                   </Show>
                   <span class="min-w-0 truncate text-xs text-ink-muted">
-                    by {entry.alreadyImported.by}
+                    {t('agentReviews.importedBy', {
+                      person: entry.alreadyImported.by,
+                    })}
                   </span>
                 </li>
               );
@@ -365,7 +386,7 @@ function PlanTotals(props: { totals: ImportTotal[] }) {
   return (
     <Show when={props.totals.length > 0}>
       <dl
-        aria-label="Plan totals"
+        aria-label={t('agentReviews.planTotals')}
         class="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs"
       >
         <For each={props.totals}>
@@ -451,17 +472,18 @@ function PlanContents(
             (props.volume.databases > 0 || props.volume.taskLists > 0)
           }
         >
-          <p class="text-xs text-ink-muted">
-            Row and task counts are estimates.
-          </p>
+          <p class="text-xs text-ink-muted">{t('agentReviews.estimates')}</p>
         </Show>
       </Show>
       <Show when={!details() && props.progress?.warnings?.length}>
         <details open={!isMobile()} class="min-w-0 text-xs text-ink-muted">
           <summary class="min-h-11 content-center">
-            {plural(props.progress?.warnings?.length ?? 0, 'notice')}
+            {countLabel('notice', props.progress?.warnings?.length ?? 0)}
           </summary>
-          <ul aria-label="Import warnings" class="wrap-break-word">
+          <ul
+            aria-label={t('agentReviews.importWarnings')}
+            class="wrap-break-word"
+          >
             <For each={props.progress?.warnings}>
               {(warning) => <li>{warning}</li>}
             </For>
@@ -481,7 +503,7 @@ function PlanContents(
                 disabled={props.working}
                 onClick={() => reload()()}
               >
-                Reload saved review
+                {t('agentReviews.reloadReview')}
               </Button>
             )}
           </Show>
@@ -519,8 +541,8 @@ function PlanContents(
       <Show when={props.startedByAgent}>
         <p class="text-xs text-ink-muted">
           {props.canAct
-            ? 'Started by the agent at your request'
-            : "Started by the agent at the owner's request"}
+            ? t('agentReviews.startedAtYourRequest')
+            : t('agentReviews.startedAtOwnerRequest')}
         </p>
       </Show>
       <Show
@@ -531,7 +553,7 @@ function PlanContents(
               when={!props.planLoading}
               fallback={
                 <Skeleton.Root
-                  label="Loading the import plan"
+                  label={t('agentReviews.loadingPlan')}
                   class="flex flex-col"
                 >
                   <For each={[160, 120, 200, 140, 96]}>
@@ -550,15 +572,15 @@ function PlanContents(
             >
               <p class="text-xs text-ink-muted">
                 {props.alreadyInMacro.length > 0
-                  ? 'Everything shared by this source is already in Rox.'
-                  : 'The plan has no items to show.'}
+                  ? t('agentReviews.everythingInRox')
+                  : t('agentReviews.planEmpty')}
               </p>
             </Show>
           </Show>
         }
       >
         <ul
-          aria-label="Import plan"
+          aria-label={t('agentReviews.importPlan')}
           class={cn(
             'min-w-0 overflow-x-hidden',
             props.full
@@ -605,7 +627,7 @@ function PlanContents(
               class="self-start"
               onClick={() => open()()}
             >
-              Open full review
+              {t('agentReviews.openFullReview')}
             </Button>
           )}
         </Show>
@@ -619,13 +641,18 @@ function PlanContents(
         />
       </Show>
       <Show when={!details() && failures().length > 0}>
-        <section aria-label="Failures" class="flex flex-col gap-1">
+        <section
+          aria-label={t('agentReviews.failures')}
+          class="flex flex-col gap-1"
+        >
           <h4 class="text-xs font-medium text-ink-muted">
             {isCrmSource(props.source) || props.source === 'google_drive'
-              ? `${plural(
-                  props.progress?.failureCount ?? failures().length,
-                  isCrmSource(props.source) ? 'object' : 'item'
-                )} couldn't be imported`
+              ? t('agentReviews.whatFailed', {
+                  what: countLabel(
+                    isCrmSource(props.source) ? 'object' : 'item',
+                    props.progress?.failureCount ?? failures().length
+                  ),
+                })
               : failedItemSentence(
                   props.progress?.failureCount ?? failures().length
                 )}
@@ -634,7 +661,9 @@ function PlanContents(
             <For each={failures()}>
               {(failure) => (
                 <li class="min-w-0 text-xs text-ink-muted wrap-break-word">
-                  <span class="text-ink">{failure.title || 'Untitled'}</span>
+                  <span class="text-ink">
+                    {failure.title || t('agentReviews.untitled')}
+                  </span>
                   <Show when={failure.reason}> — {failure.reason}</Show>
                 </li>
               )}
@@ -645,8 +674,7 @@ function PlanContents(
       <Show when={props.canAct && (choosing() || planning())}>
         <footer class="flex flex-wrap items-center justify-end gap-2">
           <p class="mr-auto min-w-0 text-xs text-ink-muted">
-            You can stop the import while it runs; anything already imported
-            stays.
+            {t('agentReviews.stopHint')}
           </p>
           <Button
             variant="ghost"
@@ -654,7 +682,7 @@ function PlanContents(
             disabled={!props.dismissable}
             onClick={() => props.onDismiss()}
           >
-            Dismiss
+            {t('agentReviews.dismiss')}
           </Button>
           <Button
             variant={props.full ? 'primary' : 'secondary'}
@@ -663,8 +691,10 @@ function PlanContents(
             onClick={() => props.onApprove()}
           >
             {planning()
-              ? 'Import'
-              : `Import ${volumeLabel(props.volume, props.source)}`}
+              ? t('agentReviews.import')
+              : t('agentReviews.importWhat', {
+                  what: volumeLabel(props.volume, props.source),
+                })}
           </Button>
         </footer>
       </Show>
@@ -681,7 +711,7 @@ function PlanContents(
               disabled={!props.dismissable}
               onClick={() => props.onDismiss()}
             >
-              Dismiss
+              {t('agentReviews.dismiss')}
             </Button>
           </Show>
           <Show when={reconnect() && props.onReconnect}>
@@ -692,7 +722,9 @@ function PlanContents(
                 disabled={props.reconnecting}
                 onClick={() => onReconnect()()}
               >
-                Reconnect {sourceLabel(props.source ?? 'notion')}
+                {t('agentReviews.reconnectSource', {
+                  source: sourceLabel(props.source ?? 'notion'),
+                })}
               </Button>
             )}
           </Show>
@@ -706,7 +738,9 @@ function PlanContents(
             disabled={props.stopping}
             onClick={() => props.onStop()}
           >
-            {props.stopping ? 'Stopping…' : 'Stop'}
+            {props.stopping
+              ? t('agentReviews.stopping')
+              : t('agentReviews.stop')}
           </Button>
         </footer>
       </Show>

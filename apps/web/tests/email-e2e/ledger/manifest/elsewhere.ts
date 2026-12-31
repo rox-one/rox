@@ -609,8 +609,7 @@ export const elsewhere = {
         'src/lib/core/component/AI/component/tool/email/DraftComposer.tsx',
       ],
       toasts: [
-        // biome-ignore lint/suspicious/noTemplateCurlyInString: the toast's key as the source spells it
-        'src/lib/core/component/AI/component/tool/email/DraftComposer.tsx#Failed to attach ${file.name}',
+        'src/lib/core/component/AI/component/tool/email/DraftComposer.tsx#chatTools.attachFailed',
       ],
     },
     {

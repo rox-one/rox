@@ -129,7 +129,7 @@ function FixedHeightDemo() {
               </For>
             </CardBody>
             <CardFooter small>
-              <CardHiddenCount total={FILES.length} noun="files" />
+              <CardHiddenCount total={FILES.length} />
             </CardFooter>
           </Card>
         )}

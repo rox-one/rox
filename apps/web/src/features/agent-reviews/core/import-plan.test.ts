@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   alreadyInMacro,
   alreadyInMacroSummary,
@@ -25,6 +26,8 @@ import {
   visiblePlanNodes,
   volumeLabel,
 } from './import-plan';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const unshared = {
   sampleTitles: [],

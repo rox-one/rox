@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { AgentSessionEntity } from '@entity';
 import type {
   FoldedMessage,
@@ -14,6 +15,7 @@ import {
 export type AgentUpdate = {
   id: string;
   sessionId: string;
+  /** Empty for a conversation nobody named. */
   sessionName: string;
   updatedAt: number;
   summary: string;
@@ -106,20 +108,23 @@ function summary(
         ?.parts.find(
           (part) => part.kind === 'tool_use' && part.id === permission.toolCall
         );
-      if (tool?.kind !== 'tool_use') return 'Wants permission to run a tool';
+      if (tool?.kind !== 'tool_use') return t('agentCards.wantsToolPermission');
       const label =
         tool.detail.kind === 'terminal'
-          ? (tool.detail.command ?? 'a command')
+          ? tool.detail.command
           : tool.name.kind === 'mcp'
             ? tool.name.tool
             : tool.name.name;
-      return `Wants to run ${label.replace(/\s+/g, ' ')}`;
+      return label
+        ? t('agentCards.wantsToRun', { tool: label.replace(/\s+/g, ' ') })
+        : t('agentCards.wantsToRunCommand');
     })
-    .with({ kind: 'elicitation' }, () => 'Has a question')
-    .with(
-      { kind: 'tool_approval' },
-      (approval) =>
-        `Wants to use ${approval.toolName} from ${approval.serverName}`
+    .with({ kind: 'elicitation' }, () => t('agentCards.hasQuestion'))
+    .with({ kind: 'tool_approval' }, (approval) =>
+      t('agentCards.wantsToUse', {
+        tool: approval.toolName,
+        server: approval.serverName,
+      })
     )
     .exhaustive();
 }
@@ -133,7 +138,7 @@ export function selectAgentUpdates(
   return sessions
     .flatMap((session): AgentUpdate[] => {
       const updatedAt = timestamp(session);
-      const sessionName = session.name || 'Untitled conversation';
+      const sessionName = session.name ?? '';
       if (
         session.turnState === 'running' &&
         updatedAt > 0 &&
@@ -146,7 +151,9 @@ export function selectAgentUpdates(
             sessionId: session.id,
             sessionName,
             updatedAt,
-            summary: `No activity for ${Math.floor((now - updatedAt) / 60_000)} minutes`,
+            summary: t('agentCards.noActivity', {
+              count: Math.floor((now - updatedAt) / 60_000),
+            }),
           },
         ];
       }

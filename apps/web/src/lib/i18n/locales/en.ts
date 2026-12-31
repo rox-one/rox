@@ -18,6 +18,7 @@ import agentOrigin from './en/agent-origin';
 import agentPermissions from './en/agent-permissions';
 import agentPermissionsChat from './en/agent-permissions-chat';
 import agentRequests from './en/agent-requests';
+import agentReviews from './en/agent-reviews';
 import agentScreen from './en/agent-screen';
 import agentSession from './en/agent-session';
 import agentSessionLoad from './en/agent-session-load';
@@ -322,6 +323,7 @@ import viewMenus from './en/view-menus';
 import workspaceLayouts from './en/workspace-layouts';
 export default {
   accessRequests,
+  agentReviews,
   callControls,
   canvasEditor,
   chatTools,
