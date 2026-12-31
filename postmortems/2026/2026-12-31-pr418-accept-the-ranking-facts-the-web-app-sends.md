@@ -27,7 +27,7 @@ pages instead of the local ranking.
 
 ## Root cause
 
-The rename of the product changed the Rust field `macro_frecency_ms` of
+The rename of the product changed the Rust field behind `macroFrecencyMs` in
 `PersonFacts` to `rox_frecency_ms`. Its wire name comes from the field name, so
 it changed too, while the web app, the checked-in schema and the generated
 TypeScript kept `macroFrecencyMs`. `PersonFacts` refuses unknown fields, so the
