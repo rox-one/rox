@@ -121,14 +121,15 @@ local development guide. Every rule below is required for a production rollout.
   public address, and the other links and the logo `OVERRIDE_APP_SERVICE_URL`. The
   service that makes an invitation writes its letter, so all four services need the
   second one.
-- A letter the relay refuses is tried seven times over 20 hours, then dropped, as is any
-  letter older than a day. A person's invitations stop at 50 a day. All mail shares the
+- A letter the relay refuses is tried up to eight times, the last just before it is a day
+  old. Older letters are dropped, and nobody is told: the sender of a team invitation can
+  send it again after an hour, and reminders go out after three and seven days. A person's invitations stop at 50 a day. All mail shares the
   Resend plan's daily limit with the login codes, so `NOTIFICATION_EMAILS_PER_DAY`
   (default 50) stops the letters earlier: the rest wait for the next UTC day, and are
   dropped once older than a day. Every try counts, and security notices never wait.
-- `NOTIFICATION_EMAILS_OFF=colleague_joined_rox` names letters not to send, separated by
-  commas. That one announces a team to people who never signed up, and its footer has no
-  postal address yet.
+- `NOTIFICATION_EMAILS_OFF=colleague_joined_rox,invite_to_macro` names letters not to send,
+  separated by commas. Both promote the product to people who never signed up, and their
+  footer has no postal address yet.
 - Letters queued before the relay is switched on go out with it if they are younger
   than a day, with the links they were written with. Look at the queue first.
 - FusionAuth's tenant email configuration may still exist for other flows; keep

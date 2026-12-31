@@ -97,6 +97,9 @@ const cloudStorageClusterName: pulumi.Output<string> = cloudStorageStack
 
 const notificationQueue = new Queue('notification', {
   tags,
+  // An email may be received about ten times before it is too old: each failed try and each
+  // wait for the next day's limit is one. The service ends it by age.
+  maxReceiveCount: 20,
 });
 
 const notificationIngressQueue = new Queue('notification-ingress', {

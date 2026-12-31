@@ -42,7 +42,8 @@ the retention Lambda is `services/notification_retention_service`. Runbooks:
   (a name is refused at startup) and replaces `no-reply[-env]@SENDER_BASE_ADDRESS`.
 - `NOTIFICATION_EMAILS_PER_DAY` (default 50) caps tries to send per UTC day over the whole
   deployment, counted in Redis; `NOTIFICATION_EMAILS_OFF` lists types never sent, and an
-  unknown name fails startup.
+  unknown name fails startup. A deployment with a larger mail quota sets its own number
+  before it takes this version.
 - Set `SES_CONFIGURATION_SET` (prd Doppler: `notification-email-prod`) only once the
   notification-service stack that creates the set and its SES policy is deployed.
 - Keep frontend push validators generated from the OpenAPI components of

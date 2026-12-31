@@ -1658,16 +1658,18 @@ impl EmailSender for MockEmailSender {
 
 /// Mock rate limit port that can be configured to allow or exceed.
 struct MockRateLimitPort {
+    /// Every limit but the daily one is exceeded.
     should_exceed: bool,
 }
 
 impl rate_limit_core::RateLimitPort for MockRateLimitPort {
     async fn check(
         &self,
-        _key: RateLimitKey,
+        key: RateLimitKey,
         config: RateLimitConfig,
     ) -> Result<rate_limit_core::RateLimitCheckResult, Report> {
-        if self.should_exceed {
+        let daily = super::egress::daily_email_key(Utc::now()).to_hex_string();
+        if self.should_exceed && key.to_hex_string() != daily {
             Ok(Err(RateLimitExceeded {
                 current_count: config.max_count.saturating_add(1),
                 max_count: config.max_count,
@@ -3309,7 +3311,7 @@ async fn emails_over_the_daily_limit_wait_for_the_next_day_and_are_not_given_up(
         .map(|handle| queued_email(handle, chrono::Duration::hours(1), None))
         .into();
     for message in &mut messages {
-        // Past the last retry of a refused email.
+        // Past the last planned retry of a refused email.
         message.tries = 9;
     }
     let mut service = email_egress(false, messages);
@@ -3323,9 +3325,9 @@ async fn emails_over_the_daily_limit_wait_for_the_next_day_and_are_not_given_up(
     let deferred = service.deferred();
     assert_eq!(deferred.len(), 1);
     assert!(deferred[0].1 > Duration::ZERO && deferred[0].1 <= Duration::from_hours(11));
-    // The email that waits gave its own limit's ticket back.
+    // The email that waits was counted against no limit: the day's, and two emails' own.
     let counts = service.rate_limiter.repo.counts.lock().unwrap();
-    assert_eq!(counts.values().filter(|count| **count == 0).count(), 1);
+    assert_eq!(counts.len(), 3);
 }
 
 #[tokio::test]
@@ -3394,27 +3396,75 @@ fn an_email_over_the_limit_waits_until_the_utc_day_ends_or_the_queue_lets_go() {
     assert_eq!(at("00:00:00"), Duration::from_hours(11));
 }
 
-#[tokio::test]
-async fn an_email_waits_longer_after_each_refusal_and_is_given_up_in_the_end() {
+#[test]
+fn a_refused_email_is_tried_until_just_before_it_is_too_old() {
+    let max_age = super::egress::EMAIL_MAX_AGE;
+    let mut age = chrono::Duration::zero();
     let mut waits = Vec::new();
-    for tries in 1..=7 {
-        let mut message = queued_email("refused", chrono::Duration::hours(1), None);
-        message.tries = tries;
-        let service = email_egress(true, vec![message]);
-
-        assert!(service.poll_and_deliver().await[0].is_err());
-
-        let wait = service.deferred().first().map(|(_, delay)| *delay);
-        assert_eq!(wait.is_none(), !service.queue.deleted_handles().is_empty());
+    while let Some(wait) = super::egress::email_retry_delay(waits.len() as u32 + 1, Some(age)) {
         waits.push(wait);
+        age += chrono::Duration::from_std(wait).unwrap();
     }
 
-    assert_eq!(waits[0], Some(Duration::from_mins(5)));
+    assert_eq!(waits.len(), 7);
+    assert_eq!(waits[0], Duration::from_mins(5));
     assert!(waits[..6].is_sorted_by(|a, b| a < b));
-    assert_eq!(waits[6], None);
-    // The last try comes before the email is too old to send.
-    let total: Duration = waits.into_iter().flatten().sum();
-    assert!(total < super::egress::EMAIL_MAX_AGE.to_std().unwrap());
+    assert_eq!(age, max_age - chrono::Duration::minutes(5));
+}
+
+#[tokio::test]
+async fn an_email_the_queue_handed_out_many_times_survives_a_short_outage() {
+    for (hours, expected) in [(1, 600), (20, 235)] {
+        let mut message = queued_email("inherited", chrono::Duration::hours(hours), None);
+        message.tries = 2464;
+        let service = email_egress(true, vec![message]);
+
+        service.poll_and_deliver().await;
+
+        assert!(service.queue.deleted_handles().is_empty());
+        let wait = service.deferred()[0].1;
+        let expected = Duration::from_mins(expected);
+        assert!(wait <= expected && wait > expected - Duration::from_mins(1));
+    }
+}
+
+#[tokio::test]
+async fn an_email_that_fails_its_last_try_is_given_up() {
+    let age = super::egress::EMAIL_MAX_AGE - chrono::Duration::minutes(5);
+    let service = email_egress(true, vec![queued_email("late", age, None)]);
+
+    service.poll_and_deliver().await;
+
+    assert_eq!(service.tries(), 1);
+    assert_eq!(service.queue.deleted_handles(), ["late"]);
+}
+
+#[tokio::test]
+async fn an_email_waiting_for_tomorrow_never_costs_another_its_senders_limit() {
+    let messages = ["first", "second", "third"]
+        .map(|handle| queued_email(handle, chrono::Duration::hours(1), two_a_day("ann")));
+    let mut service = email_egress(false, messages.into());
+    service.email_policy.per_day = 0;
+
+    service.poll_and_deliver().await;
+
+    assert_eq!(service.deferred().len(), 3);
+    assert!(service.queue.deleted_handles().is_empty());
+}
+
+#[tokio::test]
+async fn an_email_over_its_senders_limit_does_not_use_up_the_day() {
+    let messages = ["first", "second", "third"]
+        .map(|handle| queued_email(handle, chrono::Duration::hours(1), two_a_day("ann")));
+    let service = email_egress(false, messages.into());
+
+    service.poll_and_deliver().await;
+
+    assert_eq!(service.tries(), 2);
+    assert_eq!(service.queue.deleted_handles().len(), 3);
+    // Two for the day, two for the sender, one for each email sent.
+    let counts = service.rate_limiter.repo.counts.lock().unwrap();
+    assert_eq!(counts.values().sum::<u64>(), 6);
 }
 
 /// Email sender that never answers.
