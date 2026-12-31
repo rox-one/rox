@@ -37,6 +37,7 @@ use {ai_usage_core::UsageContext, ai_usage_core::UsageRecorder};
 
 use super::anthropic::{AnthropicModel, LaidOutModel, SessionLayout};
 use super::anthropic_prompt_layout::AnthropicPromptLayout;
+use super::call_usage::CallUsage;
 use super::direct::{self, DIRECT_PROVIDER};
 use super::fixed_tools::FixedToolsModel;
 use super::gemini::{GeminiCompletionModel, GeminiModel, requires_gemini_4_client};
@@ -45,7 +46,6 @@ use super::metering::{MeteringContext, WireProtocol};
 use super::metering_http::MeteredHttpClient;
 use super::openai::{CompatibleCompletionModel, OpenAiChatCompletionsModel, OpenAiResponsesModel};
 use super::types::Model;
-use super::usage_amount::usage_amount;
 use super::{ModelSpeed, PredefinedModel, ReasoningEffort, provider_retired};
 use crate::agent_loop::ToolSearch;
 use crate::error::AgentError;
@@ -1125,7 +1125,16 @@ where
     // through their own clone inside `bridge`; both feed the same FIFO channel.
     let driver_tx = bridge.sender();
 
-    let mut rig_stream = agent
+    let financial_context = MeteringContext::current();
+    let records_per_call = financial_context
+        .as_ref()
+        .is_some_and(MeteringContext::records_per_call);
+    // Aggregate analytics only. Financial evidence is persisted per HTTP
+    // attempt before SDK parsing.
+    let call_usage =
+        (!records_per_call).then(|| CallUsage::new(recorder, usage_ctx, model, protocol));
+
+    let request = agent
         .stream_prompt(prompt)
         .history(history)
         .max_turns(max_turns)
@@ -1133,9 +1142,13 @@ where
         // The span hook first: the bridge may retry a turn, and a hook stack
         // stops at the first hook that does not continue, so the span still
         // records the reply it threw away.
-        .add_hook(ChatSpanHook(telemetry.clone()))
-        .add_hook(bridge)
-        .await;
+        .add_hook(ChatSpanHook(telemetry.clone()));
+    // Before the bridge too: a reply it throws away was paid for all the same.
+    let request = match &call_usage {
+        Some(call_usage) => request.add_hook(call_usage.clone()),
+        None => request,
+    };
+    let mut rig_stream = request.add_hook(bridge).await;
 
     // Drive the rig stream on its own task. The hook emits a tool call the
     // moment the model finishes it — *before* the (often slow) tool executes —
@@ -1246,10 +1259,6 @@ where
         concluded: false,
     };
     let driver_span = agent_span.clone();
-    let financial_context = MeteringContext::current();
-    let records_per_call = financial_context
-        .as_ref()
-        .is_some_and(MeteringContext::records_per_call);
     // Content withheld from this run's spans stays withheld in its driver.
     let withheld = genai_telemetry::content_withheld();
     let driver = tokio::spawn(genai_telemetry::withhold_content_if(
@@ -1285,15 +1294,8 @@ where
                                     &final_resp.output,
                                     &usage,
                                 );
-                                // Aggregate analytics only. Financial evidence is
-                                // persisted per HTTP attempt before SDK parsing.
-                                if !records_per_call {
-                                    recorder.record(
-                                        usage_ctx.clone().into_event(
-                                            model.clone(),
-                                            usage_amount(protocol, &usage),
-                                        ),
-                                    );
+                                if let Some(call_usage) = &call_usage {
+                                    call_usage.turn_ended(usage);
                                 }
                                 let _ =
                                     driver_tx.send(Ok(StreamPart::Usage(crate::stream::Usage {
