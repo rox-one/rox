@@ -32,9 +32,10 @@ async fn users(pool: &PgPool) -> anyhow::Result<Users> {
         let id = Uuid::now_v7();
         sqlx::query!("INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES ($1, $2, $2, $2)", id, user.as_ref()).execute(pool).await?;
         sqlx::query!(
-            r#"INSERT INTO "User" (id, email, rox_user_id) VALUES ($1, $1, $2)"#,
+            r#"INSERT INTO "User" (id, email, rox_user_id) VALUES ($1, $3, $2)"#,
             user.as_ref(),
-            id
+            id,
+            user.email_str()
         )
         .execute(pool)
         .await?;
@@ -815,11 +816,11 @@ async fn an_imported_task_keeps_user_emails_out_of_traces(pool: PgPool) -> anyho
         .await?;
     assert_eq!((team, roster.len()), (None, 0), "the roster read failed");
     // So is a member list that fails after the team was found.
-    sqlx::query!("ALTER TABLE team_user RENAME COLUMN plan TO plan_hidden")
+    sqlx::query!(r#"ALTER TABLE "User" RENAME COLUMN email TO email_hidden"#)
         .execute(&pool)
         .await?;
     let (team, roster) = host.creator.team_roster(&users.owner).await;
-    sqlx::query!("ALTER TABLE team_user RENAME COLUMN plan_hidden TO plan")
+    sqlx::query!(r#"ALTER TABLE "User" RENAME COLUMN email_hidden TO email"#)
         .execute(&pool)
         .await?;
     assert_eq!(

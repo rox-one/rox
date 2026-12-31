@@ -305,6 +305,7 @@ impl<Sessions: AgentSessionRepo> BotTurnContexts<Sessions> {
             SELECT
                 NULLIF(concat_ws(' ', NULLIF(info.first_name, ''), NULLIF(info.last_name, '')), '')
                     AS name,
+                account.email AS address,
                 info.title,
                 COALESCE(account.language, team.language) AS language
             FROM "User" AS account
@@ -320,6 +321,7 @@ impl<Sessions: AgentSessionRepo> BotTurnContexts<Sessions> {
         .map_err(|error| rootcause::report!(error).into_dynamic())?;
         Ok(row.map_or_else(OwnerProfile::default, |row| OwnerProfile {
             name: row.name,
+            address: Some(row.address),
             language: row.language,
             time_zone: None,
             role: row.title,

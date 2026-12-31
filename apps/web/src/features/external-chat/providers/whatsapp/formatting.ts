@@ -4,6 +4,7 @@
  * renderer speak Markdown. These convert at the send and display edges.
  */
 
+import { addressInId } from '@core/user/roxId';
 import { mentionPattern } from '../../core/mentions';
 import type { Mention } from '../../core/rich';
 import { literal, markdownToText, urlLink } from '../markdown';
@@ -28,11 +29,12 @@ const WHATSAPP_INLINE =
 
 const MARKDOWN_FOR: Record<string, string> = { '*': '**', _: '*', '~': '~~' };
 
-/** `macro|ana@example.com` → its email; the mention chip resolves the name. */
+/**
+ * `macro|ana@example.com` → its email, empty when the id holds none; the
+ * mention chip resolves the name.
+ */
 function macroEmail(userId: string): string | undefined {
-  return userId.startsWith('macro|')
-    ? userId.slice('macro|'.length)
-    : undefined;
+  return userId.startsWith('macro|') ? (addressInId(userId) ?? '') : undefined;
 }
 
 /**
@@ -42,7 +44,8 @@ function macroEmail(userId: string): string | undefined {
  */
 function mentionMarkdown(mention: Mention): string {
   const email = mention.userId ? macroEmail(mention.userId) : undefined;
-  if (!mention.userId || !email) return `**@${literal(mention.name)}**`;
+  if (!mention.userId || email === undefined)
+    return `**@${literal(mention.name)}**`;
   const json = JSON.stringify({
     userId: mention.userId,
     email,

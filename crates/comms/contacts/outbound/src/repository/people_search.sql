@@ -36,7 +36,8 @@ profiles AS (
         c.id,
         c.is_teammate,
         COALESCE(u."isAgent", FALSE) AS is_agent,
-        substr(c.id, length('macro|') + 1) AS email,
+        -- Someone without an account has only the address in their id.
+        COALESCE(lower(u.email), substr(c.id, length('macro|') + 1)) AS email,
         NULLIF(mui.first_name, 'N/A') AS first_name,
         NULLIF(mui.last_name, 'N/A') AS last_name,
         lower(concat_ws(' ',
@@ -67,6 +68,7 @@ ranked AS (
 -- otherwise the viewer's own address-book label, read only for the page.
 SELECT
     r.id AS "user_id!",
+    r.email AS "address!",
     r.is_teammate AS "is_teammate!",
     r.is_agent AS "is_agent!",
     CASE

@@ -146,14 +146,15 @@ describe('a bar’s fields', () => {
         launch,
         layout,
         [name, dates, stage, labels, owner, budget],
-        'name'
+        'name',
+        () => 'Ada Byron'
       )
     ).toEqual([
       { columnId: 'stage', name: 'Stage', text: 'Plan', colors: ['#0091FF'] },
       {
         columnId: 'owner',
         name: 'Owner',
-        text: 'ada@example.com',
+        text: 'Ada Byron',
         colors: [],
       },
       {

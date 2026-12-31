@@ -89,6 +89,9 @@ impl Directory for People {
     async fn user_name(&self, _: &str) -> Result<Option<String>, Error> {
         Ok(Some("Host Person".into()))
     }
+    async fn account_email(&self, user: &str) -> Result<String, Error> {
+        Ok(format!("{user}@example.com"))
+    }
     async fn team_name(&self, _: Uuid) -> Result<Option<String>, Error> {
         Ok(Some("Host Team".into()))
     }
@@ -108,7 +111,12 @@ impl Calendars for Calendar {
     ) -> Result<Vec<BusyRange>, Error> {
         Ok(vec![])
     }
-    async fn create(&self, r: &BookingRecord, _: &EventType) -> Result<(Uuid, String), Error> {
+    async fn create(
+        &self,
+        r: &BookingRecord,
+        _: &EventType,
+        _: &[String],
+    ) -> Result<(Uuid, String), Error> {
         if self.0.swap(false, Ordering::SeqCst) {
             return Err(Error::CalendarUnavailable);
         }

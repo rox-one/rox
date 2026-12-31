@@ -136,14 +136,17 @@ fn recipients(property: &EmailAttachmentProperty) -> Vec<String> {
 
 #[test]
 fn invalid_recipients_are_left_out_of_attachment_properties() {
-    let property = email_attachment_property(&upload_args(
-        "Sender@Example.com",
-        &[
-            "'quoted@example.com'",
-            "Ann@Example.com",
-            ",lead@example.com",
-        ],
-    ));
+    let property = email_attachment_property(
+        &upload_args(
+            "Sender@Example.com",
+            &[
+                "'quoted@example.com'",
+                "Ann@Example.com",
+                ",lead@example.com",
+            ],
+        ),
+        &AccountIds::new(),
+    );
 
     assert_eq!(
         property.sender.as_ref().map(|id| id.as_ref()),
@@ -157,12 +160,22 @@ fn invalid_recipients_are_left_out_of_attachment_properties() {
 }
 
 #[test]
-fn invalid_sender_keeps_the_other_attachment_properties() {
-    let property =
-        email_attachment_property(&upload_args("'sender@example.com'", &["ann@example.com"]));
+fn invalid_sender_keeps_the_other_properties_and_an_account_is_named_by_its_id() {
+    let ann = RoxUserIdStr::try_from("macro|0198@people.example".to_owned()).unwrap();
+    let accounts = AccountIds::from([("ann@example.com".to_owned(), ann)]);
+    let property = email_attachment_property(
+        &upload_args(
+            "'sender@example.com'",
+            &["Ann@example.com", "bo@example.com"],
+        ),
+        &accounts,
+    );
 
     assert!(property.sender.is_none());
-    assert_eq!(recipients(&property), ["macro|ann@example.com"]);
+    assert_eq!(
+        recipients(&property),
+        ["macro|0198@people.example", "macro|bo@example.com"]
+    );
     assert_eq!(property.subject.as_deref(), Some("Quarterly report"));
     assert!(property.source.is_some());
 }

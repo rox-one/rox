@@ -19,7 +19,8 @@ use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::Uuid;
 use serde_json::{Map, Value, json};
 use shared_types::document::DocumentBasic;
-use trigger_context::RoutineEvent;
+use std::collections::BTreeSet;
+use trigger_context::{ContextPerson, RoutineEvent};
 use {
     call_core::models::CallError, call_core::models::CallRecord, call_core::ports::CallRecordReader,
 };
@@ -45,10 +46,13 @@ use {properties_core::EntityPropertyInfo, properties_core::PropertiesService};
 use scheduled_action_core::{
     event_runs::{AuthorizedEventRun, EventAccessCapability, condition::EventContentReader},
     event_trigger::{EventName, EventReference, EventSource},
-    ports::RoutineEventReader,
+    ports::{RoutineEventReader, ShownPeople},
 };
 
+mod people;
 mod routine_event;
+
+use people::People;
 
 #[cfg(test)]
 mod test;
@@ -63,17 +67,22 @@ const MAX_TRANSCRIPT_CHARS: usize = 24_000;
 const EMAIL_PAGE: i64 = 20;
 const MARKDOWN_FILE_TYPE: &str = "md";
 
-pub struct EventContentAdapter<E, M, C, D, P, K> {
+pub struct EventContentAdapter<E, M, C, D, P, K, N> {
     email: E,
     messages: M,
     channels: C,
     documents: D,
     properties: P,
     calls: K,
+    names: N,
     markdown: LexicalClient,
 }
 
-impl<E, M, C, D, P, K> EventContentAdapter<E, M, C, D, P, K> {
+impl<E, M, C, D, P, K, N> EventContentAdapter<E, M, C, D, P, K, N> {
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one reader per domain an event comes from"
+    )]
     pub fn new(
         email: E,
         messages: M,
@@ -81,6 +90,7 @@ impl<E, M, C, D, P, K> EventContentAdapter<E, M, C, D, P, K> {
         documents: D,
         properties: P,
         calls: K,
+        names: N,
         markdown: LexicalClient,
     ) -> Self {
         Self {
@@ -90,12 +100,13 @@ impl<E, M, C, D, P, K> EventContentAdapter<E, M, C, D, P, K> {
             documents,
             properties,
             calls,
+            names,
             markdown,
         }
     }
 }
 
-impl<E, M, C, D, P, K> EventContentReader for EventContentAdapter<E, M, C, D, P, K>
+impl<E, M, C, D, P, K, N> EventContentReader for EventContentAdapter<E, M, C, D, P, K, N>
 where
     E: EmailContentService,
     M: MessageReader,
@@ -103,6 +114,7 @@ where
     D: DocumentRepo,
     P: PropertiesService,
     K: CallRecordReader,
+    N: ShownPeople,
 {
     async fn read(
         &self,
@@ -111,11 +123,19 @@ where
     ) -> Result<Value, Report> {
         let event = &run.pending.event;
         let content = self.content(owner, run).await?;
-        Ok(envelope(owner, event, content_json(event, &content)))
+        let mut ids = people::named_in(&content);
+        ids.insert(owner.as_ref().to_owned());
+        let people = self.people(ids).await;
+        let owner = people.label(owner.as_ref());
+        Ok(envelope(
+            &owner,
+            event,
+            content_json(event, &content, &people),
+        ))
     }
 }
 
-impl<E, M, C, D, P, K> RoutineEventReader for EventContentAdapter<E, M, C, D, P, K>
+impl<E, M, C, D, P, K, N> RoutineEventReader for EventContentAdapter<E, M, C, D, P, K, N>
 where
     E: EmailContentService,
     M: MessageReader,
@@ -123,6 +143,7 @@ where
     D: DocumentRepo,
     P: PropertiesService,
     K: CallRecordReader,
+    N: ShownPeople,
 {
     async fn read_event(
         &self,
@@ -130,7 +151,15 @@ where
         run: &AuthorizedEventRun,
     ) -> Result<RoutineEvent, Report> {
         let content = self.content(owner, run).await?;
-        routine_event::routine_event(&run.pending.event, content)
+        let people = self.people(people::named_in(&content)).await;
+        routine_event::routine_event(&run.pending.event, content, &people)
+    }
+
+    async fn owner(&self, owner: &RoxUserIdStr<'static>) -> ContextPerson {
+        let id = owner.as_ref();
+        self.people(BTreeSet::from([id.to_owned()]))
+            .await
+            .person(id)
     }
 }
 
@@ -165,7 +194,7 @@ struct ChannelMessage {
     thread: Option<MessageThread>,
 }
 
-impl<E, M, C, D, P, K> EventContentAdapter<E, M, C, D, P, K>
+impl<E, M, C, D, P, K, N> EventContentAdapter<E, M, C, D, P, K, N>
 where
     E: EmailContentService,
     M: MessageReader,
@@ -173,7 +202,23 @@ where
     D: DocumentRepo,
     P: PropertiesService,
     K: CallRecordReader,
+    N: ShownPeople,
 {
+    /// Best effort: an event is worth telling when its people are not found.
+    async fn people(&self, ids: BTreeSet<String>) -> People {
+        if ids.is_empty() {
+            return People::default();
+        }
+        self.names
+            .people(ids.into_iter().collect())
+            .await
+            .inspect_err(|error| {
+                tracing::warn!(error = ?error, "failed to read an event's people");
+            })
+            .map(People::new)
+            .unwrap_or_default()
+    }
+
     async fn content(
         &self,
         owner: &RoxUserIdStr<'static>,
@@ -338,7 +383,7 @@ where
 }
 
 /// The classifier's view of the content.
-fn content_json(event: &EventReference, content: &EventContent) -> Value {
+fn content_json(event: &EventReference, content: &EventContent, people: &People) -> Value {
     match content {
         EventContent::Email(message) => {
             let mut value = json!({
@@ -369,9 +414,9 @@ fn content_json(event: &EventReference, content: &EventContent) -> Value {
             if let Some(thread) = thread
                 && thread.root.deleted_at.is_none()
             {
-                value["thread_parent"] = message_json(&thread.root);
+                value["thread_parent"] = message_json(&thread.root, people);
             }
-            value["message"] = message_json(message);
+            value["message"] = message_json(message, people);
             value
         }
         EventContent::Document {
@@ -382,7 +427,7 @@ fn content_json(event: &EventReference, content: &EventContent) -> Value {
         EventContent::Call(record) => json!({
             "call": record.as_ref().map_or_else(
                 || unavailable("the call record is no longer available"),
-                call_json,
+                |record| call_json(record, people),
             ),
         }),
         EventContent::Github(delivery) => json!({ "github": github_json(delivery) }),
@@ -410,11 +455,11 @@ fn github_json(delivery: &GithubWebhookReceived) -> Value {
 }
 
 /// What every condition can rely on: what happened, when, and to whom.
-fn envelope(owner: &RoxUserIdStr<'static>, event: &EventReference, content: Value) -> Value {
+fn envelope(owner: &str, event: &EventReference, content: Value) -> Value {
     let mut value = json!({
         "event": event.event_name().as_str(),
         "occurred_at": event.published_at(),
-        "routine_owner": owner.email_str(),
+        "routine_owner": owner,
     });
     if let (Value::Object(target), Value::Object(content)) = (&mut value, content) {
         target.extend(content);
@@ -488,7 +533,7 @@ fn channel_type(channel_type: ChannelType) -> &'static str {
     }
 }
 
-fn message_json(message: &Message) -> Value {
+fn message_json(message: &Message, people: &People) -> Value {
     let sender = message
         .imported_author
         .as_ref()
@@ -498,7 +543,7 @@ fn message_json(message: &Message) -> Value {
             message
                 .sender_id
                 .as_user()
-                .map(|user| user.email_str().to_owned())
+                .map(|_| people.label(message.sender_id.as_ref()))
         })
         .or_else(|| message.guest_name.clone())
         // Code reads `sender` as a string: a sender with no name is its id.
@@ -551,16 +596,17 @@ fn document_json(
     })
 }
 
-fn call_json(record: &CallRecord) -> Value {
-    let (transcript, transcript_omitted) = routine_event::call_transcript(record);
+fn call_json(record: &CallRecord, people: &People) -> Value {
+    let (transcript, transcript_omitted) =
+        routine_event::call_transcript(record, |id| people.label(id));
     json!({
         "title": record.custom_name,
         "channel": record.channel_name,
         "started_at": record.started_at,
         "ended_at": record.ended_at,
-        "participants": routine_event::call_participants(record)
+        "participants": routine_event::call_participants(record, people)
             .into_iter()
-            .map(|person| person.name)
+            .map(people::label)
             .collect::<Vec<_>>(),
         "summary": record.summary.as_deref().map(truncate),
         "transcript": transcript

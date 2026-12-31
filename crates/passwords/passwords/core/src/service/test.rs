@@ -1145,14 +1145,14 @@ async fn solo_human_without_team_can_manage_personal_vault_while_isolated_from_s
         personal_vault,
         personal_vault_id("  MACRO|Solo-User@Example.test ")
     );
-    assert!(is_personal_vault_for_user(
-        solo.user_id.as_ref(),
+    assert_eq!(
+        service.personal_vault(&solo).await.expect("own vault"),
         personal_vault
-    ));
-    assert!(!is_personal_vault_for_user(
-        stranger.user_id.as_ref(),
+    );
+    assert_ne!(
+        service.personal_vault(&stranger).await.expect("own vault"),
         personal_vault
-    ));
+    );
 
     let folder = service
         .create_folder(
@@ -1293,3 +1293,35 @@ async fn solo_human_without_team_can_manage_personal_vault_while_isolated_from_s
 }
 
 mod changes;
+
+#[tokio::test]
+async fn a_stored_personal_vault_replaces_the_one_derived_from_the_id() {
+    let repository = Arc::new(FakeRepository::new());
+    let service = PasswordService {
+        setup: Arc::new(crate::test_support::fakes::NoSetup),
+        changes: Arc::new(crate::ports::NoVaultChanges),
+        repository: repository.clone(),
+        provider: Arc::new(FakeProvider::new()),
+        availability: Arc::new(FakeAvailability),
+    };
+    let solo = Actor {
+        user_id: RoxUserIdStr::parse_from_str("macro|opaque-id@people.example.test")
+            .expect("fixture")
+            .into_owned(),
+    };
+    let stored = personal_vault_id("macro|solo-user@example.test");
+    repository
+        .personal_vaults
+        .lock()
+        .unwrap()
+        .insert(solo.user_id.to_string(), stored);
+
+    assert_eq!(service.personal_vault(&solo).await.expect("vault"), stored);
+    assert!(service.list(&solo, stored, "").await.is_ok());
+    assert!(matches!(
+        service
+            .list(&solo, personal_vault_id(solo.user_id.as_ref()), "")
+            .await,
+        Err(Error::NotFound)
+    ));
+}

@@ -115,6 +115,7 @@ impl ContactDirectory for Reader {
             } else {
                 vec![Contact {
                     id: ContactId::for_viewer(&viewer, &user_id),
+                    address: user_id.email_str().to_owned(),
                     user_id,
                     name: Some("Person".into()),
                     lists: vec![ContactList::Teammates, ContactList::Gmail],

@@ -276,6 +276,13 @@ pub trait TeamRepository<Provider: stripe_provider::StripeTypes>:
         team_id: &uuid::Uuid,
     ) -> impl Future<Output = Result<Vec<TeamMember<'_>>, TeamError>> + Send;
 
+    /// Every accepted member with the address their account signs in with,
+    /// lowercased, or the one their id is made from when they have no account.
+    fn get_team_member_addresses(
+        &self,
+        team_id: &uuid::Uuid,
+    ) -> impl Future<Output = Result<Vec<(RoxUserIdStr<'static>, String)>, TeamError>> + Send;
+
     /// The members a paying team bills a seat for: everyone, owner included,
     /// except members whose seat is included (agent teammates and agent accounts).
     fn get_billable_team_members(
@@ -303,6 +310,13 @@ pub trait TeamRepository<Provider: stripe_provider::StripeTypes>:
         &self,
         user_id: &RoxUserIdStr<'_>,
     ) -> impl Future<Output = Result<Vec<Team>, TeamError>> + Send;
+
+    /// The address the account signs in with, lowercased. For someone without
+    /// an account, the address their id is made from.
+    fn account_email(
+        &self,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> impl Future<Output = Result<Email<Lowercase<'static>>, TeamError>> + Send;
 
     /// Gets all team invites for a user (by email)
     fn get_user_team_invites(
@@ -423,8 +437,8 @@ pub trait TeamRepository<Provider: stripe_provider::StripeTypes>:
         team_id: &uuid::Uuid,
     ) -> impl Future<Output = Result<bool, TeamError>> + Send;
 
-    /// Gets the id of the team whose auto-join domain matches the email
-    /// domain of the provided user id, if any.
+    /// Gets the id of the team whose auto-join domain matches the domain of
+    /// the user's account email, if any.
     fn get_team_id_by_domain(
         &self,
         user_id: &RoxUserIdStr<'_>,

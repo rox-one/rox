@@ -1354,6 +1354,9 @@ mod sort_race;
 #[path = "pipeline_workflows/member_access.rs"]
 mod member_access;
 
+#[path = "pipeline_workflows/people.rs"]
+mod people;
+
 #[path = "pipeline_workflows/imports.rs"]
 mod imports;
 

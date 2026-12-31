@@ -154,6 +154,17 @@ describe('isApprover', () => {
     ).toBe(false);
   });
 
+  it('knows the viewer by their own address when their id holds none', () => {
+    const hold = {
+      approver: 'wolf@example.com',
+      ownerId: 'macro|someone@example.com',
+      userId: 'macro|0b1c@people.rox.internal',
+    };
+    expect(isApprover({ ...hold, userEmail: 'wolf@example.com' })).toBe(true);
+    expect(isApprover({ ...hold, userEmail: 'julia@example.com' })).toBe(false);
+    expect(isApprover(hold)).toBe(false);
+  });
+
   it('falls back to the session owner when the hold names nobody', () => {
     expect(
       isApprover({

@@ -2181,7 +2181,7 @@ export type NewPersonalBot = {
  */
 export type NotionAlreadyImported = {
     /**
-     * The teammate who imported it, by email.
+     * The teammate who imported it, as others see them.
      */
     by: string;
     /**

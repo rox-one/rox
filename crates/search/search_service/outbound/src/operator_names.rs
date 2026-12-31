@@ -169,4 +169,29 @@ impl OperatorNameSource for OperatorNamesPgSource {
             .people_named(RoxUserIdStr(user.clone()), name, limit)
             .await
     }
+
+    async fn accounts_by_address(
+        &self,
+        addresses: &[String],
+    ) -> Result<Vec<(String, String)>, Report> {
+        let rows = sqlx::query!(
+            r#"SELECT email, lower(id) AS "id!" FROM "User" WHERE email = ANY($1)"#,
+            addresses,
+        )
+        .fetch_all(&*self.db)
+        .await
+        .map_err(|error| Report::new(error).into_dynamic())?;
+        Ok(rows.into_iter().map(|row| (row.email, row.id)).collect())
+    }
+
+    async fn addresses_of(&self, user_ids: &[String]) -> Result<Vec<(String, String)>, Report> {
+        let rows = sqlx::query!(
+            r#"SELECT id, lower(email) AS "email!" FROM "User" WHERE id = ANY($1)"#,
+            user_ids,
+        )
+        .fetch_all(&*self.db)
+        .await
+        .map_err(|error| Report::new(error).into_dynamic())?;
+        Ok(rows.into_iter().map(|row| (row.id, row.email)).collect())
+    }
 }

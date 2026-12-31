@@ -107,7 +107,6 @@ where
         });
 
         let mut excluded = BTreeSet::new();
-        excluded.insert(rox_id.email_str().to_ascii_lowercase());
         let mut seen_links = HashSet::new();
         let mut link_ids = Vec::with_capacity(inboxes.len().min(MAX_EMAIL_RECIPIENT_SCORE_INBOXES));
         for inbox in inboxes {
@@ -139,11 +138,16 @@ where
         let mut seen_users = HashSet::with_capacity(raw_scores.len().min(limit));
         let mut scores = Vec::with_capacity(raw_scores.len().min(limit));
         for row in raw_scores {
-            let Ok(user_id) = RoxUserIdStr::try_from_email(&row.email) else {
+            let Ok(address_id) = RoxUserIdStr::try_from_email(&row.email) else {
                 continue;
             };
-            let email = user_id.email_part();
+            let email = address_id.email_part();
             if is_automated_recipient(email.local_part(), email.domain_part()) {
+                continue;
+            }
+            let user_id = row.account_id.unwrap_or(address_id);
+            // The viewer's own sign-in address may be none of their inboxes.
+            if user_id == rox_id {
                 continue;
             }
             if !seen_users.insert(user_id.clone()) {

@@ -12,7 +12,7 @@ import { useSessionSubagents } from '@core/agent-session/session-subagents';
 import { toast } from '@core/component/Toast/Toast';
 import { isCodexBotId } from '@core/constant/codexAgent';
 import { isCursorBotId } from '@core/constant/cursorAgent';
-import { useUserId } from '@core/context/user';
+import { useEmail, useUserId } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
 import { useAgentSessionExternalUrlQuery } from '@queries/agent-session/session';
 import { useAgentSessionSubscription } from '@queries/agent-session/subscription';
@@ -70,6 +70,7 @@ export function AgentSessionProvider(
   });
 
   const userId = useUserId();
+  const userEmail = useEmail();
   const live = createAgentSession(sessionId, {
     userId,
     provisioning: pending,
@@ -189,6 +190,7 @@ export function AgentSessionProvider(
     subagentRuns: subagents.runs,
     ownerId: () => live.session()?.ownerId,
     userId,
+    userEmail,
     canEdit: () => live.session()?.canEdit,
     onFailure: toast.failure,
     answer: answerAgentSessionToolApproval,

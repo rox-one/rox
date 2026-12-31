@@ -98,6 +98,28 @@ beforeEach(() => {
   checkpoint.mockReturnValue({ pages: 200, completedAt: 1 });
 });
 
+it('keeps a person whose id does not hold their address', async () => {
+  const cache = host();
+  const person = {
+    userId: 'macro|0b1c@people.rox.internal',
+    email: 'sam@example.com',
+    name: 'Sam',
+  };
+  cache.people.resolveReferences.mockResolvedValue({
+    kind: 'resolved',
+    policyVersion: 4,
+    matches: [{ complete: true, people: [person] }],
+  });
+  const result = await resolveContactReferences(
+    VIEWER,
+    cache,
+    REQUEST,
+    signal(),
+    reads()
+  );
+  expect(JSON.stringify(result)).toContain(person.userId);
+});
+
 it('uses complete scoped native evidence without fetching or retaining a directory', async () => {
   const cache = host();
   const network = reads();

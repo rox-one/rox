@@ -21,6 +21,20 @@ impl DbContactNames {
 }
 
 impl DbContactNames {
+    /// The addresses of the accounts among `ids`, by id. An id built from an
+    /// address before its account was given another one has no row here.
+    async fn addresses(&self, ids: &[&str]) -> Result<HashMap<String, String>, Report> {
+        Ok(sqlx::query!(
+            r#"SELECT id, lower(email) AS "address!" FROM "User" WHERE id = ANY($1::text[])"#,
+            ids as &[&str],
+        )
+        .fetch_all(&self.db)
+        .await?
+        .into_iter()
+        .map(|row| (row.id, row.address))
+        .collect())
+    }
+
     /// Names a nameless person after their Rox handle, so they are found and
     /// listed by it: without a name a reader falls back to the address they
     /// sign in with.
@@ -70,6 +84,8 @@ impl ContactNameReader for DbContactNames {
         ) else {
             return Ok(Vec::new());
         };
+        let id_strings: Vec<&str> = contacts.iter().map(|id| id.as_ref()).collect();
+        let mut addresses = self.addresses(&id_strings).await?;
         let names = rox_db_client::user::get_user_name::get_user_names_with_email(
             &self.db,
             viewer.as_ref(),
@@ -80,10 +96,13 @@ impl ContactNameReader for DbContactNames {
         let mut names: Vec<ContactName> = names
             .into_iter()
             .filter_map(|name| {
+                let address = addresses.remove(&name.id);
+                let unknown = ContactName::unknown(RoxUserIdStr::try_from(name.id).ok()?);
                 Some(ContactName {
-                    user_id: RoxUserIdStr::try_from(name.id).ok()?,
+                    address: address.unwrap_or_else(|| unknown.address.clone()),
                     first_name: name.first_name,
                     last_name: name.last_name,
+                    ..unknown
                 })
             })
             .collect();

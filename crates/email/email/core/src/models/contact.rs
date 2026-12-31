@@ -32,6 +32,8 @@ pub struct EmailRecipientScore {
 pub struct RawEmailRecipientScore {
     /// Lowercase recipient email address.
     pub email: String,
+    /// The account that signs in with the address, if there is one.
+    pub account_id: Option<RoxUserIdStr<'static>>,
     /// Exponential-decay effective correspondence timestamp in Unix
     /// milliseconds.
     pub frecency_ms: i64,

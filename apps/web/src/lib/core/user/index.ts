@@ -26,6 +26,7 @@ export {
 export { useAugmentUserWithDmActivity } from './dmActivity';
 export { useIsConnectedSecondaryInbox } from './inboxOnly';
 export {
+  addressInId,
   emailToRoxId,
   type RoxId,
   roxIdToEmail,

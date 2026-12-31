@@ -172,15 +172,29 @@ impl PasswordService {
         }
         self.repository.teams(actor).await
     }
+    /// The caller's own personal vault, which needs no team. Holds no vault
+    /// data, so the provider is not consulted.
+    pub async fn personal_vault(&self, actor: &Actor) -> Result<TeamId, Error> {
+        if !self.repository.is_human(&actor.user_id).await? {
+            return Err(Error::Forbidden);
+        }
+        self.repository
+            .personal_vault(&actor.user_id)
+            .await?
+            .ok_or(Error::NotFound)
+    }
+    async fn is_personal_vault(&self, actor: &Actor, team: TeamId) -> Result<bool, Error> {
+        Ok(self.repository.personal_vault(&actor.user_id).await? == Some(team))
+    }
     /// Human admission to one team or personal vault: a configured provider,
     /// a human account, and either current team membership or the caller's own
-    /// deterministic personal vault scope. Any foreign id answers `NotFound`.
+    /// personal vault scope. Any foreign id answers `NotFound`.
     pub(crate) async fn membership(&self, actor: &Actor, team: TeamId) -> Result<(), Error> {
         self.availability.require_provider()?;
         if !self.repository.is_human(&actor.user_id).await? {
             return Err(Error::Forbidden);
         }
-        if is_personal_vault_for_user(actor.user_id.as_ref(), team) {
+        if self.is_personal_vault(actor, team).await? {
             if self.repository.is_vault_closed(team).await? {
                 return Err(Error::NotFound);
             }
@@ -634,7 +648,7 @@ impl PasswordService {
             Err(error) => return Err(error),
         }
         let now = Utc::now();
-        let personal_vault = is_personal_vault_for_user(actor.user_id.as_ref(), team);
+        let personal_vault = self.is_personal_vault(actor, team).await?;
         let record = Record {
             user_id: actor.user_id.clone(),
             grants: if command.private || personal_vault {
@@ -909,7 +923,7 @@ impl PasswordService {
         if grants.len() > 100 {
             return Err(Error::Invalid);
         }
-        if is_personal_vault_for_user(actor.user_id.as_ref(), team) && !grants.is_empty() {
+        if !grants.is_empty() && self.is_personal_vault(actor, team).await? {
             return Err(Error::Invalid);
         }
         for grant in &mut grants {

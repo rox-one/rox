@@ -6,13 +6,13 @@ import { internalDrag } from '@core/directive/internalDragState';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { useProfilePictureUrl } from '@core/signal/profilePicture';
 import {
+  addressInId,
   getDisplayName,
   getDisplayNameParts,
   getInitials,
   getInitialsFromName,
   getShownEmail,
   getShownEmailFor,
-  roxIdToEmail,
   tryRoxId,
   useIsConnectedSecondaryInbox,
 } from '@core/user';
@@ -58,7 +58,7 @@ function ProfileImage(props: {
     if (props.id) {
       const id = tryRoxId(props.id);
       return id
-        ? (getShownEmail(id) ?? roxIdToEmail(id))
+        ? (getShownEmail(id) ?? addressInId(id) ?? t('uiControls.user'))
         : props.email || t('uiControls.user');
     }
     return props.email || t('uiControls.user');

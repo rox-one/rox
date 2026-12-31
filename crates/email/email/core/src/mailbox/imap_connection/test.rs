@@ -12,6 +12,8 @@ struct State {
     hint_error: bool,
     hints: u32,
     owned_connected: bool,
+    /// The account's address, when it differs from the one in the id.
+    account_address: Option<String>,
     attempt: Option<ImapConnectionAttempt>,
     payment_required: bool,
     verifies: u32,
@@ -196,9 +198,18 @@ impl ImapConnectionRepository for Fake {
         self.0.lock().unwrap().attempt = None;
         Ok(())
     }
+    async fn account_address(
+        &self,
+        actor: &RoxUserIdStr<'_>,
+    ) -> Result<EmailStr<'static>, ImapConnectionError> {
+        let stored = self.0.lock().unwrap().account_address.clone();
+        let address = stored.unwrap_or_else(|| actor.email_str().to_owned());
+        Ok(EmailStr::try_from(address).unwrap())
+    }
     async fn owned_address_is_connected(
         &self,
         _: &RoxUserIdStr<'_>,
+        _: &EmailStr<'_>,
     ) -> Result<bool, ImapConnectionError> {
         Ok(self.0.lock().unwrap().owned_connected)
     }
@@ -476,7 +487,7 @@ async fn a_private_relay_address_is_refused_but_a_private_relay_actor_may_connec
     let relay = EmailStr::try_from(format!("owner@{domain}")).unwrap();
     let actor = RoxUserIdStr::try_from(format!("macro|owner@{domain}")).unwrap();
     assert!(matches!(
-        service.suggestion(&actor).await.unwrap(),
+        service.suggestion(&actor).await.unwrap().1,
         ImapConnectionOffer::None
     ));
     assert!(matches!(
@@ -538,7 +549,7 @@ async fn passive_suggestions_use_mx_hints_without_address_bearing_discovery() {
             enrollment: fake.clone(),
         };
         let actor = RoxUserIdStr::try_from("macro|owner@custom.example.com").unwrap();
-        let offer = service.suggestion(&actor).await.unwrap();
+        let (_, offer) = service.suggestion(&actor).await.unwrap();
         assert_eq!(serde_json::to_value(offer).unwrap(), expected);
         let state = fake.0.lock().unwrap();
         assert_eq!(state.hints, 1);
@@ -548,24 +559,34 @@ async fn passive_suggestions_use_mx_hints_without_address_bearing_discovery() {
 }
 
 #[tokio::test]
+async fn a_suggestion_is_for_the_accounts_address_not_the_one_in_the_id() {
+    let (fake, service) = enabled_service();
+    fake.0.lock().unwrap().account_address = Some("owner@privaterelay.appleid.com".into());
+    let actor = RoxUserIdStr::try_from("macro|0198@people.example").unwrap();
+    let (address, offer) = service.suggestion(&actor).await.unwrap();
+    assert_eq!(address.0.email_str(), "owner@privaterelay.appleid.com");
+    assert!(matches!(offer, ImapConnectionOffer::None));
+}
+
+#[tokio::test]
 async fn passive_suggestions_respect_no_mailbox_enrollment_and_connected_state() {
     let (fake, service) = enabled_service();
     let proton_domain = "proton.me";
     let proton = RoxUserIdStr::try_from(format!("macro|owner@{proton_domain}")).unwrap();
     assert_eq!(
-        serde_json::to_value(service.suggestion(&proton).await.unwrap()).unwrap(),
+        serde_json::to_value(service.suggestion(&proton).await.unwrap().1).unwrap(),
         "none"
     );
 
     let custom = RoxUserIdStr::try_from("macro|owner@example.org").unwrap();
     assert_eq!(
-        serde_json::to_value(service.suggestion(&custom).await.unwrap()).unwrap(),
+        serde_json::to_value(service.suggestion(&custom).await.unwrap().1).unwrap(),
         "imap"
     );
 
     fake.0.lock().unwrap().owned_connected = true;
     assert_eq!(
-        serde_json::to_value(service.suggestion(&custom).await.unwrap()).unwrap(),
+        serde_json::to_value(service.suggestion(&custom).await.unwrap().1).unwrap(),
         "none"
     );
 
@@ -575,7 +596,7 @@ async fn passive_suggestions_respect_no_mailbox_enrollment_and_connected_state()
         state.enabled = false;
     }
     assert_eq!(
-        serde_json::to_value(service.suggestion(&custom).await.unwrap()).unwrap(),
+        serde_json::to_value(service.suggestion(&custom).await.unwrap().1).unwrap(),
         "none"
     );
     assert!(fake.0.lock().unwrap().discoveries.is_empty());

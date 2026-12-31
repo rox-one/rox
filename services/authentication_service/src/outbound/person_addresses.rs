@@ -48,4 +48,10 @@ impl PersonAddresses for PgPersonAddresses {
             })
             .collect())
     }
+
+    async fn sign_in_address(&self, id: &str) -> Result<Option<String>, sqlx::Error> {
+        sqlx::query_scalar!(r#"SELECT email FROM "User" WHERE id = $1"#, id)
+            .fetch_optional(&self.0)
+            .await
+    }
 }

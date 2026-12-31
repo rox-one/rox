@@ -60,9 +60,10 @@ pub enum ChannelType {
 pub struct ContextPerson {
     /// Stable identity: a Macro user id or a bot id.
     pub id: String,
-    /// Display name, or the email when the user set none.
+    /// Display name, or the handle when the user set none.
     pub name: String,
-    /// Absent for bots and imported authors.
+    /// The address other people are shown. Absent for bots, imported authors
+    /// and people without one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
 }

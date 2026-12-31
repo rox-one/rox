@@ -9,7 +9,7 @@
  * A teammate's copy of a Notion object, shared with the user's team.
  */
 export interface NotionAlreadyImported {
-  /** The teammate who imported it, by email. */
+  /** The teammate who imported it, as others see them. */
   by: string;
   /** The Macro entity it became. */
   entityId: string;

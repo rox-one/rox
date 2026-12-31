@@ -35,6 +35,12 @@ impl<R: ConnectionLinkLookup> ConnectionLinks for PgConnectionLinks<R> {
         }
     }
 
+    async fn account_email(&self, account: &str) -> Result<String, Self::Err> {
+        rox_db_client::user::get::sign_in_address(&self.db, account)
+            .await
+            .map_err(|error| anyhow::Error::from(error).into())
+    }
+
     async fn link_for_email(&self, email: &str) -> Result<Option<Link>, Self::Err> {
         Ok(email_links_outbound::PgEmailLinks::new(self.db.clone())
             .link_by_email(email, email_types::service::link::UserProvider::Gmail)

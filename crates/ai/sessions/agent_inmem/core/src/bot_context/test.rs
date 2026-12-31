@@ -8,6 +8,7 @@ fn context() -> BotContext {
         owner: RoxUserIdStr::try_from_email("ann@example.com").unwrap(),
         profile: OwnerProfile {
             name: Some("Ann Lee".to_owned()),
+            address: Some("signs-in-here@example.com".to_owned()),
             language: Some("ru".to_owned()),
             time_zone: Some("Europe/Berlin".to_owned()),
             role: Some("Designer".to_owned()),
@@ -42,7 +43,7 @@ fn a_bot_knows_itself_its_owner_and_the_fixed_rules() {
         "personal bot Mail (@mail, id ",
         &BotId::TEST_A.as_uuid().to_string(),
         "Name: Ann Lee",
-        "Email: ann@example.com",
+        "Email: signs-in-here@example.com",
         "Role: Designer",
         "Language: ru",
         "Time zone: Europe/Berlin",

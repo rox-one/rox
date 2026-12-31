@@ -43,6 +43,7 @@ impl ContactDirectory for Directory {
         Ok(ContactPage {
             contacts: vec![Contact {
                 id: ContactId::for_viewer(&viewer, &user_id),
+                address: user_id.email_str().to_string(),
                 user_id,
                 name: Some("Person".into()),
                 lists: Vec::new(),

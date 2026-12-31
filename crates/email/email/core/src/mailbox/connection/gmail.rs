@@ -165,9 +165,16 @@ where
             {
                 refuse_departing(&service.links, existing_link.id).await?;
                 if !request.force_share {
+                    let owner_email = service
+                        .links
+                        .account_email(existing_link.rox_id.as_ref())
+                        .await
+                        .map_err(|error| {
+                            database(error, "Failed to look up the existing link's owner")
+                        })?;
                     return Err(ConnectionError::SharedInboxConflict {
                         email_address: linked_email.clone(),
-                        existing_owner_email: existing_link.rox_id.email_str().to_string(),
+                        existing_owner_email: owner_email,
                         existing_link_id: existing_link.id,
                     });
                 }

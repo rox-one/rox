@@ -1,6 +1,7 @@
 //! Implementation for TeamRepository using RoxDB.
 use self::sql_types::{LinkShare, SeatPlan, TeamPlan, TeamRole};
 use crate::{
+    account_email::account_email,
     pg_invite_link_v2::{PgInviteLinkV2Store, load_invite_link_v2_keyring},
     pg_team_applications::PgTeamApplicationsRepo,
 };
@@ -952,11 +953,6 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
             .map(|email| email.as_ref().to_string())
             .collect();
 
-        let rox_user_ids: Vec<String> = invites
-            .iter()
-            .map(|email| format!("macro|{}", email.as_ref()))
-            .collect();
-
         let team_invite_ids: Vec<uuid::Uuid> = invites
             .iter()
             .map(|_| rox_uuid::generate_uuid_v7())
@@ -976,15 +972,16 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
                 $3::text,
                 NOW(),
                 NOW(),
-                $7
-            FROM UNNEST($4::uuid[], $5::text[], $6::text[]) AS t(id, email, user_id)
+                $6
+            FROM UNNEST($4::uuid[], $5::text[]) AS t(id, email)
             WHERE NOT EXISTS (
                 SELECT 1 FROM team_invite ti
                 WHERE ti.team_id = $1 AND ti.email = t.email
             )
             AND NOT EXISTS (
                 SELECT 1 FROM team_user tu
-                WHERE tu.team_id = $1 AND tu.user_id = t.user_id
+                JOIN "User" u ON u.id = tu.user_id
+                WHERE tu.team_id = $1 AND u.email = t.email
             )
             RETURNING id, team_id, email, is_agent
         "#,
@@ -993,7 +990,6 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
         invited_by.as_ref(),
         &team_invite_ids[..],
         &email_strings[..],
-        &rox_user_ids[..],
         is_agent,
     )
     .map(|r| (r.id, r.team_id, r.email, r.is_agent))
@@ -1069,29 +1065,24 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
             .map(|email| email.as_ref().to_string())
             .collect();
 
-        let rox_user_ids: Vec<String> = invites
-            .iter()
-            .map(|email| format!("macro|{}", email.as_ref()))
-            .collect();
-
         let rows = sqlx::query!(
             r#"
             SELECT t.email as "email!"
-            FROM UNNEST($2::text[], $3::text[]) WITH ORDINALITY AS t(email, user_id, ord)
+            FROM UNNEST($2::text[]) WITH ORDINALITY AS t(email, ord)
             WHERE NOT EXISTS (
                 SELECT 1 FROM team_invite ti
                 WHERE ti.team_id = $1 AND ti.email = t.email
             )
             AND NOT EXISTS (
                 SELECT 1 FROM team_user tu
-                WHERE tu.team_id = $1 AND tu.user_id = t.user_id
+                JOIN "User" u ON u.id = tu.user_id
+                WHERE tu.team_id = $1 AND u.email = t.email
             )
             GROUP BY t.email
             ORDER BY MIN(t.ord)
             "#,
             team_id,
             &email_strings[..],
-            &rox_user_ids[..],
         )
         .fetch_all(&self.pool)
         .await
@@ -1157,7 +1148,8 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
                   )
                   AND NOT EXISTS (
                       SELECT 1 FROM team_user tu
-                      WHERE tu.team_id = ti.team_id AND tu.user_id = 'macro|' || ti.email
+                      JOIN "User" u ON u.id = tu.user_id
+                      WHERE tu.team_id = ti.team_id AND u.email = ti.email
                   )
                 ORDER BY ti.created_at
                 LIMIT $1
@@ -1512,7 +1504,9 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
         user_id: &RoxUserIdStr<'_>,
     ) -> Result<AcceptedTeamInvite<'static>, TeamError> {
         let mut transaction = self.pool.begin().await.map_err(team_error)?;
-        let user_email = user_id.email_part().lowercase();
+        let user_email = account_email(&mut *transaction, user_id)
+            .await
+            .map_err(TeamError::StorageLayerError)?;
 
         // Owner cancellation takes the team lock before the invite lock.
         // This lookup takes only the team lock; its invite snapshot may be stale.
@@ -1767,6 +1761,37 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
     }
 
     #[tracing::instrument(skip(self), err)]
+    async fn get_team_member_addresses(
+        &self,
+        team_id: &uuid::Uuid,
+    ) -> Result<Vec<(RoxUserIdStr<'static>, String)>, TeamError> {
+        let rows = sqlx::query!(
+            r#"
+            SELECT member.user_id, lower(account.email) AS address
+            FROM team_user member
+            LEFT JOIN "User" account ON account.id = member.user_id
+            WHERE member.team_id = $1
+            "#,
+            team_id,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(team_error)?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|row| {
+                let user_id = RoxUserIdStr::parse_from_str(&row.user_id)
+                    .ok()?
+                    .into_owned();
+                let address = row
+                    .address
+                    .unwrap_or_else(|| user_id.email_str().to_lowercase());
+                Some((user_id, address))
+            })
+            .collect())
+    }
+
+    #[tracing::instrument(skip(self), err)]
     async fn get_billable_team_members(
         &self,
         team_id: &uuid::Uuid,
@@ -1971,12 +1996,24 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
         Ok(teams)
     }
 
+    #[tracing::instrument(skip_all, err)]
+    async fn account_email(
+        &self,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> Result<Email<Lowercase<'static>>, TeamError> {
+        account_email(&self.pool, user_id)
+            .await
+            .map_err(TeamError::StorageLayerError)
+    }
+
     #[tracing::instrument(skip(self), err)]
     async fn get_user_team_invites(
         &self,
         user_id: &RoxUserIdStr<'_>,
     ) -> Result<Vec<TeamInviteDetails>, TeamError> {
-        let email = user_id.email_part().lowercase();
+        let email = account_email(&self.pool, user_id)
+            .await
+            .map_err(TeamError::StorageLayerError)?;
 
         let invites = sqlx::query!(
             r#"
@@ -2413,7 +2450,9 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
         } else {
             let owner_id = RoxUserIdStr::parse_from_str(&team.owner_id)
                 .map_err(|e| TeamError::StorageLayerError(e.into()))?;
-            let owner_email = owner_id.email_part().lowercase();
+            let owner_email = account_email(&mut *transaction, &owner_id)
+                .await
+                .map_err(TeamError::StorageLayerError)?;
             let domain = owner_email.domain_part();
 
             if is_generic_email_domain(domain) || domain.eq_ignore_ascii_case(ROX_MAIL_DOMAIN) {
@@ -2635,7 +2674,9 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
             Err(error) => return Err(team_error(error)),
         };
 
-        let user_email = user_id.email_part().lowercase();
+        let user_email = account_email(&mut *transaction, user_id)
+            .await
+            .map_err(TeamError::StorageLayerError)?;
         sqlx::query!(
             r#"
             DELETE FROM team_invite
@@ -2691,7 +2732,9 @@ impl TeamRepository<stripe_sdk_types::StripeSdk> for TeamRepositoryImpl {
         &self,
         user_id: &RoxUserIdStr<'_>,
     ) -> Result<Option<uuid::Uuid>, TeamError> {
-        let user_email = user_id.email_part().lowercase();
+        let user_email = account_email(&self.pool, user_id)
+            .await
+            .map_err(TeamError::StorageLayerError)?;
         let domain = user_email.domain_part();
 
         // Uses the partial index on auto_join_domain; when several teams

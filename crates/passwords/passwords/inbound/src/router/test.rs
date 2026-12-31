@@ -121,6 +121,7 @@ fn routes() -> Vec<(&'static str, String, serde_json::Value)> {
     create["expectedVersion"] = serde_json::Value::Null;
     let mut routes = vec![
         ("GET", "/teams".into(), serde_json::json!({})),
+        ("GET", "/personal-vault".into(), serde_json::json!({})),
         ("GET", format!("/teams/{team}/vault"), serde_json::json!({})),
         ("GET", format!("/teams/{team}/items"), serde_json::json!({})),
         ("POST", format!("/teams/{team}/items"), create),
@@ -235,8 +236,9 @@ async fn every_route_rejects_non_session_origins_and_keeps_responses_private() {
                 .await
                 .expect("response");
             let expected = if token == "session" {
-                // `app()` has no secret storage. The team list needs none.
-                if path == "/teams" {
+                // `app()` has no secret storage. The team list and
+                // the scope of the personal vault need none.
+                if path == "/teams" || path == "/personal-vault" {
                     StatusCode::OK
                 } else {
                     StatusCode::SERVICE_UNAVAILABLE

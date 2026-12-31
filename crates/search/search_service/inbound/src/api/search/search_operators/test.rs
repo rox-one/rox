@@ -11,7 +11,7 @@ use {
 use super::{
     Kinds, LeftOut, MAX_CHANNEL_NAMES, MAX_PERSON_NAMES, MailFrom, Name, SearchOperators,
     TagFilter, TypedConditions, apply_names, apply_search_operators, leave_out_names,
-    own_organizer_calendars, reaches_beyond_email, read_search_operators,
+    own_organizer_calendars, reaches_beyond_email, read_search_operators, typed_addresses,
 };
 use crate::api::search::simple::SearchError;
 use crate::api::search::terms::{as_searched, split_operator_terms};
@@ -19,7 +19,8 @@ use rootcause::Report;
 use rox_user_id::{lowercased::Lowercase, user_id::RoxUserId};
 use search_service_core::email_search::TagOption;
 use search_service_core::operator_names::{
-    InboxAddress, NamedIds, OperatorNameSource, OperatorNamesService, OwnOrganizers, TypedNames,
+    AddressAccounts, InboxAddress, NamedIds, OperatorNameSource, OperatorNamesService,
+    OwnOrganizers, TypedNames,
 };
 
 const VIEWER: &str = "macro|viewer@example.com";
@@ -40,7 +41,14 @@ fn every_kind() -> SearchEntityFilters {
 }
 
 fn apply_to(filters: &mut SearchEntityFilters, query: &str) -> (SearchOperators, TypedConditions) {
-    apply_search_operators(filters, terms(query), MatchType::Partial, VIEWER).unwrap()
+    apply_search_operators(
+        filters,
+        terms(query),
+        MatchType::Partial,
+        VIEWER,
+        &AddressAccounts::default(),
+    )
+    .unwrap()
 }
 
 fn apply(query: &str) -> (SearchEntityFilters, SearchOperators, TypedConditions) {
@@ -303,6 +311,7 @@ fn a_file_type_and_a_sub_type_are_refused_together() {
             terms(query),
             MatchType::Partial,
             "macro|me@example.com",
+            &AddressAccounts::default(),
         );
         assert!(
             matches!(refused, Err(SearchError::TypesDontCombine)),
@@ -835,6 +844,7 @@ fn from_requires_each_sender_and_refuses_two_speakers() {
         terms("type:call from:me from:bo@example.com launch"),
         MatchType::Partial,
         VIEWER,
+        &AddressAccounts::default(),
     );
     assert!(matches!(refused, Err(SearchError::SpeakersDontCombine)));
 }
@@ -907,9 +917,14 @@ fn named_operators_narrow_to_the_kinds_they_apply_to() {
 #[test]
 fn a_search_that_does_not_read_words_reads_no_operators() {
     let mut filters = every_kind();
-    let (read, _) =
-        apply_search_operators(&mut filters, terms("type:task"), MatchType::Regexp, VIEWER)
-            .unwrap();
+    let (read, _) = apply_search_operators(
+        &mut filters,
+        terms("type:task"),
+        MatchType::Regexp,
+        VIEWER,
+        &AddressAccounts::default(),
+    )
+    .unwrap();
 
     assert_eq!(read.operators, 0);
     assert_eq!(read.terms, ["type:task"]);
@@ -923,8 +938,13 @@ fn too_many_channel_names_are_refused() {
         .collect::<Vec<_>>()
         .join(" ");
 
-    let refused =
-        apply_search_operators(&mut every_kind(), terms(&query), MatchType::Partial, VIEWER);
+    let refused = apply_search_operators(
+        &mut every_kind(),
+        terms(&query),
+        MatchType::Partial,
+        VIEWER,
+        &AddressAccounts::default(),
+    );
 
     assert!(matches!(
         refused,
@@ -1009,6 +1029,14 @@ impl OperatorNameSource for FixedNames {
             .filter(|(person, _)| person == name)
             .flat_map(|(_, ids)| ids.clone())
             .collect())
+    }
+
+    async fn accounts_by_address(&self, _: &[String]) -> Result<Vec<(String, String)>, Report> {
+        Ok(Vec::new())
+    }
+
+    async fn addresses_of(&self, _: &[String]) -> Result<Vec<(String, String)>, Report> {
+        Ok(Vec::new())
     }
 }
 
@@ -1337,13 +1365,26 @@ fn a_search_names_at_most_five_people_by_name() {
     let mut filters = every_kind();
     let five = "from:a OR from:b OR from:c OR from:d OR from:e OR from:A launch";
     assert!(
-        apply_search_operators(&mut filters, terms(five), MatchType::Partial, VIEWER).is_ok(),
+        apply_search_operators(
+            &mut filters,
+            terms(five),
+            MatchType::Partial,
+            VIEWER,
+            &AddressAccounts::default()
+        )
+        .is_ok(),
         "a repeated name counts once"
     );
     let mut filters = every_kind();
     let six = "from:a OR from:b OR from:c OR from:d OR from:e OR from:f launch";
     assert!(matches!(
-        apply_search_operators(&mut filters, terms(six), MatchType::Partial, VIEWER),
+        apply_search_operators(
+            &mut filters,
+            terms(six),
+            MatchType::Partial,
+            VIEWER,
+            &AddressAccounts::default()
+        ),
         Err(SearchError::TooManyPersonNames(MAX_PERSON_NAMES))
     ));
 }
@@ -1976,4 +2017,54 @@ fn an_organizer_alone_lists_their_events_with_no_word() {
         reaches_beyond_email(&filters, false, false, true),
         "tasks still need a word"
     );
+}
+
+/// Who an address names is known by their account's id; mail and organizers
+/// still go by the address.
+#[test]
+fn an_address_narrows_to_the_account_that_signs_in_with_it() {
+    let accounts = AddressAccounts::new([(
+        "bo@example.com".to_string(),
+        "macro|0193@people.example".to_string(),
+    )]);
+    let typed = |query: &str| {
+        assert_eq!(
+            typed_addresses(&terms(query), MatchType::Partial),
+            ["bo@example.com"]
+        );
+        let mut filters = every_kind();
+        let (_, conditions) = apply_search_operators(
+            &mut filters,
+            terms(query),
+            MatchType::Partial,
+            VIEWER,
+            &accounts,
+        )
+        .unwrap();
+        (filters, conditions)
+    };
+
+    let (filters, _) = typed("author:Bo@example.com launch");
+    assert_eq!(
+        filters.document_filters.owners,
+        ["macro|0193@people.example"]
+    );
+    let (filters, _) = typed("from:bo@example.com launch");
+    assert_eq!(
+        filters.channel_filters.sender_ids,
+        ["macro|0193@people.example"]
+    );
+    assert_eq!(
+        filters.calendar_event_filters.organizers,
+        ["bo@example.com"]
+    );
+    let (_, conditions) = typed("-from:bo@example.com launch");
+    assert_eq!(conditions.left_out.senders, ["macro|0193@people.example"]);
+    assert_eq!(conditions.left_out.organizers, ["bo@example.com"]);
+}
+
+#[test]
+fn only_operators_addresses_are_looked_up() {
+    assert!(typed_addresses(&terms("bo@example.com launch"), MatchType::Partial).is_empty());
+    assert!(typed_addresses(&terms("from:bo@example.com"), MatchType::Regexp).is_empty());
 }

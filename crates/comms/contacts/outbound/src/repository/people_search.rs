@@ -1,7 +1,7 @@
 use super::{DbContactsRepository, shown_address::person_shown_by};
 use contacts_core::{
     models::{
-        contact::{Contact, ContactId, ContactName},
+        contact::{Contact, ContactName},
         people::{NamedPeopleQuery, PeopleSearchLimit, PersonMatch},
     },
     ports::PeopleSearchRepository,
@@ -43,19 +43,14 @@ impl PeopleSearchRepository for DbContactsRepository {
                 // Legacy IDs that are not valid user IDs are never results.
                 let user_id = RoxUserIdStr::try_from(row.user_id).ok()?;
                 let name = ContactName {
-                    user_id: user_id.clone(),
+                    user_id,
+                    address: row.address,
                     first_name: row.first_name,
                     last_name: row.last_name,
-                }
-                .display_name();
+                };
                 Some(PersonMatch {
-                    contact: Contact {
-                        id: ContactId::for_viewer(&viewer, &user_id),
-                        user_id,
-                        name,
-                        // Ranked search does not read the list-aware directory yet.
-                        lists: Vec::new(),
-                    },
+                    // Ranked search does not read the list-aware directory yet.
+                    contact: Contact::named(&viewer, name, Vec::new()),
                     is_teammate: row.is_teammate,
                     is_agent: row.is_agent,
                 })
@@ -76,14 +71,14 @@ impl PeopleSearchRepository for DbContactsRepository {
         limit: PeopleSearchLimit,
     ) -> Result<Vec<PersonMatch>, Report> {
         if let Some(handle) = query.rox_handle() {
-            let Some(person) = person_shown_by(&self.db, &handle).await? else {
+            let Some((person, address)) = person_shown_by(&self.db, &handle).await? else {
                 return Ok(Vec::new());
             };
             // The ranked search reads the viewer's directory only, so someone
             // outside it stays unknown to the viewer. Others' addresses may
             // hold this one, so the match is picked from a full result.
             let mut found = self
-                .search_people(viewer, person.email_str(), PeopleSearchLimit::MAX)
+                .search_people(viewer, &address, PeopleSearchLimit::MAX)
                 .await?;
             found.retain(|found| found.contact.user_id == person);
             tracing::Span::current().record("result_count", found.len() as i64);
@@ -110,18 +105,13 @@ impl PeopleSearchRepository for DbContactsRepository {
                 // Legacy IDs that are not valid user IDs are never results.
                 let user_id = RoxUserIdStr::try_from(row.user_id).ok()?;
                 let name = ContactName {
-                    user_id: user_id.clone(),
+                    user_id,
+                    address: row.address,
                     first_name: row.first_name,
                     last_name: row.last_name,
-                }
-                .display_name();
+                };
                 Some(PersonMatch {
-                    contact: Contact {
-                        id: ContactId::for_viewer(&viewer, &user_id),
-                        user_id,
-                        name,
-                        lists: Vec::new(),
-                    },
+                    contact: Contact::named(&viewer, name, Vec::new()),
                     is_teammate: row.is_teammate,
                     is_agent: row.is_agent,
                 })

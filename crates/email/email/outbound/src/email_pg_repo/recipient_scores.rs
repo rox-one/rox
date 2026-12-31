@@ -1,4 +1,5 @@
 use email_core::models::RawEmailRecipientScore;
+use rox_user_id::user_id::RoxUserIdStr;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -12,7 +13,8 @@ use uuid::Uuid;
 /// `contact_id` with a single `NOW()` decay anchor (keeping the top 2,000
 /// contacts before probing `email_contacts_pkey` via `LATERAL`), and merges
 /// across links with a single `HashAggregate` (30-day half-life; `To` = 1.0,
-/// `Cc`/`Bcc` = 0.5).
+/// `Cc`/`Bcc` = 0.5). Each returned address then probes the unique index on
+/// `"User".email` for its account.
 #[tracing::instrument(
     err,
     skip(pool, link_ids, excluded_emails),
@@ -100,16 +102,17 @@ pub(super) async fn recipient_scores_for_links(
             GROUP BY mr.contact_id
             ORDER BY decayed_sum DESC
             LIMIT 2000
-        )
+        ),
+        scored AS (
         SELECT
-            c.email AS "email!",
+            c.email,
             GREATEST(
                 1::bigint,
                 ROUND(
                     clk.ref_ms + (2592000000.0 / LN(2.0)) * LN(SUM(pc.decayed_sum))
                 )::bigint
-            ) AS "frecency_ms!",
-            ROUND(MAX(pc.max_ts_ms))::bigint AS "last_sent_ms!"
+            ) AS frecency_ms,
+            ROUND(MAX(pc.max_ts_ms))::bigint AS last_sent_ms
         FROM per_contact pc
         CROSS JOIN clock clk
         CROSS JOIN LATERAL (
@@ -123,6 +126,20 @@ pub(super) async fn recipient_scores_for_links(
         HAVING SUM(pc.decayed_sum) > 0.0
         ORDER BY 2 DESC, 1 ASC
         LIMIT $4
+        )
+        SELECT
+            s.email AS "email!",
+            account.id AS "account_id?",
+            s.frecency_ms AS "frecency_ms!",
+            s.last_sent_ms AS "last_sent_ms!"
+        FROM scored s
+        LEFT JOIN LATERAL (
+            SELECT u.id
+            FROM "User" u
+            WHERE u.email = s.email
+            LIMIT 1
+        ) account ON TRUE
+        ORDER BY 3 DESC, 1 ASC
         "#,
         link_ids,
         excluded_emails,
@@ -137,6 +154,9 @@ pub(super) async fn recipient_scores_for_links(
         .into_iter()
         .map(|row| RawEmailRecipientScore {
             email: row.email,
+            account_id: row
+                .account_id
+                .and_then(|id| RoxUserIdStr::try_from(id).ok()),
             frecency_ms: row.frecency_ms,
             last_sent_ms: row.last_sent_ms,
         })

@@ -2,8 +2,8 @@
 //! The active menu reader is switched only with its storage/host integration.
 use super::{MAX_LIST_KEY_BYTES, PeopleError};
 use crate::value::{CacheValue, Record};
-use rox_user_id::{cowlike::CowLike, email::ReadEmailParts, user_id::RoxUserIdStr};
-use std::collections::BTreeSet;
+use rox_user_id::{cowlike::CowLike, user_id::RoxUserIdStr};
+use std::{borrow::Cow, collections::BTreeSet};
 use subsequence_match::{
     MAX_QUERY_BYTES,
     names::{NameMatch, NameQuery},
@@ -33,9 +33,10 @@ pub enum NameStage {
     /// Single-term query without `@` equals the address's local part
     /// (when `match_local_part` is enabled).
     ExactLocalPart,
-    /// An incomplete typed address prefixes the actual email.
+    /// An incomplete typed address prefixes the actual email, or a complete one
+    /// is the email of a person whose identity is not made from it.
     EmailPrefix,
-    /// An explicit identity or complete email matches only that identity.
+    /// An explicit identity, or the one a complete email makes.
     Identity,
 }
 
@@ -46,8 +47,11 @@ pub enum NameSearch {
     Name(NameQuery),
     /// Only actual email prefixes, never a display-name alias.
     EmailPrefix(String),
-    /// Canonical explicit identity, including complete email input.
+    /// Canonical explicit identity.
     Identity(RoxUserIdStr<'static>),
+    /// A complete email, as the identity made from it: that identity, and
+    /// anyone else whose contact row has the email.
+    Address(RoxUserIdStr<'static>),
 }
 impl NameSearch {
     /// Parse before reading storage. Preserve strict identity markers; do not
@@ -67,7 +71,7 @@ impl NameSearch {
         }
         if input.contains('@') {
             return Ok(match RoxUserIdStr::try_from_email(input) {
-                Ok(id) => Self::Identity(id.into_owned()),
+                Ok(id) => Self::Address(id.into_owned()),
                 Err(_) => Self::EmailPrefix(input.to_lowercase()),
             });
         }
@@ -75,13 +79,20 @@ impl NameSearch {
             .map(Self::Name)
             .ok_or(PeopleError::InvalidInput)
     }
-    /// Classify normalized name and canonical identity; callers establish
-    /// membership before invoking this method or exposing the label.
-    pub fn classify(&self, normalized_name: &str, user: &RoxUserIdStr<'_>) -> Option<NameStage> {
-        self.classify_with_options(normalized_name, user, false)
+    /// Classify normalized name, canonical identity and lowercase email;
+    /// callers establish membership before invoking this method or exposing
+    /// the label.
+    pub fn classify(
+        &self,
+        normalized_name: &str,
+        user: &RoxUserIdStr<'_>,
+        email: &str,
+    ) -> Option<NameStage> {
+        self.classify_with_options(normalized_name, user, email, false)
     }
 
-    /// Classify normalized name and canonical identity, optionally promoting
+    /// Classify normalized name, canonical identity and lowercase email, the
+    /// contact row's own: an identity need not hold it. Optionally promotes
     /// single-term `@`-less queries matching the address local part
     /// (`ExactLocalPart`, `LocalPartPrefix`) while leaving domain/mid-address
     /// hits in `Address`.
@@ -89,14 +100,16 @@ impl NameSearch {
         &self,
         normalized_name: &str,
         user: &RoxUserIdStr<'_>,
+        email: &str,
         match_local_part: bool,
     ) -> Option<NameStage> {
         match self {
             Self::Identity(id) => (id.as_ref() == user.as_ref()).then_some(NameStage::Identity),
-            Self::EmailPrefix(prefix) => user
-                .email_str()
-                .starts_with(prefix)
-                .then_some(NameStage::EmailPrefix),
+            Self::Address(id) if id.as_ref() == user.as_ref() => Some(NameStage::Identity),
+            Self::Address(id) => (id.email_str() == email).then_some(NameStage::EmailPrefix),
+            Self::EmailPrefix(prefix) => {
+                email.starts_with(prefix).then_some(NameStage::EmailPrefix)
+            }
             Self::Name(query) => {
                 if !match_local_part {
                     let name_stage =
@@ -111,7 +124,6 @@ impl NameSearch {
                     if name_stage.is_some() {
                         return name_stage;
                     }
-                    let email = user.email_str();
                     return query
                         .normalized()
                         .split_whitespace()
@@ -124,8 +136,7 @@ impl NameSearch {
                     return Some(NameStage::Browse);
                 }
                 let single_term = !normalized.contains(' ');
-                let email_part = user.email_part();
-                let local = email_part.local_part();
+                let local = local_part(email);
                 if single_term && local == normalized {
                     return Some(NameStage::ExactLocalPart);
                 }
@@ -142,7 +153,6 @@ impl NameSearch {
                 if name_match == Some(NameMatch::Contains) {
                     return Some(NameStage::Contains);
                 }
-                let email = user.email_str();
                 normalized
                     .split_whitespace()
                     .all(|term| email.contains(term))
@@ -150,6 +160,20 @@ impl NameSearch {
             }
         }
     }
+}
+
+/// The contact row's email as matching reads it.
+pub(crate) fn lowercase_email(email: &str) -> Cow<'_, str> {
+    if email.chars().any(char::is_uppercase) {
+        Cow::Owned(email.to_lowercase())
+    } else {
+        Cow::Borrowed(email)
+    }
+}
+
+/// What stands before the last `@` of an email.
+pub(crate) fn local_part(email: &str) -> &str {
+    email.rsplit_once('@').map_or(email, |(local, _)| local)
 }
 
 /// Field the server's `GraphqlContact.lists` normalizes into.

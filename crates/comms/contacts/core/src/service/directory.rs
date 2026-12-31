@@ -1,6 +1,6 @@
 use crate::{
     models::{
-        contact::{Contact, ContactId, ContactPage},
+        contact::{Contact, ContactName, ContactPage},
         list::ContactList,
         page::{ContactCursor, ContactPageSize, MAX_CONTACT_PAGE_SIZE},
         query::{CONTACT_SEARCH_SCAN_BUDGET, ContactLookup, ContactSearch},
@@ -51,18 +51,17 @@ impl<P: ContactsPageService, L: ContactListReader, N: ContactNameReader>
             .contact_names(viewer.clone(), &ids)
             .await?
             .into_iter()
-            .map(|name| {
-                let display_name = name.display_name();
-                (name.user_id, display_name)
-            })
+            .map(|name| (name.user_id.clone(), name))
             .collect();
         Ok(ids
             .into_iter()
-            .map(|user_id| Contact {
-                id: ContactId::for_viewer(&viewer, &user_id),
-                name: names.get(&user_id).cloned().flatten(),
-                lists: Vec::new(),
-                user_id,
+            .map(|user_id| {
+                // Legacy pages can name one id twice, so a name is copied.
+                let name = names
+                    .get(&user_id)
+                    .cloned()
+                    .unwrap_or_else(|| ContactName::unknown(user_id));
+                Contact::named(&viewer, name, Vec::new())
             })
             .collect())
     }

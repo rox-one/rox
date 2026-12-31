@@ -16,12 +16,26 @@ async fn team_members_returns_only_the_requested_roster(pool: PgPool) {
     let team = ledger_team(&pool, &owner).await;
     join_ledger_team(&pool, &peer, team).await;
     ledger_team(&pool, &outsider).await;
+    // An account's address is its own, whatever its id holds.
+    sqlx::query!(
+        r#"UPDATE "User" SET email = 'peer@other.example' WHERE id = $1"#,
+        peer.as_ref(),
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     let repo = PgImportRepo::new(pool);
 
     let members = repo.team_members(team).await.unwrap();
     assert_eq!(members.len(), 2);
-    assert!(members.contains(&owner));
-    assert!(members.contains(&peer));
+    let email_of = |id: &RoxUserIdStr<'static>| {
+        members
+            .iter()
+            .find(|member| member.user_id == *id)
+            .map(|member| member.email.as_str())
+    };
+    assert_eq!(email_of(&owner), Some("roster-owner@example.com"));
+    assert_eq!(email_of(&peer), Some("peer@other.example"));
     assert!(repo.team_members(Uuid::now_v7()).await.unwrap().is_empty());
 }
 

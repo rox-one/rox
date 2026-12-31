@@ -720,6 +720,7 @@ export const storageExcluded = [
   'passwordsMatch',
   'passwordsMoveFolder',
   'passwordsPatch',
+  'passwordsPersonalVault',
   'passwordsRemove',
   'passwordsRemoveFavorite',
   'passwordsRemoveFolder',

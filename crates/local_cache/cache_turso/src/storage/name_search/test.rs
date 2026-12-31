@@ -459,6 +459,52 @@ fn address_terms_match_below_names_on_sparse_and_broad_reads() {
     });
 }
 #[test]
+fn a_person_whose_identity_lacks_the_address_is_found_by_the_rows_own() {
+    block_on(async {
+        let (engine, scope) = seed(300).await;
+        let user = "macro|0b7c1d@people.example.test";
+        let mut row = record(user, "Ada Lovelace");
+        row.fields.insert(
+            "email".into(),
+            CacheValue::String("ada.l@example.org".into()),
+        );
+        let mut storage = engine.into_storage();
+        storage.put_batch(vec![(key(user), row)]).await.unwrap();
+        let mut engine = Engine::new(storage);
+        for (query, found) in [
+            ("ada.l@example.org", true),
+            ("Ada.L@Example.org", true),
+            ("ada.l@", true),
+            ("lovelace", true),
+            ("example.org", true),
+            (user, true),
+            ("0b7c1d@peo", false),
+            ("ada@example.org", false),
+        ] {
+            let mut request = request(&scope, query, PeopleMode::Recipient);
+            for match_local_part in [None, Some(true)] {
+                request.match_local_part = match_local_part;
+                let PeopleSearchResult::Page { people, .. } =
+                    parity(&mut engine, &request, EPOCH).await
+                else {
+                    panic!("page");
+                };
+                let people = people
+                    .iter()
+                    .map(|p| (p.user_id.as_ref(), p.email.as_str()))
+                    .collect::<Vec<_>>();
+                let expected = if found {
+                    vec![(user, "ada.l@example.org")]
+                } else {
+                    vec![]
+                };
+                assert_eq!(people, expected, "{query}");
+            }
+        }
+    });
+}
+
+#[test]
 fn current_epoch_overrides_inboxes_and_dm_aliases_do_not_weaken_membership() {
     block_on(async {
         let (mut engine, scope) = seed(5000).await;

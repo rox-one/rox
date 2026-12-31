@@ -181,8 +181,9 @@ fn importable(field: &PipelineField) -> bool {
         )
 }
 
-/// A cell's value as the CSV writes it, so an import reads it back.
-fn exported_value(value: &FieldValue) -> String {
+/// A cell's value as the CSV writes it, so an import reads it back. `people`
+/// holds how each account is shown.
+fn exported_value(value: &FieldValue, people: &HashMap<String, String>) -> String {
     match value {
         FieldValue::Text(text) => text.clone(),
         FieldValue::Number(number) if number.fract() == 0.0 && number.abs() < 1e15 => {
@@ -193,10 +194,14 @@ fn exported_value(value: &FieldValue) -> String {
         FieldValue::Date(date) => date.to_rfc3339(),
         FieldValue::DateRange(range) => range.iso(),
         FieldValue::Labels(values) | FieldValue::Links(values) => values.join(", "),
-        // People leave as emails, which another team can match.
+        // People leave as emails, which another team can match: never the one
+        // they sign in with. Someone without an account is their address.
         FieldValue::References(ids) => ids
             .iter()
-            .map(|id| id.strip_prefix("macro|").unwrap_or(id))
+            .map(|id| match people.get(id) {
+                Some(shown) => shown,
+                None => id.strip_prefix("macro|").unwrap_or(id),
+            })
             .collect::<Vec<_>>()
             .join(", "),
     }
@@ -861,6 +866,24 @@ where
             .map(str::to_owned)
             .chain(fields.iter().map(|field| field.name.clone()))
             .collect();
+        let referenced: HashSet<String> = found
+            .entries
+            .iter()
+            .flat_map(|entry| &entry.fields)
+            .filter_map(|(_, value)| match value {
+                FieldValue::References(ids) => Some(ids),
+                _ => None,
+            })
+            .flatten()
+            .filter(|id| id.starts_with("macro|"))
+            .cloned()
+            .collect();
+        let people = if referenced.is_empty() {
+            HashMap::new()
+        } else {
+            let ids: Vec<String> = referenced.into_iter().collect();
+            self.records.shown_people(&ids).await?
+        };
         let rows: Vec<Vec<String>> = found
             .entries
             .iter()
@@ -879,7 +902,7 @@ where
                             .fields
                             .iter()
                             .find(|(name, _)| name == &field.name)
-                            .map(|(_, value)| exported_value(value))
+                            .map(|(_, value)| exported_value(value, &people))
                             .unwrap_or_default()
                     }))
                     .collect()

@@ -2,7 +2,10 @@
 //! viewer-scoped `GraphqlContact` records can supply membership and private names.
 
 use crate::{
-    people::contact_key,
+    people::{
+        contact_key,
+        name_search::{local_part, lowercase_email},
+    },
     predicate::ProjectionState,
     value::{CacheValue, EntityKey, Record},
 };
@@ -10,13 +13,13 @@ use predicate_index::{
     ExactFact, ExactValue, IndexDocument, Profile, ProjectionIncompleteKind, RecordKey, Token,
     ValidationError,
 };
-use rox_user_id::{email::ReadEmailParts, user_id::RoxUserIdStr};
+use rox_user_id::user_id::RoxUserIdStr;
 use uuid::Uuid;
 
 /// Predicate profile owned by local people SQL.
 pub const PROFILE: &str = "people-sql-v1";
 /// Disposable fact layout; changing it rebuilds only this owned profile.
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 /// The record type storage projects people rows from.
 pub const TYPENAME: &str = "GraphqlContact";
 /// Fields required from a normalized contact; local ranking facts are unrelated.
@@ -77,25 +80,23 @@ pub fn project(
     let Some(CacheValue::String(email)) = record.fields.get("email") else {
         return Ok(incomplete());
     };
-    if !email.eq_ignore_ascii_case(user.email_str()) {
-        return Ok(incomplete());
-    }
-    let address = user.email_part();
+    // The row's own address: an identity need not hold it.
+    let email = lowercase_email(email);
     let name = match record.fields.get("name") {
         Some(CacheValue::String(name)) => name.as_str(),
-        Some(CacheValue::Null) => address.local_part(),
+        Some(CacheValue::Null) => local_part(&email),
         _ => return Ok(incomplete()),
     };
     let values = [
         ("id", user.as_ref().to_owned()),
         ("name", name.to_owned()),
-        ("email", user.email_str().to_owned()),
+        ("email", email.to_string()),
         (
             "row_id",
             Uuid::new_v5(&Uuid::NAMESPACE_OID, user.as_ref().as_bytes()).to_string(),
         ),
         ("name_lower", name.to_lowercase()),
-        ("email_lower", user.email_str().to_lowercase()),
+        ("email_lower", email.to_string()),
     ];
     let mut exact_facts = Vec::with_capacity(values.len());
     for (attribute, value) in values {

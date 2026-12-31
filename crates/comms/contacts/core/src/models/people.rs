@@ -156,11 +156,10 @@ impl NamedPeopleQuery {
         if !self.names_anyone() {
             return None;
         }
-        let email = contact.user_id.email_str();
         let name = contact
             .name
             .as_deref()
-            .unwrap_or_else(|| email.split('@').next().unwrap_or(email));
+            .unwrap_or_else(|| contact.local_part());
         match self.query.classify_normalized(&normalize_text(name))? {
             NameMatch::Exact => Some(NamedBy::Exact),
             NameMatch::WordPrefix => Some(NamedBy::WordStart),

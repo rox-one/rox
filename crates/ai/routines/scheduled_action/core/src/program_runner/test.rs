@@ -8,7 +8,7 @@ use entity_kind::EntityType;
 use model_owner::Owner;
 use rootcause::Report;
 use rox_uuid::{Uuid, generate_uuid_v7};
-use trigger_context::{RoutineEvent, TaskSnapshot};
+use trigger_context::{ContextPerson, RoutineEvent, TaskSnapshot};
 
 use super::*;
 use crate::{
@@ -101,6 +101,10 @@ impl RoutineEventReader for Content {
         self.1
             .clone()
             .ok_or_else(|| rootcause::report!("the event is no longer available"))
+    }
+
+    async fn owner(&self, _: &RoxUserIdStr<'static>) -> ContextPerson {
+        dana_in_context()
     }
 }
 

@@ -154,14 +154,13 @@ describe('operatorChannels', () => {
       {
         id: 'dm',
         name: 'Macronaught',
-        detail: 'leo@example.com',
+        detail: 'leo',
         memberAddresses: ['leo@example.com'],
       },
       {
         id: 'group',
         name: 'Macronaught',
-        detail:
-          'searchOperators.channelMembers {"names":"ana@example.com, bo@example.com","count":1}',
+        detail: 'searchOperators.channelMembers {"names":"ana, bo","count":1}',
         memberAddresses: [
           'ana@example.com',
           'bo@example.com',

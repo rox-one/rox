@@ -14,15 +14,18 @@ const GRACE: &str = "grace@example.com";
 struct Sent {
     letters: Mutex<Vec<EmailContent>>,
     pushes: Mutex<Vec<(Option<String>, Option<String>)>>,
+    recipients: Mutex<Vec<String>>,
 }
 
 impl EmailSender for &'static Sent {
     async fn send_email(
         &self,
-        _recipient: RoxUserIdStr<'_>,
+        recipient: RoxUserIdStr<'_>,
         _notification_type: &str,
         content: &EmailContent,
     ) -> Result<(), Report> {
+        let to = recipient.email_part().email_str().to_owned();
+        self.recipients.lock().unwrap().push(to);
         self.letters.lock().unwrap().push(content.clone());
         Ok(())
     }
@@ -326,4 +329,94 @@ async fn no_digest_is_written_while_the_choices_cannot_be_read(db: PgPool) {
     db.close().await;
 
     assert!(claimed(db, GRACE).await.is_err());
+}
+
+const LIN_IN_ID: &str = "0b6d9d0e-2f1c-4f0e-9a51-6f1f5d8f7a10@people.example.com";
+
+/// Gives Lin an id that says nothing about her.
+async fn make_lins_id_opaque(db: &PgPool) {
+    sqlx::raw_sql(&format!(
+        r#"
+        UPDATE "User" SET id = 'macro|{LIN_IN_ID}' WHERE id = 'macro|{LIN}';
+        UPDATE account_user_links SET user_profile_id = 'macro|{LIN_IN_ID}'
+        WHERE account_id = (SELECT account_id FROM handles WHERE normalized = 'lin');
+        "#
+    ))
+    .execute(db)
+    .await
+    .unwrap();
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn an_address_made_up_for_an_id_is_never_written(db: PgPool) {
+    people(&db).await;
+    make_lins_id_opaque(&db).await;
+    let sent: &'static Sent = Box::leak(Box::default());
+    let content = EmailContent {
+        subject: format!("{LIN_IN_ID} invited you"),
+        body: format!("{LIN_IN_ID}, {LIN} and {GRACE}"),
+        reply_to: Some(EmailStr::parse_from_str(LIN_IN_ID).unwrap().into_owned()),
+        ..letter()
+    };
+    let letters = ShownAddresses::new(sent, db.clone());
+
+    letters
+        .send_email(user(GRACE), "team_invite", &content)
+        .await
+        .unwrap();
+    letters
+        .send_email(user(LIN_IN_ID), "team_invite", &content)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM handles WHERE normalized = 'lin'")
+        .execute(&db)
+        .await
+        .unwrap();
+    letters
+        .send_email(user(GRACE), "team_invite", &content)
+        .await
+        .unwrap();
+
+    let written = sent.letters.lock().unwrap();
+    let to_grace = &written[0];
+    assert_eq!(to_grace.subject, "lin@rox.one invited you");
+    assert_eq!(
+        to_grace.body,
+        format!("lin@rox.one, lin@rox.one and {GRACE}")
+    );
+    assert_eq!(
+        to_grace.reply_to.as_ref().map(|to| to.0.email_str()),
+        Some("lin@rox.one")
+    );
+    let to_lin = &written[1];
+    assert_eq!(to_lin.subject, format!("{LIN} invited you"));
+    assert_eq!(to_lin.body, format!("{LIN}, {LIN} and grace@rox.one"));
+    let without_a_handle = &written[2];
+    assert_eq!(without_a_handle.subject, "lin.private invited you");
+    assert!(without_a_handle.reply_to.is_none());
+    assert_eq!(
+        *sent.recipients.lock().unwrap(),
+        [GRACE, LIN, GRACE],
+        "a letter goes to the address its reader signs in with"
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_name_is_never_written_from_a_made_up_address(db: PgPool) {
+    people(&db).await;
+    make_lins_id_opaque(&db).await;
+    sqlx::query("DELETE FROM handles WHERE normalized = 'lin'")
+        .execute(&db)
+        .await
+        .unwrap();
+    let mut sender = Some(user(LIN_IN_ID));
+    let mut metadata = json!({ "by": format!("macro|{LIN_IN_ID}") });
+
+    ShownAddresses::new((), db)
+        .show_ids(vec![(&mut sender, &mut metadata)], Some(GRACE))
+        .await
+        .unwrap();
+
+    assert_eq!(sender, Some(user(LIN)), "its first part is the name shown");
+    assert_eq!(metadata, json!({ "by": format!("macro|{LIN}") }));
 }

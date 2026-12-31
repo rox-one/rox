@@ -49,4 +49,5 @@ axum = { workspace = true }
 bot_id = { workspace = true, features = ["test-utils"] }
 bytes = { workspace = true }
 futures = { workspace = true }
+rox_db_migrator = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt"] }

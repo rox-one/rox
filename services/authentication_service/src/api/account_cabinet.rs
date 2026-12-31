@@ -409,7 +409,6 @@ async fn reject_inference_key_in_app_api_key_header(request: Request, next: Next
 struct AuthenticatedAccount {
     account_id: Uuid,
     user_id: String,
-    email: String,
 }
 
 async fn authorize_account_holder<Auth>(
@@ -456,16 +455,9 @@ async fn authorize_account_holder<Auth>(
         .ok_or_else(|| CabinetError::not_found("account_not_found", "account not found"))?;
 
     let user_id = user.user_context.user_id.clone();
-    let email = user_id
-        .strip_prefix("macro|")
-        .unwrap_or(&user_id)
-        .trim()
-        .to_ascii_lowercase();
-
     Ok(AuthenticatedAccount {
         account_id,
         user_id,
-        email,
     })
 }
 
@@ -1707,7 +1699,15 @@ where
 
     let external_sign_in_email = match external_sign_in_email {
         Ok(Some(email)) => email,
-        Ok(None) => caller.email.clone(),
+        Ok(None) => {
+            match rox_db_client::user::get::sign_in_address(&state.db, &caller.user_id).await {
+                Ok(email) => email,
+                Err(err) => {
+                    return CabinetError::internal("failed to load sign-in email", err)
+                        .into_response();
+                }
+            }
+        }
         Err(err) => return err.into_response(),
     };
 
@@ -5188,7 +5188,6 @@ mod tests {
         let caller = AuthenticatedAccount {
             account_id: alice.account_id,
             user_id: alice.user_id,
-            email: alice.email,
         };
         let mut tx = pool.begin().await.unwrap();
         crate::service::owner_directory::execute(
@@ -5229,7 +5228,6 @@ mod tests {
         let caller = AuthenticatedAccount {
             account_id: alice.account_id,
             user_id: alice.user_id,
-            email: alice.email,
         };
         let snapshot = load_overview_snapshot(&pool, &caller, RoxAccountFlags::all_enabled())
             .await

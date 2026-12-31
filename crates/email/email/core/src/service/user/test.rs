@@ -253,6 +253,11 @@ fn own_address_and_domain_overrides_apply_to_offline_drafts() {
     ));
 }
 
+/// An account whose id does not hold its address.
+fn account_id() -> RoxUserIdStr<'static> {
+    RoxUserIdStr::try_from("macro|0198@people.example".to_owned()).unwrap()
+}
+
 #[tokio::test]
 async fn recipient_scores_aggregate_accessible_inboxes_and_filter_automated_addresses() {
     let primary_id = Uuid::from_u128(101);
@@ -264,32 +269,44 @@ async fn recipient_scores_aggregate_accessible_inboxes_and_filter_automated_addr
         inboxes: vec![delegated, primary],
         raw_recipient_scores: vec![
             RawEmailRecipientScore {
+                email: "signs-in-with@example.com".to_owned(),
+                account_id: Some(user_id()),
+                frecency_ms: 9_500,
+                last_sent_ms: 9_500,
+            },
+            RawEmailRecipientScore {
                 email: "no-reply@example.com".to_owned(),
+                account_id: None,
                 frecency_ms: 9_000,
                 last_sent_ms: 9_000,
             },
             RawEmailRecipientScore {
                 email: "review@noreply.example.com".to_owned(),
+                account_id: None,
                 frecency_ms: 8_500,
                 last_sent_ms: 8_500,
             },
             RawEmailRecipientScore {
                 email: "not-an-email".to_owned(),
+                account_id: None,
                 frecency_ms: 8_000,
                 last_sent_ms: 8_000,
             },
             RawEmailRecipientScore {
                 email: "frequent@example.com".to_owned(),
+                account_id: Some(account_id()),
                 frecency_ms: 5_000,
                 last_sent_ms: 4_000,
             },
             RawEmailRecipientScore {
                 email: "support@example.com".to_owned(),
+                account_id: None,
                 frecency_ms: 3_000,
                 last_sent_ms: 3_000,
             },
             RawEmailRecipientScore {
                 email: "third@example.com".to_owned(),
+                account_id: None,
                 frecency_ms: 2_000,
                 last_sent_ms: 2_000,
             },
@@ -309,7 +326,7 @@ async fn recipient_scores_aggregate_accessible_inboxes_and_filter_automated_addr
             .map(|row| (row.user_id.as_ref(), row.frecency_ms, row.last_sent_ms))
             .collect::<Vec<_>>(),
         vec![
-            ("macro|frequent@example.com", 5_000, 4_000),
+            ("macro|0198@people.example", 5_000, 4_000),
             ("macro|support@example.com", 3_000, 3_000),
         ]
     );
@@ -398,11 +415,5 @@ async fn recipient_scores_read_only_usable_inboxes_excluding_removing() {
     let calls = score_args.lock().unwrap();
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].0, vec![active_id]);
-    assert_eq!(
-        calls[0].1,
-        vec![
-            "active@example.com".to_owned(),
-            "viewer@example.com".to_owned()
-        ]
-    );
+    assert_eq!(calls[0].1, vec!["active@example.com".to_owned()]);
 }

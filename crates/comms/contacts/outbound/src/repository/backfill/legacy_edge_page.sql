@@ -45,7 +45,7 @@ SELECT
         FROM email_links l
         JOIN email_contacts ec
           ON ec.link_id = l.id
-         AND lower(ec.email_address::text) = lower(substr(e.user2, 7))
+         AND lower(ec.email_address::text) = COALESCE(lower(account2.email), lower(substr(e.user2, 7)))
         WHERE l.rox_id = e.user1
           AND l.deleting_at IS NULL
           AND l.disconnect_requested_at IS NULL
@@ -57,7 +57,7 @@ SELECT
         FROM email_links l
         JOIN email_contacts ec
           ON ec.link_id = l.id
-         AND lower(ec.email_address::text) = lower(substr(e.user1, 7))
+         AND lower(ec.email_address::text) = COALESCE(lower(account1.email), lower(substr(e.user1, 7)))
         WHERE l.rox_id = e.user2
           AND l.deleting_at IS NULL
           AND l.disconnect_requested_at IS NULL
@@ -89,14 +89,14 @@ FROM edges e
 -- Each end's account, by id or, for an id stored in another case, by
 -- address (User_id_key, User_lower_email_idx).
 LEFT JOIN LATERAL (
-    SELECT u.id, u.rox_user_id
+    SELECT u.id, u.rox_user_id, u.email
     FROM "User" u
     WHERE u.id = e.user1 OR lower(u.email) = lower(substr(e.user1, 7))
     ORDER BY u.id = e.user1 DESC
     LIMIT 1
 ) AS account1 ON true
 LEFT JOIN LATERAL (
-    SELECT u.id, u.rox_user_id
+    SELECT u.id, u.rox_user_id, u.email
     FROM "User" u
     WHERE u.id = e.user2 OR lower(u.email) = lower(substr(e.user2, 7))
     ORDER BY u.id = e.user2 DESC

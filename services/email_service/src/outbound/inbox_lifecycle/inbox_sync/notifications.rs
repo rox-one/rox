@@ -1,4 +1,5 @@
 use super::*;
+use crate::outbound::account_ids::account_or;
 use entity_kind::EntityType;
 use model_notifications::NewEmailMetadata;
 use notification_core::service::NotificationIngress;
@@ -8,8 +9,13 @@ use {
 };
 
 impl InboxSyncNotifications for InboxSyncEffects {
-    fn notify(&self, value: InboxSyncNotification) -> BoxFuture<'_, ()> {
+    fn notify(&self, mut value: InboxSyncNotification) -> BoxFuture<'_, ()> {
         Box::pin(async move {
+            if let Some(id) = value.sender_id.take() {
+                // The lookup logs its failure; the notification then goes out
+                // with the id made from the sender's address.
+                value.sender_id = Some(account_or(&self.db, id.clone()).await.unwrap_or(id));
+            }
             let apns = value.apns;
             let request = notification_request(value);
             if apns {

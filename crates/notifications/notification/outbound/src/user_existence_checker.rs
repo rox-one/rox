@@ -21,15 +21,16 @@ impl DbUserExistenceChecker {
 
 impl UserExistenceChecker for DbUserExistenceChecker {
     async fn user_exists<'a>(&self, id: RoxUserIdStr<'a>) -> Result<bool, Report> {
-        let email = id.email_part();
-
         let result = sqlx::query!(
             r#"
             SELECT id
             FROM "User"
-            WHERE email = $1
+            WHERE id = $1 OR email = $2
+            LIMIT 1
             "#,
-            email.as_ref()
+            id.as_ref(),
+            // Someone invited by address may have signed up since.
+            id.email_str(),
         )
         .fetch_optional(&self.db)
         .await?;

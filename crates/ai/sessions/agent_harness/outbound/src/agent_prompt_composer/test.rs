@@ -14,6 +14,15 @@ impl UserTimeZones for NewYork {
     }
 }
 
+/// Julia has a name; nobody else's is known.
+struct Named;
+
+impl PeopleNames for Named {
+    async fn shown_name(&self, user: &RoxUserIdStr<'static>) -> Option<String> {
+        (user.email_str() == "julia@example.com").then(|| "Julia Rivera".to_owned())
+    }
+}
+
 /// Nobody's time zone is known.
 struct Unknown;
 
@@ -49,6 +58,7 @@ async fn the_trigger_reaches_the_lexical_service_beside_the_people() {
     let composer = LexicalAgentPromptComposer::new(
         LexicalClient::new("test".into(), format!("http://{address}")),
         NewYork,
+        Named,
     )
     .with_clock(afternoon_in_new_york);
     let owner = RoxUserIdStr::try_from_email("julia@example.com").unwrap();
@@ -88,8 +98,8 @@ async fn the_trigger_reaches_the_lexical_service_beside_the_people() {
                 personal_owner: None,
             }),
             Some(&PromptPeople {
-                owner: owner.clone(),
-                sender: Some(owner),
+                owner,
+                sender: Some(RoxUserIdStr::try_from_email("teo@example.com").unwrap()),
             }),
             Some(&trigger),
         )
@@ -107,8 +117,8 @@ async fn the_trigger_reaches_the_lexical_service_beside_the_people() {
                 "name": "pickle",
                 "handle": "pickle"
             },
-            "owner": { "id": "macro|julia@example.com", "name": "julia@example.com" },
-            "sender": { "id": "macro|julia@example.com", "name": "julia@example.com" },
+            "owner": { "id": "macro|julia@example.com", "name": "Julia Rivera" },
+            "sender": { "id": "macro|teo@example.com", "name": "teo" },
             "currentTime": {
                 "iso": "2026-09-24T16:03:36-04:00",
                 "local": "Thursday, September 24, 2026, 4:03 PM",
@@ -159,6 +169,7 @@ async fn a_prompt_without_a_trigger_sends_none() {
     let composer = LexicalAgentPromptComposer::new(
         LexicalClient::new("test".into(), format!("http://{address}")),
         Unknown,
+        Named,
     )
     .with_clock(afternoon_in_new_york);
 

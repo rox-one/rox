@@ -4,14 +4,12 @@
 use std::collections::HashMap;
 
 use call_core::models::CallRecord;
-use channel_sender::ChannelSender;
 use properties_core::EntityPropertyInfo;
 use properties_types::service::{
     property_change_source::PropertyChangeSource, property_option::PropertyOptionValue,
     property_value::PropertyValue,
 };
 use rootcause::Report;
-use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::Uuid;
 use shared_types::document::DocumentBasic;
 use system_properties_core::model::SystemPropertyKey;
@@ -26,7 +24,7 @@ use {email_core::models::ContactInfo, email_core::models::ParsedMessage};
 use {messages_core::models::Message, messages_core::models::MessageThread};
 
 use super::{
-    ChannelMessage, EventContent, MAX_TRANSCRIPT_CHARS, email_body, truncate, truncate_to,
+    ChannelMessage, EventContent, MAX_TRANSCRIPT_CHARS, People, email_body, truncate, truncate_to,
 };
 use scheduled_action_core::event_trigger::{EventName, EventReference};
 
@@ -41,6 +39,7 @@ const MAX_THREAD_MESSAGES: usize = 20;
 pub(super) fn routine_event(
     event: &EventReference,
     content: EventContent,
+    people: &People,
 ) -> Result<RoutineEvent, Report> {
     let name = event.event_name();
     let entity_id = || super::entity_id(event);
@@ -55,6 +54,7 @@ pub(super) fn routine_event(
             &properties,
             markdown.as_deref(),
             event.change_source(),
+            people,
         ),
         EventContent::Email(message) => match (name, message) {
             (EventName::EmailMessageReceived, Some(message)) => Ok(RoutineEvent::EmailReceived {
@@ -70,14 +70,14 @@ pub(super) fn routine_event(
             (name, _) => Err(mismatch(name)),
         },
         EventContent::Channel { channel, message } => {
-            channel_event(name, entity_id()?, channel, message)
+            channel_event(name, entity_id()?, channel, message, people)
         }
         EventContent::Call(record) => match (name, record) {
             (EventName::CallStarted, Some(record)) => Ok(RoutineEvent::CallStarted {
-                call: call_started_snapshot(entity_id()?, record)?,
+                call: call_started_snapshot(entity_id()?, record, people)?,
             }),
             (EventName::CallEnded, Some(record)) => Ok(RoutineEvent::CallEnded {
-                call: call_snapshot(entity_id()?, record)?,
+                call: call_snapshot(entity_id()?, record, people)?,
             }),
             (EventName::CallStarted | EventName::CallEnded, None) => {
                 Err(rootcause::report!("the call record is no longer available"))
@@ -109,6 +109,7 @@ fn document_event(
     properties: &[EntityPropertyInfo],
     markdown: Option<&str>,
     source: Option<&PropertyChangeSource>,
+    people: &People,
 ) -> Result<RoutineEvent, Report> {
     Ok(match name {
         EventName::DocumentCreated => RoutineEvent::DocumentCreated {
@@ -122,23 +123,23 @@ fn document_event(
             name: document.document_name,
         },
         EventName::TaskCreated => RoutineEvent::TaskCreated {
-            task: task_snapshot(document, properties, markdown),
+            task: task_snapshot(document, properties, markdown, people),
         },
         EventName::TaskStatusChanged => RoutineEvent::TaskStatusChanged {
-            task: task_snapshot(document, properties, markdown),
+            task: task_snapshot(document, properties, markdown, people),
             pull_request: source.map(pull_request_change),
         },
         EventName::TaskPriorityChanged => RoutineEvent::TaskPriorityChanged {
-            task: task_snapshot(document, properties, markdown),
+            task: task_snapshot(document, properties, markdown, people),
         },
         EventName::TaskPropertyChanged => RoutineEvent::TaskPropertyChanged {
-            task: task_snapshot(document, properties, markdown),
+            task: task_snapshot(document, properties, markdown, people),
         },
         EventName::TaskDue => RoutineEvent::TaskDue {
-            task: task_snapshot(document, properties, markdown),
+            task: task_snapshot(document, properties, markdown, people),
         },
         EventName::TaskStarting => RoutineEvent::TaskStarting {
-            task: task_snapshot(document, properties, markdown),
+            task: task_snapshot(document, properties, markdown, people),
         },
         name => return Err(mismatch(name)),
     })
@@ -158,6 +159,7 @@ fn channel_event(
     channel_id: Uuid,
     channel: ChannelMetadata,
     message: Option<ChannelMessage>,
+    people: &People,
 ) -> Result<RoutineEvent, Report> {
     if name == EventName::ChannelCreated {
         return Ok(RoutineEvent::ChannelCreated {
@@ -168,7 +170,7 @@ fn channel_event(
     let message =
         message.ok_or_else(|| rootcause::report!("the message is no longer available"))?;
     let attachment = newest_attachment(&message.message);
-    let discussion = discussion(channel_id, channel, message);
+    let discussion = discussion(channel_id, channel, message, people);
     Ok(match name {
         EventName::ChannelMessagePosted => RoutineEvent::ChannelMessagePosted { discussion },
         EventName::ChannelMentioned => RoutineEvent::ChannelMentioned { discussion },
@@ -199,6 +201,7 @@ fn task_snapshot(
     document: DocumentBasic,
     properties: &[EntityPropertyInfo],
     markdown: Option<&str>,
+    people: &People,
 ) -> TaskSnapshot {
     let mut task = TaskSnapshot {
         id: document.document_id,
@@ -232,7 +235,7 @@ fn task_snapshot(
             (Some(SystemPropertyKey::Assignees), Some(PropertyValue::EntityRef(references))) => {
                 task.assignees = references
                     .iter()
-                    .map(|reference| principal(&reference.entity_id))
+                    .map(|reference| people.person(&reference.entity_id))
                     .collect();
             }
             _ => {}
@@ -265,12 +268,16 @@ fn email_snapshot(thread_id: Uuid, message: &ParsedMessage) -> EmailSnapshot {
     }
 }
 
-fn call_started_snapshot(call_id: Uuid, record: CallRecord) -> Result<CallStartedSnapshot, Report> {
+fn call_started_snapshot(
+    call_id: Uuid,
+    record: CallRecord,
+    people: &People,
+) -> Result<CallStartedSnapshot, Report> {
     if record.call_id != call_id {
         return Err(mismatch(EventName::CallStarted));
     }
-    let started_by = principal(&record.created_by);
-    let participants = call_participants(&record);
+    let started_by = people.person(&record.created_by);
+    let participants = call_participants(&record, people);
     Ok(CallStartedSnapshot {
         id: record.call_id,
         title: record.custom_name,
@@ -282,15 +289,19 @@ fn call_started_snapshot(call_id: Uuid, record: CallRecord) -> Result<CallStarte
     })
 }
 
-fn call_snapshot(call_id: Uuid, record: CallRecord) -> Result<CallSnapshot, Report> {
+fn call_snapshot(
+    call_id: Uuid,
+    record: CallRecord,
+    people: &People,
+) -> Result<CallSnapshot, Report> {
     if record.call_id != call_id {
         return Err(mismatch(EventName::CallEnded));
     }
     let ended_at = record
         .ended_at
         .ok_or_else(|| rootcause::report!("the call has not ended"))?;
-    let participants = call_participants(&record);
-    let (transcript, transcript_omitted) = call_transcript(&record);
+    let participants = call_participants(&record, people);
+    let (transcript, transcript_omitted) = call_transcript(&record, |id| people.person(id).name);
     Ok(CallSnapshot {
         id: record.call_id,
         title: record.custom_name,
@@ -306,11 +317,11 @@ fn call_snapshot(call_id: Uuid, record: CallRecord) -> Result<CallSnapshot, Repo
 }
 
 /// Everyone who joined: Macro accounts first, then guests by their own names.
-pub(super) fn call_participants(record: &CallRecord) -> Vec<ContextPerson> {
+pub(super) fn call_participants(record: &CallRecord, people: &People) -> Vec<ContextPerson> {
     record
         .participants
         .iter()
-        .map(|participant| principal(&participant.user_id))
+        .map(|participant| people.person(&participant.user_id))
         .chain(record.guests.iter().map(|guest| ContextPerson {
             id: guest.id.to_string(),
             name: guest.display_name.clone(),
@@ -320,8 +331,11 @@ pub(super) fn call_participants(record: &CallRecord) -> Vec<ContextPerson> {
 }
 
 /// What was said, oldest first, up to [`MAX_TRANSCRIPT_CHARS`] of speech; true
-/// when the rest was left out.
-pub(super) fn call_transcript(record: &CallRecord) -> (Vec<TranscriptLine>, bool) {
+/// when the rest was left out. `name` names a speaker with an account.
+pub(super) fn call_transcript(
+    record: &CallRecord,
+    name: impl Fn(&str) -> String,
+) -> (Vec<TranscriptLine>, bool) {
     let guests: HashMap<String, &str> = record
         .guests
         .iter()
@@ -330,7 +344,7 @@ pub(super) fn call_transcript(record: &CallRecord) -> (Vec<TranscriptLine>, bool
     let line = |speaker_id: &str, text: String, at| TranscriptLine {
         speaker: guests
             .get(speaker_id)
-            .map_or_else(|| principal(speaker_id).name, |name| (*name).to_owned()),
+            .map_or_else(|| name(speaker_id), |guest| (*guest).to_owned()),
         text,
         at,
     };
@@ -368,13 +382,14 @@ fn discussion(
     channel_id: Uuid,
     channel: ChannelMetadata,
     ChannelMessage { message, thread }: ChannelMessage,
+    people: &People,
 ) -> DiscussionContext {
     let surface = DiscussionSurface::Channel {
         id: channel_id,
         name: Some(channel.channel_name),
         channel_type: channel_type(channel.channel_type),
     };
-    let sender = author(&message);
+    let sender = author(&message, people);
     let prompt_message_id = message.id;
     match message.thread_id.filter(|root| *root != message.id) {
         Some(root_id) => DiscussionContext {
@@ -383,7 +398,7 @@ fn discussion(
             prompt_message_id,
             sender,
             reply_target: ReplyTarget::Thread { root_id },
-            thread: Some(context_thread(root_id, thread, &message)),
+            thread: Some(context_thread(root_id, thread, &message, people)),
             channel: Vec::new(),
         },
         None => DiscussionContext {
@@ -395,7 +410,7 @@ fn discussion(
             thread: None,
             channel: vec![ContextThread {
                 root_id: message.id,
-                messages: vec![context_message(&message)],
+                messages: vec![context_message(&message, people)],
                 messages_omitted: false,
             }],
         },
@@ -408,6 +423,7 @@ fn context_thread(
     root_id: Uuid,
     thread: Option<MessageThread>,
     message: &Message,
+    people: &People,
 ) -> ContextThread {
     let unread = thread.is_none();
     let mut earlier: Vec<ContextMessage> = thread
@@ -418,7 +434,7 @@ fn context_thread(
                 && other.id != message.id
                 && other.created_at <= message.created_at
         })
-        .map(context_message)
+        .map(|other| context_message(other, people))
         .collect();
     let room = MAX_THREAD_MESSAGES - 1;
     let bounded = earlier.len() > room;
@@ -427,7 +443,7 @@ fn context_thread(
         let replies = earlier.split_off(earlier.len() - (room - usize::from(root.is_some())));
         earlier = root.into_iter().chain(replies).collect();
     }
-    earlier.push(context_message(message));
+    earlier.push(context_message(message, people));
     ContextThread {
         root_id,
         messages: earlier,
@@ -435,10 +451,10 @@ fn context_thread(
     }
 }
 
-fn context_message(message: &Message) -> ContextMessage {
+fn context_message(message: &Message, people: &People) -> ContextMessage {
     ContextMessage {
         id: message.id,
-        author: author(message),
+        author: author(message, people),
         content: truncate(&message.content),
         posted_at: message.created_at,
         attachments: message
@@ -453,7 +469,7 @@ fn context_message(message: &Message) -> ContextMessage {
     }
 }
 
-fn author(message: &Message) -> ContextPerson {
+fn author(message: &Message, people: &People) -> ContextPerson {
     let id = message.sender_id.as_ref().to_owned();
     if let Some(imported) = &message.imported_author {
         return ContextPerson {
@@ -462,8 +478,8 @@ fn author(message: &Message) -> ContextPerson {
             email: None,
         };
     }
-    if let Some(user) = message.sender_id.as_user() {
-        return user_person(user);
+    if message.sender_id.as_user().is_some() {
+        return people.person(&id);
     }
     ContextPerson {
         name: message
@@ -472,29 +488,6 @@ fn author(message: &Message) -> ContextPerson {
             .map_or_else(|| id.clone(), |bot| bot.name.clone()),
         id,
         email: None,
-    }
-}
-
-/// A user or bot named only by its id.
-fn principal(id: &str) -> ContextPerson {
-    match ChannelSender::parse_from_str(id)
-        .ok()
-        .and_then(|sender| sender.into_user())
-    {
-        Some(user) => user_person(&user),
-        None => ContextPerson {
-            id: id.to_owned(),
-            name: id.to_owned(),
-            email: None,
-        },
-    }
-}
-
-fn user_person(user: &RoxUserIdStr<'_>) -> ContextPerson {
-    ContextPerson {
-        id: user.as_ref().to_owned(),
-        name: user.email_str().to_owned(),
-        email: Some(user.email_str().to_owned()),
     }
 }
 

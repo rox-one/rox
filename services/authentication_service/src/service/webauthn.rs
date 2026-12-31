@@ -37,6 +37,8 @@ use sqlx::{PgPool, Row};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
+use crate::service::profile_id::profile_id_for_email;
+
 /// Authenticator data flag: User Present (UP, bit 0).
 pub const FLAG_UP: u8 = 0x01;
 /// Authenticator data flag: User Verified (UV, bit 2).
@@ -1025,8 +1027,10 @@ pub fn generate_challenge_b64() -> String {
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-fn normalized_profile_id(email: &str) -> String {
-    format!("macro|{}", email.trim().to_ascii_lowercase())
+async fn stored_profile_id(db: &PgPool, email: &str) -> Result<String, WebAuthnError> {
+    profile_id_for_email(db, email)
+        .await
+        .map_err(|e| WebAuthnError::Database(e.to_string()))
 }
 
 // ---------------------------------------------------------------------------
@@ -1038,7 +1042,7 @@ pub async fn resolve_account_id_for_email(
     db: &PgPool,
     email: &str,
 ) -> Result<Option<Uuid>, WebAuthnError> {
-    let profile_id = normalized_profile_id(email);
+    let profile_id = stored_profile_id(db, email).await?;
     sqlx::query_scalar::<_, Uuid>(
         r#"
         -- Nearly every id is stored in lower case, so the unique index finds
@@ -1082,7 +1086,7 @@ pub async fn resolve_or_ensure_account_id_for_email(
         return Ok(None);
     };
 
-    let profile_id = normalized_profile_id(&normalized_email);
+    let profile_id = stored_profile_id(db, &normalized_email).await?;
     let mut tx = db
         .begin()
         .await
@@ -1108,7 +1112,7 @@ pub async fn get_account_passkey_state_for_email(
     db: &PgPool,
     email: &str,
 ) -> Result<AccountPasskeyState, WebAuthnError> {
-    let profile_id = normalized_profile_id(email);
+    let profile_id = stored_profile_id(db, email).await?;
     let row = sqlx::query(
         r#"
         SELECT
@@ -1304,7 +1308,7 @@ pub async fn has_active_credentials_for_email(
     db: &PgPool,
     email: &str,
 ) -> Result<bool, WebAuthnError> {
-    let profile_id = normalized_profile_id(email);
+    let profile_id = stored_profile_id(db, email).await?;
     let exists = sqlx::query_scalar::<_, bool>(
         r#"
         SELECT EXISTS (
@@ -1353,7 +1357,7 @@ pub async fn list_active_credential_ids_for_email(
     db: &PgPool,
     email: &str,
 ) -> Result<Vec<String>, WebAuthnError> {
-    let profile_id = normalized_profile_id(email);
+    let profile_id = stored_profile_id(db, email).await?;
     let rows = sqlx::query_scalar::<_, Vec<u8>>(
         r#"
         SELECT wc.credential_id
@@ -1381,7 +1385,7 @@ pub async fn find_active_credential_for_email_and_id(
     email: &str,
     credential_id: &[u8],
 ) -> Result<Option<StoredCredential>, WebAuthnError> {
-    let profile_id = normalized_profile_id(email);
+    let profile_id = stored_profile_id(db, email).await?;
     let row = sqlx::query(
         r#"
         SELECT

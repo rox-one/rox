@@ -85,7 +85,13 @@ fn a_named_channel_lists_only_the_people_outside_the_viewers_team_and_domain() {
         .into_iter()
         .collect();
 
-    let outside = outside_members(&support, &user(VIEWER), &roster(), &names);
+    let outside = outside_members(
+        &support,
+        &user(VIEWER),
+        &roster(),
+        &names,
+        &AddressLookup::new(),
+    );
 
     assert_eq!(
         outside,
@@ -118,7 +124,14 @@ fn unnamed_channels_direct_messages_and_channels_the_viewer_is_not_in_list_nobod
 
     for case in cases {
         assert!(
-            outside_members(&case, &user(VIEWER), &roster(), &NameLookup::new()).is_empty(),
+            outside_members(
+                &case,
+                &user(VIEWER),
+                &roster(),
+                &NameLookup::new(),
+                &AddressLookup::new()
+            )
+            .is_empty(),
             "{:?} lists outside members",
             case.channel.name
         );
@@ -135,7 +148,13 @@ fn a_viewer_on_a_free_mail_domain_still_sees_others_on_that_domain() {
         vec![member(viewer.as_ref()), member(&neighbour)],
     );
 
-    let outside = outside_members(&room, &viewer, &HashSet::new(), &NameLookup::new());
+    let outside = outside_members(
+        &room,
+        &viewer,
+        &HashSet::new(),
+        &NameLookup::new(),
+        &AddressLookup::new(),
+    );
 
     let expected = format!("neighbour@{CONSUMER_DOMAIN}");
     assert_eq!(emails(&outside), vec![expected.as_str()]);
@@ -150,8 +169,64 @@ fn a_channel_lists_at_most_the_member_limit() {
     );
     let crowded = channel(Some("all hands"), ChannelType::Public, members);
 
-    let outside = outside_members(&crowded, &user(VIEWER), &roster(), &NameLookup::new());
+    let outside = outside_members(
+        &crowded,
+        &user(VIEWER),
+        &roster(),
+        &NameLookup::new(),
+        &AddressLookup::new(),
+    );
 
     assert_eq!(outside.len(), OUTSIDE_MEMBER_LIMIT);
     assert_eq!(outside[0].email, "guest0@customer.example");
+}
+
+/// Accounts whose ids say nothing: only the addresses place them.
+#[test]
+fn accounts_are_placed_by_their_sign_in_address_and_shown_by_their_rox_one() {
+    let id = |name: &str| user(&format!("macro|{name}@people.example"));
+    let account = |sign_in: &str, rox: Option<&str>| MemberAddress {
+        sign_in: sign_in.to_string(),
+        rox: rox.map(str::to_string),
+    };
+    let addresses: AddressLookup = [
+        (id("viewer"), account("viewer@company.example", None)),
+        (id("colleague"), account("colleague@company.example", None)),
+        (id("agent"), account("helper@agents.invalid", None)),
+        (
+            id("handled"),
+            account("Buyer@customer.example", Some("buyer-rox@rox.example")),
+        ),
+        (id("plain"), account("clerk@customer.example", None)),
+    ]
+    .into_iter()
+    .collect();
+    let members = ["viewer", "colleague", "agent", "handled", "plain"]
+        .map(|name| member(id(name).as_ref()))
+        .to_vec();
+    let support = channel(Some("support"), ChannelType::Private, members);
+
+    let outside = outside_members(
+        &support,
+        &id("viewer"),
+        &HashSet::new(),
+        &NameLookup::new(),
+        &addresses,
+    );
+
+    assert_eq!(
+        outside,
+        vec![
+            OutsideMember {
+                name: None,
+                email: "buyer-rox@rox.example".to_string(),
+                work_domain: Some("customer.example".to_string()),
+            },
+            OutsideMember {
+                name: None,
+                email: "clerk".to_string(),
+                work_domain: None,
+            },
+        ]
+    );
 }

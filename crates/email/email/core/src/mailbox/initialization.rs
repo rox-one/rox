@@ -61,6 +61,8 @@ pub struct InitializeMailbox {
 pub struct ExistingMailbox {
     pub id: Uuid,
     pub owner: RoxUserIdStr<'static>,
+    /// The address the owner's account signs in with.
+    pub owner_email: String,
     pub grant_id: Option<Uuid>,
     pub grant_generation: i64,
     pub sync_generation: i64,
@@ -258,7 +260,7 @@ fn decide(
             owner: address_owner(request, snapshot),
         });
     }
-    if existing.owner.email_str() == grant.email {
+    if existing.owner_email.eq_ignore_ascii_case(&grant.email) {
         return Ok(InitializationDecision::Delegate);
     }
     if let Some(account) = &snapshot.account_for_email {
@@ -272,7 +274,7 @@ fn decide(
     Err(InitializationError::SharingConfirmation {
         link_id: existing.id,
         email: grant.email.clone(),
-        owner_email: existing.owner.email_str().to_string(),
+        owner_email: existing.owner_email.clone(),
     })
 }
 

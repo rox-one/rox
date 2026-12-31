@@ -261,7 +261,7 @@ fn user_mention_renders_email() {
     let input = r#"<m-user-mention>{"userId":"macro|rithy@rox.one","email":"rithy@rox.one"}</m-user-mention>"#;
     let parsed = ParsedXmlText::parse(input).unwrap();
     let rendered = PlainTextFormatter::format_xml_text(parsed).0;
-    assert_eq!(rendered, "rithy@rox.one");
+    assert_eq!(rendered, "rithy");
 }
 
 // =============================================================================
@@ -1036,7 +1036,7 @@ fn lenient_parse_unwraps_mentions_beside_stray_angle_brackets() {
     assert!(ParsedXmlText::parse(input).is_err());
     assert_eq!(
         lenient_plain_text(input),
-        "Fixed Vec<String> for user@example.com when 5 < 10 in the request"
+        "Fixed Vec<String> for user when 5 < 10 in the request"
     );
 }
 
@@ -1087,4 +1087,23 @@ fn leading_reply_targets_leave_the_rest_as_written() {
     );
     let unclosed = "<m-reply-target>{\"displayText\":\"cut\"}";
     assert_eq!(without_leading_reply_targets(unclosed), unclosed);
+}
+
+#[test]
+fn a_person_is_named_by_the_tag_before_the_id() {
+    let render = |json: &str| {
+        let input = format!("<m-user-mention>{json}</m-user-mention>");
+        PlainTextFormatter::format_xml_text(ParsedXmlText::parse(&input).unwrap()).0
+    };
+    assert_eq!(
+        render(
+            r#"{"userId":"macro|ann@example.com","email":"ann_l@rox.one","displayName":"Ann Lee"}"#
+        ),
+        "Ann Lee"
+    );
+    assert_eq!(
+        render(r#"{"userId":"macro|ann@example.com","email":"ann_l@rox.one"}"#),
+        "ann_l"
+    );
+    assert_eq!(render(r#"{"userId":"macro|ann@example.com"}"#), "ann");
 }

@@ -1837,6 +1837,11 @@ impl CalendarRepository for PgCalendarRepository {
         export::forwarded_copy(&self.pool, requester_id, event_id).await
     }
 
+    #[tracing::instrument(skip_all, err)]
+    async fn account_email(&self, requester_id: &str) -> Result<String, Report> {
+        join_requests::account_email(&self.pool, requester_id).await
+    }
+
     #[tracing::instrument(skip(self, requester_id, requester_email), err)]
     async fn open_join_request(
         &self,

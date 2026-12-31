@@ -9,6 +9,7 @@ import { formatLocale, t } from '@app/lib/i18n';
 import { useQuickAccess } from '@core/context/quickAccess';
 import { useUserId } from '@core/context/user';
 import { getShownEmailFor } from '@core/user/displayName';
+import { idToDisplayName, idToShownEmail } from '@core/user/util';
 import { otherMemberAddresses } from '@core/util/member-address-match';
 import type { ChannelEntity } from '@entity';
 import { useContactRecipientSource } from '@queries/contacts/recipient-source';
@@ -107,7 +108,7 @@ export function operatorChannels(
   });
 }
 
-/** A channel's other members by address, or its team, or its kind. */
+/** A channel's other members by the address shown for them, else by name, or its team, or its kind. */
 function channelDetail(
   channel: ChannelEntity,
   viewer: string | undefined,
@@ -115,7 +116,7 @@ function channelDetail(
 ): string {
   const others = (channel.participantIds ?? [])
     .filter((id) => id !== viewer)
-    .map((id) => id.replace(/^macro\|/, ''));
+    .map((id) => idToShownEmail(id) || idToDisplayName(id));
   if (channel.channelType === 'team') {
     return teamName ?? t('searchOperators.teamChannel');
   }

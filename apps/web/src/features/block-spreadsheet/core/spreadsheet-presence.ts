@@ -1,3 +1,4 @@
+import { addressInId } from '@core/user/roxId';
 import type { SpreadsheetSelection } from './spreadsheet-document';
 
 export type SpreadsheetPeer = {
@@ -54,7 +55,7 @@ export function spreadsheetCursors(
           peerId: peer.peerId,
           name:
             peer.name ||
-            peer.userId?.replace(/^macro\|/, '').split('@')[0] ||
+            (peer.userId && addressInId(peer.userId)?.split('@')[0]) ||
             'Anonymous',
           color: `var(--color-${color})`,
           selection: { anchor, focus },

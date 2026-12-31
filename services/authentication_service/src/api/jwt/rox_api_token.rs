@@ -79,7 +79,16 @@ pub async fn handler(
         tracing::error!("user_id is empty");
         return Err((StatusCode::UNAUTHORIZED, "unauthorized").into_response());
     } else {
-        user_context.user_id.replace("macro|", "")
+        rox_db_client::user::get::sign_in_address(&db, &user_context.user_id)
+            .await
+            .map_err(|e| {
+                tracing::error!(error=?e, "unable to read the sign-in address");
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "unable to read the sign-in address",
+                )
+                    .into_response()
+            })?
     };
 
     let user_profile = rox_db_client::user::get::get_user_profile_by_fusionauth_user_id_and_email(

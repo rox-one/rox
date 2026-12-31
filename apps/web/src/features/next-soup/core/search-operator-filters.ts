@@ -1,4 +1,5 @@
 import { nameAsTyped } from '@app/components/view-shell/search-terms';
+import { addressInId } from '@core/user/roxId';
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import { PROPERTY_OPTION_IDS } from '../../property/identifiers';
 import {
@@ -766,7 +767,8 @@ export function searchFiltersOperatorText(
     const name = names.person?.(id);
     if (name) return shownValue(name);
     // A name no one was matched to is written as typed, quoted if spaced.
-    return id.startsWith('macro|') ? id.slice('macro|'.length) : shownValue(id);
+    const address = id.startsWith('macro|') ? addressInId(id) : undefined;
+    return address ?? shownValue(id);
   };
   const bindings: SearchOperatorBinding[] = [];
   const written = new Set<string>();

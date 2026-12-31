@@ -402,7 +402,7 @@ impl CodeModeService {
                 }
                 // The turn it was asked in ended while it waited.
                 if !active_turn(&self.0, &identity).await {
-                    let stop = super::gate::turn_ended(identity.owner.email_str(), &asked);
+                    let stop = super::gate::turn_ended(&asked);
                     return self.stop(&identity, record, &gate_span, Ok(stop)).await;
                 }
             }

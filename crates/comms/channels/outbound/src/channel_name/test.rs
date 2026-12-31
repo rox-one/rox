@@ -1263,3 +1263,73 @@ async fn a_direct_chat_with_a_nameless_person_goes_by_their_handle(
     }
     Ok(())
 }
+
+fn search_as<'a>(viewer: &'a str, patterns: &'a [ChannelNamePattern]) -> ChannelNameSearch<'a> {
+    ChannelNameSearch {
+        viewer_user_id: RoxUserIdStr::parse_from_str(viewer).expect("valid test user id"),
+        ..search(patterns, 100)
+    }
+}
+
+/// Gives every account an id that says nothing about its address.
+async fn make_ids_opaque(pool: &PgPool) -> anyhow::Result<()> {
+    sqlx::raw_sql(
+        r#"
+        BEGIN;
+        SET LOCAL session_replication_role = 'replica';
+        CREATE FUNCTION pg_temp.opaque(id text) RETURNS text LANGUAGE sql IMMUTABLE
+            AS $$ SELECT 'macro|' || md5(id) || '@people.example' $$;
+        UPDATE comms_channel_participants SET user_id = pg_temp.opaque(user_id) WHERE user_id LIKE 'macro|%';
+        UPDATE comms_channels SET owner_id = pg_temp.opaque(owner_id);
+        UPDATE team_user SET user_id = pg_temp.opaque(user_id);
+        UPDATE "User" SET id = pg_temp.opaque(id);
+        COMMIT;
+        "#,
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("channel_outside_members"))
+)]
+async fn members_are_found_by_their_accounts_address_when_ids_hold_none(
+    pool: PgPool,
+) -> anyhow::Result<()> {
+    let mut before = Vec::new();
+    let terms = [
+        "copper", "ana", "colin", "partner", "robot", "helpers", "free",
+    ];
+    for term in terms {
+        let patterns = substring_patterns(term);
+        before.push(ids(
+            &match_both_ways(&pool, || search(&patterns, 100)).await?
+        ));
+    }
+    assert!(before.iter().any(|found| !found.is_empty()));
+    let address = [address_pattern("%ana@copper.example%")];
+    let by_address = ids(&match_both_ways(&pool, || search(&address, 100)).await?);
+    assert!(!by_address.is_empty());
+
+    make_ids_opaque(&pool).await?;
+    let viewer_id: String =
+        sqlx::query_scalar(r#"SELECT id FROM "User" WHERE email = 'viewer@example.com'"#)
+            .fetch_one(&pool)
+            .await?;
+    for (term, before) in terms.into_iter().zip(before) {
+        let patterns = substring_patterns(term);
+        let after = match_both_ways(&pool, || search_as(&viewer_id, &patterns)).await?;
+        assert_eq!(ids(&after), before, "{term}");
+    }
+    let after = match_both_ways(&pool, || search_as(&viewer_id, &address)).await?;
+    assert_eq!(ids(&after), by_address);
+    let id_part = substring_patterns("people");
+    assert!(
+        match_both_ways(&pool, || search_as(&viewer_id, &id_part))
+            .await?
+            .is_empty()
+    );
+    Ok(())
+}

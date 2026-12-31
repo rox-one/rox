@@ -80,6 +80,22 @@ impl OperatorNameSource for FakeNames {
             .take(limit)
             .collect())
     }
+
+    async fn accounts_by_address(
+        &self,
+        addresses: &[String],
+    ) -> Result<Vec<(String, String)>, Report> {
+        self.read(format!("accounts {}", addresses.join(" ")));
+        Ok(Vec::new())
+    }
+
+    async fn addresses_of(&self, user_ids: &[String]) -> Result<Vec<(String, String)>, Report> {
+        Ok(user_ids
+            .iter()
+            .filter(|id| *id == "macro|0193@people.example")
+            .map(|id| (id.clone(), "ana@example.com".to_string()))
+            .collect())
+    }
 }
 
 fn viewer() -> RoxUserId<Lowercase<'static>> {
@@ -283,4 +299,39 @@ async fn own_organizers_are_read_only_when_the_search_asks_for_them() {
     assert_eq!(named.own_organizers(), &OwnOrganizers::default());
     assert_eq!(named.inbox("viewer@example.com"), [Uuid::from_u128(1)]);
     assert_eq!(service.0.reads(), ["inboxes"]);
+}
+
+#[tokio::test]
+async fn a_named_persons_address_is_their_accounts() {
+    let names = FakeNames {
+        people: vec![
+            ("Ana Cruz".into(), "macro|0193@people.example".into()),
+            ("Ana Diaz".into(), "macro|diaz@example.com".into()),
+        ],
+        ..FakeNames::default()
+    };
+    let named = OperatorNamesService(names)
+        .resolve(
+            &viewer(),
+            &TypedNames {
+                people: vec!["ana".into()],
+                ..TypedNames::default()
+            },
+        )
+        .await
+        .unwrap();
+
+    let addresses: Vec<&str> = named
+        .people("ana")
+        .iter()
+        .map(|id| named.person_address(id))
+        .collect();
+    assert_eq!(addresses, ["ana@example.com", "diaz@example.com"]);
+}
+
+#[tokio::test]
+async fn no_typed_address_reads_nothing() {
+    let service = OperatorNamesService(FakeNames::default());
+    service.accounts(&[]).await.unwrap();
+    assert!(service.0.reads().is_empty());
 }

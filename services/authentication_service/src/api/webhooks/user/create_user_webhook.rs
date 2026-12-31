@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod test;
 
+use crate::service::profile_id::profile_id_for_email;
 use analytics_client::MetaActionSource;
 use std::{future::Future, time::Duration};
 
@@ -764,17 +765,24 @@ fn spawn_human_signup_content(ctx: &ApiContext, user_id: &str, email: &str) {
 /// Someone asked to sign in to this address as a person: undo an agent flag
 /// nobody has proven, and give them the content a person's signup skips. A
 /// failure here must not block signing in.
-pub(in crate::api) async fn revert_unconfirmed_agent(ctx: &ApiContext, user_id: &str, email: &str) {
+pub(in crate::api) async fn revert_unconfirmed_agent(ctx: &ApiContext, email: &str) {
     match rox_db_client::user::revert_unconfirmed_agent::revert_unconfirmed_agent(&ctx.db, email)
         .await
     {
         Ok(true) => {
             tracing::warn!("reverted unconfirmed agent account to a person");
-            if is_account_active_for_profile(&ctx.db, user_id)
+            let user_id = match profile_id_for_email(&ctx.db, email).await {
+                Ok(user_id) => user_id,
+                Err(e) => {
+                    tracing::error!(error=?e, "unable to read the reverted account's id");
+                    return;
+                }
+            };
+            if is_account_active_for_profile(&ctx.db, &user_id)
                 .await
                 .unwrap_or(false)
             {
-                spawn_human_signup_content(ctx, user_id, email);
+                spawn_human_signup_content(ctx, &user_id, email);
             }
         }
         Ok(false) => {}

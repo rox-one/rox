@@ -39,6 +39,13 @@ pub trait PersonAddresses: Send + Sync + 'static {
         &self,
         people: &[String],
     ) -> impl Future<Output = Result<HashMap<String, Option<RoxAddress>>, Self::Err>> + Send;
+
+    /// The address the person `id` signs in with, or `None` when nobody has an
+    /// account by that id.
+    fn sign_in_address(
+        &self,
+        id: &str,
+    ) -> impl Future<Output = Result<Option<String>, Self::Err>> + Send;
 }
 
 /// Reads the address to show for each account.
@@ -143,7 +150,13 @@ impl<Addresses: MailboxAddresses, People: PersonAddresses> ShownEmails<Addresses
             return Some(chosen);
         }
         match Account::parse(id)? {
-            Account::Person { email, .. } => Some(email),
+            Account::Person { email, .. } => match self.people.sign_in_address(id).await {
+                Ok(stored) => Some(stored.unwrap_or(email)),
+                Err(error) => {
+                    tracing::warn!(error = %error, "the person's own address is unavailable");
+                    None
+                }
+            },
             Account::Agent(agent) => self
                 .addresses_of(std::slice::from_ref(&agent))
                 .await

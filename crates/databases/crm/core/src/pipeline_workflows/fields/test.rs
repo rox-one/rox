@@ -306,3 +306,43 @@ fn entries_currencies_and_totals_use_pipeline_default_currency_when_unset() {
         ]
     );
 }
+
+#[test]
+fn an_address_becomes_the_id_of_the_account_that_signs_in_with_it() {
+    let accounts = HashMap::from([("sam@example.com".to_owned(), "macro|stored-id".to_owned())]);
+    let owner = field(FieldKind::Person);
+    let typed = FieldInput::Many(
+        [
+            "me",
+            " Sam@Example.com",
+            "macro|sam@example.com",
+            "new@example.com",
+            "Sam",
+        ]
+        .map(str::to_owned)
+        .to_vec(),
+    );
+    assert_eq!(
+        typed_addresses(&owner, &typed),
+        ["sam@example.com", "sam@example.com", "new@example.com"]
+    );
+    let mut named = typed.clone();
+    name_accounts(&owner, &mut named, &accounts);
+    assert_eq!(
+        named.values(),
+        [
+            "me",
+            "macro|stored-id",
+            "macro|stored-id",
+            "new@example.com",
+            "Sam"
+        ]
+    );
+
+    // An address in any other field is its value, not a person.
+    let text = field(FieldKind::Text);
+    let mut note = typed.clone();
+    name_accounts(&text, &mut note, &accounts);
+    assert_eq!(note, typed);
+    assert!(typed_addresses(&text, &typed).is_empty());
+}

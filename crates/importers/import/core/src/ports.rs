@@ -453,12 +453,16 @@ pub trait ImportRepo: Send + Sync + 'static {
         user: &RoxUserIdStr<'static>,
     ) -> impl Future<Output = Result<Option<Uuid>>> + Send;
 
-    /// IDs of the team's members. Macro user IDs encode emails, so this is
-    /// the roster the import domain matches Slack emails against.
-    fn team_members(
+    /// The team's members with the addresses their accounts sign in with: the
+    /// roster the import domain matches Slack emails against.
+    fn team_members(&self, team_id: Uuid) -> impl Future<Output = Result<Vec<TeamMember>>> + Send;
+
+    /// How others see the accounts among `user_ids`, by id: their Rox
+    /// address, else what is before the `@` they sign in with.
+    fn shown_names(
         &self,
-        team_id: Uuid,
-    ) -> impl Future<Output = Result<Vec<RoxUserIdStr<'static>>>> + Send;
+        user_ids: &[String],
+    ) -> impl Future<Output = Result<std::collections::HashMap<String, String>>> + Send;
 
     /// All discovery runs for the user.
     fn list_runs(
@@ -872,7 +876,7 @@ pub enum SharedEntity {
     Database(Uuid),
 }
 
-/// A team member a Notion person can be matched to, by email.
+/// A team member a person in an imported source can be matched to, by email.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TeamMember {
     /// The member's Macro user id.

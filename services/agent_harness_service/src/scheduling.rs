@@ -2000,11 +2000,31 @@ fn event_content(
                 )),
             ),
         ),
+        EventPeople(agent_trigger_outbound::PgPeopleDirectory::new(
+            db.clone(),
+            PgBotsRepo::new(db.clone()),
+        )),
         lexical_client::LexicalClient::new(
             config.internal_api_key.to_string(),
             LexicalServiceUrl::new()?.to_string(),
         ),
     ))
+}
+
+/// The people events name, from the directory other triggers use.
+struct EventPeople(agent_trigger_outbound::PgPeopleDirectory<PgBotsRepo>);
+
+impl scheduled_action_core::ports::ShownPeople for EventPeople {
+    async fn people(
+        &self,
+        ids: Vec<String>,
+    ) -> Result<Vec<trigger_context::ContextPerson>, rootcause::Report> {
+        use agent_trigger_core::context::PeopleDirectory as _;
+        self.0
+            .people(ids)
+            .await
+            .map_err(|error| rootcause::report!("{error:?}"))
+    }
 }
 
 /// Event content only reads properties; it never assigns tasks.

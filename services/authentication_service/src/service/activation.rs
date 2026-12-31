@@ -21,6 +21,7 @@ use crate::service::account_state::{
     record_transition_in_tx,
 };
 use crate::service::owner_directory::accept_invitation;
+use crate::service::profile_id::profile_id_for_email;
 use crate::service::provisioning::{
     ACCOUNT_PROVISIONING_SLOTS, OwnerKind, ProvisioningError, ProvisioningOperation,
     TEAM_PROVISIONING_SLOTS, enqueue_operation_in_tx,
@@ -508,7 +509,9 @@ pub async fn activate_or_claim_handle_for_user(
     }
 
     let normalized_email = email.trim().to_ascii_lowercase();
-    let user_profile_id = format!("macro|{normalized_email}");
+    let user_profile_id = profile_id_for_email(&mut *tx, &normalized_email)
+        .await
+        .map_err(ActivationError::Database)?;
     let is_agent = sqlx::query_scalar::<_, bool>(
         r#"
         SELECT COALESCE(
@@ -681,7 +684,7 @@ pub async fn converge_pending_sso_account_if_handle_ready(
     let rox_user_id: Uuid = candidate.try_get("rox_user_id")?;
     let email: String = candidate.try_get("email")?;
     let normalized_email = email.trim().to_ascii_lowercase();
-    let canonical_profile_id = format!("macro|{normalized_email}");
+    let canonical_profile_id = profile_id_for_email(&mut *tx, &normalized_email).await?;
     let is_agent = sqlx::query_scalar::<_, bool>(
         r#"
         SELECT COALESCE(

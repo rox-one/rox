@@ -25,6 +25,19 @@ impl From<JoinRequestRow> for CalendarJoinRequest {
     }
 }
 
+/// The address `user_id` signs in with, lowercased. Someone without an account
+/// has no row to read: the id made for them is their address.
+pub(super) async fn account_email(pool: &PgPool, user_id: &str) -> Result<String, Report> {
+    let stored = sqlx::query_scalar!(r#"SELECT email FROM "User" WHERE id = $1"#, user_id)
+        .fetch_optional(pool)
+        .await
+        .map_err(report)?;
+    Ok(stored
+        .as_deref()
+        .unwrap_or_else(|| user_id.strip_prefix("macro|").unwrap_or(user_id))
+        .to_lowercase())
+}
+
 pub(super) async fn open_join_request(
     pool: &PgPool,
     event_id: Uuid,

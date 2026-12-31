@@ -183,7 +183,12 @@ impl Calendars for RoxOnlyCalendar {
     ) -> Result<Vec<BusyRange>, Error> {
         Ok(vec![])
     }
-    async fn create(&self, _: &BookingRecord, _: &EventType) -> Result<(Uuid, String), Error> {
+    async fn create(
+        &self,
+        _: &BookingRecord,
+        _: &EventType,
+        _: &[String],
+    ) -> Result<(Uuid, String), Error> {
         Ok((Uuid::now_v7(), String::new()))
     }
     async fn cancel(&self, _: &BookingRecord) -> Result<(), Error> {

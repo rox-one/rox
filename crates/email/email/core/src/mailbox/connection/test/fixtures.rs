@@ -152,6 +152,9 @@ impl ConnectionLinks for Fake {
         self.record("account")?;
         Ok(self.0.lock().unwrap().owner.clone())
     }
+    async fn account_email(&self, account: &str) -> Result<String, FakeError> {
+        Ok(account.trim_start_matches("macro|").to_owned())
+    }
     async fn link_for_email(&self, _: &str) -> Result<Option<Link>, FakeError> {
         self.record("by_email")?;
         Ok(self.0.lock().unwrap().by_email.clone())

@@ -36,7 +36,9 @@ SELECT
               SELECT 1
               FROM email_contacts ec
               WHERE ec.link_id = inbox.id
-                AND lower(ec.email_address::text) = lower(substr(page.peer, 7))
+                AND lower(ec.email_address::text) = COALESCE(
+                    (SELECT lower(u.email) FROM "User" u WHERE u.id = page.peer),
+                    lower(substr(page.peer, 7)))
           )
     ) AS "link_ids!"
 FROM page

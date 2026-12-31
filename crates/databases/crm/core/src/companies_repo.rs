@@ -220,6 +220,21 @@ pub trait CompaniesRepository:
         user_id: &str,
     ) -> impl Future<Output = Result<Option<CrmMemberAuthority>, CrmError>> + Send;
 
+    /// The account ids behind lowercase `addresses`, sign-in or Rox ones, by
+    /// address. An address nobody has is absent.
+    fn accounts_by_address(
+        &self,
+        addresses: &[String],
+    ) -> impl Future<Output = Result<std::collections::HashMap<String, String>, CrmError>> + Send;
+
+    /// How others are shown each account in `ids`, by id: its Rox address, or
+    /// the part of its sign-in address before the @ without one. An id no
+    /// account has is absent.
+    fn shown_people(
+        &self,
+        ids: &[String],
+    ) -> impl Future<Output = Result<std::collections::HashMap<String, String>, CrmError>> + Send;
+
     /// Current membership and effective CRM access, without a permission cache.
     fn current_member_access(
         &self,

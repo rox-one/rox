@@ -252,6 +252,8 @@ pub struct Calendar {
     pub lose_move_response: AtomicBool,
     pub lose_cancel_response: AtomicBool,
     pub events: Mutex<HashMap<Uuid, Uuid>>,
+    /// The co-host addresses each create was told to invite.
+    pub co_hosts: Mutex<Vec<Vec<String>>>,
     pub busy: Mutex<Vec<BusyRange>>,
     /// The inbox each availability read was told the booking lands on.
     pub busy_inboxes: Mutex<Vec<Option<Uuid>>>,
@@ -281,7 +283,13 @@ impl Calendars for Arc<Calendar> {
         self.busy_inboxes.lock().unwrap().push(inbox);
         Ok(self.busy.lock().unwrap().clone())
     }
-    async fn create(&self, record: &BookingRecord, _: &EventType) -> Result<(Uuid, String), Error> {
+    async fn create(
+        &self,
+        record: &BookingRecord,
+        _: &EventType,
+        co_hosts: &[String],
+    ) -> Result<(Uuid, String), Error> {
+        self.co_hosts.lock().unwrap().push(co_hosts.to_vec());
         self.create_attempts.fetch_add(1, Ordering::SeqCst);
         if self.reject_creates.load(Ordering::SeqCst) {
             return Err(Error::CalendarRejected);
@@ -341,6 +349,9 @@ impl Directory for Members {
     }
     async fn user_name(&self, user: &str) -> Result<Option<String>, Error> {
         Ok((user == "admin").then(|| "Ada Lovelace".into()))
+    }
+    async fn account_email(&self, user: &str) -> Result<String, Error> {
+        Ok(format!("{user}@example.com"))
     }
     async fn team_name(&self, _: Uuid) -> Result<Option<String>, Error> {
         Ok(Some("Analytical Engines".into()))

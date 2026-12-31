@@ -37,13 +37,13 @@ fn tested_inventory_matches_every_registered_public_method_including_head() {
         .map(|(method, path, _)| (method.to_owned(), path))
         .collect();
     assert_eq!(registered, tested);
-    assert_eq!(tested.len(), 38);
+    assert_eq!(tested.len(), 40);
 }
 
 // Without secret storage every route that names a team stops at
-// `vault_unavailable` before any repository work. The team list is the one
-// exception: it holds no vault data, so an account without a team still reads
-// "no team" and never a storage failure.
+// `vault_unavailable` before any repository work. The team list and the scope of
+// the personal vault are the exceptions: they hold no vault data, so an account
+// without a team still reads "no team" and never a storage failure.
 #[tokio::test]
 async fn missing_provider_configuration_denies_every_team_route_before_any_vault_work() {
     use std::sync::atomic::Ordering;
@@ -71,6 +71,8 @@ async fn missing_provider_configuration_denies_every_team_route_before_any_vault
             if method == "GET" {
                 assert_eq!(bytes, "[]");
             }
+        } else if path == "/personal-vault" {
+            assert_eq!(status, StatusCode::OK, "{method} {path}");
         } else {
             assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{method} {path}");
             if method != "HEAD" {
@@ -79,8 +81,9 @@ async fn missing_provider_configuration_denies_every_team_route_before_any_vault
         }
     }
     // GET and HEAD of the team list each read the account kind and its
-    // memberships: 4 reads. No team route reached the repository.
-    assert_eq!(repository.calls.load(Ordering::SeqCst), 4);
+    // memberships, those of the personal vault the account kind: 6 counted
+    // reads. No team route reached the repository.
+    assert_eq!(repository.calls.load(Ordering::SeqCst), 6);
     assert_eq!(repository.lock_calls.load(Ordering::SeqCst), 0);
     assert_eq!(provider.calls.load(Ordering::SeqCst), 0);
     assert!(repository.records.lock().unwrap().is_empty());
@@ -117,6 +120,8 @@ async fn a_human_without_a_team_gets_an_empty_team_list_and_not_found_elsewhere(
             if method == "GET" {
                 assert_eq!(bytes, "[]");
             }
+        } else if path == "/personal-vault" {
+            assert_eq!(status, StatusCode::OK, "{method} {path}");
         } else {
             assert_eq!(status, StatusCode::NOT_FOUND, "{method} {path}");
             if method != "HEAD" {
@@ -153,6 +158,24 @@ async fn solo_human_without_a_team_can_create_and_list_personal_vault_items_whil
         .unwrap();
     assert_eq!(teams_res.status(), StatusCode::OK);
     assert_eq!(to_bytes(teams_res.into_body(), 262144).await.unwrap(), "[]");
+
+    let vault_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/personal-vault")
+                .header("authorization", "Bearer session")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(vault_res.status(), StatusCode::OK);
+    assert_eq!(
+        to_bytes(vault_res.into_body(), 262144).await.unwrap(),
+        format!(r#"{{"team":"{}"}}"#, personal.0)
+    );
 
     let create_body = serde_json::json!({
         "operationId": Uuid::now_v7(),

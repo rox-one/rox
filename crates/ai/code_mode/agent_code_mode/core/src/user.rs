@@ -318,10 +318,7 @@ impl UserCodeModeService {
                 Err(Err(error)) => return Err(error),
             }
             if permissions.turns.active(session.id).await.ok().flatten() != Some(turn) {
-                return Ok(stopped(super::gate::turn_ended(
-                    identity.owner.email_str(),
-                    &asked,
-                )));
+                return Ok(stopped(super::gate::turn_ended(&asked)));
             }
         }
         span.record(

@@ -267,6 +267,16 @@ pub trait UserTimeZones: Send + Sync + 'static {
     ) -> impl Future<Output = Option<String>> + Send;
 }
 
+/// Names the people a prompt or a notice introduces.
+pub trait PeopleNames: Send + Sync + 'static {
+    /// The name other people see for `user`, never the address they sign in
+    /// with; `None` when it is unknown. Best effort: a failed lookup is `None`.
+    fn shown_name(
+        &self,
+        user: &RoxUserIdStr<'static>,
+    ) -> impl Future<Output = Option<String>> + Send;
+}
+
 /// Delivers the notifications a lifecycle fact warrants to whoever sends
 /// them on. Object-safe and held erased, like the lifecycle publisher.
 pub trait AgentSessionNotifier: Send + Sync + 'static {

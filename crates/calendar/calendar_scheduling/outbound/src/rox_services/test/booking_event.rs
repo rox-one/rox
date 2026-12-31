@@ -101,10 +101,22 @@ async fn moved_description(record: &BookingRecord, stored: Option<&str>) -> Opti
 async fn a_booking_writes_its_management_line_in_the_guests_language() {
     let (calendars, mutations) = calendars(None);
     let german = record(Some(Language::German));
-    calendars.create(&german, &german.event).await.unwrap();
+    calendars.create(&german, &german.event, &[]).await.unwrap();
     let unknown = record(None);
-    calendars.create(&unknown, &unknown.event).await.unwrap();
+    calendars
+        .create(&unknown, &unknown.event, &["cohost@example.com".into()])
+        .await
+        .unwrap();
     let created = mutations.created.lock().unwrap();
+    let invited: Vec<_> = created[1]
+        .attendees
+        .iter()
+        .map(|a| a.email.as_str())
+        .collect();
+    assert_eq!(
+        invited,
+        [unknown.booking.email.as_str(), "cohost@example.com"]
+    );
     let descriptions = created
         .iter()
         .map(|draft| draft.description.clone().unwrap_or_default())

@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO team_invite (id, team_id, email, team_role, invited_by, created_at, last_sent_at, is_agent)\n            SELECT\n                t.id,\n                $1::uuid,\n                t.email,\n                $2,\n                $3::text,\n                NOW(),\n                NOW(),\n                $6\n            FROM UNNEST($4::uuid[], $5::text[]) AS t(id, email)\n            WHERE NOT EXISTS (\n                SELECT 1 FROM team_invite ti\n                WHERE ti.team_id = $1 AND ti.email = t.email\n            )\n            AND NOT EXISTS (\n                SELECT 1 FROM team_user tu\n                JOIN \"User\" u ON u.id = tu.user_id\n                WHERE tu.team_id = $1 AND u.email = t.email\n            )\n            RETURNING id, team_id, email, is_agent\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "team_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "is_agent",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        {
+          "Custom": {
+            "name": "team_role",
+            "kind": {
+              "Enum": [
+                "member",
+                "admin",
+                "owner"
+              ]
+            }
+          }
+        },
+        "Text",
+        "UuidArray",
+        "TextArray",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "659d8c9f269778d238de9894596f93858e3f663f80783ca485001d30873b534f"
+}

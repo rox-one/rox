@@ -1,5 +1,5 @@
 //! Bounded name-policy collector shared by indexed storage and the reference scan.
-use super::{NameSearch, NameStage, RecentKey, contact_lists};
+use super::{NameSearch, NameStage, RecentKey, contact_lists, local_part, lowercase_email};
 use crate::{
     people::{
         AffinityProfile, CONTEXT_FIELD, MAX_LIST_GROUPS, MAX_LIST_KEY_BYTES, MAX_LIST_KEYS,
@@ -8,7 +8,7 @@ use crate::{
     },
     value::{CacheValue, EntityKey, Record},
 };
-use rox_user_id::{cowlike::CowLike, email::ReadEmailParts, user_id::RoxUserIdStr};
+use rox_user_id::{cowlike::CowLike, user_id::RoxUserIdStr};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
@@ -361,6 +361,7 @@ impl<'a> NameSearchRead<'a> {
     pub fn stages(&self) -> Vec<NameStage> {
         let stages = match &self.query {
             NameSearch::Identity(_) => vec![NameStage::Identity],
+            NameSearch::Address(_) => vec![NameStage::Identity, NameStage::EmailPrefix],
             NameSearch::EmailPrefix(_) => vec![NameStage::EmailPrefix],
             NameSearch::Name(q) if q.normalized().is_empty() => vec![NameStage::Browse],
             NameSearch::Name(q) if self.matches_local_part() => {
@@ -551,21 +552,25 @@ impl<'a> NameSearchRead<'a> {
             return None;
         }
         let email = text(record, "email")?;
-        if !email.eq_ignore_ascii_case(user.email_str()) {
-            return None;
-        }
+        let address = lowercase_email(email);
+        let addressed = match &self.query {
+            NameSearch::Identity(id) => id.as_ref() == user.as_ref(),
+            NameSearch::Address(id) => {
+                id.as_ref() == user.as_ref() || id.email_str() == address.as_ref()
+            }
+            NameSearch::Name(_) | NameSearch::EmailPrefix(_) => false,
+        };
         if self.excludes_automated()
-            && !matches!(&self.query, NameSearch::Identity(id) if id.as_ref() == user.as_ref())
-            && is_automated_recipient(
-                user.email_part().local_part(),
-                user.email_part().domain_part(),
-            )
+            && !addressed
+            && address
+                .rsplit_once('@')
+                .is_some_and(|(local, domain)| is_automated_recipient(local, domain))
         {
             return None;
         }
         let name = match record.fields.get("name") {
             Some(CacheValue::String(v)) => v.as_str(),
-            Some(CacheValue::Null) => email.split('@').next().unwrap_or(email),
+            Some(CacheValue::Null) => local_part(email),
             _ => return None,
         };
         let facts = match record.fields.get(CONTEXT_FIELD) {
@@ -588,6 +593,7 @@ impl<'a> NameSearchRead<'a> {
         let stage = self.query.classify_with_options(
             &normalize_text(name),
             &user,
+            &address,
             self.matches_local_part(),
         )?;
         let timestamp = if let Some(profile) = self.affinity_profile() {

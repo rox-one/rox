@@ -116,8 +116,6 @@ pub async fn handler(
     .map_err(|_| GetLegacyUserPermissionsError::InvalidMacroUserId)?
     .lowercase();
 
-    let email = user_id.email_part().lowercase();
-
     let legacy_user_info = rox_db_client::user::get::get_legacy_user_info(&ctx.db, &user_id)
         .await
         .map_err(GetLegacyUserPermissionsError::InternalError)?;
@@ -137,7 +135,7 @@ pub async fn handler(
 
     Ok(GetLegacyUserPermissionsResponse {
         user_id: user_id.as_ref().to_string(),
-        email: email.as_ref().to_string(),
+        email: legacy_user_info.email.to_lowercase(),
         permissions: db_permissions.permissions.into_iter().collect(),
         name: legacy_user_info.name,
         license_status: license_status.to_string(),

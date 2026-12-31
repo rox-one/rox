@@ -12,7 +12,7 @@ use crate::models::{
 };
 #[cfg(feature = "list")]
 use crate::models::{
-    ChannelMessage, ChannelWithLatest, ChannelWithParticipants, GetChannelsParams,
+    AddressLookup, ChannelMessage, ChannelWithLatest, ChannelWithParticipants, GetChannelsParams,
     GetChannelsRequest, GetThreadReplyRowsParams, GetThreadReplyRowsRequest, LatestMessage,
     ReferenceSource, ReferenceTarget, UserName,
 };
@@ -91,6 +91,12 @@ pub trait ChannelListUserRepo: Send + Sync + 'static {
         &self,
         names: HashSet<RoxUserIdStr<'_>>,
     ) -> impl Future<Output = Result<Vec<UserName>, rootcause::Report>> + Send;
+
+    /// The addresses of the accounts among `ids`.
+    fn get_member_addresses(
+        &self,
+        ids: HashSet<RoxUserIdStr<'_>>,
+    ) -> impl Future<Output = Result<AddressLookup, rootcause::Report>> + Send;
 
     /// Everyone on a team `user` belongs to, `user` included.
     fn get_teammate_ids(

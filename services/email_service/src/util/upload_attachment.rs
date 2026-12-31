@@ -1,3 +1,4 @@
+use crate::outbound::account_ids::{AccountIds, accounts_by_address};
 use crate::outbound::email_api::GmailApi;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -255,7 +256,8 @@ async fn store_document_attachment(
         .clone();
 
     // 6. Set properties for attachment
-    set_email_attachment_properties(ctx.system_properties_service, &document_id, args).await?;
+    set_email_attachment_properties(ctx.db, ctx.system_properties_service, &document_id, args)
+        .await?;
 
     Ok(document_id)
 }
@@ -490,16 +492,27 @@ pub fn s3_error_code(body: &str) -> Option<String> {
 }
 
 /// Sets email attachment properties for the uploaded document.
-#[tracing::instrument(skip(system_properties_service, p))]
+#[tracing::instrument(skip(db, system_properties_service, p))]
 async fn set_email_attachment_properties(
+    db: &sqlx::PgPool,
     system_properties_service: &Arc<SystemPropertiesServiceImpl<PgSystemPropertiesRepository>>,
     document_id: &str,
     p: &AttachmentUploadArgs,
 ) -> Result<(), UploadAttachmentError> {
+    let addresses: Vec<String> = p
+        .attachment_metadata
+        .sender_email
+        .iter()
+        .chain(&p.recipient_emails)
+        .cloned()
+        .collect();
+    let accounts = accounts_by_address(db, &addresses)
+        .await
+        .map_err(|e| UploadAttachmentError::SystemPropertiesSetFailed(e.to_string()))?;
     system_properties_service
         .set_email_attachment_properties(vec![EmailAttachmentInput {
             entity_id: document_id.to_string(),
-            properties: email_attachment_property(p),
+            properties: email_attachment_property(p, &accounts),
         }])
         .await
         .map_err(|e| UploadAttachmentError::SystemPropertiesSetFailed(e.to_string()))?;
@@ -510,8 +523,12 @@ async fn set_email_attachment_properties(
 /// Builds the attachment's properties from its message.
 ///
 /// Header addresses are stored as Gmail sent them, so some are not valid Macro
-/// user ids. Those are left out rather than dropping every property.
-fn email_attachment_property(p: &AttachmentUploadArgs) -> EmailAttachmentProperty<'static> {
+/// user ids. Those are left out rather than dropping every property. An address
+/// someone signs in with becomes their account's id.
+fn email_attachment_property(
+    p: &AttachmentUploadArgs,
+    accounts: &AccountIds,
+) -> EmailAttachmentProperty<'static> {
     EmailAttachmentProperty {
         source: Some(SourceEntity {
             entity_type: properties_types::EntityType::Thread,
@@ -524,18 +541,25 @@ fn email_attachment_property(p: &AttachmentUploadArgs) -> EmailAttachmentPropert
             .attachment_metadata
             .sender_email
             .as_deref()
-            .and_then(|email| rox_user_id(p, email)),
+            .and_then(|email| rox_user_id(p, accounts, email)),
         recipients: Some(
             p.recipient_emails
                 .iter()
-                .filter_map(|email| rox_user_id(p, email))
+                .filter_map(|email| rox_user_id(p, accounts, email))
                 .collect(),
         ),
         subject: p.attachment_metadata.subject.clone(),
     }
 }
 
-fn rox_user_id(p: &AttachmentUploadArgs, email: &str) -> Option<RoxUserId<Lowercase<'static>>> {
+fn rox_user_id(
+    p: &AttachmentUploadArgs,
+    accounts: &AccountIds,
+    email: &str,
+) -> Option<RoxUserId<Lowercase<'static>>> {
+    if let Some(account) = accounts.get(&email.to_lowercase()) {
+        return Some(account.0.clone());
+    }
     match RoxUserIdStr::try_from_email(email) {
         Ok(id) => Some(id.0),
         // The parse error echoes the address, so it stays out of the log.

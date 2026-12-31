@@ -5,7 +5,9 @@ pub mod get_user_by_email;
 pub mod get_user_organization;
 pub mod get_user_permissions;
 
+mod account_address;
 mod get_legacy_user_info;
+pub use account_address::{sign_in_address, user_id_by_address};
 pub use get_legacy_user_info::{LegacyUserInfo, get_legacy_user_info};
 use rox_user_id::{lowercased::Lowercase, user_id::RoxUserId};
 use shared_types::user::{UserInfo, UserInfoWithMacroUserId};

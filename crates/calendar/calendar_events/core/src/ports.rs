@@ -852,6 +852,13 @@ pub trait CalendarRepository: Send + Sync + 'static {
         event_id: Uuid,
     ) -> impl Future<Output = Result<Option<ForwardedCopy>, Report>> + Send;
 
+    /// The address the requester's account signs in with, or the address their
+    /// id is made from when they have no account.
+    fn account_email(
+        &self,
+        requester_id: &str,
+    ) -> impl Future<Output = Result<String, Report>> + Send;
+
     /// Record a pending request from the requester to join `event_id`,
     /// leaving an existing one, whatever its status, as it is. Returns the
     /// request and whether this call created it, so a repeated ask does not

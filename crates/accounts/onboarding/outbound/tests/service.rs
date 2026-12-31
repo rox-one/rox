@@ -39,6 +39,10 @@ impl MockRepo {
 }
 
 impl OnboardingRepo for MockRepo {
+    async fn sign_in_address(&self, user: &RoxUserIdStr<'static>) -> Result<String> {
+        Ok(user.email_str().to_owned())
+    }
+
     async fn ensure_row(&self, _user: &RoxUserIdStr<'static>) -> Result<OnboardingRow> {
         Ok(OnboardingRow {
             status: self.status,

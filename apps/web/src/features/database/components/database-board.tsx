@@ -1,6 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { isMobile } from '@core/mobile/isMobile';
 import { swallowRestOfTap } from '@core/mobile/swallowRestOfTap';
+import { idToDisplayName } from '@core/user/util';
 import { fireAndForget } from '@core/util/fireAndForget';
 import OpenIcon from '@icon/system/regular/arrows-out-simple.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
@@ -158,7 +159,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
           key: laneId(key),
           lane: key,
           option,
-          label: laneLabel(props.groupColumn, key),
+          label: laneLabel(props.groupColumn, key, idToDisplayName),
           rows: lane.cards.flatMap((id) => {
             const row = rows.get(id);
             return row ? [row] : [];

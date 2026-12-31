@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT \n                u.id as user_profile_id, \n                mui.first_name AS \"first_name?\",\n                mui.last_name AS \"last_name?\",\n                split_part(COALESCE(shown.address, u.email), '@', 1) AS \"handle!\"\n            FROM \"User\" u\n            LEFT JOIN rox_user_info mui ON mui.rox_user_id = u.rox_user_id\n            LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = u.id\n            WHERE u.id = ANY($1)\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_profile_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "first_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "last_name?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "handle!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "1a600d4e8417217fbe73bc2211a2b44a8cc8235b0ae9d94a3a6b954245616c09"
+}

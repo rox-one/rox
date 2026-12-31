@@ -809,6 +809,7 @@ dependencies = [
  "rootcause",
  "rox_auth",
  "rox_db_client",
+ "rox_db_migrator",
  "rox_tower_layers",
  "rox_user_id",
  "rox_uuid",

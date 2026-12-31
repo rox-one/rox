@@ -206,6 +206,21 @@ async fn recipient_scores_rank_by_frecency_weight_and_merge_across_inboxes(
     .execute(&pool)
     .await?;
 
+    // Someone in the list has an account whose id does not hold the address.
+    sqlx::query(
+        r#"
+        WITH person AS (
+            INSERT INTO rox_user (id, username, email, stripe_customer_id)
+            VALUES (gen_random_uuid(), 'frequent', 'frequent@example.com', 'cus_frequent')
+            RETURNING id
+        )
+        INSERT INTO "User" (id, email, rox_user_id)
+        SELECT 'macro|0198@people.example', 'frequent@example.com', id FROM person
+        "#,
+    )
+    .execute(&pool)
+    .await?;
+
     let repo = EmailPgRepo::new(
         pool.clone(),
         Arc::new(entity_access_outbound::PgAccessRepository::new(pool)),
@@ -231,6 +246,14 @@ async fn recipient_scores_rank_by_frecency_weight_and_merge_across_inboxes(
             "once-cc@example.com",
             "old@example.com",
         ]
+    );
+    let accounts: Vec<_> = scores
+        .iter()
+        .map(|row| row.account_id.as_ref().map(|id| id.as_ref()))
+        .collect();
+    assert_eq!(
+        accounts,
+        vec![Some("macro|0198@people.example"), None, None, None]
     );
     // Repeated emails lift frecency_ms strictly above last_sent_ms; CC lowers it below last_sent_ms.
     assert!(scores[0].frecency_ms > scores[0].last_sent_ms);

@@ -8,6 +8,7 @@ import type { GanttGroupMove } from '@app/components/gantt/gantt-group-drag';
 import { ganttPlacedRange } from '@app/components/gantt/gantt-time';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { formatLocale, t } from '@app/lib/i18n';
+import { idToDisplayName } from '@core/user/util';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 
@@ -213,6 +214,7 @@ function TimelineChart(
           rangeColumnId: props.rangeColumn.id,
           groupColumn: groupColumn(),
           collapsed: collapsed(),
+          personName: idToDisplayName,
         })
       ),
     []
@@ -683,7 +685,8 @@ function TimelineRecordRow(props: {
                   props.record.row,
                   props.layout,
                   props.columns,
-                  props.labelColumn?.id
+                  props.labelColumn?.id,
+                  idToDisplayName
                 )}
               />
             </Gantt.Bar>

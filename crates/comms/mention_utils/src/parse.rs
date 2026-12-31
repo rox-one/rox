@@ -9,6 +9,7 @@ use nom::{
     multi::{many_till, many0},
     sequence::{delimited, preceded, terminated},
 };
+use rox_user_id::email::ReadEmailParts;
 use serde::Deserialize;
 use std::{
     borrow::Cow,
@@ -106,6 +107,24 @@ impl ParsedUserMention<'_> {
             (None, Some(system)) => system.name,
             (None, None) => "Bot",
         }
+    }
+
+    /// What a mentioned person goes by: the name written into the tag, else
+    /// what is before the `@` of the address in it. The whole address may be
+    /// the one they sign in with, so text for other people leaves it out.
+    pub fn account_name(&self, account: &rox_user_id::user_id::RoxUserIdStr<'_>) -> String {
+        let written = |text: &Option<Cow<'_, str>>| {
+            text.as_deref()
+                .map(str::trim)
+                .filter(|text| !text.is_empty())
+                .map(str::to_owned)
+        };
+        written(&self.display_name).unwrap_or_else(|| {
+            written(&self.email)
+                .and_then(|address| address.split('@').next().map(str::to_owned))
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| account.email_part().local_part().to_owned())
+        })
     }
 }
 
@@ -638,7 +657,7 @@ impl XmlFormatter for PlainTextFormatter {
         if let Some(bot) = user.user_id.as_bot() {
             write!(f, "{}", user.bot_display_name(bot))
         } else if let Some(account) = user.user_id.as_user() {
-            write!(f, "{}", account.email_part().as_ref())
+            write!(f, "{}", user.account_name(account))
         } else {
             write!(f, "Guest")
         }

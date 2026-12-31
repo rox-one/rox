@@ -1643,7 +1643,11 @@ where
         // Colleagues who sign up with the owner's work domain join the team
         // automatically unless the owner opted out. Generic domains and
         // `rox.one` are never allowed for automatic domain join.
-        let owner_email = user_id.email_part().lowercase();
+        let owner_email = self
+            .team_repository
+            .account_email(user_id)
+            .await
+            .map_err(|error| CreateTeamError::StorageLayerError(error.into()))?;
         let owner_domain = owner_email.domain_part();
         let auto_join_domain = (allow_domain_join
             && !is_generic_email_domain(owner_domain)
@@ -1952,7 +1956,8 @@ where
             .get_team_invite_by_id(team_invite_id)
             .await?;
 
-        if team_invite.email.as_ref() != user_id.email_part().as_ref() {
+        let user_email = self.team_repository.account_email(user_id).await?;
+        if team_invite.email.as_ref() != user_email.as_ref() {
             return Err(RemoveTeamInviteError::UserNotInTeam);
         }
 
@@ -2779,8 +2784,8 @@ where
         // Anyone can get an address at a generic provider, so its domain
         // never admits anyone, whatever a team stored: a team may have
         // claimed the domain before the provider was listed.
-        let generic_domain =
-            is_generic_email_domain(user_id.email_part().lowercase().domain_part());
+        let user_email = self.team_repository.account_email(user_id).await?;
+        let generic_domain = is_generic_email_domain(user_email.domain_part());
         tracing::Span::current().record("generic_domain", generic_domain);
         if generic_domain {
             return Ok(None);

@@ -3,8 +3,8 @@
 //! page size or requested ids plus one team roster, and runs under a statement
 //! timeout because the roster is read whole.
 
-use super::{DbContactsRepository, shown_address::person_shown_by};
-use contacts_core::models::contact::{Contact, ContactId, ContactName};
+use super::{DbContactsRepository, current_ids::current_ids, shown_address::person_shown_by};
+use contacts_core::models::contact::{Contact, ContactName};
 use contacts_core::models::list::ContactList;
 use contacts_core::models::listed::ListedContact;
 use contacts_core::models::page::{ContactCursor, ContactIdEntry, ContactIdPage, ContactPageSize};
@@ -112,7 +112,8 @@ impl ContactListReader for DbContactsRepository {
         if lookup.ids().is_empty() {
             return Ok(Vec::new());
         }
-        let ids = id_strings(lookup);
+        let requested = current_ids(&self.db, lookup.ids()).await?;
+        let ids: Vec<&str> = requested.iter().map(|id| id.as_ref()).collect();
         let mut transaction = self.db.begin().await?;
         sqlx::query!("SET LOCAL statement_timeout = '5s'")
             .execute(&mut *transaction)
@@ -242,18 +243,13 @@ impl ContactListReader for DbContactsRepository {
             .map(|row| {
                 let user_id = RoxUserIdStr::try_from(row.user_id)?;
                 let name = ContactName {
-                    user_id: user_id.clone(),
+                    user_id,
+                    address: row.address,
                     first_name: row.first_name,
                     last_name: row.last_name,
-                }
-                .display_name();
+                };
                 Ok(PersonMatch {
-                    contact: Contact {
-                        id: ContactId::for_viewer(&viewer, &user_id),
-                        user_id,
-                        name,
-                        lists: parse_lists(&row.lists),
-                    },
+                    contact: Contact::named(&viewer, name, parse_lists(&row.lists)),
                     is_teammate: row.is_teammate,
                     is_agent: row.is_agent,
                 })
@@ -274,14 +270,14 @@ impl ContactListReader for DbContactsRepository {
         limit: PeopleSearchLimit,
     ) -> Result<Vec<PersonMatch>, Report> {
         if let Some(handle) = query.rox_handle() {
-            let Some(person) = person_shown_by(&self.db, &handle).await? else {
+            let Some((person, address)) = person_shown_by(&self.db, &handle).await? else {
                 return Ok(Vec::new());
             };
             // The ranked search reads the viewer's directory only, so someone
             // outside it stays unknown to the viewer. Others' addresses may
             // hold this one, so the match is picked from a full result.
             let mut found = self
-                .search_listed_people(viewer, person.email_str(), PeopleSearchLimit::MAX)
+                .search_listed_people(viewer, &address, PeopleSearchLimit::MAX)
                 .await?;
             found.retain(|found| found.contact.user_id == person);
             tracing::Span::current().record("result_count", found.len() as i64);
@@ -310,18 +306,13 @@ impl ContactListReader for DbContactsRepository {
             .map(|row| {
                 let user_id = RoxUserIdStr::try_from(row.user_id)?;
                 let name = ContactName {
-                    user_id: user_id.clone(),
+                    user_id,
+                    address: row.address,
                     first_name: row.first_name,
                     last_name: row.last_name,
-                }
-                .display_name();
+                };
                 Ok(PersonMatch {
-                    contact: Contact {
-                        id: ContactId::for_viewer(&viewer, &user_id),
-                        user_id,
-                        name,
-                        lists: parse_lists(&row.lists),
-                    },
+                    contact: Contact::named(&viewer, name, parse_lists(&row.lists)),
                     is_teammate: row.is_teammate,
                     is_agent: row.is_agent,
                 })

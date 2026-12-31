@@ -70,11 +70,20 @@ impl PersonAddresses for People {
             })
             .collect())
     }
+
+    async fn sign_in_address(&self, id: &str) -> Result<Option<String>, Self::Err> {
+        if self.unavailable {
+            return Err(std::io::Error::other("database down"));
+        }
+        Ok((id == QUINN).then(|| "quinn@example.com".to_owned()))
+    }
 }
 
 const LIN: &str = "macro|lin.private@example.com";
 const GRACE: &str = "macro|grace@example.com";
 const MAX: &str = "macro|max@example.com";
+/// An id that holds no address of the person's.
+const QUINN: &str = "macro|0b6d9d0e-2f1c-4f0e-9a51-6f1f5d8f7a10@people.example.com";
 const ADA: &str = "macro|ada-1@agents.macro.invalid";
 const BO: &str = "macro|bo-2@agents.macro.invalid";
 
@@ -214,4 +223,9 @@ async fn people_see_their_own_address() {
     assert_eq!(own(LIN).await.as_deref(), Some("lin@rox.one"));
     assert_eq!(own(GRACE).await.as_deref(), Some("grace@example.com"));
     assert_eq!(own(MAX).await.as_deref(), Some("max@example.com"));
+    assert_eq!(
+        own(QUINN).await.as_deref(),
+        Some("quinn@example.com"),
+        "read from the account, not from the id"
+    );
 }

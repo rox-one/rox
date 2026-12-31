@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, NULLIF(BTRIM(mui.first_name), 'N/A') AS first_name,\n                      NULLIF(BTRIM(mui.last_name), 'N/A') AS last_name,\n                      split_part(COALESCE(shown.address, u.email), '@', 1) AS \"handle!\"\n               FROM \"User\" u\n               LEFT JOIN rox_user_info mui ON mui.rox_user_id = u.rox_user_id\n               LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = u.id\n               WHERE u.id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "first_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "last_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "handle!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8309a8490e08766c4b22ad64f48ff5bea064708d62a8523b7d3205ee23cd4af5"
+}

@@ -513,7 +513,6 @@ impl PermissionGate {
             },
             outcome = self.holds.hold(hold) => outcome.map_err(Err)?,
         };
-        let owner = identity.owner.email_str();
         match outcome.answer {
             HoldAnswer::Allowed {
                 mut scope,
@@ -544,7 +543,7 @@ impl PermissionGate {
                 ))
             }
             HoldAnswer::Declined(reason) => Err(Ok(GateStop {
-                error: declined_text(reason, owner, asked),
+                error: declined_text(reason, asked),
                 permission: Some(ExecutionPermission::Declined {
                     reason,
                     methods: asked.to_vec(),
@@ -577,9 +576,9 @@ pub(super) fn record_audit(span: &tracing::Span, audit: Option<&MethodAudit>) {
 }
 
 /// The record of a program whose turn ended while it waited.
-pub(super) fn turn_ended(owner: &str, asked: &[GatedMethod]) -> GateStop {
+pub(super) fn turn_ended(asked: &[GatedMethod]) -> GateStop {
     GateStop {
-        error: declined_text(DeclineReason::Cancelled, owner, asked),
+        error: declined_text(DeclineReason::Cancelled, asked),
         permission: Some(ExecutionPermission::Declined {
             reason: DeclineReason::Cancelled,
             methods: asked.to_vec(),
@@ -638,23 +637,24 @@ pub(super) fn blocked_text(denied: &[GatedMethod]) -> String {
     )
 }
 
-/// What the agent is told of an asked program that wasn't approved.
-pub(super) fn declined_text(reason: DeclineReason, owner: &str, asked: &[GatedMethod]) -> String {
+/// What the agent is told of an asked program that wasn't approved. The owner
+/// is not named: anyone in the session may read this.
+pub(super) fn declined_text(reason: DeclineReason, asked: &[GatedMethod]) -> String {
     let methods = listed(asked);
     match reason {
         DeclineReason::Denied => format!(
-            "{owner} declined this program, so it did not run. It needed approval for: \
-             {methods}. Tell the person who asked that {owner} declined it, and do not try to \
+            "The session's owner declined this program, so it did not run. It needed approval for: \
+             {methods}. Tell the person who asked that the owner declined it, and do not try to \
              do the same thing another way."
         ),
         DeclineReason::Cancelled => format!(
-            "This program was cancelled before {owner} approved it, so it did not run. It \
+            "This program was cancelled before the session's owner approved it, so it did not run. It \
              needed approval for: {methods}. Tell the person who asked, and do not try to do \
              the same thing another way."
         ),
         DeclineReason::Expired => format!(
-            "{owner} did not approve this program in time, so it did not run. It needed \
-             approval for: {methods}. Tell the person who asked that it needs {owner} to \
+            "The session's owner did not approve this program in time, so it did not run. It needed \
+             approval for: {methods}. Tell the person who asked that it needs the owner to \
              approve it, and stop."
         ),
     }

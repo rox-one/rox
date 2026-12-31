@@ -1018,9 +1018,24 @@ impl ImapConnectionRepository for PgImapConnections {
         tx.commit().await.map_err(failure)
     }
 
+    async fn account_address(
+        &self,
+        actor: &RoxUserIdStr<'_>,
+    ) -> Result<EmailStr<'static>, ImapConnectionError> {
+        let address = rox_db_client::user::get::sign_in_address(&self.0, actor.as_ref())
+            .await
+            .map_err(failure)?;
+        EmailStr::try_from(address).map_err(|_| {
+            // The parse error echoes the address, so it stays out of the log.
+            tracing::error!("the account's stored email is not an address");
+            ImapConnectionError::Unavailable
+        })
+    }
+
     async fn owned_address_is_connected(
         &self,
         actor: &RoxUserIdStr<'_>,
+        address: &EmailStr<'_>,
     ) -> Result<bool, ImapConnectionError> {
         sqlx::query_scalar!(
             r#"
@@ -1043,7 +1058,7 @@ impl ImapConnectionRepository for PgImapConnections {
                                     AND u.primary_rox_id = $1))) AS "connected!"
             "#,
             actor.as_ref(),
-            actor.email_str(),
+            address.0.as_ref(),
         )
         .fetch_one(&self.0)
         .await

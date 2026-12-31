@@ -9,7 +9,11 @@ mod test;
 
 use entity_access_core::models::{AdminTeamRole, EntityAccessReceipt};
 use rootcause::{Report, prelude::*};
-use rox_user_id::{email::ReadEmailParts, user_id::RoxUserIdStr};
+use rox_user_id::{
+    email::{Email, ReadEmailParts},
+    lowercased::Lowercase,
+    user_id::RoxUserIdStr,
+};
 
 use super::join_announcement::{AnnounceJoin, AnnounceReport, JoinAnnouncementService};
 use crate::model::is_generic_email_domain;
@@ -32,6 +36,12 @@ pub trait ColleagueDirectory: Send + Sync + 'static {
         &self,
         user_id: &RoxUserIdStr<'_>,
     ) -> impl Future<Output = Result<Vec<RoxUserIdStr<'static>>, Report>> + Send;
+
+    /// The address the user's account signs in with, lowercased.
+    fn account_email(
+        &self,
+        user_id: &RoxUserIdStr<'_>,
+    ) -> impl Future<Output = Result<Email<Lowercase<'static>>, Report>> + Send;
 }
 
 /// Sends a team's domain notice.
@@ -85,7 +95,11 @@ where
         let span = tracing::Span::current();
         span.record("team_id", tracing::field::display(team_id));
 
-        let sender_email = sender.email_part().lowercase();
+        let sender_email = self
+            .directory
+            .account_email(&sender)
+            .await
+            .context(DomainNoticeError::Storage)?;
         let domain = sender_email.domain_part();
         // Anyone can get an address at a generic provider, so its users are strangers, not
         // colleagues. A team may have stored such a domain before the provider was listed.

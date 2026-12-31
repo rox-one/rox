@@ -163,9 +163,16 @@ pub trait ImapConnectionRepository: Send + Sync + 'static {
         &self,
         lease: &ImapConnectionLease,
     ) -> impl Future<Output = Result<(), ImapConnectionError>> + Send;
+    /// The address the actor's account signs in with.
+    fn account_address(
+        &self,
+        actor: &RoxUserIdStr<'_>,
+    ) -> impl Future<Output = Result<EmailStr<'static>, ImapConnectionError>> + Send;
+    /// Whether the actor owns or can access a link at `address`.
     fn owned_address_is_connected(
         &self,
         actor: &RoxUserIdStr<'_>,
+        address: &EmailStr<'_>,
     ) -> impl Future<Output = Result<bool, ImapConnectionError>> + Send;
 }
 
@@ -285,14 +292,28 @@ fn is_private_relay<T: ReadEmailParts>(email: &T) -> bool {
 impl<R: ImapConnectionRepository, G: ImapConnectionGateway, F: ImapConnectionEnrollment>
     ImapConnectionService<R, G, F>
 {
-    /// Offering the signed-in address does not infer access from mail-server auth.
+    /// The actor's sign-in address and what to offer for it. Offering the
+    /// address does not infer access from mail-server auth.
     pub async fn suggestion(
         &self,
         actor: &RoxUserIdStr<'_>,
+    ) -> Result<(EmailStr<'static>, ImapConnectionOffer), ImapConnectionError> {
+        let address = self.repository.account_address(actor).await?;
+        let offer = self.offer(actor, &address).await?;
+        Ok((address, offer))
+    }
+
+    async fn offer(
+        &self,
+        actor: &RoxUserIdStr<'_>,
+        address: &EmailStr<'static>,
     ) -> Result<ImapConnectionOffer, ImapConnectionError> {
         if !self.enrollment.enabled(actor).await
-            || is_private_relay(&actor.email_part())
-            || self.repository.owned_address_is_connected(actor).await?
+            || is_private_relay(&address.0)
+            || self
+                .repository
+                .owned_address_is_connected(actor, address)
+                .await?
         {
             return Ok(ImapConnectionOffer::None);
         }
@@ -300,7 +321,7 @@ impl<R: ImapConnectionRepository, G: ImapConnectionGateway, F: ImapConnectionEnr
         // to an autoconfig server. Known OAuth or non-mailbox providers steer
         // explicitly; any other verified address with enrollment enabled is
         // offered IMAP setup, where explicit discovery can probe its servers.
-        let Ok(discovery) = self.gateway.provider_hint(&actor.email_part()).await else {
+        let Ok(discovery) = self.gateway.provider_hint(&address.0).await else {
             return Ok(ImapConnectionOffer::None);
         };
         Ok(match discovery.steer {

@@ -163,6 +163,9 @@ impl Directory for Named {
     async fn user_name(&self, _: &str) -> Result<Option<String>, Error> {
         Ok(Some(self.0.clone()))
     }
+    async fn account_email(&self, user: &str) -> Result<String, Error> {
+        Ok(format!("{user}@example.com"))
+    }
     async fn team_name(&self, _: Uuid) -> Result<Option<String>, Error> {
         Ok(Some(self.0.clone()))
     }
@@ -197,6 +200,9 @@ impl Directory for NamesUnavailable {
     }
     async fn user_name(&self, _: &str) -> Result<Option<String>, Error> {
         Err(Error::Unavailable)
+    }
+    async fn account_email(&self, user: &str) -> Result<String, Error> {
+        Ok(format!("{user}@example.com"))
     }
     async fn team_name(&self, _: Uuid) -> Result<Option<String>, Error> {
         Err(Error::Unavailable)

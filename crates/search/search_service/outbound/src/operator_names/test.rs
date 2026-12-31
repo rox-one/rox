@@ -229,3 +229,37 @@ async fn a_channel_name_reaches_past_newer_groups_named_otherwise(pool: PgPool) 
         "25 newer groups of Ana and someone else fill the first page: {found:?}"
     );
 }
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn accounts_and_addresses_find_each_other(pool: PgPool) {
+    let root = Uuid::now_v7();
+    sqlx::query!(
+        "INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES ($1, 'bo', 'bo@example.com', 'bo')",
+        root,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query!(
+        r#"INSERT INTO "User" (id, email, rox_user_id) VALUES ('macro|0193@people.example', 'bo@example.com', $1)"#,
+        root,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let source = source(pool);
+    let id = "macro|0193@people.example".to_string();
+    let address = "bo@example.com".to_string();
+
+    let accounts = source
+        .accounts_by_address(&[address.clone(), "nobody@example.com".into()])
+        .await
+        .unwrap();
+    let addresses = source
+        .addresses_of(std::slice::from_ref(&id))
+        .await
+        .unwrap();
+
+    assert_eq!(accounts, [(address.clone(), id.clone())]);
+    assert_eq!(addresses, [(id, address)]);
+}

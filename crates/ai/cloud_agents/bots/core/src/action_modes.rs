@@ -325,10 +325,7 @@ impl<Repo: ActionModesRepo> ActionModes<Repo> {
         if self.uses_turned_off_skill(&bot, action).await? {
             return Ok(Review::Stop(Stop {
                 code: "skill_turned_off",
-                message: format!(
-                    "{} turned this skill off for this bot. Go on without it.",
-                    bot.owner.email_str()
-                ),
+                message: "This bot's owner turned this skill off. Go on without it.".to_owned(),
             }));
         }
         let run = self.runs.run_of(session).await?;
@@ -363,11 +360,10 @@ impl<Repo: ActionModesRepo> ActionModes<Repo> {
         if action.content.to_string().len() > LARGEST_QUESTION_BYTES {
             return Ok(Review::Stop(Stop {
                 code: "too_large_to_approve",
-                message: format!(
-                    "Nothing was done: {} has to approve this first, and it is too large to show \
-                     them. Make it smaller, or tell them what you wanted to do.",
-                    bot.owner.email_str()
-                ),
+                message:
+                    "Nothing was done: this bot's owner has to approve this first, and it is too \
+                     large to show them. Make it smaller, or tell them what you wanted to do."
+                        .to_owned(),
             }));
         }
         let request = self
@@ -390,12 +386,10 @@ impl<Repo: ActionModesRepo> ActionModes<Repo> {
         if is_run_turn(&bot, run) && origin == Origin::Tool {
             return Ok(Review::Stop(Stop {
                 code: "waiting_for_owner",
-                message: format!(
-                    "Nothing was done yet: {} was asked to approve this. Do whatever else doesn't \
-                     depend on it, then end your turn. You will be told their answer here; do not \
-                     ask again or try another way.",
-                    bot.owner.email_str()
-                ),
+                message: "Nothing was done yet: this bot's owner was asked to approve this. Do whatever \
+                     else doesn't depend on it, then end your turn. You will be told their answer here; do not \
+                     ask again or try another way."
+                    .to_owned(),
             }));
         }
         Ok(Review::Ask(Box::new(request)))
@@ -456,9 +450,8 @@ impl<Repo: ActionModesRepo> ActionModes<Repo> {
                 return Ok(Review::Stop(Stop {
                     code: "owner_approval_required",
                     message: format!(
-                        "{} did not approve this in time, so nothing was done. They can still \
+                        "This bot's owner did not approve this in time, so nothing was done. They can still \
                          approve exactly this until {}; stop here, and do not try another way.",
-                        bot.owner.email_str(),
                         request.expires_at.format("%Y-%m-%d %H:%M UTC"),
                     ),
                 }));
@@ -469,10 +462,9 @@ impl<Repo: ActionModesRepo> ActionModes<Repo> {
         if answer != HeldAnswer::Approved {
             return Ok(Review::Stop(Stop {
                 code: "owner_declined",
-                message: format!(
-                    "{} did not approve this, so nothing was done. Do not try another way.",
-                    bot.owner.email_str()
-                ),
+                message: "This bot's owner did not approve this, so nothing was done. Do not try \
+                     another way."
+                    .to_owned(),
             }));
         }
 
@@ -976,7 +968,6 @@ impl<Repo: ActionModesRepo> ActionModes<Repo> {
         decision: Decision,
     ) -> Result<Review> {
         let stop = |code, message: String| Ok(Review::Stop(Stop { code, message }));
-        let owner = bot.owner.email_str();
         match decision {
             Decision::Run { grant } => {
                 let permit = self.permit(session, bot, run, action, grant, None).await?;
@@ -1006,17 +997,16 @@ impl<Repo: ActionModesRepo> ActionModes<Repo> {
                 stop(
                     "handed_to_owner",
                     format!(
-                        "Nothing was done. {what} left to {owner}: tell them what is needed and \
+                        "Nothing was done. {what} left to this bot's owner: tell them what is needed and \
                          where to do it, and do not try another way."
                     ),
                 )
             }
             Decision::Refuse(Refusal::Paused) => stop(
                 "bot_paused",
-                format!(
-                    "Nothing was done: {owner} paused this bot. You can read and answer, but not \
-                     act until they resume it."
-                ),
+                "Nothing was done: this bot's owner paused it. You can read and answer, but not \
+                 act until they resume it."
+                    .to_owned(),
             ),
             Decision::Refuse(Refusal::DraftMemory) => stop(
                 "draft_memory",

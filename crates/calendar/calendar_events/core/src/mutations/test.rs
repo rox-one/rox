@@ -345,6 +345,13 @@ impl CalendarRepository for FakeRepo {
         Ok(None)
     }
 
+    async fn account_email(&self, requester_id: &str) -> Result<String, rootcause::Report> {
+        Ok(requester_id
+            .strip_prefix("macro|")
+            .unwrap_or(requester_id)
+            .to_string())
+    }
+
     async fn open_join_request(
         &self,
         event_id: Uuid,

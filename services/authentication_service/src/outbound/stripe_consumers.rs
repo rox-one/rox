@@ -11,7 +11,6 @@ use analytics_client::{AnalyticsClient, MetaActionSource, MetaUserData};
 use gtm_invite_core::ports::GtmInviteService;
 use roles_and_permissions_core::model::SubscriptionStatus as RoleStatus;
 use roles_and_permissions_core::port::UserRolesAndPermissionsService;
-use rox_user_id::cowlike::CowLike;
 use rox_user_id::user_id::RoxUserIdStr;
 use serde::Serialize;
 use stripe::{CustomerId, EventId};
@@ -189,16 +188,17 @@ where
             return Ok(Some(user));
         }
         let facts = self.customers.fetch(customer).await?;
-        let Some(user) = facts
-            .email
-            .and_then(|email| RoxUserIdStr::try_from_email(&email.to_lowercase()).ok())
-            .map(|user| user.into_owned())
+        let Some(email) = facts.email else {
+            return Ok(None);
+        };
+        let Some(user) = self
+            .identity
+            .user_for_address(&email)
+            .await
+            .map_err(retry)?
         else {
             return Ok(None);
         };
-        if !self.identity.user_exists(&user).await.map_err(retry)? {
-            return Ok(None);
-        }
         tracing::warn!(
             customer_id = %customer,
             "stripe customer is not stored on any account; matched by its email"
@@ -554,7 +554,7 @@ where
             groups: subscription.team_id.map(|team| PostHogTeamGroup { team }),
         };
         let user_data = MetaUserData {
-            email: Some(user.email_str().to_owned()),
+            email: Some(self.identity.sign_in_address(&user).await.map_err(retry)?),
             fbp: subscription.attribution.fbp.clone(),
             fbc: subscription.attribution.fbc.clone(),
             ..MetaUserData::default()

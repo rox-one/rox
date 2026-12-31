@@ -1,6 +1,8 @@
 -- Profile names for the requested ids, falling back to the viewer's address book
 -- for an id with no account yet. Every requested id gets a row, so an id with
 -- no account (someone invited by address) reads as such rather than missing.
+-- The address book is searched by the account's address; an id with no account
+-- holds the only address known.
 -- $1 viewer id, $2 requested ids.
 -- The viewer's mailboxes are read once, into an array, and contacts are probed
 -- by (link_id, email_address). Joined to email_links per requested id instead,
@@ -48,8 +50,8 @@ LEFT JOIN LATERAL (
     SELECT ec.name
     FROM email_contacts ec
     WHERE ec.link_id = ANY((SELECT ids FROM viewer_mailboxes)::uuid[])
-      AND ec.email_address >= REPLACE(req.id, 'macro|', '')
-      AND ec.email_address <= REPLACE(req.id, 'macro|', '')
+      AND ec.email_address >= COALESCE(lower(u.email), REPLACE(req.id, 'macro|', ''))
+      AND ec.email_address <= COALESCE(lower(u.email), REPLACE(req.id, 'macro|', ''))
       AND ec.name IS NOT NULL
       AND NULLIF(mui.first_name, 'N/A') IS NULL
       AND NULLIF(mui.last_name, 'N/A') IS NULL

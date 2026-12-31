@@ -1,4 +1,4 @@
-use super::DbContactsRepository;
+use super::{DbContactsRepository, current_ids::current_ids};
 use contacts_core::models::query::ContactLookup;
 use contacts_core::{
     models::page::{ContactCursor, ContactIdEntry, ContactIdPage, ContactPageSize},
@@ -17,7 +17,11 @@ impl ContactsPageRepository for DbContactsRepository {
         if lookup.ids().is_empty() {
             return Ok(Vec::new());
         }
-        let ids: Vec<String> = lookup.ids().iter().map(ToString::to_string).collect();
+        let ids: Vec<String> = current_ids(&self.db, lookup.ids())
+            .await?
+            .iter()
+            .map(ToString::to_string)
+            .collect();
         let rows = sqlx::query_file!("src/repository/lookup.sql", viewer.as_ref(), &ids)
             .fetch_all(&self.db)
             .await?;

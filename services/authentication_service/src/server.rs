@@ -915,6 +915,7 @@ async fn run_server() -> anyhow::Result<()> {
                 contacts_core::list_reads::ContactListReads::new(feature_flags.clone())
                     .with_refresh(flag_refresh),
             ),
+            db.clone(),
         ),
         teams_core::join_announcement::JoinAnnouncementServiceImpl::new(
             teams_outbound::join_announcement_repo::JoinAnnouncementRepositoryImpl::new(db.clone()),

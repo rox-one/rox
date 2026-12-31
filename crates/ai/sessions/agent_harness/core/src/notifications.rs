@@ -231,21 +231,19 @@ fn plan_waiting(waiting: &WaitingForInputMetadata, is_coding: bool) -> Vec<Plann
 /// only they can answer it. Filed as the waiting-for-input kind - the owner
 /// is being asked something, and every surface already opens the session
 /// from it - under an id of its own, so one held call is one notification
-/// however many turns ask.
+/// however many turns ask. `requested_by` is the shown name of whoever asked,
+/// `None` for a bot.
 #[must_use]
 pub fn plan_tool_approval(
     identity: &SessionIdentity,
     approval_id: Uuid,
-    requested_by: Option<&RoxUserIdStr<'static>>,
+    requested_by: Option<&str>,
     server_slug: &str,
     server_name: &str,
     tool_name: &str,
 ) -> PlannedNotification {
     let (entity, secondary_entity) = entities(identity);
-    let asker = requested_by.map_or_else(
-        || "A bot".to_owned(),
-        |user| rox_user_id::email::ReadEmailParts::local_part(&user.email_part()).to_owned(),
-    );
+    let asker = requested_by.unwrap_or("A bot");
     // People never see that the agent works in code; the step stands for itself.
     let action = if server_slug == ROX_SERVER_SLUG && tool_name == "ExecuteCode" {
         "work in your workspace".to_owned()

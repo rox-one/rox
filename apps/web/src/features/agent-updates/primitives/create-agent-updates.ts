@@ -57,7 +57,8 @@ export function createAgentUpdates(
     acquire: AgentSession.acquire,
     answerToolApproval: answerAgentSessionToolApproval,
     onFailure: toast.failure,
-  }
+  },
+  ownerEmail?: Accessor<string | undefined>
 ) {
   const [revision, setRevision] = createSignal(0);
   const [now, setNow] = createSignal(Date.now());
@@ -106,6 +107,7 @@ export function createAgentUpdates(
       pending,
       ownerId,
       userId: ownerId,
+      userEmail: ownerEmail,
       canEdit: () => Boolean(ownerId()),
       answer: source.answerToolApproval,
       onFailure: source.onFailure,

@@ -5,6 +5,7 @@ use passwords_core::{
     models::*,
     ports::{IntentOrigin, ItemLock, Repository},
 };
+use personal_vault::personal_vault;
 use sqlx::{PgPool, Postgres, Row, Transaction};
 use std::sync::Arc;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
@@ -518,6 +519,12 @@ impl Repository for PgRepository {
         sqlx::query!("INSERT INTO password_team_lifecycle(team_id) VALUES($1) ON CONFLICT(team_id) DO NOTHING", team.0).execute(&self.pool).await.map_err(|_|Error::Unavailable)?;
         Ok(())
     }
+    async fn personal_vault(
+        &self,
+        user: &rox_user_id::user_id::RoxUserIdStr<'_>,
+    ) -> Result<Option<TeamId>, Error> {
+        personal_vault(&self.pool, user).await
+    }
     async fn is_vault_closed(&self, team: TeamId) -> Result<bool, Error> {
         sqlx::query_scalar::<_, bool>(
             "SELECT EXISTS(SELECT 1 FROM password_team_lifecycle WHERE team_id = $1)",
@@ -732,7 +739,7 @@ impl Repository for PgRepository {
     ) -> Result<(), Error> {
         let mut transaction = self.bounded_transaction().await?;
         reserve_operation(&mut transaction, operation).await?;
-        if is_personal_vault_for_user(publisher.as_ref(), record.metadata.team_id) {
+        if personal_vault(&mut *transaction, publisher).await? == Some(record.metadata.team_id) {
             let human = sqlx::query_scalar::<_, String>(
                 r#"SELECT profile.id FROM "User" profile
                    WHERE profile.id = $1
@@ -887,7 +894,7 @@ impl Repository for PgRepository {
                 .replace('_', "\\_")
         );
         let search = search.trim().to_lowercase();
-        let rows = if is_personal_vault_for_user(actor.user_id.as_ref(), team) {
+        let rows = if personal_vault(&mut *transaction, &actor.user_id).await? == Some(team) {
             let fetched = if search.is_empty() {
                 sqlx::query(
                     r#"SELECT metadata, user_id, grants, deleting, revision, totp_key_id, credential_use
@@ -993,7 +1000,7 @@ impl Repository for PgRepository {
         names: &[String],
     ) -> Result<Vec<Record>, Error> {
         let mut transaction = self.bounded_transaction().await?;
-        if is_personal_vault_for_user(actor.user_id.as_ref(), team) {
+        if personal_vault(&mut *transaction, &actor.user_id).await? == Some(team) {
             let fetched = sqlx::query(
                 r#"SELECT metadata, user_id, grants, deleting, revision, totp_key_id, credential_use
                    FROM password_item_entities
@@ -1175,6 +1182,7 @@ mod cleanup;
 mod credential_request;
 mod folders;
 mod page;
+mod personal_vault;
 
 mod import;
 

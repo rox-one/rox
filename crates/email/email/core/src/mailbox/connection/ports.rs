@@ -39,6 +39,11 @@ pub trait ConnectionLinks: Send + Sync + 'static {
         &self,
         email: &str,
     ) -> impl Future<Output = Result<Option<String>, Self::Err>> + Send;
+    /// The address the account signs in with.
+    fn account_email(
+        &self,
+        account: &str,
+    ) -> impl Future<Output = Result<String, Self::Err>> + Send;
     fn link_for_email(
         &self,
         email: &str,

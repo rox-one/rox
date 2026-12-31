@@ -67,15 +67,23 @@ impl<Bots> PgPeopleDirectory<Bots> {
         Self { pool, bots }
     }
 
-    async fn user_names(&self, user_ids: Vec<String>) -> Result<HashMap<String, String>> {
+    /// How the accounts among `user_ids` are shown to other people: never by
+    /// the address they sign in with.
+    async fn shown_users(&self, user_ids: Vec<String>) -> Result<HashMap<String, ShownUser>> {
         if user_ids.is_empty() {
             return Ok(HashMap::new());
         }
         let rows = sqlx::query!(
             r#"
-        SELECT u.id as user_profile_id, mui.first_name, mui.last_name
-        FROM rox_user_info mui
-        JOIN "User" u ON mui.rox_user_id = u.rox_user_id
+        SELECT
+            u.id AS user_profile_id,
+            split_part(u.email, '@', 1) AS "local_part!",
+            mui.first_name AS "first_name?",
+            mui.last_name AS "last_name?",
+            shown.address AS "address?"
+        FROM "User" u
+        LEFT JOIN rox_user_info mui ON mui.rox_user_id = u.rox_user_id
+        LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = u.id
         WHERE u.id = ANY($1)
         "#,
             &user_ids
@@ -85,9 +93,16 @@ impl<Bots> PgPeopleDirectory<Bots> {
         .map_err(|error| AgentSessionError::Unknown(error.into()))?;
         Ok(rows
             .into_iter()
-            .filter_map(|row| {
-                display_name(row.first_name.as_deref(), row.last_name.as_deref())
-                    .map(|name| (row.user_profile_id, name))
+            .map(|row| {
+                let handle = row.address.as_deref().and_then(|it| it.split('@').next());
+                let name = display_name(row.first_name.as_deref(), row.last_name.as_deref())
+                    .or_else(|| handle.map(str::to_owned))
+                    .unwrap_or(row.local_part);
+                let shown = ShownUser {
+                    name,
+                    address: row.address,
+                };
+                (row.user_profile_id, shown)
             })
             .collect())
     }
@@ -109,7 +124,7 @@ impl<Bots: BotNames> PeopleDirectory for PgPeopleDirectory<Bots> {
             .flatten()
             .filter_map(|sender| sender.as_bot().map(|bot| bot.bot_id()))
             .collect();
-        let user_names = self.user_names(user_ids).await?;
+        let shown = self.shown_users(user_ids).await?;
         let bot_names = self.bots.bot_names(&bot_ids).await?;
 
         Ok(ids
@@ -119,13 +134,19 @@ impl<Bots: BotNames> PeopleDirectory for PgPeopleDirectory<Bots> {
                 let user = sender.as_ref().and_then(ChannelSender::as_user);
                 let bot = sender.as_ref().and_then(ChannelSender::as_bot);
                 match (user, bot) {
-                    (Some(user), _) => ContextPerson {
-                        id: id.clone(),
-                        name: user_names
-                            .get(id)
-                            .cloned()
-                            .unwrap_or_else(|| user.email_str().to_owned()),
-                        email: Some(user.email_str().to_owned()),
+                    (Some(user), _) => match shown.get(id) {
+                        Some(shown) => ContextPerson {
+                            id: id.clone(),
+                            name: shown.name.clone(),
+                            email: shown.address.clone(),
+                        },
+                        // Someone without an account is known by the address
+                        // they were named with, the one in their id.
+                        None => ContextPerson {
+                            id: id.clone(),
+                            name: user.email_str().to_owned(),
+                            email: Some(user.email_str().to_owned()),
+                        },
                     },
                     (None, Some(bot)) => ContextPerson {
                         id: id.clone(),
@@ -144,6 +165,14 @@ impl<Bots: BotNames> PeopleDirectory for PgPeopleDirectory<Bots> {
             })
             .collect())
     }
+}
+
+/// An account as other people see it.
+struct ShownUser {
+    /// Their name, else their handle, else what is before the `@`.
+    name: String,
+    /// Their Rox address, when they have a handle.
+    address: Option<String>,
 }
 
 /// "First Last" from whichever parts the user set.

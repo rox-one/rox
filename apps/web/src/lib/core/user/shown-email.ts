@@ -1,8 +1,14 @@
+import { isAddresslessId } from './roxId';
 import type { UserNameItem } from './types';
 
-/** An agent account's reserved placeholder is never shown or copied. */
-export function isPlaceholderAddress(email: string): boolean {
+/** An agent account's reserved placeholder. */
+export function isAgentPlaceholder(email: string): boolean {
   return /\.invalid$/i.test(email.trim());
+}
+
+/** An agent's or an account id's placeholder is never shown or copied. */
+export function isPlaceholderAddress(email: string): boolean {
+  return isAgentPlaceholder(email) || isAddresslessId(email);
 }
 
 /**

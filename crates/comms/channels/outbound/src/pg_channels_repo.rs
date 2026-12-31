@@ -19,15 +19,15 @@ use channels_core::ports::ChannelAttachmentRepo;
 use channels_core::ports::{ChannelListRepo, ChannelListUserRepo};
 use channels_core::{
     models::{
-        Activity, ActivityType, AttachmentChannelReference, AttachmentCommentReference,
-        AttachmentEntityReference, AttachmentGenericReference, BotId, BotSenderProfile,
-        ChannelAttachment, ChannelAttachmentType, ChannelInfo, ChannelListItem, ChannelMessage,
-        ChannelMetadata, ChannelParticipant, ChannelPreviewRow, ChannelWithParticipants,
-        CountedReaction, CreateChannelRequest, CreateEntityMentionOptions, CreatedChannel,
-        EntityMention, EntityMentionInsert, GetChannelsParams, GetThreadReplyRowsParams,
-        LatestMessage, MessageAttachment, NameLookup, PatchChannelRequest, RecentChannelMessage,
-        ReferencedShareItemType, ThreadData, ThreadInfo, ThreadReply, ThreadReplyRow,
-        TopLevelMessageRow, UserName, fallback_user_name,
+        Activity, ActivityType, AddressLookup, AttachmentChannelReference,
+        AttachmentCommentReference, AttachmentEntityReference, AttachmentGenericReference, BotId,
+        BotSenderProfile, ChannelAttachment, ChannelAttachmentType, ChannelInfo, ChannelListItem,
+        ChannelMessage, ChannelMetadata, ChannelParticipant, ChannelPreviewRow,
+        ChannelWithParticipants, CountedReaction, CreateChannelRequest, CreateEntityMentionOptions,
+        CreatedChannel, EntityMention, EntityMentionInsert, GetChannelsParams,
+        GetThreadReplyRowsParams, LatestMessage, MemberAddress, MessageAttachment, NameLookup,
+        PatchChannelRequest, RecentChannelMessage, ReferencedShareItemType, ThreadData, ThreadInfo,
+        ThreadReply, ThreadReplyRow, TopLevelMessageRow, UserName, fallback_user_name,
     },
     ports::ChannelRepo,
 };
@@ -457,8 +457,8 @@ pub(super) async fn load_user_display_names(
         lookup.insert(user_id.clone(), name);
     }
 
-    // Someone shown by their Rox address and without a name goes by its handle,
-    // never by the address they sign in with.
+    // Someone without a name goes by the handle of their Rox address, else by
+    // the part of their sign-in address before the `@`.
     let nameless: Vec<&str> = user_ids_by_string
         .iter()
         .filter(|(_, user_id)| !lookup.contains_key(*user_id))
@@ -467,7 +467,7 @@ pub(super) async fn load_user_display_names(
     if nameless.is_empty() {
         return Ok(lookup);
     }
-    for (id, handle) in shown_handles(pool, &nameless).await? {
+    for (id, handle) in nameless_names(pool, &nameless).await? {
         if let Some(user_id) = user_ids_by_string.get(&id) {
             lookup.insert(user_id.clone(), handle);
         }
@@ -476,11 +476,14 @@ pub(super) async fn load_user_display_names(
     Ok(lookup)
 }
 
-/// The Rox handle of each person in `ids` who has one.
-async fn shown_handles(pool: &PgPool, ids: &[&str]) -> Result<Vec<(String, String)>, sqlx::Error> {
+/// What each account in `ids` without a name goes by: its Rox handle, else the
+/// part of its sign-in address before the `@`.
+async fn nameless_names(pool: &PgPool, ids: &[&str]) -> Result<Vec<(String, String)>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT user_profile_id, split_part(address, '@', 1)
-         FROM person_rox_addresses WHERE user_profile_id = ANY($1)",
+        r#"SELECT u.id, split_part(COALESCE(shown.address, u.email), '@', 1)
+           FROM "User" u
+           LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = u.id
+           WHERE u.id = ANY($1)"#,
     )
     .bind(ids)
     .fetch_all(pool)
@@ -2332,8 +2335,8 @@ impl ChannelListUserRepo for PgChannelsRepo {
         .fetch_all(&self.pool)
         .await?;
 
-        // As in `load_user_display_names`: a list falls back to the address a
-        // nameless person signs in with, which may not be theirs to show.
+        // As in `load_user_display_names`: a list falls back to the id, which
+        // may not hold the address.
         names.retain(|name| {
             name.display_name()
                 .is_some_and(|name| !name.trim().is_empty())
@@ -2347,7 +2350,7 @@ impl ChannelListUserRepo for PgChannelsRepo {
         if nameless.is_empty() {
             return Ok(names);
         }
-        for (id, handle) in shown_handles(&self.pool, &nameless).await? {
+        for (id, handle) in nameless_names(&self.pool, &nameless).await? {
             names.push(UserName {
                 id: RoxUserIdStr::parse_from_str(&id)?.into_owned(),
                 first_name: Some(handle),
@@ -2355,6 +2358,35 @@ impl ChannelListUserRepo for PgChannelsRepo {
             });
         }
         Ok(names)
+    }
+
+    async fn get_member_addresses(
+        &self,
+        ids: HashSet<RoxUserIdStr<'_>>,
+    ) -> Result<AddressLookup, rootcause::Report> {
+        let ids: Vec<String> = ids.into_iter().map(|id| id.to_string()).collect();
+        let rows = sqlx::query!(
+            r#"
+            SELECT u.id, u.email, shown.address AS "rox?"
+            FROM "User" u
+            LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = u.id
+            WHERE u.id = ANY($1)
+            "#,
+            &ids
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        rows.into_iter()
+            .map(|row| {
+                Ok((
+                    RoxUserIdStr::parse_from_str(&row.id)?.into_owned(),
+                    MemberAddress {
+                        sign_in: row.email,
+                        rox: row.rox,
+                    },
+                ))
+            })
+            .collect()
     }
 
     async fn get_teammate_ids(

@@ -3,6 +3,7 @@ import {
   formatClockTime,
 } from '@app/components/date-time-range/clock-format';
 import { formatLocale, t } from '@app/lib/i18n';
+import { idToDisplayName, idToShownEmail } from '@core/user/util';
 import { getPropertyOptionLabel } from '@entity/utils/task-properties';
 import { NUMBER_DECIMAL_PLACES } from '../constants';
 import type { DateRangeValue, Property, PropertyOptionValue } from '../types';
@@ -176,9 +177,10 @@ export const formatPropertyValue = (
 
   let formattedValue = value.toString();
 
-  // Filter out "macro|" prefix for system owner properties
-  if (property.displayName === 'Owner') {
-    formattedValue = formattedValue.replace('macro|', '');
+  // A system owner property holds a user id, whose address stays private
+  if (property.displayName === 'Owner' && formattedValue.startsWith('macro|')) {
+    formattedValue =
+      idToShownEmail(formattedValue) || idToDisplayName(formattedValue);
   }
 
   return formattedValue;

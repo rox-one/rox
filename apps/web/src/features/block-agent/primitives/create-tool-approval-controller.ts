@@ -45,6 +45,8 @@ export type ToolApprovalSource = {
   ownerId: Accessor<string | undefined>;
   /** The viewer. */
   userId: Accessor<string | undefined>;
+  /** The address the viewer signs in with, which a hold's approver names. */
+  userEmail?: Accessor<string | undefined>;
   /** Edit access, which is enough to cancel. */
   canEdit: Accessor<boolean | undefined>;
   onFailure: (message: string) => void;
@@ -154,6 +156,7 @@ export function createToolApprovalController(
       approver: request ? holdApprover(request) : undefined,
       ownerId: source.ownerId(),
       userId: source.userId(),
+      userEmail: source.userEmail?.(),
     });
   const canCancel = () => source.canEdit() === true;
 

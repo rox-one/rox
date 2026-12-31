@@ -248,8 +248,30 @@ enum PasskeyRegistrationAuth {
     AuthenticatedHumanSession { attempt_id: Option<Uuid> },
 }
 
+/// Whether a person's own session makes the request, not a program for them.
+fn is_direct_human(user: &RoxUserAuthentication) -> bool {
+    user.is_human_session() && user.routine_id.is_none()
+}
+
+/// Whether `user` is the person themselves and signs in with `email`.
+async fn is_human_with_email(
+    db: &sqlx::PgPool,
+    user: &RoxUserAuthentication,
+    email: &str,
+) -> Result<bool, Response> {
+    let user_id = &user.user_context.user_id;
+    if !is_direct_human(user) || user_id.is_empty() {
+        return Ok(false);
+    }
+    let address = rox_db_client::user::get::sign_in_address(db, user_id)
+        .await
+        .map_err(|error| map_webauthn_error(WebAuthnError::Database(error.to_string())))?;
+    Ok(address.trim() == email)
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
 fn authenticated_human_email(user: &RoxUserAuthentication) -> Option<String> {
-    if !user.is_human_session() || user.routine_id.is_some() {
+    if !is_direct_human(user) {
         return None;
     }
     let email = user
@@ -320,6 +342,7 @@ fn authorize_passkey_registration(
 }
 
 async fn authorize_passkey_registration_async(
+    db: &sqlx::PgPool,
     store: &RegistrationSessionStore,
     reg_token: Option<&str>,
     authenticated_user: Option<&RoxUserAuthentication>,
@@ -361,7 +384,7 @@ async fn authorize_passkey_registration_async(
     }
 
     if let Some(user) = authenticated_user
-        && authenticated_human_email(user).as_deref() == Some(email)
+        && is_human_with_email(db, user, email).await?
     {
         return Ok(PasskeyRegistrationAuth::AuthenticatedHumanSession {
             attempt_id: requested_attempt_id,
@@ -602,6 +625,7 @@ pub(in crate::api) async fn challenge(
 
     let attempt_id = if ceremony == ChallengeCeremony::Register {
         match authorize_passkey_registration_async(
+            &ctx.db,
             RegistrationSessionStore::global(),
             reg_token.as_deref(),
             caller.user.as_ref(),
@@ -805,6 +829,7 @@ pub(in crate::api) async fn register_passkey(
 
     let reg_token = registration_session_token(&cookies);
     let registration_auth = match authorize_passkey_registration_async(
+        &ctx.db,
         RegistrationSessionStore::global(),
         reg_token.as_deref(),
         caller.user.as_ref(),

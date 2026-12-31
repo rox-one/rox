@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { idToDisplayName } from '@core/user/util';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import DotsIcon from '@icon/system/regular/dots-three.svg';
@@ -134,7 +135,7 @@ function HiddenLanesItem(props: BoardMenuItemProps) {
               >
                 <span class="truncate">
                   {t('databaseEditor.showLane', {
-                    name: laneLabel(shown().column, lane.key),
+                    name: laneLabel(shown().column, lane.key, idToDisplayName),
                   })}
                 </span>
               </Dropdown.Item>

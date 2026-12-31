@@ -219,7 +219,8 @@ impl ActionModesRepo for PgActionModes {
                     SELECT lower(email_address)
                     FROM email_links
                     WHERE rox_id = $3 AND deleting_at IS NULL
-                ) AS "inboxes!: Vec<String>"
+                ) AS "inboxes!: Vec<String>",
+                (SELECT lower(email) FROM "User" WHERE id = $3) AS account_email
             "#,
             bot.as_uuid(),
             action_type.as_str(),
@@ -243,7 +244,12 @@ impl ActionModesRepo for PgActionModes {
         .map_err(storage)?;
 
         let mut owner_addresses = row.inboxes;
-        owner_addresses.push(owner.email_str().to_lowercase());
+        // Someone without an account has no row: the id made for them is
+        // their address.
+        owner_addresses.push(
+            row.account_email
+                .unwrap_or_else(|| owner.email_str().to_lowercase()),
+        );
         Ok(StoredPolicy {
             mode: row.mode.as_deref().map(known).transpose()?,
             owner_addresses,

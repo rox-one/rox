@@ -1,5 +1,5 @@
 import { isBotPrincipalId } from '@core/constant/macroAgent';
-import { type RoxId, tryRoxId } from '@core/user/roxId';
+import { addressInId, type RoxId, tryRoxId } from '@core/user/roxId';
 import { botOwnerName, parseOwner } from '@entity/owner/owner';
 import { isHexHyphenatedId } from '@queries/bots/bot-id';
 import { firstPartyBotName } from '@queries/bots/first-party-bot-name';
@@ -113,7 +113,7 @@ function resolveMessageAuthor(
   const roxId = tryRoxId(messageContext.sender_id);
   const text = (
     (roxId ? resolveUserName(roxId) : '') ||
-    messageContext.sender_id.replace('macro|', '')
+    (addressInId(messageContext.sender_id) ?? '')
   ).trim();
   return text ? { kind: 'text', text } : undefined;
 }
@@ -141,7 +141,7 @@ export function resolvePreviewAuthor(
   return match(parsedOwner)
     .with({ kind: 'user' }, ({ id }) => ({
       kind: 'text' as const,
-      text: resolveUserName(id) || id.slice('macro|'.length),
+      text: resolveUserName(id) || (addressInId(id) ?? ''),
     }))
     .with({ kind: 'bot' }, ({ botId }) => {
       const firstParty = firstPartyBotName(botId);

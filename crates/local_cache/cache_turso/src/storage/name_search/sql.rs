@@ -107,9 +107,15 @@ pub(super) fn scope(p: &mut Params, read: &NameSearchRead<'_>, complete: bool) -
 }
 pub(super) fn seeds(read: &NameSearchRead<'_>, stage: NameStage) -> Vec<Seed> {
     match (read.query(), stage) {
-        (NameSearch::Identity(id), NameStage::Identity) => vec![Seed {
-            attribute: "id",
-            bounds: Bounds::Equal(id.as_ref().as_bytes().to_vec()),
+        (NameSearch::Identity(id) | NameSearch::Address(id), NameStage::Identity) => {
+            vec![Seed {
+                attribute: "id",
+                bounds: Bounds::Equal(id.as_ref().as_bytes().to_vec()),
+            }]
+        }
+        (NameSearch::Address(id), NameStage::EmailPrefix) => vec![Seed {
+            attribute: EMAIL,
+            bounds: Bounds::Equal(id.email_str().as_bytes().to_vec()),
         }],
         (NameSearch::EmailPrefix(value), NameStage::EmailPrefix) => vec![Seed {
             attribute: EMAIL,

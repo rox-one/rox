@@ -2,6 +2,7 @@
 
 import { moveBeside } from '@app/components/list/columns/move-beside';
 import { t } from '@app/lib/i18n';
+import { addressInId } from '@core/user/roxId';
 import type { DatabaseView } from '@service-storage/generated/schemas/databaseView';
 import type { ViewColumn } from '@service-storage/generated/schemas/viewColumn';
 import type { ViewLayout } from '@service-storage/generated/schemas/viewLayout';
@@ -202,10 +203,12 @@ export function sameLane(left: LaneKey, right: LaneKey): boolean {
   return laneId(left) === laneId(right);
 }
 
-/** A person's lane is named by their email, the part of their user id after `macro|`. */
-function personLabel(userId: string): string {
-  const separator = userId.indexOf('|');
-  return separator < 0 ? userId : userId.slice(separator + 1);
+/** How a board or timeline names a person, by their user id. */
+export type PersonName = (userId: string) => string;
+
+/** What stands in without a name: never a whole address, which may be hidden. */
+function personFallback(userId: string): string {
+  return addressInId(userId)?.split('@')[0] ?? '';
 }
 
 /**
@@ -214,7 +217,8 @@ function personLabel(userId: string): string {
  */
 export function laneLabel(
   groupColumn: DatabaseViewColumn,
-  lane: LaneKey
+  lane: LaneKey,
+  personName: PersonName = personFallback
 ): string {
   const empty = t('databaseEditor.noValueFor', {
     name: groupColumn.name.toLocaleLowerCase(),
@@ -225,7 +229,7 @@ export function laneLabel(
       ({ id }) =>
         groupColumn.options.find((entry) => entry.id === id)?.label ?? empty
     )
-    .with({ kind: 'user' }, ({ id }) => personLabel(id))
+    .with({ kind: 'user' }, ({ id }) => personName(id) || personFallback(id))
     .with({ kind: 'none' }, () => empty)
     .exhaustive();
 }

@@ -118,7 +118,10 @@ declare global {
   interface RoutineMessage {
     /** Its text, as plain text. */
     text: string;
-    /** Who sent it: a person's email, or a bot's or imported author's name. */
+    /**
+     * Who sent it: a person's Rox address, else their name; or a bot's or
+     * imported author's name.
+     */
     sender: string;
     /** When it was sent (ISO 8601). */
     sent_at: string;

@@ -23,7 +23,12 @@ impl Calendars for Held {
     ) -> Result<Vec<BusyRange>, Error> {
         Ok(vec![])
     }
-    async fn create(&self, r: &BookingRecord, _: &EventType) -> Result<(Uuid, String), Error> {
+    async fn create(
+        &self,
+        r: &BookingRecord,
+        _: &EventType,
+        _: &[String],
+    ) -> Result<(Uuid, String), Error> {
         if let Some(entered) = self.entered.lock().unwrap().take() {
             entered.send(()).unwrap();
         }

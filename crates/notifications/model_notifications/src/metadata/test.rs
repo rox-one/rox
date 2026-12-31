@@ -1435,7 +1435,7 @@ fn agent_session_alerts_show_mentions_by_name() {
     };
     assert_eq!(
         settled.format_body(None).unwrap(),
-        "The most recent one was user@example.com, posted in the request; it returns Option<String>."
+        "The most recent one was user, posted in the request; it returns Option<String>."
     );
 
     let waiting = AgentSessionWaitingForInputMetadata {
@@ -1445,7 +1445,7 @@ fn agent_session_alerts_show_mentions_by_name() {
     };
     assert_eq!(
         waiting.format_body(None).unwrap(),
-        "Should I ask user@example.com?"
+        "Should I ask user?"
     );
 }
 

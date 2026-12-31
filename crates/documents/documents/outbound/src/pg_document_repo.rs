@@ -377,23 +377,34 @@ impl<B: BotFacts + 'static> DocumentRepo for PgDocumentRepo<B> {
         user_id: &str,
     ) -> Result<(Option<String>, Option<String>), Self::Err> {
         let ids = vec![user_id.to_owned()];
-        // The name row is created by the first name write, so a user who
-        // never set a name has none.
+        // The name row is created by the first name write. A user who never
+        // set a name goes by the handle of their Rox address, else by what is
+        // before the `@` they sign in with.
         let row = sqlx::query!(
             r#"
             SELECT 
                 u.id as user_profile_id, 
-                mui.first_name, 
-                mui.last_name
-            FROM rox_user_info mui
-            JOIN "User" u ON mui.rox_user_id = u.rox_user_id
+                mui.first_name AS "first_name?",
+                mui.last_name AS "last_name?",
+                split_part(COALESCE(shown.address, u.email), '@', 1) AS "handle!"
+            FROM "User" u
+            LEFT JOIN rox_user_info mui ON mui.rox_user_id = u.rox_user_id
+            LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = u.id
             WHERE u.id = ANY($1)
         "#,
             &ids
         )
         .fetch_optional(&self.pool)
         .await?;
-        Ok(row.map_or((None, None), |row| (row.first_name, row.last_name)))
+        Ok(row.map_or((None, None), |row| {
+            let unset =
+                |part: &Option<String>| part.as_deref().is_none_or(|part| part.trim().is_empty());
+            if unset(&row.first_name) && unset(&row.last_name) {
+                (Some(row.handle), None)
+            } else {
+                (row.first_name, row.last_name)
+            }
+        }))
     }
 
     // pg_released_attachments::trash restates these writes, set-based, for

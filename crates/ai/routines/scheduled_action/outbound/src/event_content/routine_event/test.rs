@@ -6,6 +6,7 @@ use properties_types::{
     service::{property_option::PropertyOptionValue, property_value::PropertyValue},
     shared::EntityReference,
 };
+use rootcause::Report;
 use rox_user_id::user_id::RoxUserIdStr;
 use rox_uuid::Uuid;
 use serde_json::json;
@@ -33,8 +34,22 @@ use {
 use {properties_core::EntityPropertyInfo, properties_core::PropertyOptionInfo};
 
 use super::super::{ChannelMessage, EventContent, MAX_TRANSCRIPT_CHARS};
-use super::{call_transcript, routine_event};
+use super::{People, call_transcript};
 use scheduled_action_core::event_trigger::EventReference;
+
+/// The event as told when Ana has a name and a Rox address, and nobody else's
+/// are known.
+fn routine_event(event: &EventReference, content: EventContent) -> Result<RoutineEvent, Report> {
+    super::routine_event(event, content, &People::new(vec![ana()]))
+}
+
+fn ana() -> ContextPerson {
+    ContextPerson {
+        id: "macro|ana@example.com".into(),
+        name: "Ana Ruiz".into(),
+        email: Some("ana_r@rox.one".into()),
+    }
+}
 
 const CALL_ID: &str = "01928f3e-6a2b-7c3d-8e4f-0000000ca11e";
 
@@ -137,13 +152,13 @@ fn a_started_call_carries_who_started_it_and_who_has_joined() {
                 started_at: at(0),
                 started_by: ContextPerson {
                     id: "macro|ana@example.com".into(),
-                    name: "ana@example.com".into(),
-                    email: Some("ana@example.com".into()),
+                    name: "Ana Ruiz".into(),
+                    email: Some("ana_r@rox.one".into()),
                 },
                 participants: vec![ContextPerson {
                     id: "macro|ana@example.com".into(),
-                    name: "ana@example.com".into(),
-                    email: Some("ana@example.com".into()),
+                    name: "Ana Ruiz".into(),
+                    email: Some("ana_r@rox.one".into()),
                 }],
             },
         }
@@ -179,8 +194,8 @@ fn an_ended_call_carries_its_people_and_what_they_said() {
                 participants: vec![
                     ContextPerson {
                         id: "macro|ana@example.com".into(),
-                        name: "ana@example.com".into(),
-                        email: Some("ana@example.com".into()),
+                        name: "Ana Ruiz".into(),
+                        email: Some("ana_r@rox.one".into()),
                     },
                     ContextPerson {
                         id: guest.to_string(),
@@ -191,7 +206,7 @@ fn an_ended_call_carries_its_people_and_what_they_said() {
                 summary: None,
                 transcript: vec![
                     TranscriptLine {
-                        speaker: "ana@example.com".into(),
+                        speaker: "Ana Ruiz".into(),
                         text: "Can we ship Friday?".into(),
                         at: at(1),
                     },
@@ -218,7 +233,7 @@ fn a_long_transcript_is_cut_mid_speech_and_says_so() {
         segment("macro|ana@example.com", &"b".repeat(20), 2),
         segment("macro|ana@example.com", "never reached", 3),
     ]);
-    let (lines, omitted) = call_transcript(&record);
+    let (lines, omitted) = call_transcript(&record, str::to_owned);
     assert!(omitted);
     assert_eq!(lines.len(), 2);
     assert_eq!(lines[1].text, format!("{}…", "b".repeat(10)));
@@ -343,8 +358,8 @@ fn a_task_status_change_carries_the_task_as_it_reads_now() {
                 due: Some(Utc.with_ymd_and_hms(2026, 10, 9, 0, 0, 0).unwrap()),
                 assignees: vec![ContextPerson {
                     id: "macro|sam@example.com".into(),
-                    name: "sam@example.com".into(),
-                    email: Some("sam@example.com".into()),
+                    name: "sam".into(),
+                    email: None,
                 }],
                 project: None,
             },
@@ -621,8 +636,8 @@ fn a_channel_reply_carries_its_thread_through_the_message() {
 
     let ana = ContextPerson {
         id: "macro|ana@example.com".into(),
-        name: "ana@example.com".into(),
-        email: Some("ana@example.com".into()),
+        name: "Ana Ruiz".into(),
+        email: Some("ana_r@rox.one".into()),
     };
     assert_eq!(
         routine_event(&event, content).unwrap(),
@@ -651,8 +666,8 @@ fn a_channel_reply_carries_its_thread_through_the_message() {
                             id: answer_id,
                             author: ContextPerson {
                                 id: "macro|sam@example.com".into(),
-                                name: "sam@example.com".into(),
-                                email: Some("sam@example.com".into()),
+                                name: "sam".into(),
+                                email: None,
                             },
                             content: "Fixed in #812".into(),
                             posted_at: at(2),

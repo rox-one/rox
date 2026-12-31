@@ -398,7 +398,7 @@ fn a_held_code_run_asks_for_work_in_the_workspace() {
     let PlannedNotification::WaitingForInput(notify) = plan_tool_approval(
         &identity(),
         Uuid::from_u128(0xA99),
-        Some(&user("alice@rox.one")),
+        Some("Alice Ray"),
         "macro",
         "Rox",
         "ExecuteCode",
@@ -407,7 +407,7 @@ fn a_held_code_run_asks_for_work_in_the_workspace() {
     };
     assert_eq!(
         notify.metadata.question,
-        "alice asked it to work in your workspace with your access. Approve or decline it."
+        "Alice Ray asked it to work in your workspace with your access. Approve or decline it."
     );
 }
 
@@ -417,7 +417,7 @@ fn a_held_tool_call_tells_only_the_owner() {
     let PlannedNotification::WaitingForInput(notify) = plan_tool_approval(
         &identity(),
         approval,
-        Some(&user("alice@rox.one")),
+        Some("Alice Ray"),
         "macro",
         "Rox",
         "ListEmails",
@@ -427,7 +427,7 @@ fn a_held_tool_call_tells_only_the_owner() {
     assert_eq!(notify.recipients, [owner()], "only the owner can answer");
     assert_eq!(
         notify.metadata.question,
-        "alice asked it to use Rox ListEmails with your access. Approve or decline it."
+        "Alice Ray asked it to use Rox ListEmails with your access. Approve or decline it."
     );
     assert_eq!(
         notify.notification_id,
@@ -446,7 +446,7 @@ fn a_third_party_tool_named_execute_code_keeps_its_server() {
     let PlannedNotification::WaitingForInput(notify) = plan_tool_approval(
         &identity(),
         Uuid::from_u128(0xA99),
-        Some(&user("alice@rox.one")),
+        Some("Alice Ray"),
         "other",
         "Other Server",
         "ExecuteCode",
@@ -455,7 +455,7 @@ fn a_third_party_tool_named_execute_code_keeps_its_server() {
     };
     assert_eq!(
         notify.metadata.question,
-        "alice asked it to use Other Server ExecuteCode with your access. Approve or decline it."
+        "Alice Ray asked it to use Other Server ExecuteCode with your access. Approve or decline it."
     );
 }
 

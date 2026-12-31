@@ -5,7 +5,6 @@ use super::models::{ConnectedServer, DismissedPrompts, OnboardingRow, Onboarding
 use super::ports::{OnboardingError, OnboardingRepo, Result};
 use generic_email_domains::is_generic_email_domain;
 use integrations_core::{models::Status, service::ConnectionManagementService};
-use rox_user_id::email::ReadEmailParts;
 use rox_user_id::user_id::RoxUserIdStr;
 use std::sync::Arc;
 
@@ -15,10 +14,10 @@ mod test;
 /// The account email's domain when it can back a domain team (not a
 /// generic consumer provider), `None` otherwise. The same judgment the
 /// teams service applies to domain auto-join and claiming.
-fn suggested_team_domain(user: &RoxUserIdStr<'_>) -> Option<String> {
-    let email = user.email_part().lowercase();
-    let domain = email.domain_part();
-    (!is_generic_email_domain(domain)).then(|| domain.to_owned())
+fn suggested_team_domain(address: &str) -> Option<String> {
+    let (_, domain) = address.rsplit_once('@')?;
+    let domain = domain.to_lowercase();
+    (!is_generic_email_domain(&domain)).then_some(domain)
 }
 
 /// The API the onboarding router (and host-service hooks) talk to.
@@ -102,10 +101,11 @@ where
     async fn get_state(&self, user: RoxUserIdStr<'static>) -> Result<OnboardingState> {
         let row = self.repo.ensure_row(&user).await?;
         let connected_servers = self.connected_servers(&user).await?;
+        let address = self.repo.sign_in_address(&user).await?;
         Ok(OnboardingState {
             row,
             connected_servers,
-            suggested_team_domain: suggested_team_domain(&user),
+            suggested_team_domain: suggested_team_domain(&address),
         })
     }
 

@@ -201,13 +201,7 @@ async fn find_channel_name_matches(
             .map(|pattern| (pattern.name.as_str(), pattern.member_address.as_deref()))
             .unzip();
 
-    let viewer_domain = search
-        .viewer_user_id
-        .email_part()
-        .domain_part()
-        .to_ascii_lowercase();
-    let viewer_work_domain =
-        (!generic_email_domains::is_generic_email_domain(&viewer_domain)).then_some(viewer_domain);
+    let viewer_work_domain = work_domain(pool, &search.viewer_user_id).await?;
     let query = sqlx::query_file!(
         "src/channel_name/match_channel_names.sql",
         search.viewer_user_id.as_ref(),
@@ -252,6 +246,26 @@ async fn find_channel_name_matches(
             updated_at: row.updated_at,
         })
         .collect())
+}
+
+/// The domain of the address `user` signs in with, unless anyone can get an
+/// address on it. Someone without an account has only the address in their id.
+async fn work_domain(
+    pool: &PgPool,
+    user: &RoxUserIdStr<'_>,
+) -> Result<Option<String>, sqlx::Error> {
+    let address = sqlx::query_scalar!(r#"SELECT email FROM "User" WHERE id = $1"#, user.as_ref())
+        .fetch_optional(pool)
+        .await?
+        .unwrap_or_else(|| user.email_part().email_str().to_owned());
+    let domain = address
+        .rsplit_once('@')
+        .map_or("", |(_, domain)| domain)
+        .to_ascii_lowercase();
+    Ok(
+        (!domain.is_empty() && !generic_email_domains::is_generic_email_domain(&domain))
+            .then_some(domain),
+    )
 }
 
 /// Index reads of the tables a channel name search walks, as this session

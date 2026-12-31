@@ -36,21 +36,29 @@ impl<R: Repository, C: Calendars, D: Directory> Service<R, C, D> {
         Ok(true)
     }
 
+    async fn create_event(&self, record: &BookingRecord) -> Result<(Uuid, String), Error> {
+        let mut co_hosts = Vec::new();
+        for host in record.booking.hosts.iter().skip(1) {
+            co_hosts.push(self.directory.account_email(host).await?);
+        }
+        self.calendars
+            .create(record, &record.event, &co_hosts)
+            .await
+    }
+
     pub(super) async fn finish_operation(
         &self,
         mut record: BookingRecord,
     ) -> Result<BookingRecord, Error> {
         let operation = record.operation.clone().ok_or(Error::Conflict)?;
         let result = match operation.kind {
-            CalendarOperationKind::Create => self
-                .calendars
-                .create(&record, &record.event)
-                .await
-                .map(|(id, location)| {
+            CalendarOperationKind::Create => {
+                self.create_event(&record).await.map(|(id, location)| {
                     record.calendar_event_id = Some(id);
                     record.booking.location = location;
                     record.booking.status = BookingStatus::Confirmed;
-                }),
+                })
+            }
             CalendarOperationKind::Move {
                 status,
                 original_start,

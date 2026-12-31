@@ -177,9 +177,9 @@ pub(crate) async fn suggestion(
     authorization: RoxAuthorizationExtractor<AuthorizationService, AccountHolderOrInternal>,
 ) -> Result<Json<ImapSuggestion>, ConnectionError> {
     let actor = &authorization.authorization.user.rox_user_id;
-    let offer = ctx.imap_connections.suggestion(actor).await?;
+    let (address, offer) = ctx.imap_connections.suggestion(actor).await?;
     Ok(Json(ImapSuggestion {
-        email: actor.email_str().into(),
+        email: address.0.as_ref().into(),
         offer,
     }))
 }

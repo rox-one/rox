@@ -67,6 +67,9 @@ impl Directory for Members {
     async fn user_name(&self, _: &str) -> Result<Option<String>, Error> {
         Ok(None)
     }
+    async fn account_email(&self, user: &str) -> Result<String, Error> {
+        Ok(format!("{user}@example.com"))
+    }
     async fn team_name(&self, _: Uuid) -> Result<Option<String>, Error> {
         Ok(None)
     }
@@ -86,7 +89,12 @@ impl Calendars for FakeCalendar {
     ) -> Result<Vec<BusyRange>, Error> {
         Ok(vec![])
     }
-    async fn create(&self, record: &BookingRecord, _: &EventType) -> Result<(Uuid, String), Error> {
+    async fn create(
+        &self,
+        record: &BookingRecord,
+        _: &EventType,
+        _: &[String],
+    ) -> Result<(Uuid, String), Error> {
         Ok((record.booking.id, "Test room".into()))
     }
     async fn cancel(&self, _: &BookingRecord) -> Result<(), Error> {

@@ -85,6 +85,7 @@ impl PeopleSearchService for MockService {
                         id: contacts_core::models::contact::ContactId::for_viewer(
                             &viewer, &user_id,
                         ),
+                        address: user_id.email_str().to_owned(),
                         user_id,
                         name: (index == 0).then(|| "Person Zero".to_string()),
                         lists: if index == 0 {

@@ -7,27 +7,30 @@ use lexical_client::LexicalClient;
 use lexical_client::parse_markdown::{
     AgentContextAgent, AgentContextCurrentTime, AgentContextPeople, AgentContextPerson,
 };
+use rox_user_id::email::ReadEmailParts;
 use rox_user_id::user_id::RoxUserIdStr;
 use trigger_context::TriggerContext;
 
 use agent_harness_core::error::{HarnessError, Result};
 use agent_harness_core::model::{CurrentTime, PromptPeople};
-use agent_harness_core::ports::{AgentPromptComposer, UserTimeZones};
+use agent_harness_core::ports::{AgentPromptComposer, PeopleNames, UserTimeZones};
 
 /// Lexical-service-backed agent prompt composer. Every prompt states the
 /// current time in its reader's time zone.
-pub struct LexicalAgentPromptComposer<TimeZones> {
+pub struct LexicalAgentPromptComposer<TimeZones, Names> {
     lexical: LexicalClient,
     time_zones: TimeZones,
+    names: Names,
     clock: fn() -> DateTime<Utc>,
 }
 
-impl<TimeZones> LexicalAgentPromptComposer<TimeZones> {
-    /// Build a composer backed by `lexical` and `time_zones`.
-    pub fn new(lexical: LexicalClient, time_zones: TimeZones) -> Self {
+impl<TimeZones, Names> LexicalAgentPromptComposer<TimeZones, Names> {
+    /// Build a composer backed by `lexical`, `time_zones` and `names`.
+    pub fn new(lexical: LexicalClient, time_zones: TimeZones, names: Names) -> Self {
         Self {
             lexical,
             time_zones,
+            names,
             clock: Utc::now,
         }
     }
@@ -38,7 +41,19 @@ impl<TimeZones> LexicalAgentPromptComposer<TimeZones> {
     }
 }
 
-impl<TimeZones: UserTimeZones> AgentPromptComposer for LexicalAgentPromptComposer<TimeZones> {
+impl<TimeZones: UserTimeZones, Names: PeopleNames> LexicalAgentPromptComposer<TimeZones, Names> {
+    /// `user`'s shown name, or what is before the `@` in their id.
+    async fn name(&self, user: &RoxUserIdStr<'static>) -> String {
+        self.names
+            .shown_name(user)
+            .await
+            .unwrap_or_else(|| user.email_part().local_part().to_owned())
+    }
+}
+
+impl<TimeZones: UserTimeZones, Names: PeopleNames> AgentPromptComposer
+    for LexicalAgentPromptComposer<TimeZones, Names>
+{
     async fn compose(
         &self,
         prompt_markdown: &str,
@@ -67,10 +82,29 @@ impl<TimeZones: UserTimeZones> AgentPromptComposer for LexicalAgentPromptCompose
                 name: &agent.name,
                 handle: &agent.handle,
             });
-        let people = people.map(|people| AgentContextPeople {
-            owner: person(&people.owner),
-            sender: people.sender.as_ref().map(person),
-        });
+        let names = match people {
+            Some(PromptPeople { owner, sender }) => {
+                let owner_name = self.name(owner).await;
+                let sender_name = match sender {
+                    Some(sender) if sender == owner => Some(owner_name.clone()),
+                    Some(sender) => Some(self.name(sender).await),
+                    None => None,
+                };
+                Some((owner_name, sender_name))
+            }
+            None => None,
+        };
+        let people =
+            people
+                .zip(names.as_ref())
+                .map(|(people, (owner, sender))| AgentContextPeople {
+                    owner: person(&people.owner, owner),
+                    sender: people
+                        .sender
+                        .as_ref()
+                        .zip(sender.as_deref())
+                        .map(|(user, name)| person(user, name)),
+                });
         self.lexical
             .compose_agent_context(
                 prompt_markdown,
@@ -85,11 +119,11 @@ impl<TimeZones: UserTimeZones> AgentPromptComposer for LexicalAgentPromptCompose
     }
 }
 
-/// A user as the context names them: by email, the way message authors are.
-fn person<'a>(user: &'a RoxUserIdStr<'static>) -> AgentContextPerson<'a> {
+/// A user as the context names them, the way message authors are.
+fn person<'a>(user: &'a RoxUserIdStr<'static>, name: &'a str) -> AgentContextPerson<'a> {
     AgentContextPerson {
         id: user.as_ref(),
-        name: user.email_str(),
+        name,
     }
 }
 
