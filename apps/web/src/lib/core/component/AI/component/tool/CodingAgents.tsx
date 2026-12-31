@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import CodeIcon from '@icon/system/regular/code.svg';
 import { createSignal, For, type JSX, Show, Suspense } from 'solid-js';
 import {
@@ -24,7 +25,7 @@ export const listCodingAgentsHandler = createToolRenderer({
               <For
                 each={agents()}
                 fallback={
-                  <Tool.ListItem>No coding agents available.</Tool.ListItem>
+                  <Tool.ListItem>{t('chatTools.noCodingAgents')}</Tool.ListItem>
                 }
               >
                 {(agent) => (
@@ -43,14 +44,14 @@ export const listCodingAgentsHandler = createToolRenderer({
         }
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-          <span>Available coding agents</span>
+          <span>{t('chatTools.codingAgents')}</span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
             showToggle={!!ctx.response}
             status={
               ctx.response
-                ? `${agents().length} ${agents().length === 1 ? 'agent' : 'agents'}`
+                ? t('chatTools.agents', { count: agents().length })
                 : undefined
             }
           />
@@ -82,8 +83,8 @@ export const dispatchCodingAgentHandler = createToolRenderer({
         fallback={
           <DispatchStatus>
             {error()
-              ? 'Could not confirm coding agent dispatch'
-              : 'Starting coding agent…'}
+              ? t('chatTools.codingAgentNotConfirmed')
+              : t('chatTools.startingCodingAgent')}
           </DispatchStatus>
         }
       >

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
 import { TagDot } from '@property/tags/TagDot';
 import { Show } from 'solid-js';
@@ -17,7 +18,7 @@ const handler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center gap-1.5">
           <span class="shrink-0">
-            {ctx.response ? 'Edited tag' : 'Edit tag'}
+            {ctx.response ? t('chatTools.editedTag') : t('chatTools.editTag')}
           </span>
           <Show when={color()}>{(c) => <TagDot color={c()} />}</Show>
           <Show when={label()}>

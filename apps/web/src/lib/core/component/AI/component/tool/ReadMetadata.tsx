@@ -11,7 +11,7 @@ const handler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={Newspaper} renderContext={ctx.renderContext} type="call">
       <div class="min-w-0 flex-1">
-        Read <span class="text-ink">metadata</span>{' '}
+        {t('chatTools.readMetadata')}{' '}
         <span class="text-ink-placeholder">·</span>{' '}
         <Suspense
           fallback={<Skeleton.Chip label={t('documentLoading.preview')} />}

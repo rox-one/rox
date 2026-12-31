@@ -11,7 +11,7 @@ const handler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={FilePlus} renderContext={ctx.renderContext} type="call">
       <div class="min-w-0 flex-1">
-        Create{' '}
+        {t('chatTools.createDocument')}{' '}
         <span class="text-ink">
           {ctx.tool.data.documentName}.{ctx.tool.data.fileExtension}
         </span>

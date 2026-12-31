@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import TrayArrowDown from '@icon/system/regular/tray-arrow-down.svg';
 import { queryReadyGate } from '@queries/gate';
 import { useWorkspaceImportReportQuery } from '@queries/import';
@@ -36,7 +37,9 @@ export const createImportEntityHandler = createToolRenderer({
       type="call"
     >
       <div class="min-w-0 flex-1 truncate">
-        {ctx.tool.data.status === 'imported' ? 'Record import of' : 'Stage'}{' '}
+        {ctx.tool.data.status === 'imported'
+          ? t('chatTools.recordImport')
+          : t('chatTools.stageImport')}{' '}
         <span class="text-ink">
           {itemLabel(ctx.tool.data.metadata) ?? ctx.tool.data.foreignId}
         </span>
@@ -52,14 +55,12 @@ export const importNotionPageHandler = createToolRenderer({
     const hasResponse = () => ctx.response !== undefined;
     const status = () =>
       match(ctx.response?.data.outcome)
-        .with('imported', () => 'Imported')
-        .with(
-          'already_imported',
-          'already_imported_by_teammate',
-          () => 'Already imported'
+        .with('imported', () => t('chatTools.imported'))
+        .with('already_imported', 'already_imported_by_teammate', () =>
+          t('chatTools.alreadyImported')
         )
-        .with('previously_declined', () => 'Previously declined')
-        .with('import_in_progress', () => 'Importing')
+        .with('previously_declined', () => t('chatTools.previouslyDeclined'))
+        .with('import_in_progress', () => t('chatTools.importing'))
         .otherwise(() => undefined);
 
     return (
@@ -77,7 +78,7 @@ export const importNotionPageHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
           <div class="min-w-0 flex-1 truncate">
-            Import Notion page{' '}
+            {t('chatTools.importNotionPage')}{' '}
             <span class="text-ink">{ctx.tool.data.pageUrl}</span>
           </div>
           <Tool.ResultToggle
@@ -92,42 +93,50 @@ export const importNotionPageHandler = createToolRenderer({
   },
 });
 
+type ImportSource =
+  | 'notion'
+  | 'linear'
+  | 'jira'
+  | 'hubspot'
+  | 'attio'
+  | 'asana'
+  | 'clickup'
+  | 'google_drive';
+
+function scannedLabel(
+  source: ImportSource,
+  scanned: { pages: number; dataSources: number }
+): string {
+  const count = scanned.pages;
+  const found = match(source)
+    .with('notion', () => t('chatTools.pages', { count }))
+    .with('linear', 'jira', 'clickup', () => t('chatTools.issues', { count }))
+    .with('asana', () => t('chatTools.tasks', { count }))
+    .with('hubspot', 'attio', () => t('chatTools.records', { count }))
+    .with('google_drive', () => t('chatTools.items', { count }))
+    .exhaustive();
+  const groups = match(source)
+    .with('notion', () =>
+      t('chatTools.databases', { count: scanned.dataSources })
+    )
+    .with('linear', 'jira', 'clickup', 'asana', () =>
+      t('chatTools.projects', { count: scanned.dataSources })
+    )
+    .with('hubspot', 'attio', 'google_drive', () => undefined)
+    .exhaustive();
+  return groups ? `${found}, ${groups}` : found;
+}
+
 /** Progress while the short plan call waits; the persisted review takes over. */
-function WorkspaceScanProgress(props: {
-  source:
-    | 'notion'
-    | 'linear'
-    | 'jira'
-    | 'hubspot'
-    | 'attio'
-    | 'asana'
-    | 'clickup'
-    | 'google_drive';
-}) {
+function WorkspaceScanProgress(props: { source: ImportSource }) {
   const report = useWorkspaceImportReportQuery(() => props.source);
   return (
     <Show when={queryReadyGate(report) ? report.data.scanned : undefined}>
       {(scanned) => (
         <span class="shrink-0 text-ink-muted">
-          {scanned().pages}{' '}
-          {match(props.source)
-            .with('notion', () => 'pages')
-            .with('linear', 'jira', 'clickup', () => 'issues')
-            .with('asana', () => 'tasks')
-            .with('hubspot', 'attio', () => 'records')
-            .with('google_drive', () => 'items')
-            .exhaustive()}
-          <Show
-            when={
-              props.source !== 'hubspot' &&
-              props.source !== 'attio' &&
-              props.source !== 'google_drive'
-            }
-          >
-            , {scanned().dataSources}{' '}
-            {props.source === 'notion' ? 'databases' : 'projects'}
-          </Show>{' '}
-          found
+          {t('chatTools.scanFound', {
+            what: scannedLabel(props.source, scanned()),
+          })}
         </span>
       )}
     </Show>
@@ -146,15 +155,7 @@ function WorkspaceImportTool(
     | 'ImportFromGoogleDrive'
   > &
     RenderContext & {
-      source:
-        | 'notion'
-        | 'linear'
-        | 'jira'
-        | 'hubspot'
-        | 'attio'
-        | 'asana'
-        | 'clickup'
-        | 'google_drive';
+      source: ImportSource;
     }
 ) {
   const [isExpanded, setIsExpanded] = createSignal(false);
@@ -173,9 +174,9 @@ function WorkspaceImportTool(
       .exhaustive();
   const label = () =>
     match(ctx.tool.data.action)
-      .with('plan', () => `Plan a ${source()} import`)
-      .with('status', () => `Check the ${source()} import`)
-      .with('cancel', () => `Stop the ${source()} import`)
+      .with('plan', () => t('chatTools.planImport', { source: source() }))
+      .with('status', () => t('chatTools.checkImport', { source: source() }))
+      .with('cancel', () => t('chatTools.stopImport', { source: source() }))
       .exhaustive();
   return (
     <BaseTool
@@ -249,7 +250,7 @@ export const deleteImportEntityHandler = createToolRenderer({
       renderContext={ctx.renderContext}
       type="call"
     >
-      Decline an import candidate
+      {t('chatTools.declineImport')}
     </BaseTool>
   ),
 });
@@ -262,7 +263,7 @@ export const listImportEntitiesHandler = createToolRenderer({
       renderContext={ctx.renderContext}
       type="call"
     >
-      List import candidates
+      {t('chatTools.listImports')}
     </BaseTool>
   ),
 });

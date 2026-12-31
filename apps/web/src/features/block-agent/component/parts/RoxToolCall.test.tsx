@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   DELEGATE_START_GAP_MS,
   refreshSessionSubagents,
@@ -14,9 +15,11 @@ import {
 } from '@core/agent-session/session-turn';
 import type { SubagentRunSnapshot } from '@service-agent-harness/client';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RoxToolCall } from './RoxToolCall';
 import type { ToolCallCommon, ToolCallContext } from './shared';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(() => {
   cleanup();

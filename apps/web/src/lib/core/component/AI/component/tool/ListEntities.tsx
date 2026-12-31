@@ -1,14 +1,18 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
+import { EmphasizedText } from '@core/component/EmphasizedText';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import WideChannel from '@icon/system/regular/hash-straight.svg';
 import List from '@icon/system/regular/list.svg';
 import type { NamedTool } from '@service-cognition/generated/tools/tool';
 import { createMemo, createSignal } from 'solid-js';
+import { match, P } from 'ts-pattern';
 import { VList } from 'virtua/solid';
 import { BaseTool } from './BaseTool';
 import { Tool } from './Tool';
 import { createToolRenderer } from './ToolRenderer';
+import { entityTypeLabel } from './tool-labels';
 
 type ListEntitiesItem = NamedTool<
   'ListEntities',
@@ -31,18 +35,18 @@ const ListEntitiesToolResponse = (props: {
   const getItemTitle = (item: ListEntitiesItem): string => {
     switch (item.type) {
       case 'document':
-        return item.name || 'Document';
+        return item.name || t('chatTools.document');
       case 'aiChat':
       case 'agentSession':
-        return item.name || 'Agent session';
+        return item.name || t('chatTools.agentSession');
       case 'project':
-        return item.name || 'Project';
+        return item.name || t('chatTools.folderNamedProject');
       case 'email':
-        return item.subject || 'Email';
+        return item.subject || t('chatTools.email');
       case 'channel':
-        return item.name || 'Channel';
+        return item.name || t('chatTools.channel');
       default:
-        return 'Item';
+        return t('chatTools.item');
     }
   };
 
@@ -163,11 +167,25 @@ const ListEntitiesToolResponse = (props: {
   );
 };
 
+function sortLabel(
+  sortBy: NamedTool<'ListEntities', 'call'>['data']['sortBy']
+): string {
+  return match(sortBy)
+    .with('recently_viewed', () => t('chatTools.sortViewed'))
+    .with('recently_updated', () => t('chatTools.sortUpdated'))
+    .with('recently_created', () => t('chatTools.sortCreated'))
+    .with(P.nullish, () => t('chatTools.sortDefault'))
+    .exhaustive((unknown) => String(unknown));
+}
+
 const handler = createToolRenderer({
   name: 'ListEntities',
   render: (ctx) => {
     const [isExpanded, setIsExpanded] = createSignal(false);
     const items = () => ctx.response?.data.items ?? [];
+    const typesLabel = () =>
+      ctx.tool.data.includeTypes?.map(entityTypeLabel).join(', ') ??
+      t('chatTools.allTypes');
     const dedupedCount = () => {
       const seen = new Set<string>();
       let count = 0;
@@ -183,9 +201,8 @@ const handler = createToolRenderer({
     const hasResults = () => dedupedCount() > 0;
     const statusText = () => {
       if (!ctx.response) return undefined;
-      if (dedupedCount() === 0) return 'No Results';
-      if (dedupedCount() === 1) return '1 item';
-      return `${dedupedCount()} items`;
+      if (dedupedCount() === 0) return t('chatTools.noResults');
+      return t('chatTools.items', { count: dedupedCount() });
     };
 
     return (
@@ -205,16 +222,14 @@ const handler = createToolRenderer({
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
           <div class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             <span class="min-w-0 truncate">
-              Filter for{' '}
-              <span class="text-ink">
-                {ctx.tool.data.includeTypes
-                  ? ctx.tool.data.includeTypes.join(', ')
-                  : 'All'}
-              </span>{' '}
-              ordered by{' '}
-              <span class="text-ink">
-                {ctx.tool.data.sortBy?.split('_').join(' ') ?? 'default'}
-              </span>
+              <EmphasizedText
+                text={(em) =>
+                  t('chatTools.listEntities', {
+                    types: em(typesLabel()),
+                    order: em(sortLabel(ctx.tool.data.sortBy)),
+                  })
+                }
+              />
             </span>
           </div>
           <Tool.ResultToggle

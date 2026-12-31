@@ -11,7 +11,8 @@ const handler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={FolderPlus} renderContext={ctx.renderContext} type="call">
       <div class="min-w-0 flex-1">
-        Create folder <span class="text-ink">{ctx.tool.data.projectName}</span>
+        {t('chatTools.createFolder')}{' '}
+        <span class="text-ink">{ctx.tool.data.projectName}</span>
         <Show when={ctx.response}>
           {(response) => (
             <>

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Tray from '@icon/system/regular/tray.svg';
 import type { NamedTool } from '@service-cognition/generated/tools/tool';
 import { createSignal, For } from 'solid-js';
@@ -11,9 +12,9 @@ type ListInboxesItem = NamedTool<
 >['data']['inboxes'][number];
 
 const inboxLabel = (inbox: ListInboxesItem): string => {
-  if (inbox.isPrimary) return 'Primary';
-  if (inbox.isDelegated) return 'Delegated';
-  return 'Connected';
+  if (inbox.isPrimary) return t('chatTools.inboxPrimary');
+  if (inbox.isDelegated) return t('chatTools.inboxDelegated');
+  return t('chatTools.inboxConnected');
 };
 
 const ListInboxesToolResponse = (props: { inboxes: ListInboxesItem[] }) => (
@@ -42,8 +43,8 @@ const handler = createToolRenderer({
     const statusText = () => {
       if (!ctx.response) return undefined;
       const count = inboxes().length;
-      if (count === 0) return 'No inboxes';
-      return count === 1 ? '1 inbox' : `${count} inboxes`;
+      if (count === 0) return t('chatTools.noInboxes');
+      return t('chatTools.inboxes', { count });
     };
 
     return (
@@ -58,7 +59,7 @@ const handler = createToolRenderer({
         }
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
-          <span class="min-w-0 truncate">List inboxes</span>
+          <span class="min-w-0 truncate">{t('chatTools.listInboxes')}</span>
           <Tool.ResultToggle
             expanded={isExpanded()}
             onToggle={() => setIsExpanded((expanded) => !expanded)}

@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { ItemPreview } from '@core/component/ItemPreview';
+import { SentenceWithParts } from '@core/component/SentenceWithParts';
 import Copy from '@icon/system/regular/copy.svg';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
 import ShareNetwork from '@icon/system/regular/share-network.svg';
@@ -7,7 +8,6 @@ import Trash from '@icon/system/regular/trash.svg';
 import type {
   DuplicableEntityType,
   RenameableEntityType,
-  ShareAccess,
   SharingEntityType,
   TrashableEntityType,
 } from '@service-cognition/generated/tools/types';
@@ -17,6 +17,7 @@ import { createSignal, For, Show, Suspense } from 'solid-js';
 import { BaseTool } from './BaseTool';
 import { Tool } from './Tool';
 import { createToolRenderer } from './ToolRenderer';
+import { accessLabel, linkScopeLabel } from './tool-labels';
 
 type LifecycleEntityType =
   | TrashableEntityType
@@ -48,12 +49,21 @@ export const moveToTrashHandler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={Trash} renderContext={ctx.renderContext} type="call">
       <div class="min-w-0 flex-1">
-        {ctx.response ? 'Moved' : 'Move'}{' '}
-        <EntityPreview
-          id={ctx.tool.data.entityId}
-          type={ctx.tool.data.entityType}
-        />{' '}
-        to the trash
+        <SentenceWithParts
+          text={(slot) =>
+            ctx.response
+              ? t('chatTools.movedToTrash', { item: slot('item') })
+              : t('chatTools.moveToTrash', { item: slot('item') })
+          }
+          parts={{
+            item: () => (
+              <EntityPreview
+                id={ctx.tool.data.entityId}
+                type={ctx.tool.data.entityType}
+              />
+            ),
+          }}
+        />
       </div>
     </BaseTool>
   ),
@@ -68,7 +78,7 @@ export const duplicateItemHandler = createToolRenderer({
           when={ctx.response?.data}
           fallback={
             <>
-              Duplicate{' '}
+              {t('chatTools.duplicate')}{' '}
               <EntityPreview
                 id={ctx.tool.data.entityId}
                 type={ctx.tool.data.entityType}
@@ -78,15 +88,27 @@ export const duplicateItemHandler = createToolRenderer({
         >
           {(response) => (
             <>
-              Duplicated{' '}
-              <EntityPreview
-                id={response().sourceId}
-                type={response().entityType}
-              />{' '}
-              as{' '}
-              <EntityPreview
-                id={response().copyId}
-                type={response().entityType}
+              <SentenceWithParts
+                text={(slot) =>
+                  t('chatTools.duplicated', {
+                    item: slot('item'),
+                    copy: slot('copy'),
+                  })
+                }
+                parts={{
+                  item: () => (
+                    <EntityPreview
+                      id={response().sourceId}
+                      type={response().entityType}
+                    />
+                  ),
+                  copy: () => (
+                    <EntityPreview
+                      id={response().copyId}
+                      type={response().entityType}
+                    />
+                  ),
+                }}
               />
             </>
           )}
@@ -101,29 +123,32 @@ export const renameItemHandler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={PencilSimple} renderContext={ctx.renderContext} type="call">
       <div class="min-w-0 flex-1">
-        {ctx.response ? 'Renamed' : 'Rename'}{' '}
-        <EntityPreview
-          id={ctx.tool.data.entityId}
-          type={ctx.tool.data.entityType}
-        />{' '}
-        to <span class="text-ink">{ctx.tool.data.name}</span>
+        <SentenceWithParts
+          text={(slot) =>
+            ctx.response
+              ? t('chatTools.renamed', {
+                  item: slot('item'),
+                  name: slot('name'),
+                })
+              : t('chatTools.rename', {
+                  item: slot('item'),
+                  name: slot('name'),
+                })
+          }
+          parts={{
+            item: () => (
+              <EntityPreview
+                id={ctx.tool.data.entityId}
+                type={ctx.tool.data.entityType}
+              />
+            ),
+            name: () => <span class="text-ink">{ctx.tool.data.name}</span>,
+          }}
+        />
       </div>
     </BaseTool>
   ),
 });
-
-const ACCESS_LABELS: Record<ShareAccess, string> = {
-  off: 'Off',
-  view: 'Can view',
-  comment: 'Can comment',
-  edit: 'Can edit',
-};
-
-const LINK_LABELS = {
-  off: 'Off',
-  public: 'Anyone with the link',
-  team: 'Team members with the link',
-} as const;
 
 export const updateSharingHandler = createToolRenderer({
   name: 'UpdateSharing',
@@ -133,16 +158,16 @@ export const updateSharingHandler = createToolRenderer({
       const data = ctx.tool.data;
       return [
         data.linkScope != null && {
-          label: 'Link',
-          value: LINK_LABELS[data.linkScope],
+          label: t('chatTools.linkWho'),
+          value: linkScopeLabel(data.linkScope),
         },
         data.linkAccess != null && {
-          label: 'Link access',
-          value: ACCESS_LABELS[data.linkAccess],
+          label: t('chatTools.linkAccess'),
+          value: accessLabel(data.linkAccess),
         },
         data.teamAccess != null && {
-          label: 'Team',
-          value: ACCESS_LABELS[data.teamAccess],
+          label: t('chatTools.teamAccess'),
+          value: accessLabel(data.teamAccess),
         },
       ].filter((detail) => !!detail);
     };
@@ -181,7 +206,7 @@ export const updateSharingHandler = createToolRenderer({
                       </Suspense>
                     </dt>
                     <dd class="min-w-0 text-ink">
-                      {ACCESS_LABELS[channel.access]}
+                      {accessLabel(channel.access)}
                     </dd>
                   </div>
                 )}
@@ -192,7 +217,9 @@ export const updateSharingHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0">
-            {ctx.response ? 'Updated sharing on' : 'Update sharing on'}{' '}
+            {ctx.response
+              ? t('chatTools.updatedSharing')
+              : t('chatTools.updateSharing')}{' '}
             <EntityPreview
               id={ctx.tool.data.entityId}
               type={ctx.tool.data.entityType}

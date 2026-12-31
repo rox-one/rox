@@ -1,4 +1,5 @@
 import type { CalendarEventTime } from '@app/features/calendar-view/calendar-range';
+import { t } from '@app/lib/i18n';
 import CalendarBlank from '@icon/system/regular/calendar-blank.svg';
 import CalendarDots from '@icon/system/regular/calendar-dots.svg';
 import CalendarPlus from '@icon/system/regular/calendar-plus.svg';
@@ -6,7 +7,6 @@ import CalendarX from '@icon/system/regular/calendar-x.svg';
 import VideoCamera from '@icon/system/regular/video-camera.svg';
 import type { NamedTool } from '@service-cognition/generated/tools/tool';
 import { TruncatedText } from '@ui';
-import { format, isSameDay, subDays } from 'date-fns';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import { BaseTool } from './BaseTool';
 import {
@@ -16,6 +16,7 @@ import {
 } from './calendar/open-tool-event';
 import { Tool } from './Tool';
 import { createToolRenderer } from './ToolRenderer';
+import { formatEventTime } from './tool-labels';
 
 type CalendarEventListItem = NamedTool<
   'ListCalendarEvents',
@@ -31,25 +32,6 @@ type ToolCalendar = NamedTool<
   'ListCalendars',
   'response'
 >['data']['calendars'][number];
-
-const formatEventTime = (
-  start: string,
-  end: string,
-  isAllDay: boolean
-): string => {
-  if (isAllDay) {
-    const startDate = new Date(`${start}T00:00:00`);
-    const lastDate = subDays(new Date(`${end}T00:00:00`), 1);
-    if (isSameDay(startDate, lastDate)) return format(startDate, 'EEE MMM d');
-    return `${format(startDate, 'EEE MMM d')} – ${format(lastDate, 'EEE MMM d')}`;
-  }
-  const startsAt = new Date(start);
-  const endsAt = new Date(end);
-  if (isSameDay(startsAt, endsAt)) {
-    return `${format(startsAt, 'EEE MMM d, h:mm a')} – ${format(endsAt, 'h:mm a')}`;
-  }
-  return `${format(startsAt, 'EEE MMM d, h:mm a')} – ${format(endsAt, 'EEE MMM d, h:mm a')}`;
-};
 
 const EventDetails = (props: {
   event: ToolCalendarEvent;
@@ -74,9 +56,7 @@ const EventDetails = (props: {
           </Show>
           <Show when={props.event.attendeeCount > 0}>
             <span class="truncate text-xs text-ink-extra-muted">
-              {props.event.attendeeCount === 1
-                ? '1 attendee'
-                : `${props.event.attendeeCount} attendees`}
+              {t('chatTools.attendees', { count: props.event.attendeeCount })}
               {': '}
               {props.event.attendees
                 .map((attendee) => attendee.email)
@@ -164,7 +144,7 @@ function CalendarMutationCard(props: {
           expanded={isExpanded()}
           onToggle={() => setIsExpanded((expanded) => !expanded)}
           showToggle={props.event !== undefined}
-          status={props.event ? 'Done' : props.status}
+          status={props.event ? t('chatTools.done') : props.status}
         />
       </div>
     </BaseTool>
@@ -182,7 +162,7 @@ export const createCalendarEventHandler = createToolRenderer({
         fallback={
           <CalendarMutationCard
             icon={CalendarPlus}
-            label="Create calendar event"
+            label={t('chatTools.createEvent')}
             renderContext={ctx.renderContext}
             title={ctx.tool.data.title}
           />
@@ -191,18 +171,18 @@ export const createCalendarEventHandler = createToolRenderer({
         <Match when={response() === 'PendingUserExecution'}>
           <CalendarMutationCard
             icon={CalendarPlus}
-            label="Create calendar event"
+            label={t('chatTools.createEvent')}
             renderContext={ctx.renderContext}
-            status="Not created"
+            status={t('chatTools.eventNotCreated')}
             title={ctx.tool.data.title}
           />
         </Match>
         <Match when={response() === 'Rejected'}>
           <CalendarMutationCard
             icon={CalendarPlus}
-            label="Create calendar event"
+            label={t('chatTools.createEvent')}
             renderContext={ctx.renderContext}
-            status="Canceled"
+            status={t('chatTools.eventCanceled')}
             title={ctx.tool.data.title}
           />
         </Match>
@@ -211,7 +191,7 @@ export const createCalendarEventHandler = createToolRenderer({
             <CalendarMutationCard
               event={created()}
               icon={CalendarPlus}
-              label="Create calendar event"
+              label={t('chatTools.createEvent')}
               renderContext={ctx.renderContext}
             />
           )}
@@ -233,7 +213,7 @@ export const createConfirmedCalendarEventHandler = createToolRenderer({
     <CalendarMutationCard
       event={ctx.response?.data}
       icon={CalendarPlus}
-      label="Create calendar event"
+      label={t('chatTools.createEvent')}
       renderContext={ctx.renderContext}
       title={ctx.tool.data.title}
     />
@@ -257,8 +237,8 @@ export const updateCalendarEventHandler = createToolRenderer({
         icon={CalendarDots}
         label={
           isOccurrence()
-            ? 'Update calendar event occurrence'
-            : 'Update calendar event'
+            ? t('chatTools.updateOccurrence')
+            : t('chatTools.updateEvent')
         }
         occurrenceKey={
           isOccurrence() ? (ctx.tool.data.recurrenceId ?? undefined) : undefined
@@ -277,7 +257,7 @@ export const addSharedCalendarEventHandler = createToolRenderer({
     <CalendarMutationCard
       event={ctx.response?.data}
       icon={CalendarPlus}
-      label="Add to calendar"
+      label={t('chatTools.addToCalendar')}
       renderContext={ctx.renderContext}
     />
   ),
@@ -288,9 +268,11 @@ export const deleteCalendarEventHandler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={CalendarX} renderContext={ctx.renderContext} type="call">
       <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
-        <span class="min-w-0 truncate">Delete calendar event</span>
+        <span class="min-w-0 truncate">{t('chatTools.deleteEvent')}</span>
         <Show when={ctx.response}>
-          <span class="shrink-0 text-xs text-ink-extra-muted">Deleted</span>
+          <span class="shrink-0 text-xs text-ink-extra-muted">
+            {t('chatTools.eventDeleted')}
+          </span>
         </Show>
       </div>
     </BaseTool>
@@ -302,7 +284,7 @@ export const readCalendarEventHandler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={CalendarDots} renderContext={ctx.renderContext} type="call">
       <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
-        <span class="shrink-0">Read calendar event</span>
+        <span class="shrink-0">{t('chatTools.readEvent')}</span>
         <Show when={ctx.response?.data}>
           {(event) => (
             <TruncatedText
@@ -342,9 +324,11 @@ export const listCalendarEventsHandler = createToolRenderer({
     const statusText = () => {
       if (!ctx.response) return undefined;
       const count = events().length;
-      if (count === 0) return 'No events';
-      const label = count === 1 ? '1 event' : `${count} events`;
-      return ctx.response.data.truncated ? `${label}+` : label;
+      if (count === 0) return t('chatTools.noEvents');
+      return t('chatTools.eventsFound', {
+        count,
+        shown: ctx.response.data.truncated ? `${count}+` : String(count),
+      });
     };
 
     return (
@@ -359,7 +343,7 @@ export const listCalendarEventsHandler = createToolRenderer({
         }
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
-          <span class="min-w-0 truncate">List calendar events</span>
+          <span class="min-w-0 truncate">{t('chatTools.listEvents')}</span>
           <Tool.ResultToggle
             expanded={isExpanded()}
             onToggle={() => setIsExpanded((expanded) => !expanded)}
@@ -373,9 +357,9 @@ export const listCalendarEventsHandler = createToolRenderer({
 });
 
 const calendarLabel = (calendar: ToolCalendar): string => {
-  if (!calendar.isWritable) return 'Read-only';
-  if (calendar.isPrimary) return 'Primary';
-  return 'Writable';
+  if (!calendar.isWritable) return t('chatTools.calendarReadOnly');
+  if (calendar.isPrimary) return t('chatTools.calendarPrimary');
+  return t('chatTools.calendarWritable');
 };
 
 const ListCalendarsResponse = (props: { calendars: ToolCalendar[] }) => (
@@ -410,8 +394,8 @@ export const listCalendarsHandler = createToolRenderer({
     const statusText = () => {
       if (!ctx.response) return undefined;
       const count = calendars().length;
-      if (count === 0) return 'No calendars';
-      return count === 1 ? '1 calendar' : `${count} calendars`;
+      if (count === 0) return t('chatTools.noCalendars');
+      return t('chatTools.calendars', { count });
     };
 
     return (
@@ -426,7 +410,7 @@ export const listCalendarsHandler = createToolRenderer({
         }
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
-          <span class="min-w-0 truncate">List calendars</span>
+          <span class="min-w-0 truncate">{t('chatTools.listCalendars')}</span>
           <Tool.ResultToggle
             expanded={isExpanded()}
             onToggle={() => setIsExpanded((expanded) => !expanded)}

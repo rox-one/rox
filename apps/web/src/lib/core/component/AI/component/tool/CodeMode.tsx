@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Sparkle from '@icon/system/regular/sparkle.svg';
 import { BaseTool } from './BaseTool';
 import {
@@ -48,11 +49,11 @@ export function codeRunLabel(receipt: unknown, ending: ToolEnding | undefined) {
     status === 'failed' ||
     status === 'timed_out'
   )
-    return 'A step failed';
+    return t('chatTools.stepFailed');
   if (ending?.kind === 'stopped' || status === 'cancelled')
-    return 'Step interrupted';
-  if (receipt !== undefined) return 'Finished a step';
-  return 'Working on it';
+    return t('chatTools.stepInterrupted');
+  if (receipt !== undefined) return t('chatTools.stepFinished');
+  return t('chatTools.stepRunning');
 }
 
 /** Fallback for hosts without session records; agent sessions use CodeExecutionPart. */

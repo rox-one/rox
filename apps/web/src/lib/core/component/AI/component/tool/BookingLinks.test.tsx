@@ -3,14 +3,17 @@ import {
   newSchedule,
   schedulingProfileForSave,
 } from '@app/features/scheduling/core/types';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   deserializeToolCall,
   deserializeToolResponse,
 } from '@service-cognition/generated/tools/tool';
 import { cleanup, render } from '@solidjs/testing-library';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import { createBookingLinkHandler } from './BookingLinks';
 import { ToolErrorContext } from './ToolRenderer';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(cleanup);
 const schedule = newSchedule('UTC');

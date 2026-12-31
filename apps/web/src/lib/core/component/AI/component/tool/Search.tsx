@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { navigateToChannelMessage } from '@block-channel/utils/link';
 import { getEntityClickContent } from '@channel/Attachments/attachment-utils';
@@ -121,7 +122,7 @@ const UnifiedSearchToolResponse = (props: {
 function SearchText(props: { query: string }) {
   return (
     <span class="min-w-0 truncate">
-      Search <span class="text-ink"> {props.query} </span>
+      {t('chatTools.search')} <span class="text-ink"> {props.query} </span>
     </span>
   );
 }
@@ -137,9 +138,8 @@ const createHandler = (name: 'NameSearch' | 'ContentSearch') =>
       const query = () => getToolSearchQuery(ctx);
       const statusText = () => {
         if (!ctx.response) return undefined;
-        if (hitCount() === 0) return 'No Results';
-        if (hitCount() === 1) return '1 hit';
-        return `${hitCount()} hits`;
+        if (hitCount() === 0) return t('chatTools.noResults');
+        return t('chatTools.hits', { count: hitCount() });
       };
 
       return (

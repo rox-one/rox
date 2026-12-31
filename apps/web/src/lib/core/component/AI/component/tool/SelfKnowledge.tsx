@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import RoxGlyph from '@core/component/RoxGlyph';
 import { BaseTool } from './BaseTool';
 import { createToolRenderer } from './ToolRenderer';
@@ -10,7 +11,7 @@ const handler = createToolRenderer({
   name: 'SelfKnowledge',
   render: (ctx) => (
     <BaseTool icon={RoxGlyph} renderContext={ctx.renderContext} type="call">
-      Self knowledge
+      {t('chatTools.selfKnowledge')}
     </BaseTool>
   ),
 });

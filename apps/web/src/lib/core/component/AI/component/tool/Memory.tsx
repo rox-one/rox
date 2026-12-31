@@ -1,5 +1,8 @@
+import { t } from '@app/lib/i18n';
 import Brain from '@phosphor-icons/core/regular/brain.svg';
+import type { NamedTool } from '@service-cognition/generated/tools/tool';
 import { createSignal } from 'solid-js';
+import { match } from 'ts-pattern';
 import { BaseTool } from './BaseTool';
 import { Tool } from './Tool';
 import { createToolRenderer, type RenderContext } from './ToolRenderer';
@@ -20,7 +23,7 @@ function MemoryResult(props: {
       response={
         expanded() && props.text !== undefined ? (
           <pre class="whitespace-pre-wrap break-words p-3 font-sans text-sm text-ink">
-            {props.text || props.emptyText || 'No saved memory.'}
+            {props.text || props.emptyText || t('chatTools.noMemory')}
           </pre>
         ) : undefined
       }
@@ -42,9 +45,9 @@ export const readMemoryHandler = createToolRenderer({
   name: 'ReadMemory',
   render: (ctx) => (
     <MemoryResult
-      label="Read memory"
+      label={t('chatTools.readMemory')}
       text={ctx.response?.data.content}
-      status={ctx.response ? 'Private' : ''}
+      status={ctx.response ? t('chatTools.memoryPrivate') : ''}
       renderContext={ctx.renderContext}
     />
   ),
@@ -54,29 +57,43 @@ export const updateMemoryHandler = createToolRenderer({
   name: 'UpdateMemory',
   render: (ctx) => (
     <MemoryResult
-      label="Update memory"
+      label={t('chatTools.updateMemory')}
       text={ctx.response?.data.content}
-      status={ctx.response ? 'Saved' : ''}
+      status={ctx.response ? t('chatTools.saved') : ''}
       renderContext={ctx.renderContext}
     />
   ),
 });
 
+type Report = NamedTool<
+  'GetUserActivity',
+  'response'
+>['data']['reports'][number];
+
+function granularityLabel(granularity: Report['granularity']): string {
+  return match(granularity)
+    .with('day', () => t('chatTools.reportDay'))
+    .with('week', () => t('chatTools.reportWeek'))
+    .with('month', () => t('chatTools.reportMonth'))
+    .with('summary', () => t('chatTools.reportSummary'))
+    .exhaustive((unknown) => String(unknown));
+}
+
 export const getUserActivityHandler = createToolRenderer({
   name: 'GetUserActivity',
   render: (ctx) => (
     <MemoryResult
-      label="Read activity"
-      emptyText="No activity for these dates."
+      label={t('chatTools.readActivity')}
+      emptyText={t('chatTools.noActivityForDates')}
       text={ctx.response?.data.reports
         .map(
           (report) =>
-            `${report.granularity}: ${report.periodStart} – ${report.periodEnd}\n${report.content}`
+            `${granularityLabel(report.granularity)}: ${report.periodStart} – ${report.periodEnd}\n${report.content}`
         )
         .join('\n\n')}
       status={
         ctx.response
-          ? `${ctx.response.data.reports.length} ${ctx.response.data.reports.length === 1 ? 'report' : 'reports'}`
+          ? t('chatTools.reports', { count: ctx.response.data.reports.length })
           : ''
       }
       renderContext={ctx.renderContext}

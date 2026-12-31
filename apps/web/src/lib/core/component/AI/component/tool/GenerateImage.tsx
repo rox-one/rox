@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { constrainImageDimensions } from '@rox-one/lexical-core/utils/media';
 import { Spinner } from '@ui/components/Spinner';
 import { createSignal, Show } from 'solid-js';
@@ -33,13 +34,13 @@ function GeneratedImage(props: {
             role="status"
             class="flex h-full items-center justify-center text-sm text-ink-muted"
           >
-            Preview unavailable
+            {t('chatTools.previewUnavailable')}
           </div>
         }
       >
         <img
           src={props.url}
-          alt="Generated image"
+          alt={t('chatTools.generatedImage')}
           width={dimensions()?.width}
           height={dimensions()?.height}
           class="block h-auto max-h-96 w-auto max-w-full rounded-xl"
@@ -71,12 +72,12 @@ export const generateImageHandler = createToolRenderer({
               when={!error()}
               fallback={
                 error()?.kind === 'stopped'
-                  ? 'Image generation stopped'
-                  : 'Image generation failed'
+                  ? t('chatTools.imageStopped')
+                  : t('chatTools.imageFailed')
               }
             >
               <Spinner motion="thinking" size="sm" decorative />
-              <span>Generating image</span>
+              <span>{t('chatTools.generatingImage')}</span>
             </Show>
           </div>
         }

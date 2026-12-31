@@ -96,12 +96,14 @@ export const readDiscussionHandler = createToolRenderer({
                     <For each={thread.comments}>
                       {(comment) => (
                         <p class="whitespace-pre-wrap break-words">
-                          {comment.content ?? 'Deleted comment'}
+                          {comment.content ?? t('chatTools.commentDeleted')}
                         </p>
                       )}
                     </For>
                     <Show when={thread.resolved}>
-                      <span class="text-ink-muted">Resolved</span>
+                      <span class="text-ink-muted">
+                        {t('chatTools.commentResolved')}
+                      </span>
                     </Show>
                   </div>
                 )}
@@ -112,8 +114,8 @@ export const readDiscussionHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0">
-            {ctx.response ? 'Read the discussion on' : 'Read the discussion on'}{' '}
-            <ItemLink item={item()} fallback="an item" />
+            {t('chatTools.readDiscussion')}{' '}
+            <ItemLink item={item()} fallback={t('chatTools.anItem')} />
           </span>
           <Tool.ResultToggle
             expanded={expanded()}
@@ -139,9 +141,11 @@ export const commentHandler = createToolRenderer({
     const verb = () => {
       if (reply())
         return ctx.response
-          ? 'Replied to a comment on'
-          : 'Reply to a comment on';
-      return ctx.response ? 'Commented on' : 'Comment on';
+          ? t('chatTools.repliedToComment')
+          : t('chatTools.replyToComment');
+      return ctx.response
+        ? t('chatTools.commentedOn')
+        : t('chatTools.commentOn');
     };
 
     return (
@@ -160,7 +164,9 @@ export const commentHandler = createToolRenderer({
             {verb()}{' '}
             <ItemLink
               item={item()}
-              fallback={reply() ? 'a comment thread' : 'an item'}
+              fallback={
+                reply() ? t('chatTools.aCommentThread') : t('chatTools.anItem')
+              }
             />
           </span>
           <Tool.ResultToggle
@@ -197,10 +203,12 @@ export const commentOnTextHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0">
-            {ctx.response ? 'Commented on text in' : 'Comment on text in'}{' '}
+            {ctx.response
+              ? t('chatTools.commentedOnText')
+              : t('chatTools.commentOnText')}{' '}
             <ItemLink
               item={{ id: ctx.tool.data.documentId, type: 'document' }}
-              fallback="a document"
+              fallback={t('chatTools.aDocument')}
             />
           </span>
           <Tool.ResultToggle
@@ -257,9 +265,14 @@ export const resolveCommentHandler = createToolRenderer({
   name: 'ResolveComment',
   render: (ctx) => {
     const resolving = () => ctx.tool.data.resolved !== false;
-    const verb = () => {
-      if (resolving()) return ctx.response ? 'Resolved' : 'Resolve';
-      return ctx.response ? 'Reopened' : 'Reopen';
+    const label = () => {
+      if (resolving())
+        return ctx.response
+          ? t('chatTools.resolvedComment')
+          : t('chatTools.resolveComment');
+      return ctx.response
+        ? t('chatTools.reopenedComment')
+        : t('chatTools.reopenComment');
     };
     const item = () =>
       discussionItem(
@@ -274,11 +287,12 @@ export const resolveCommentHandler = createToolRenderer({
         type="call"
       >
         <div class="min-w-0 flex-1">
-          {verb()} a comment{' '}
+          {label()}{' '}
           <Show when={item()}>
             {(item) => (
               <>
-                on <ItemLink item={item()} fallback="" />
+                {t('chatTools.commentPlace')}{' '}
+                <ItemLink item={item()} fallback="" />
               </>
             )}
           </Show>
@@ -311,11 +325,14 @@ export const editCommentHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0">
-            {ctx.response ? 'Edited a comment' : 'Edit a comment'}{' '}
+            {ctx.response
+              ? t('chatTools.editedComment')
+              : t('chatTools.editComment')}{' '}
             <Show when={item()}>
               {(item) => (
                 <>
-                  on <ItemLink item={item()} fallback="" />
+                  {t('chatTools.commentPlace')}{' '}
+                  <ItemLink item={item()} fallback="" />
                 </>
               )}
             </Show>
@@ -334,8 +351,12 @@ export const editCommentHandler = createToolRenderer({
 export const deleteCommentHandler = createToolRenderer({
   name: 'DeleteComment',
   render: (ctx) => {
-    const noun = () =>
-      ctx.response?.data.deletedThread ? 'a comment thread' : 'a comment';
+    const label = () => {
+      if (!ctx.response) return t('chatTools.deleteComment');
+      return ctx.response.data.deletedThread
+        ? t('chatTools.deletedCommentThread')
+        : t('chatTools.deletedComment');
+    };
     const item = () =>
       discussionItem(
         ctx.response?.data.entityType,
@@ -345,11 +366,12 @@ export const deleteCommentHandler = createToolRenderer({
     return (
       <BaseTool icon={Trash} renderContext={ctx.renderContext} type="call">
         <div class="min-w-0 flex-1">
-          {ctx.response ? 'Deleted' : 'Delete'} {noun()}{' '}
+          {label()}{' '}
           <Show when={item()}>
             {(item) => (
               <>
-                on <ItemLink item={item()} fallback="" />
+                {t('chatTools.commentPlace')}{' '}
+                <ItemLink item={item()} fallback="" />
               </>
             )}
           </Show>

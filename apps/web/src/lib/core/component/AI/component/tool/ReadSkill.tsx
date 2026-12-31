@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import BookOpen from '@icon/system/regular/book-open.svg';
 import { createSignal } from 'solid-js';
 import { BaseTool } from './BaseTool';
@@ -25,13 +26,14 @@ export const readSkillHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0 break-words">
-            Read skill{result() ? `: ${result()?.name}` : ''}
+            {t('chatTools.readSkill')}
+            {result() ? `: ${result()?.name}` : ''}
           </span>
           <Tool.ResultToggle
             expanded={isExpanded()}
             onToggle={() => setIsExpanded((expanded) => !expanded)}
             showToggle={!!result()}
-            status={result() ? 'Read' : undefined}
+            status={result() ? t('aiToolRows.read') : undefined}
           />
         </div>
       </BaseTool>

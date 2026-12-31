@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { CodeFileExtension } from '@block-code/util/languageSupport';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { asFileType } from '@core/component/AI/util/attachment';
@@ -135,19 +136,19 @@ function InlineTextEditorResult(props: {
           props.content.type === 'text_editor_code_execution_tool_result_error'
         }
       >
-        <span class="text-failure">Failed</span>
+        <span class="text-failure">{t('chatTools.failed')}</span>
       </Match>
       <Match
         when={props.content.type === 'text_editor_code_execution_view_result'}
       >
-        <span class="text-ink-extra-muted">Viewed file</span>
+        <span class="text-ink-extra-muted">{t('chatTools.viewedFile')}</span>
       </Match>
       <Match
         when={
           props.content.type === 'text_editor_code_execution_str_replace_result'
         }
       >
-        <span class="text-ink-extra-muted">Edit applied</span>
+        <span class="text-ink-extra-muted">{t('chatTools.editApplied')}</span>
       </Match>
     </Switch>
   );
@@ -210,7 +211,9 @@ const handler = createToolRenderer({
     <BaseTool icon={Terminal} renderContext={ctx.renderContext} type="call">
       <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
         <span class="min-w-0 truncate">
-          {ctx.response ? 'Uploaded code' : 'Upload code'}
+          {ctx.response
+            ? t('chatTools.uploadedCode')
+            : t('chatTools.uploadCode')}
         </span>
         <Show when={ctx.response}>
           {(response) => (

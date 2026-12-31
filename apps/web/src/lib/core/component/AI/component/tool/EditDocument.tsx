@@ -11,7 +11,7 @@ const handler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={PencilSimple} renderContext={ctx.renderContext} type="call">
       <div class="min-w-0 flex-1">
-        Edit{' '}
+        {t('chatTools.editDocument')}{' '}
         <Suspense
           fallback={<Skeleton.Chip label={t('documentLoading.preview')} />}
         >

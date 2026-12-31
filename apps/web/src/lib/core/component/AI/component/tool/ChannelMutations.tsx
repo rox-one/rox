@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { ItemPreview } from '@core/component/ItemPreview';
+import { SentenceWithParts } from '@core/component/SentenceWithParts';
 import { idToDisplayName } from '@core/user';
 import Hash from '@icon/system/regular/hash.svg';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
@@ -10,6 +11,7 @@ import { createSignal, For, Show, Suspense } from 'solid-js';
 import { BaseTool } from './BaseTool';
 import { Tool } from './Tool';
 import { createToolRenderer } from './ToolRenderer';
+import { entityTypeLabel } from './tool-labels';
 
 type Detail = {
   label: string;
@@ -72,13 +74,19 @@ const createChannelHandler = createToolRenderer({
               <DetailPanel
                 summary={response()!.summary}
                 details={[
-                  { label: 'Type', value: response()!.channelType },
                   {
-                    label: 'Members',
+                    label: t('chatTools.type'),
+                    value:
+                      response()!.channelType === 'team'
+                        ? t('chatTools.channelTeam')
+                        : t('chatTools.channelPrivate'),
+                  },
+                  {
+                    label: t('chatTools.memberNames'),
                     value:
                       participants().length > 0
                         ? participants().map(displayParticipant).join(', ')
-                        : 'Owner only',
+                        : t('chatTools.ownerOnly'),
                   },
                 ]}
               />
@@ -88,7 +96,9 @@ const createChannelHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0 truncate">
-            {ctx.response ? 'Created channel' : 'Create channel'}{' '}
+            {ctx.response
+              ? t('chatTools.createdChannel')
+              : t('chatTools.createChannel')}{' '}
             <Show
               when={response()}
               fallback={<span class="text-ink">{ctx.tool.data.name}</span>}
@@ -103,8 +113,8 @@ const createChannelHandler = createToolRenderer({
             status={
               ctx.response
                 ? ctx.tool.data.channelType === 'team'
-                  ? 'Team'
-                  : 'Private'
+                  ? t('chatTools.channelTeam')
+                  : t('chatTools.channelPrivate')
                 : undefined
             }
           />
@@ -130,8 +140,11 @@ const renameChannelHandler = createToolRenderer({
             <DetailPanel
               summary={response()!.summary}
               details={[
-                { label: 'Previous', value: response()!.previousName },
-                { label: 'Name', value: response()!.name },
+                {
+                  label: t('chatTools.previousName'),
+                  value: response()!.previousName,
+                },
+                { label: t('chatTools.name'), value: response()!.name },
               ]}
             />
           ) : undefined
@@ -139,15 +152,31 @@ const renameChannelHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0 truncate">
-            {ctx.response ? 'Renamed' : 'Rename'}{' '}
-            <ChannelPreview channelId={ctx.tool.data.channelId} /> to{' '}
-            <span class="text-ink">{ctx.tool.data.name}</span>
+            <SentenceWithParts
+              text={(slot) =>
+                ctx.response
+                  ? t('chatTools.renamed', {
+                      item: slot('item'),
+                      name: slot('name'),
+                    })
+                  : t('chatTools.rename', {
+                      item: slot('item'),
+                      name: slot('name'),
+                    })
+              }
+              parts={{
+                item: () => (
+                  <ChannelPreview channelId={ctx.tool.data.channelId} />
+                ),
+                name: () => <span class="text-ink">{ctx.tool.data.name}</span>,
+              }}
+            />
           </span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
             showToggle={!!response()}
-            status={ctx.response ? 'Renamed' : undefined}
+            status={ctx.response ? t('chatTools.channelRenamed') : undefined}
           />
         </div>
       </BaseTool>
@@ -175,7 +204,9 @@ const manageChannelParticipantsHandler = createToolRenderer({
               summary={response()!.summary}
               details={[
                 {
-                  label: adding() ? 'Added' : 'Removed',
+                  label: adding()
+                    ? t('chatTools.membersAdded')
+                    : t('chatTools.membersRemoved'),
                   value: participants().map(displayParticipant).join(', '),
                 },
               ]}
@@ -185,14 +216,22 @@ const manageChannelParticipantsHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0 truncate">
-            {adding() ? 'Add members to' : 'Remove members from'}{' '}
+            {adding()
+              ? t('chatTools.addMembers')
+              : t('chatTools.removeMembers')}{' '}
             <ChannelPreview channelId={ctx.tool.data.channelId} />
           </span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
             showToggle={!!response()}
-            status={ctx.response ? (adding() ? 'Added' : 'Removed') : undefined}
+            status={
+              ctx.response
+                ? adding()
+                  ? t('chatTools.membersAdded')
+                  : t('chatTools.membersRemoved')
+                : undefined
+            }
           />
         </div>
       </BaseTool>
@@ -216,8 +255,11 @@ const shareWithChannelHandler = createToolRenderer({
             <DetailPanel
               summary={response()!.summary}
               details={[
-                { label: 'Type', value: response()!.entityType },
-                { label: 'Item', value: response()!.entityId },
+                {
+                  label: t('chatTools.type'),
+                  value: entityTypeLabel(response()!.entityType),
+                },
+                { label: t('chatTools.item'), value: response()!.entityId },
               ]}
             />
           ) : undefined
@@ -225,14 +267,16 @@ const shareWithChannelHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0 truncate">
-            {ctx.response ? 'Shared with' : 'Share with'}{' '}
+            {ctx.response
+              ? t('chatTools.sharedWith')
+              : t('chatTools.shareWith')}{' '}
             <ChannelPreview channelId={ctx.tool.data.channelId} />
           </span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
             showToggle={!!response()}
-            status={ctx.response ? 'Shared' : undefined}
+            status={ctx.response ? t('chatTools.shared') : undefined}
           />
         </div>
       </BaseTool>

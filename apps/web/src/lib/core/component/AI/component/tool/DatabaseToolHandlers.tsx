@@ -3,6 +3,7 @@
  * carries the databases UI or SQL engine; inert while databases are off.
  */
 
+import { t } from '@app/lib/i18n';
 import { lazy } from '@core/util/lazy';
 import type { ToolName } from '@service-cognition/generated/tools/tool';
 import { Suspense } from 'solid-js';
@@ -29,7 +30,9 @@ export type DatabaseToolHandlerMap = Pick<
 >;
 
 export function DatabaseToolPlaceholder() {
-  return <span class="text-xs text-ink-muted">Database tool</span>;
+  return (
+    <span class="text-xs text-ink-muted">{t('chatTools.databaseTool')}</span>
+  );
 }
 
 async function loadDatabaseToolHandlers(): Promise<DatabaseToolHandlerMap> {

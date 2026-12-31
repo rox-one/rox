@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { getEntityClickContent } from '@channel/Attachments/attachment-utils';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { buildEntityData, EntityRowIcon, EntityRowTitle } from '@entity';
@@ -58,9 +59,8 @@ const createHandler = (name: SkillToolName) =>
       const hasResults = () => hitCount() > 0;
       const statusText = () => {
         if (!ctx.response) return undefined;
-        if (hitCount() === 0) return 'No Results';
-        if (hitCount() === 1) return '1 skill';
-        return `${hitCount()} skills`;
+        if (hitCount() === 0) return t('chatTools.noResults');
+        return t('aiToolRows.skills', { count: hitCount() });
       };
 
       return (
@@ -84,11 +84,16 @@ const createHandler = (name: SkillToolName) =>
             <div class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               <Show
                 when={'name' in ctx.tool.data && ctx.tool.data.name}
-                fallback={<span class="min-w-0 truncate">List skills</span>}
+                fallback={
+                  <span class="min-w-0 truncate">
+                    {t('chatTools.listSkills')}
+                  </span>
+                }
               >
                 {(query) => (
                   <span class="min-w-0 truncate">
-                    Search skills <span class="text-ink"> {query()} </span>
+                    {t('chatTools.searchSkills')}{' '}
+                    <span class="text-ink"> {query()} </span>
                   </span>
                 )}
               </Show>

@@ -1,4 +1,5 @@
 import { invalidateSchedules } from '@app/features/routines/queries/schedules';
+import { t } from '@app/lib/i18n';
 import Clock from '@icon/system/regular/clock.svg';
 import { createSignal } from 'solid-js';
 import { BaseTool } from './BaseTool';
@@ -45,7 +46,11 @@ export const createRoutineHandler = createToolRenderer({
   },
   render: (ctx) => (
     <RoutineResult
-      label={ctx.response ? 'Created routine' : 'Create routine'}
+      label={
+        ctx.response
+          ? t('chatTools.createdRoutine')
+          : t('chatTools.createRoutine')
+      }
       summary={ctx.response?.data.name ?? ctx.tool.data.configuration.name}
       result={ctx.response?.data}
       renderContext={ctx.renderContext}
@@ -56,8 +61,12 @@ export const listRoutinesHandler = createToolRenderer({
   name: 'ListRoutines',
   render: (ctx) => (
     <RoutineResult
-      label="Read routines"
-      summary={ctx.response ? `${ctx.response.data.total} routines` : undefined}
+      label={t('chatTools.readRoutines')}
+      summary={
+        ctx.response
+          ? t('chatTools.routines', { count: ctx.response.data.total })
+          : undefined
+      }
       result={ctx.response?.data}
       renderContext={ctx.renderContext}
     />
@@ -67,7 +76,7 @@ export const readRoutineHandler = createToolRenderer({
   name: 'ReadRoutine',
   render: (ctx) => (
     <RoutineResult
-      label="Read routine and runs"
+      label={t('chatTools.readRoutine')}
       summary={ctx.response?.data.routine.name}
       result={ctx.response?.data}
       renderContext={ctx.renderContext}
@@ -81,7 +90,11 @@ export const updateRoutineHandler = createToolRenderer({
   },
   render: (ctx) => (
     <RoutineResult
-      label={ctx.response ? 'Updated routine' : 'Update routine'}
+      label={
+        ctx.response
+          ? t('chatTools.updatedRoutine')
+          : t('chatTools.updateRoutine')
+      }
       summary={ctx.response?.data.name}
       result={ctx.response?.data}
       renderContext={ctx.renderContext}
@@ -95,7 +108,9 @@ export const runRoutineHandler = createToolRenderer({
   },
   render: (ctx) => (
     <RoutineResult
-      label={ctx.response ? 'Started routine' : 'Run routine'}
+      label={
+        ctx.response ? t('chatTools.startedRoutine') : t('chatTools.runRoutine')
+      }
       result={ctx.response?.data}
       renderContext={ctx.renderContext}
     />
@@ -108,7 +123,11 @@ export const deleteRoutineHandler = createToolRenderer({
   },
   render: (ctx) => (
     <RoutineResult
-      label={ctx.response ? 'Deleted routine' : 'Delete routine'}
+      label={
+        ctx.response
+          ? t('chatTools.deletedRoutine')
+          : t('chatTools.deleteRoutine')
+      }
       result={ctx.response?.data}
       renderContext={ctx.renderContext}
     />

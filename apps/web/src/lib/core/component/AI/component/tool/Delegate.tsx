@@ -1,4 +1,5 @@
 import { useSubagentApprovalWait } from '@app/features/block-agent/primitives/subagent-approval-wait';
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useSessionActivity } from '@core/agent-session/session-activity';
 import {
@@ -54,7 +55,7 @@ function cleanSubagentTitle(title?: string, fallbackTask?: string): string {
       ?.split('\n')
       .map((line) => line.trim())
       .find((line) => line.length > 0) ||
-    'Subagent task';
+    t('chatTools.subagentTask');
   const collapsed = source.replace(/\s+/g, ' ').trim();
   if (collapsed.length <= MAX_FALLBACK_TITLE_CHARS) return collapsed;
   const slice = collapsed.slice(0, MAX_FALLBACK_TITLE_CHARS);
@@ -175,17 +176,17 @@ export const delegateHandler = createToolRenderer({
         const wait = waiting();
         if (wait) return wait;
         const count = live()?.toolCount;
-        if (count) return `${count} ${count === 1 ? 'tool' : 'tools'}`;
-        return 'Running';
+        if (count) return t('chatTools.tools', { count });
+        return t('chatTools.running');
       }
       const status = reportedStatus();
       if (!status) return undefined;
       return match(status)
-        .with('completed', () => 'Done')
-        .with('failed', () => 'Failed')
-        .with('cancelled', () => 'Stopped')
-        .with('needs_input', () => 'Needs input')
-        .with('running', () => 'Running')
+        .with('completed', () => t('chatTools.done'))
+        .with('failed', () => t('chatTools.failed'))
+        .with('cancelled', () => t('chatTools.stopped'))
+        .with('needs_input', () => t('chatTools.needsInput'))
+        .with('running', () => t('chatTools.running'))
         .exhaustive();
     });
 
@@ -249,7 +250,7 @@ export const delegateHandler = createToolRenderer({
                       size="xs"
                       onClick={() => insertSplit({ type: 'agent', id: id() })}
                     >
-                      Open session
+                      {t('chatTools.openSession')}
                       <ArrowUpRight class="size-3" aria-hidden="true" />
                     </Button>
                   )}
@@ -261,7 +262,9 @@ export const delegateHandler = createToolRenderer({
                   aria-expanded={showBrief()}
                   onClick={() => setShowBrief((open) => !open)}
                 >
-                  {showBrief() ? 'Hide brief' : 'Show brief'}
+                  {showBrief()
+                    ? t('chatTools.hideBrief')
+                    : t('chatTools.showBrief')}
                 </Button>
                 <Show when={reportedStatus() === 'running' && runId()}>
                   {(id) => (
@@ -277,7 +280,9 @@ export const delegateHandler = createToolRenderer({
                         )
                       }
                     >
-                      {isStoppingSubagent(id()) ? 'Stopping…' : 'Stop'}
+                      {isStoppingSubagent(id())
+                        ? t('chatTools.stopping')
+                        : t('chatTools.stop')}
                     </Button>
                   )}
                 </Show>
@@ -317,9 +322,13 @@ export const stopRunHandler = createToolRenderer({
     const label = () => {
       const name = run()?.title || live()?.title;
       if (!ctx.response) {
-        return name ? `Stopping ${name}…` : 'Stopping subagent…';
+        return name
+          ? t('chatTools.stoppingNamed', { name })
+          : t('chatTools.stoppingSubagent');
       }
-      return name ? `Stopped ${name}` : 'Stopped subagent';
+      return name
+        ? t('chatTools.stoppedNamed', { name })
+        : t('chatTools.stoppedSubagent');
     };
 
     return (
@@ -333,7 +342,7 @@ export const stopRunHandler = createToolRenderer({
               insertSplit({ type: 'agent', id: ctx.tool.data.runId })
             }
           >
-            <span>Open</span>
+            <span>{t('chatTools.open')}</span>
             <ArrowUpRight class="size-3" aria-hidden="true" />
           </button>
         </div>
@@ -351,9 +360,13 @@ export const messageRunHandler = createToolRenderer({
     const label = () => {
       const name = run()?.title || live()?.title;
       if (!ctx.response) {
-        return name ? `Messaging ${name}…` : 'Messaging subagent…';
+        return name
+          ? t('chatTools.messagingNamed', { name })
+          : t('chatTools.messagingSubagent');
       }
-      return name ? `Messaged ${name}` : 'Messaged subagent';
+      return name
+        ? t('chatTools.messagedNamed', { name })
+        : t('chatTools.messagedSubagent');
     };
 
     return (
@@ -376,9 +389,9 @@ export const messageRunHandler = createToolRenderer({
             onToggle={() => setExpanded((open) => !open)}
             status={
               live()?.status === 'completed'
-                ? 'Done'
+                ? t('chatTools.done')
                 : run()?.status === 'running'
-                  ? 'Running'
+                  ? t('chatTools.running')
                   : undefined
             }
           />
@@ -420,13 +433,17 @@ export const searchRunsHandler = createToolRenderer({
         }
       >
         <span class="min-w-0 flex-1 truncate">
-          Search runs for “{ctx.tool.data.query}”
+          {t('chatTools.searchRuns', { query: ctx.tool.data.query })}
         </span>
         <Tool.ResultToggle
           expanded={expanded()}
           onToggle={() => setExpanded((value) => !value)}
           showToggle={!!runs()?.length}
-          status={runs() ? `${runs()?.length} runs` : undefined}
+          status={
+            runs()
+              ? t('chatTools.runs', { count: runs()?.length ?? 0 })
+              : undefined
+          }
         />
       </BaseTool>
     );
@@ -454,7 +471,7 @@ export const readRunHandler = createToolRenderer({
           </Show>
         }
       >
-        <span class="min-w-0 flex-1">Read subagent run</span>
+        <span class="min-w-0 flex-1">{t('chatTools.readRun')}</span>
         <button
           type="button"
           class="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] text-ink-extra-muted hover:bg-hover hover:text-ink"
@@ -462,14 +479,16 @@ export const readRunHandler = createToolRenderer({
             insertSplit({ type: 'agent', id: ctx.tool.data.runId })
           }
         >
-          <span>Open</span>
+          <span>{t('chatTools.open')}</span>
           <ArrowUpRight class="size-3" aria-hidden="true" />
         </button>
         <Tool.ResultToggle
           expanded={expanded()}
           onToggle={() => setExpanded((value) => !value)}
           showToggle={!!transcript()}
-          status={transcript()?.truncated ? 'Truncated' : undefined}
+          status={
+            transcript()?.truncated ? t('chatTools.truncated') : undefined
+          }
         />
       </BaseTool>
     );

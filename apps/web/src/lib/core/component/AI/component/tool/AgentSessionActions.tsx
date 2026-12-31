@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Robot from '@icon/system/regular/robot.svg';
 import type { ToolName } from '@service-cognition/generated/tools/tool';
 import { createSignal, For, Show, Suspense } from 'solid-js';
@@ -8,12 +9,13 @@ import {
 import { BaseTool } from './BaseTool';
 import { Tool } from './Tool';
 import { createToolRenderer, useToolError } from './ToolRenderer';
+import { accessLabel, linkScopeLabel } from './tool-labels';
 
 type SharingTool = Extract<
   ToolName,
   'ReadAgentSessionSharing' | 'UpdateAgentSessionSharing'
 >;
-function sharingHandler<T extends SharingTool>(name: T, label: string) {
+function sharingHandler<T extends SharingTool>(name: T, label: () => string) {
   return createToolRenderer({
     name,
     render: (ctx) => {
@@ -29,19 +31,28 @@ function sharingHandler<T extends SharingTool>(name: T, label: string) {
               {(settings) => (
                 <div class="space-y-2 p-3 text-xs">
                   <p>
-                    Link access:{' '}
                     {settings().linkScope === 'off'
-                      ? 'Off'
-                      : `${settings().linkScope} · ${settings().linkAccess ?? 'view'}`}
+                      ? t('chatTools.linkAccessOff')
+                      : t('chatTools.linkAccessLine', {
+                          who: linkScopeLabel(settings().linkScope),
+                          access: accessLabel(settings().linkAccess ?? 'view'),
+                        })}
                   </p>
-                  <p>Team access: {settings().teamAccess ?? 'Off'}</p>
+                  <p>
+                    {t('chatTools.teamAccessLine', {
+                      access: accessLabel(settings().teamAccess),
+                    })}
+                  </p>
                   <For
                     each={settings().channels}
-                    fallback={<p>No channel grants</p>}
+                    fallback={<p>{t('chatTools.noChannelGrants')}</p>}
                   >
                     {(grant) => (
                       <p class="break-words">
-                        Channel {grant.channelId}: {grant.access}
+                        {t('chatTools.channelGrant', {
+                          id: grant.channelId,
+                          access: accessLabel(grant.access),
+                        })}
                       </p>
                     )}
                   </For>
@@ -51,16 +62,16 @@ function sharingHandler<T extends SharingTool>(name: T, label: string) {
           }
         >
           <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-            <span>{label}</span>
+            <span>{label()}</span>
             <Tool.ResultToggle
               expanded={expanded()}
               onToggle={() => setExpanded((value) => !value)}
               showToggle={!!ctx.response}
               status={
                 error()
-                  ? 'Could not confirm'
+                  ? t('chatTools.notConfirmed')
                   : ctx.response
-                    ? 'Complete'
+                    ? t('chatTools.complete')
                     : undefined
               }
             />
@@ -80,8 +91,8 @@ export const createAgentSessionHandler = createToolRenderer({
         fallback={
           <p role="status" class="py-2 text-sm text-ink-muted">
             {error()
-              ? 'Could not confirm session creation'
-              : 'Starting agent session…'}
+              ? t('chatTools.sessionNotConfirmed')
+              : t('chatTools.startingSession')}
           </p>
         }
       >
@@ -105,25 +116,25 @@ export const manageAgentSessionHandler = createToolRenderer({
     const label = () => {
       switch (ctx.tool.data.action.type) {
         case 'rename':
-          return 'Rename agent session';
+          return t('chatTools.renameSession');
         case 'archive':
           return ctx.tool.data.action.archived
-            ? 'Archive agent session'
-            : 'Unarchive agent session';
+            ? t('chatTools.archiveSession')
+            : t('chatTools.unarchiveSession');
         case 'delete':
-          return 'Delete agent session';
+          return t('chatTools.deleteSession');
         case 'prompt':
-          return 'Send prompt to agent';
+          return t('chatTools.promptAgent');
         case 'stop':
-          return 'Stop agent';
+          return t('chatTools.stopAgent');
       }
     };
     const status = () => {
-      if (error()) return 'Could not confirm';
+      if (error()) return t('chatTools.notConfirmed');
       const result = ctx.response?.data;
       if (!result) return undefined;
-      if (result.status === 'queued') return 'Queued';
-      if (result.status === 'sent') return 'Sent';
+      if (result.status === 'queued') return t('chatTools.queued');
+      if (result.status === 'sent') return t('chatTools.sent');
       return result.message;
     };
     return (
@@ -138,9 +149,9 @@ export const manageAgentSessionHandler = createToolRenderer({
 });
 export const readAgentSessionSharingHandler = sharingHandler(
   'ReadAgentSessionSharing',
-  'Read session sharing'
+  () => t('chatTools.readSessionSharing')
 );
 export const updateAgentSessionSharingHandler = sharingHandler(
   'UpdateAgentSessionSharing',
-  'Update session sharing'
+  () => t('chatTools.updateSessionSharing')
 );

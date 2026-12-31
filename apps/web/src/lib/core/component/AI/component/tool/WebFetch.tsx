@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Globe from '@icon/system/regular/globe.svg';
 import { BaseTool } from './BaseTool';
 import { createToolRenderer } from './ToolRenderer';
@@ -6,7 +7,7 @@ const handler = createToolRenderer({
   name: 'WebFetch',
   render: (ctx) => (
     <BaseTool icon={Globe} renderContext={ctx.renderContext} type="call">
-      {ctx.response ? 'Fetched' : 'Fetch'}{' '}
+      {ctx.response ? t('chatTools.fetched') : t('chatTools.fetch')}{' '}
       <a
         href={ctx.tool.data.url}
         target="_blank"

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { Component, JSX } from 'solid-js';
 import { createSignal, Show } from 'solid-js';
 import { match } from 'ts-pattern';
@@ -41,7 +42,7 @@ function BaseToolCall(props: ToolCallProps) {
             <span
               classList={{ 'text-ink': !grouped(), 'text-failure': grouped() }}
             >
-              Failed
+              {t('chatTools.failed')}
             </span>
           }
         />
@@ -50,7 +51,7 @@ function BaseToolCall(props: ToolCallProps) {
         <span
           classList={{ 'text-xs': !grouped(), 'text-ink-disabled': grouped() }}
         >
-          Stopped
+          {t('chatTools.stopped')}
         </span>
       ))
       .exhaustive();

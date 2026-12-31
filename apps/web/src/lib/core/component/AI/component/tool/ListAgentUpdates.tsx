@@ -1,5 +1,6 @@
 import { sessionsOf } from '@app/features/agent-updates/core/agent-update';
 import { AgentUpdatesStack } from '@app/features/agent-updates/views/AgentUpdatesStack';
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useUserId } from '@core/context/user';
 import List from '@phosphor-icons/core/regular/list.svg';
@@ -19,8 +20,8 @@ export const listAgentUpdatesHandler = createToolRenderer({
       if (!ctx.response) return undefined;
       const count = items().length;
       return count === 0
-        ? 'No updates'
-        : `${count} update${count === 1 ? '' : 's'}`;
+        ? t('chatTools.noUpdates')
+        : t('chatTools.updates', { count });
     };
 
     return (
@@ -50,7 +51,7 @@ export const listAgentUpdatesHandler = createToolRenderer({
           }
         >
           <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-            <span>Read agent updates</span>
+            <span>{t('chatTools.readUpdates')}</span>
             <Tool.ResultToggle
               expanded={expanded()}
               onToggle={() => setExpanded((value) => !value)}
