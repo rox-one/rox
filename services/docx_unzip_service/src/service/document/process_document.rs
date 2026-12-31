@@ -11,7 +11,7 @@ use lambda_runtime::tracing::{self, Level};
 use s3_key::build_docx_to_pdf_converted_document_key;
 use s3_key::build_original_docx_key;
 use shared_types::{
-    convert::{ConvertQueueMessage, MAX_CONVERSION_FILE_BYTES},
+    convert::ConvertQueueMessage,
     document::{FileType, SaveBomPart},
 };
 
@@ -23,6 +23,8 @@ use crate::{
     models::{DocumentKeyParts, StagedObject},
     service::{self, document::Route},
 };
+
+use super::unzip::MAX_COMPRESSED_DOCX_BYTES;
 
 #[tracing::instrument(
     name = "docx_unzip.process_upload",
@@ -67,11 +69,18 @@ pub async fn process(ctx: context::Context, bucket: &str, key: &str) -> Result<(
         .get_bounded(
             bucket,
             &document_key_parts.to_key(),
-            MAX_CONVERSION_FILE_BYTES,
+            MAX_COMPRESSED_DOCX_BYTES,
         )
         .await
     {
         Ok(d) => d,
+        // It is as large on every retry: the document fails for good.
+        Err(e) if e.is::<s3_client::TransferLimitExceeded>() => {
+            tracing::warn!(error=?e, "the upload is too large to read");
+            let failure = DocumentContentFailure::Damaged;
+            process_span.record("failure", tracing::field::debug(failure));
+            return fail_document(&ctx, &document_key_parts, failure).await;
+        }
         Err(e) => {
             let error = s3_failure("unable to retrieve the upload", &e);
             tracing::error!(error=?error, "unable to retrieve document");
@@ -164,6 +173,13 @@ pub async fn process(ctx: context::Context, bucket: &str, key: &str) -> Result<(
     tracing::trace!("docx unzipped");
 
     let shas: Vec<String> = bom_parts.iter().map(|bp| bp.sha.clone()).collect();
+    let save_bom_parts: Vec<SaveBomPart> = bom_parts
+        .iter()
+        .map(|bp| SaveBomPart {
+            sha: bp.sha.clone(),
+            path: bp.path.clone(),
+        })
+        .collect();
 
     // Get a list of shas that do not exist in redis yet
     let bom_parts_to_upload: Vec<String> = ctx
@@ -178,20 +194,12 @@ pub async fn process(ctx: context::Context, bucket: &str, key: &str) -> Result<(
         service::document::upload_bom_parts(
             ctx.s3_client.clone(),
             ctx.config.document_storage_bucket.as_str(),
-            bom_parts.clone(),
+            bom_parts,
             bom_parts_to_upload,
         )
         .await?
     }
     tracing::trace!("bom parts uploaded");
-
-    let save_bom_parts: Vec<SaveBomPart> = bom_parts
-        .iter()
-        .map(|bp| SaveBomPart {
-            sha: bp.sha.clone(),
-            path: bp.path.clone(),
-        })
-        .collect();
 
     rox_db_client::docx_unzip::save_bom_parts_to_db(
         &ctx.db,
