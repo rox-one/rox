@@ -119,7 +119,7 @@ rox_db_client = { workspace = true, default-features = true }
 rox_entrypoint = { workspace = true }
 rox_env = { workspace = true }
 rox_env_var = { workspace = true }
-rox_middleware = { workspace = true, default-features = false, features = ["cloud_storage"] }
+rox_middleware = { workspace = true, default-features = false, features = ["cloud_storage", "tracking"] }
 rox_queues = { workspace = true }
 rox_rpc = { workspace = true }
 rox_tower_layers = { workspace = true }
