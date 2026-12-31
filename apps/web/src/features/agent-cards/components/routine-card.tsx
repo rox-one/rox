@@ -9,6 +9,7 @@ import {
   useSetScheduleEnabledMutation,
 } from '@app/features/routines/queries/schedules';
 import { getCronTrigger } from '@app/features/routines/queries/triggers';
+import { t } from '@app/lib/i18n';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { useItemPreviewData } from '@core/component/ItemPreview';
 import { toast } from '@core/component/Toast/Toast';
@@ -35,10 +36,30 @@ import { ReferenceCard } from './reference-card';
 export type RoutineState = 'active' | 'paused' | 'running' | 'idle';
 
 const STATES: Record<RoutineState, { label: string; badge: BadgeVariant }> = {
-  active: { label: 'Active', badge: 'success' },
-  paused: { label: 'Paused', badge: 'secondary' },
-  running: { label: 'Running', badge: 'accent' },
-  idle: { label: 'No upcoming runs', badge: 'secondary' },
+  active: {
+    get label() {
+      return t('agentCards.stateActive');
+    },
+    badge: 'success',
+  },
+  paused: {
+    get label() {
+      return t('agentCards.statePaused');
+    },
+    badge: 'secondary',
+  },
+  running: {
+    get label() {
+      return t('agentCards.stateRunning');
+    },
+    badge: 'accent',
+  },
+  idle: {
+    get label() {
+      return t('agentCards.stateIdle');
+    },
+    badge: 'secondary',
+  },
 };
 
 /**
@@ -71,7 +92,7 @@ export function RoutineCardView(props: {
           </Item.Media>
           <Item.Content class="gap-0">
             <UiCard.Title class="truncate">{props.name}</UiCard.Title>
-            <UiCard.Description>Routine</UiCard.Description>
+            <UiCard.Description>{t('agentCards.routine')}</UiCard.Description>
           </Item.Content>
           <Item.Actions>
             <Badge variant={state().badge} size="xs">
@@ -89,16 +110,20 @@ export function RoutineCardView(props: {
       </UiCard.Header>
       <CardBody>
         <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1 text-xs leading-5">
-          <dt class="text-ink-subtle">Schedule</dt>
-          <dd class="truncate text-ink">{props.schedule ?? 'Custom'}</dd>
-          <dt class="text-ink-subtle">Next run</dt>
+          <dt class="text-ink-subtle">{t('agentCards.schedule')}</dt>
           <dd class="truncate text-ink">
-            <Switch fallback={props.nextRun ?? 'None scheduled'}>
+            {props.schedule ?? t('agentCards.scheduleCustom')}
+          </dd>
+          <dt class="text-ink-subtle">{t('agentCards.nextRun')}</dt>
+          <dd class="truncate text-ink">
+            <Switch fallback={props.nextRun ?? t('agentCards.nextRunNone')}>
               <Match when={props.state === 'paused'}>
-                <span class="text-ink-muted">None while paused</span>
+                <span class="text-ink-muted">
+                  {t('agentCards.nextRunPaused')}
+                </span>
               </Match>
               <Match when={props.state === 'running'}>
-                <span class="text-ink-muted">Running now</span>
+                <span class="text-ink-muted">{t('agentCards.runningNow')}</span>
               </Match>
             </Switch>
           </dd>
@@ -113,7 +138,9 @@ export function RoutineCardView(props: {
               disabled={props.busy}
               onClick={() => toggle()()}
             >
-              {props.state === 'paused' ? 'Resume' : 'Pause'}
+              {props.state === 'paused'
+                ? t('agentCards.resume')
+                : t('agentCards.pause')}
             </Button>
           )}
         </Show>
@@ -125,7 +152,7 @@ export function RoutineCardView(props: {
                 variant="ghost"
                 onClick={(event: MouseEvent) => open()(event)}
               >
-                Open
+                {t('agentCards.open')}
               </Button>
             )}
           </Show>
@@ -138,7 +165,7 @@ export function RoutineCardView(props: {
                 onClick={() => run()()}
               >
                 <Play class="size-4" />
-                Run now
+                {t('agentCards.runNow')}
               </Button>
             )}
           </Show>
@@ -190,14 +217,14 @@ export function RoutineCard(props: { id: string; placement?: CardPlacement }) {
   const routine = () => (queryReadyGate(query) ? query.data : undefined);
   const toggle = useSetScheduleEnabledMutation({
     onError: (error) =>
-      toast.alert('Could not update routine', {
+      toast.alert(t('agentCards.routineUpdateFailed'), {
         subtext: getErrorMessage(error),
       }),
   });
   const run = useRunScheduleNowMutation({
-    onSuccess: () => toast.success('Routine started'),
+    onSuccess: () => toast.success(t('agentCards.routineStarted')),
     onError: (error) =>
-      toast.alert('Could not run routine', {
+      toast.alert(t('agentCards.routineRunFailed'), {
         subtext: runRefusalMessage(error) ?? getErrorMessage(error),
       }),
   });
@@ -207,7 +234,7 @@ export function RoutineCard(props: { id: string; placement?: CardPlacement }) {
       <Match when={routine()}>
         {(schedule) => (
           <RoutineCardView
-            name={schedule().name || 'Routine'}
+            name={schedule().name || t('agentCards.routine')}
             state={routineState(schedule())}
             schedule={routineSchedule(schedule())}
             nextRun={

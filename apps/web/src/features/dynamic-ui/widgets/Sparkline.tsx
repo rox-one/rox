@@ -49,7 +49,10 @@ export function Sparkline(props: SparklineProps) {
             {format(stats().last)}
           </span>
           <span class="text-ink-extra-muted text-xxs tabular-nums">
-            {format(stats().min)} to {format(stats().max)}
+            {t('agentCards.range', {
+              from: format(stats().min),
+              to: format(stats().max),
+            })}
           </span>
         </div>
         <svg

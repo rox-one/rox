@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { itemKind } from './labels';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('itemKind', () => {
   it('names a task by its subtype, not as a document', () => {

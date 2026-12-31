@@ -71,7 +71,7 @@ export function Gauge(props: GaugeProps) {
             )}
           </Show>
           <span class="text-ink-extra-muted text-xxs tabular-nums">
-            {min()} to {max()}
+            {t('agentCards.range', { from: String(min()), to: String(max()) })}
           </span>
         </div>
       </div>

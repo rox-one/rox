@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type {
   AgentConversation,
   AgentConversationTurn,
@@ -6,7 +7,7 @@ import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { ok } from 'neverthrow';
 import type { JSX } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   retry: vi.fn(),
@@ -28,6 +29,8 @@ vi.mock('@ui', () => ({
 }));
 
 import { AgentConversationControls } from './agent-conversation-controls';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(() => {
   cleanup();

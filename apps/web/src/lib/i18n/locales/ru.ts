@@ -20,6 +20,7 @@ import agentOrigin from './ru/agent-origin';
 import agentPermissions from './ru/agent-permissions';
 import agentPermissionsChat from './ru/agent-permissions-chat';
 import agentRequests from './ru/agent-requests';
+import agentReviews from './ru/agent-reviews';
 import agentScreen from './ru/agent-screen';
 import agentSession from './ru/agent-session';
 import agentSessionLoad from './ru/agent-session-load';
@@ -221,6 +222,7 @@ import viewMenus from './ru/view-menus';
 import workspaceLayouts from './ru/workspace-layouts';
 export default {
   accessRequests,
+  agentReviews,
   callControls,
   canvasEditor,
   chatTools,

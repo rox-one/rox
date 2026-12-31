@@ -1,6 +1,7 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { PendingInteraction } from '@service-agent-fold/generated/types';
 import type { AgentUpdates } from '@service-cognition/generated/tools/types';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   blockedSessions,
   eligibleSessions,
@@ -8,6 +9,8 @@ import {
   sessionsOf,
   type UpdateSession,
 } from './agent-update';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const now = new Date('2026-10-30T12:00:00Z').getTime();
 const mine: UpdateSession = {

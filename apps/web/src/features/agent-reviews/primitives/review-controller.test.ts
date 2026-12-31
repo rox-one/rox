@@ -1,10 +1,13 @@
 /** @vitest-environment jsdom */
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { ThrownResultError } from '@core/util/result';
 import { INVALID_REVIEW_DECISION } from '@service-agent-harness/reviews';
 import { createRoot, createSignal } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Review, ReviewDecision } from '../core/review';
 import { createReviewController } from './review-controller';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 type EmailReview = Review & { kind: 'email' };
 

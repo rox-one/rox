@@ -1,5 +1,7 @@
 /** @vitest-environment jsdom */
+
 import { readDismissedRuns } from '@app/features/import-jobs/dismissed-runs';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type {
   ImportEntity,
   ImportRun,
@@ -15,6 +17,7 @@ import {
 } from '@solidjs/testing-library';
 import {
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -24,6 +27,8 @@ import {
 } from 'vitest';
 import type { Review, ReviewDecision } from '../core/review';
 import { ImportReview } from './import-review';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 type ImportReviewRecord = Review & { kind: 'import' };
 

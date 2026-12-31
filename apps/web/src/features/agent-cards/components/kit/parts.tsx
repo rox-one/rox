@@ -1,22 +1,7 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { Card, cn, Item } from '@ui';
 import { Skeleton as UiSkeleton } from '@ui/components/Skeleton';
 import type { ParentProps } from 'solid-js';
-
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
 
 /**
  * A calendar page as an item's media: the month over the day of the month,
@@ -37,7 +22,10 @@ export function DateTile(props: { date: Date; past?: boolean }) {
           props.past ? 'text-ink-disabled' : 'text-ink-subtle'
         )}
       >
-        {MONTHS[props.date.getMonth()]}
+        {/* Some languages end a short month with a full stop. */}
+        {props.date
+          .toLocaleDateString(formatLocale(), { month: 'short' })
+          .replace('.', '')}
       </span>
       <span class="text-[15px] leading-[18px] font-semibold tabular-nums">
         {props.date.getDate()}

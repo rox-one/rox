@@ -1,7 +1,8 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { type Accessor, createSignal, type JSX } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock('@app/features/agent-conversations/queries/conversations', () => ({
@@ -20,6 +21,8 @@ vi.mock('@ui', () => ({
 }));
 
 import { AgentDmComposer } from './agent-dm-composer';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(() => {
   cleanup();

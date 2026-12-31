@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ExternalMedia } from '@core/component/ExternalMedia';
 import { Card } from '@ui';
 import { Show } from 'solid-js';
@@ -19,7 +20,7 @@ export function ImageWidget(props: ImageWidgetProps) {
           data-testid="dynamic-ui-image-blocked"
         >
           <span class="text-ink-muted text-xs">
-            Image blocked: only https addresses are allowed.
+            {t('agentCards.imageBlocked')}
           </span>
         </Card>
       }

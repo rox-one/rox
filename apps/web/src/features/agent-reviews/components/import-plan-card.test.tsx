@@ -1,8 +1,11 @@
 /** @vitest-environment jsdom */
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, render, screen } from '@solidjs/testing-library';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import type { ImportProgress } from '../core/import-plan';
 import { ImportPlanCard } from './import-plan-card';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(cleanup);
 
