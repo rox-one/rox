@@ -34,6 +34,12 @@
 .rx-sdk .rx-features {
   gap: 28px 32px;
 }
+/* Twelve columns with wide gaps are wider than a small phone. */
+@media (max-width: 599px) {
+  .rx-sdk .rx-features {
+    column-gap: 12px;
+  }
+}
 .rx-page.rx-sdk .rx-feature h2 {
   font-size: 15px;
   line-height: 22px;

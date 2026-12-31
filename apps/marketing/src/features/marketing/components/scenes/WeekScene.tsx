@@ -14,10 +14,10 @@ const EVENTS: readonly {
   long: number;
   tone: string;
 }[] = [
-  { title: 'Планёрка', day: 0, at: 10, long: 1, tone: 'blue' },
+  { title: 'Сбор', day: 0, at: 10, long: 1, tone: 'blue' },
   { title: 'Показ', day: 1, at: 13, long: 2, tone: 'violet' },
-  { title: 'Интервью', day: 2, at: 11, long: 1, tone: 'orange' },
-  { title: 'Планёрка', day: 3, at: 11, long: 1, tone: 'blue' },
+  { title: 'Наём', day: 2, at: 11, long: 1, tone: 'orange' },
+  { title: 'Сбор', day: 3, at: 11, long: 1, tone: 'blue' },
   { title: 'Обзор', day: 4, at: 14, long: 1.5, tone: 'violet' },
 ];
 const VIEWS = [
@@ -79,7 +79,7 @@ export function WeekScene() {
             class="rs-week-task"
             ref={hint({
               icon: 'task',
-              title: 'Обновить цены в таблице',
+              title: 'Обновить цены',
               note: 'Задача в календаре, Ср 13 января, 13:00–14:00',
               rows: [['Исполнитель', 'Олег']],
             })}
@@ -101,7 +101,7 @@ export function WeekScene() {
             data-on={scene.step() === 2}
             style={place(3, 12, 1)}
           >
-            Все свободны
+            Окно
           </p>
         </div>
       </div>

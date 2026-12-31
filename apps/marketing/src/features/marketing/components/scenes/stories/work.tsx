@@ -60,7 +60,7 @@ export function FromMailStory() {
 /** A task given to the agent starts at once and shows its work. */
 export function AgentTaskStory() {
   return (
-    <Story icon="task" title="T-44 Обновить цены в таблице" beats={6}>
+    <Story icon="task" title="T-44 Обновить цены" beats={6}>
       {(at) => {
         const state = () => STATES[at(6) ? 2 : at(2) ? 1 : 0]!;
         return (

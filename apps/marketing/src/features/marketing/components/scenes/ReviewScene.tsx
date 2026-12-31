@@ -2,13 +2,13 @@ import { For } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
 import { createScene } from './createScene';
 import { hint } from './hint';
-import { AgentAvatar, Avatar, Fold, Pills, Tick } from './parts';
+import { Avatar, Fold, Pills, Tick } from './parts';
 
 const STAGES = [
   {
     id: 'branch',
     title: 'Ветка',
-    about: 'Код пишется в отдельной ветке',
+    about: 'Запроса ещё нет, статус ставит человек',
     status: 'В работе',
     tone: 'yellow',
   },
@@ -107,7 +107,10 @@ export function ReviewScene() {
             note: `Статус: ${stage().status.toLowerCase()}`,
             rows: [
               ['Исполнитель', 'Олег'],
-              ['Статус', 'меняется вслед за запросом'],
+              [
+                'Статус',
+                index() ? 'сменился вслед за запросом' : 'ставит человек',
+              ],
             ],
           }))}
         >
@@ -144,12 +147,12 @@ export function ReviewScene() {
           <p
             class="rs-review-talk rs-text"
             ref={hint({
-              who: 'agent',
-              title: 'Агент',
+              who: 'oleg',
+              title: 'Олег',
               note: 'Комментарий к запросу, сегодня в 10:43',
             })}
           >
-            <AgentAvatar />
+            <Avatar person="oleg" doing="ответил на GitHub" />
             Добавил проверку для пустого счёта
           </p>
         </Fold>

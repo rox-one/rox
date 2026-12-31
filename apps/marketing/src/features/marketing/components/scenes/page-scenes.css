@@ -327,9 +327,8 @@
     margin-left: -6px;
   }
   .rs-week-grid p {
-    padding: 4px 5px;
+    padding: 4px;
     font-size: 10.5px;
-    hyphens: auto;
   }
   .rs-code pre {
     padding: 12px;

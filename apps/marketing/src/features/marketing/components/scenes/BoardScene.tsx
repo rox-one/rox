@@ -74,14 +74,14 @@ const CARDS: readonly {
   tag: string;
 }[] = [
   { id: 'Снимки', tone: 'orange', who: 'lena', tag: 'дизайн' },
-  { id: 'Рассылка', tone: 'blue', who: 'mark', tag: 'тексты' },
-  { id: 'Страница', tone: 'violet', who: 'agent', tag: 'сайт' },
-  { id: 'Цены', tone: 'green', who: 'oleg', tag: 'финансы' },
+  { id: 'Письма', tone: 'blue', who: 'mark', tag: 'тексты' },
+  { id: 'Форма', tone: 'violet', who: 'agent', tag: 'сайт' },
+  { id: 'Цены', tone: 'green', who: 'oleg', tag: 'бюджет' },
   { id: 'Видео', tone: 'yellow', who: 'anna', tag: 'дизайн' },
 ];
-const START: Lanes = [['Снимки', 'Рассылка'], ['Страница', 'Видео'], ['Цены']];
-const MOVED: Lanes = [['Рассылка'], ['Страница', 'Видео', 'Снимки'], ['Цены']];
-const DONE: Lanes = [['Рассылка'], ['Видео', 'Снимки'], ['Страница', 'Цены']];
+const START: Lanes = [['Снимки', 'Письма'], ['Форма', 'Видео'], ['Цены']];
+const MOVED: Lanes = [['Письма'], ['Форма', 'Видео', 'Снимки'], ['Цены']];
+const DONE: Lanes = [['Письма'], ['Видео', 'Снимки'], ['Форма', 'Цены']];
 
 /** Ideas, a note moves; the folder opens, its files land; two cards move. */
 const PLAY: readonly BoardId[] = [
