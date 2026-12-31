@@ -204,7 +204,7 @@ pub async fn handler(
             && !agent_signup
             && let Some(address) = address.as_deref()
         {
-            revert_unconfirmed_agent(&ctx, user_id.as_ref(), address).await;
+            revert_unconfirmed_agent(&ctx, address).await;
         }
         match crate::service::activation::converge_pending_sso_account_if_handle_ready(
             &ctx.db,

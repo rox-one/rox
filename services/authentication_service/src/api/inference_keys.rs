@@ -81,15 +81,22 @@ impl AccountIdResolver for PgAccountIdResolver {
         &self,
         user: &RoxUserAuthentication,
     ) -> Result<Option<Uuid>, InferenceKeyError> {
-        let email = user
-            .user_context
-            .user_id
-            .strip_prefix("macro|")
-            .unwrap_or(&user.user_context.user_id);
+        let user_id = &user.user_context.user_id;
+        if user_id.trim().is_empty() {
+            return Ok(None);
+        }
+        let email = rox_db_client::user::get::sign_in_address(&self.db, user_id)
+            .await
+            .map_err(|err| {
+                tracing::error!(error = ?err, "failed to read the sign-in address for inference keys");
+                InferenceKeyError::UpstreamUnavailable(
+                    "unable to resolve account identity".to_owned(),
+                )
+            })?;
         if email.trim().is_empty() {
             return Ok(None);
         }
-        crate::service::webauthn::resolve_or_ensure_account_id_for_email(&self.db, email)
+        crate::service::webauthn::resolve_or_ensure_account_id_for_email(&self.db, &email)
             .await
             .map_err(|err| {
                 tracing::error!(error = ?err, "failed to resolve account_id for inference keys");

@@ -239,12 +239,7 @@ pub async fn handler(
             span.record("fusionauth_user_id", fusionauth_user_id.as_str());
             span.record("created_user", false);
             if !req.is_agent {
-                revert_unconfirmed_agent(
-                    &ctx,
-                    &format!("macro|{lowercase_email}"),
-                    &lowercase_email,
-                )
-                .await;
+                revert_unconfirmed_agent(&ctx, &lowercase_email).await;
             }
         }
         Err(e) => match e {
@@ -529,8 +524,10 @@ async fn username_owner(ctx: &ApiContext, typed: &str) -> Option<String> {
         .await
         .inspect_err(|e| tracing::error!(error=?e, "unable to look up a username"))
         .ok()??;
-    let email = profile.strip_prefix("macro|").unwrap_or(&profile);
-    let email = email.to_lowercase();
+    let email = rox_db_client::user::get::sign_in_address(&ctx.db, &profile)
+        .await
+        .inspect_err(|_| tracing::error!("unable to look up a username's address"))
+        .ok()?;
     let managed = ctx
         .auth_client
         .lookup_identity_provider(&email)
@@ -576,7 +573,7 @@ fn spawn_code_for_existing_account(
                     tracing::Span::current().record("outcome", <&'static str>::from(outcome));
                     if outcome == ExistingAccountCode::Sent && !req.is_agent {
                         let email = recipient.account_email;
-                        revert_unconfirmed_agent(&ctx, &format!("macro|{email}"), email).await;
+                        revert_unconfirmed_agent(&ctx, email).await;
                     }
                 }
                 Err(e) => {

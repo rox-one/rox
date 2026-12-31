@@ -145,5 +145,8 @@ async fn a_persons_credential_reaches_the_profile_lookup() {
     // The lookup fails on the unreachable database: the request was admitted.
     let (status, body) = mint_with(&token(None, None), false).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert!(body.contains("unable to get user profile"), "{body}");
+    assert!(
+        body.contains("unable to read the sign-in address"),
+        "{body}"
+    );
 }

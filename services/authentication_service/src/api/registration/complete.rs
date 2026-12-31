@@ -544,10 +544,15 @@ pub async fn handler(
     }
     cookies.add(clear_registration_session_cookie());
 
-    let user_profile_id = format!("macro|{}", session.email.trim().to_ascii_lowercase());
     ctx.finish_held_email_code_signup(&held).await;
     ctx.spawn_provisioning_tick_for_owner(completed.account_id);
-    ctx.spawn_post_activation_human_effects(&user_profile_id, &session.email);
+    // The registration is complete: only its follow-up needs the id.
+    match crate::service::profile_id::profile_id_for_email(&ctx.db, &session.email).await {
+        Ok(user_profile_id) => {
+            ctx.spawn_post_activation_human_effects(&user_profile_id, &session.email);
+        }
+        Err(error) => tracing::error!(?error, "unable to read the new account's id"),
+    }
 
     Ok((
         StatusCode::OK,
