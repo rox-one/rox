@@ -9,8 +9,15 @@ use ai_usage_core::{
 use ai_usage_outbound::PgUsageRepo;
 use chrono::TimeZone;
 use rox_user_id::user_id::RoxUserIdStr;
+use scheduled_action_core::models::ScheduledAction;
+use scheduled_action_core::sponsorship::{
+    NewSponsorshipConsent, RepositorySponsorshipGate, ScheduledSponsorshipGate, SponsorshipDenied,
+    SponsorshipRepository, requires_paid_sponsorship,
+};
+use std::sync::Arc;
 
 use super::*;
+use crate::pg_sponsorship_repo::{PgSponsorshipRepo, test::consent};
 
 fn december() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, 10, 12, 0, 0).unwrap()
@@ -326,6 +333,43 @@ async fn a_free_run_past_its_free_ai_uses_the_allowance(pool: PgPool) {
         "each run has its own"
     );
     assert!(!f.call_counts(Some(next), None).await);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_persons_run_past_its_free_ai_is_charged_only_with_a_confirmed_consent(pool: PgPool) {
+    let mut f = fixture(pool.clone()).await;
+    let actions = Arc::new(test_repo(pool.clone()));
+    let paid = ScheduledAction {
+        task: serde_json::json!({"steps": [{
+            "type": "agent",
+            "model": "claude-opus-5",
+            "instructions": "Summarize",
+        }]}),
+        ..sample_action(user_owner(USER_A), "digest")
+    };
+    assert!(requires_paid_sponsorship(&paid));
+    let routine = actions.create_action(paid, None).await.unwrap();
+    f.routine = routine.id.unwrap();
+    let sponsorship = Arc::new(PgSponsorshipRepo::new(pool, actions));
+    let gate = RepositorySponsorshipGate::new(Arc::clone(&sponsorship));
+    assert_eq!(gate.authorize_queue_start(&routine).await.unwrap(), None);
+    let (run, _) = f.by_hand(december(), None).await;
+    let most = Some(FREE_RUN_AI_USD as f32);
+    let next_send = async || gate.authorize_paid_send(&routine, None, run).await;
+    assert_eq!(next_send().await.unwrap(), None, "no one agreed to pay");
+    assert!(!f.priced_call_counts(Some(run), None, most, true).await);
+    assert!(next_send().await.unwrap_err().is::<SponsorshipDenied>());
+
+    // What was in flight as the run was stopped.
+    assert!(!f.priced_call_counts(None, Some(run), most, true).await);
+
+    let agreed = NewSponsorshipConsent {
+        payer_user_id: USER_A.to_owned(),
+        confirmed_by_user_id: USER_A.to_owned(),
+        ..consent(f.routine, 5_000_000, "digest")
+    };
+    sponsorship.insert_confirmed_consent(agreed).await.unwrap();
+    assert!(f.priced_call_counts(None, Some(run), most, true).await);
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]

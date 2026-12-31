@@ -899,6 +899,9 @@ export default {
   signedInAgain: 'You signed in again while this draft was starting.',
   payConfirmed: 'Confirmed',
   payRequired: 'Consent required',
+  payOptional: 'Not needed for free runs',
+  payFreeRuns:
+    'The first $1 of AI in each free run costs you nothing and needs no consent. A run that needs more stops, and the routine turns off. Turn it on again to keep to free AI, or confirm sponsorship to let runs use more from your plan.',
   payPaused: 'Paused',
   payRevoked: 'Revoked',
   paySuperseded: 'Superseded',

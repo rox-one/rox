@@ -1823,9 +1823,11 @@ and **Last run**, with **Compose with agent** at the right end of that line.
 The owner of a routine that is off, with one code step followed by one **Ask
 AI** step, then sees a **Plan** panel. **Review plan** shows exactly what would
 run, with **Show code**; **Confirm and run once** runs that version one time
-and leaves the routine off. While a paid routine's **Payment sponsorship
-consent** isn't confirmed, no run starts: the panel says so, and **Go to
-payment consent** jumps to that card. The panel then follows the run to its result, with
+and leaves the routine off. A routine whose runs are free needs no **Payment
+sponsorship consent**: its card says **Not needed for free runs**. One that
+does need it (its trigger has a condition, or its agent bills an account of its
+own) starts no run until the consent is confirmed: the panel says so, and **Go
+to payment consent** jumps to that card. The panel then follows the run to its result, with
 **Open the run**, **All runs** and **Review again**. If the routine changed
 since the plan was shown, it has to be reviewed again. Below are labelled sections, each on a raised surface:
 **Trigger** (with **Next run** at its right) holds the trigger sentences above;
@@ -1901,7 +1903,10 @@ a downgrade keeps their active routines but can't activate more until under it.
 
 Every plan includes 10,000 free routine runs a calendar month (UTC), and the
 first $1 of AI in each (model prices) doesn't use the plan's AI allowance. AI
-past $1 in a run does, and a run without allowance left fails there. **Runs this month** above the
+past $1 in a run does, once the owner confirmed the routine's **Payment
+sponsorship consent**; without it the run stops there with **This routine needs
+more AI than is free** and the routine turns off, to be turned on again with or
+without the consent. A run without allowance left fails there too. **Runs this month** above the
 list on **All** and **Runs**, on phones too, shows how many are used and when the
 count starts over; **Settings → Usage** shows the same meter. On Free, runs stop
 at the last one: a routine that comes up is skipped, its history says why, the

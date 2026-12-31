@@ -62,6 +62,16 @@ impl ScheduledSponsorshipGate for BotLimitGate {
         })
     }
 
+    fn authorize_trial<'a>(
+        &'a self,
+        action: &'a ScheduledAction,
+    ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
+        if action.bot.is_some() {
+            return self.authorize_queue_start(action);
+        }
+        self.sponsorship.authorize_trial(action)
+    }
+
     fn authorize_queued_action_id(
         &self,
         action_id: Uuid,
@@ -81,10 +91,14 @@ impl ScheduledSponsorshipGate for BotLimitGate {
         &self,
         action_id: Uuid,
         step: Option<u16>,
+        free_run: Option<Uuid>,
     ) -> BoxFuture<'_, Result<Option<SponsorshipGrant>>> {
         Box::pin(async move {
             if self.limits.bot_routine(action_id).await?.is_none() {
-                return self.sponsorship.authorize_spending(action_id, step).await;
+                return self
+                    .sponsorship
+                    .authorize_spending(action_id, step, free_run)
+                    .await;
             }
             // Admits a run whose check found nothing paid, too.
             self.limits.admit(action_id).await?;
@@ -96,9 +110,12 @@ impl ScheduledSponsorshipGate for BotLimitGate {
         &'a self,
         action: &'a ScheduledAction,
         queued_grant: Option<&'a SponsorshipGrant>,
+        run: Uuid,
     ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
         if action.bot.is_none() {
-            return self.sponsorship.authorize_paid_send(action, queued_grant);
+            return self
+                .sponsorship
+                .authorize_paid_send(action, queued_grant, run);
         }
         Box::pin(async move {
             self.limits

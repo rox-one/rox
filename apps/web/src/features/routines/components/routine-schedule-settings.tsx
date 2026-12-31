@@ -477,12 +477,20 @@ function formatMicroUsd(microUsd: number): string {
   return dollars.toFixed(2);
 }
 
-function sponsorshipStatusLabel(status: SponsorshipView['status']): string {
-  switch (status) {
+/** Its free runs go on without a consent, which only more AI takes. */
+const runsFree = (view: SponsorshipView) =>
+  view.requiresPaidSponsorship &&
+  view.status !== 'confirmed' &&
+  !view.pauseReason;
+
+function sponsorshipStatusLabel(view: SponsorshipView): string {
+  switch (view.status) {
     case 'confirmed':
       return t('routinesUi.payConfirmed');
     case 'unconfirmed':
-      return t('routinesUi.payRequired');
+      return runsFree(view)
+        ? t('routinesUi.payOptional')
+        : t('routinesUi.payRequired');
     case 'paused':
       return t('routinesUi.payPaused');
     case 'revoked':
@@ -575,8 +583,7 @@ export function RoutineSponsorshipConsent(props: {
             <span>{props.view.jobName || t('routinesUi.payUntitled')}</span>
           </span>
           <span class="text-xs text-ink-muted">
-            {t('routinesUi.payStatus')}{' '}
-            {sponsorshipStatusLabel(props.view.status)}
+            {t('routinesUi.payStatus')} {sponsorshipStatusLabel(props.view)}
             {props.view.termsVersion !== undefined
               ? ` · ${t('routinesUi.payTerms', { version: props.view.termsVersion })}`
               : ''}
@@ -587,6 +594,12 @@ export function RoutineSponsorshipConsent(props: {
           {t('routinesUi.payPayer')} {props.view.payerUserId}
         </span>
       </div>
+
+      <Show when={runsFree(props.view)}>
+        <p role="note" class="text-xs text-ink-muted">
+          {t('routinesUi.payFreeRuns')}
+        </p>
+      </Show>
 
       <Show when={props.view.pauseReasonMessage}>
         {(message) => (

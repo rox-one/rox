@@ -2608,6 +2608,7 @@ pub struct TestSponsorshipState {
     team_id: Option<Uuid>,
     payer_eligible: bool,
     spent_micro_usd: i64,
+    free_ai_covers: bool,
 }
 
 pub struct TestSponsorshipRepo {
@@ -2616,6 +2617,11 @@ pub struct TestSponsorshipRepo {
 }
 
 impl TestSponsorshipRepo {
+    /// The month's free runs cover the AI of every routine from now on.
+    pub fn cover_with_free_runs(&self) {
+        self.state.lock().unwrap().free_ai_covers = true;
+    }
+
     pub fn set_membership(
         &self,
         account_id: Option<Uuid>,
@@ -2632,6 +2638,14 @@ impl TestSponsorshipRepo {
 }
 
 impl crate::sponsorship::SponsorshipRepository for TestSponsorshipRepo {
+    fn free_ai_covers(
+        &self,
+        _: Vec<bot_id::BotId>,
+    ) -> futures::future::BoxFuture<'_, Result<bool>> {
+        let covers = self.state.lock().unwrap().free_ai_covers;
+        Box::pin(async move { Ok(covers) })
+    }
+
     fn record_task<'a>(
         &'a self,
         _action: &'a ScheduledAction,
@@ -2843,6 +2857,40 @@ pub fn service_with_sponsorship(enabled: bool) -> (Arc<TestService>, Arc<TestSpo
         .with_sponsorship(gate),
     );
     (service, sponsorship_repo)
+}
+
+#[tokio::test]
+async fn a_routine_is_on_without_a_consent_while_its_runs_are_free() {
+    let (svc, sponsorship) = service_with_sponsorship(true);
+    let mut wanted = configuration(false);
+    wanted.enabled = true;
+    // Switched off for want of a consent, as before the free runs.
+    let paused = svc
+        .create_action(&user_principal(), wanted.clone())
+        .await
+        .unwrap();
+    assert!(!paused.enabled);
+
+    sponsorship.cover_with_free_runs();
+    let switched_on = svc
+        .set_enabled(edit_receipt(paused.id.unwrap()), true, Requester::Person)
+        .await
+        .unwrap();
+    assert!(switched_on.enabled);
+
+    let created = svc
+        .create_action(&user_principal(), wanted.clone())
+        .await
+        .unwrap();
+    assert!(created.enabled);
+    wanted.task["prompt"] = json!("something else");
+    let id = created.id.unwrap();
+    let edited = svc
+        .update_action(edit_receipt(id), update(wanted), Requester::Person)
+        .await
+        .unwrap();
+    assert!(edited.enabled);
+    assert!(svc.repo.get_action(&id).await.unwrap().unwrap().enabled);
 }
 
 #[tokio::test]

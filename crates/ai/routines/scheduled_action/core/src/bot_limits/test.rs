@@ -53,6 +53,7 @@ impl ScheduledSponsorshipGate for NoConsent {
         &self,
         _: Uuid,
         _: Option<u16>,
+        _free_run: Option<Uuid>,
     ) -> BoxFuture<'_, Result<Option<SponsorshipGrant>>> {
         Box::pin(async { self.refuse("spending") })
     }
@@ -61,6 +62,7 @@ impl ScheduledSponsorshipGate for NoConsent {
         &'a self,
         _: &'a ScheduledAction,
         _: Option<&'a SponsorshipGrant>,
+        _run: Uuid,
     ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
         Box::pin(async { self.refuse("paid_send") })
     }
@@ -114,7 +116,7 @@ async fn a_bots_run_needs_no_consent_and_every_other_paid_run_does() {
     );
     assert_eq!(world.reserved_for(run), None, "asking sets nothing aside");
     assert!(
-        gate.authorize_spending(routine, Some(0))
+        gate.authorize_spending(routine, Some(0), None)
             .await
             .unwrap()
             .is_none()
@@ -125,7 +127,7 @@ async fn a_bots_run_needs_no_consent_and_every_other_paid_run_does() {
         "code that turns out to spend is held to the limit"
     );
     assert!(
-        gate.authorize_paid_send(&action, None)
+        gate.authorize_paid_send(&action, None, Uuid::nil())
             .await
             .unwrap()
             .is_none()
@@ -148,8 +150,9 @@ async fn a_bots_run_needs_no_consent_and_every_other_paid_run_does() {
     for refused in [
         gate.authorize_queue_start(&other).await,
         gate.authorize_queued_action_id(Uuid::from_u128(9)).await,
-        gate.authorize_spending(Uuid::from_u128(9), Some(0)).await,
-        gate.authorize_paid_send(&other, None).await,
+        gate.authorize_spending(Uuid::from_u128(9), Some(0), None)
+            .await,
+        gate.authorize_paid_send(&other, None, Uuid::nil()).await,
     ] {
         assert!(refused.unwrap_err().is::<SponsorshipDenied>());
     }
@@ -173,8 +176,8 @@ async fn a_bots_run_is_refused_while_its_limit_cannot_be_read() {
     for refused in [
         gate.authorize_queue_start(&action).await,
         gate.authorize_queued_action_id(routine).await,
-        gate.authorize_spending(routine, Some(0)).await,
-        gate.authorize_paid_send(&action, None).await,
+        gate.authorize_spending(routine, Some(0), None).await,
+        gate.authorize_paid_send(&action, None, Uuid::nil()).await,
     ] {
         assert!(is_unavailable(&refused.unwrap_err()));
     }
@@ -183,13 +186,13 @@ async fn a_bots_run_is_refused_while_its_limit_cannot_be_read() {
     // Nor without a run on record to set anything aside for.
     world.unreadable.store(false, Ordering::SeqCst);
     world.runs.lock().unwrap().clear();
-    let refused = gate.authorize_paid_send(&action, None).await;
+    let refused = gate.authorize_paid_send(&action, None, Uuid::nil()).await;
     assert!(is_unavailable(&refused.unwrap_err()));
 
     // Nor for a bot that is gone.
     world.start(routine);
     world.caps.lock().unwrap().clear();
-    let refused = gate.authorize_paid_send(&action, None).await;
+    let refused = gate.authorize_paid_send(&action, None, Uuid::nil()).await;
     assert!(is_unavailable(&refused.unwrap_err()));
 }
 

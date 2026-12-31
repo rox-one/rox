@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use ai_admission::bot_limit::{BotLimitReached, BotLimits, LimitDay, LimitNotice};
 use ai_admission::bot_runs::in_session;
 use ai_admission::pg_bot_limits::{LimitScope, PgBotLimits, store_size};
-use ai_usage_core::FallbackTokenRates;
+use ai_usage_core::{AiFeature, FallbackTokenRates};
 use ai_usage_outbound::PgBotSpend;
 use chrono::DateTime;
 use rox_db_migrator::ROX_DB_MIGRATIONS;
@@ -177,11 +177,9 @@ async fn runs_that_start_together_on_two_instances_share_the_limit(pool: PgPool)
         starting.push((n % 2, f.start(&routine, Utc::now()).await, routine));
     }
 
-    let admitted = futures::future::join_all(
-        starting
-            .iter()
-            .map(|(instance, _, routine)| instances[*instance].authorize_paid_send(routine, None)),
-    )
+    let admitted = futures::future::join_all(starting.iter().map(|(instance, _, routine)| {
+        instances[*instance].authorize_paid_send(routine, None, generate_uuid_v7())
+    }))
     .await;
 
     let mut set_aside = Vec::new();
@@ -207,15 +205,23 @@ async fn a_run_holds_its_share_until_it_ends_or_its_time_is_over(pool: PgPool) {
     let (first, second) = (f.routine().await, f.routine().await);
     let running = f.start(&first, Utc::now()).await;
     assert!(!ledger.is_admitted(running).await.unwrap());
-    gate.authorize_paid_send(&first, None).await.unwrap();
+    gate.authorize_paid_send(&first, None, Uuid::nil())
+        .await
+        .unwrap();
     assert!(ledger.is_admitted(running).await.unwrap());
 
     let waiting = f.start(&second, Utc::now()).await;
-    assert!(gate.authorize_paid_send(&second, None).await.is_err());
+    assert!(
+        gate.authorize_paid_send(&second, None, Uuid::nil())
+            .await
+            .is_err()
+    );
     f.spend(running, 1.5).await;
     f.finish(running).await;
     assert!(!ledger.is_admitted(running).await.unwrap());
-    gate.authorize_paid_send(&second, None).await.unwrap();
+    gate.authorize_paid_send(&second, None, Uuid::nil())
+        .await
+        .unwrap();
     assert_eq!(f.reserved(waiting).await, Some(3_500_000));
 
     // Its process died: it holds nothing once it can't be running.
@@ -228,7 +234,9 @@ async fn a_run_holds_its_share_until_it_ends_or_its_time_is_over(pool: PgPool) {
     .await
     .unwrap();
     let next = f.start(&first, Utc::now()).await;
-    gate.authorize_paid_send(&first, None).await.unwrap();
+    gate.authorize_paid_send(&first, None, Uuid::nil())
+        .await
+        .unwrap();
     assert_eq!(f.reserved(next).await, Some(3_500_000));
 }
 
@@ -268,7 +276,10 @@ async fn a_browser_and_a_run_share_the_limit(pool: PgPool) {
 
     let (first, second) = (f.routine().await, f.routine().await);
     let run = f.start(&first, Utc::now()).await;
-    f.gate().authorize_paid_send(&first, None).await.unwrap();
+    f.gate()
+        .authorize_paid_send(&first, None, Uuid::nil())
+        .await
+        .unwrap();
     assert_eq!(f.reserved(run).await, Some(700_000));
     let own = browser(Some(run)).await;
     let set_aside = keeper.admit_browser(own, Some(run), 180_000).await.unwrap();
@@ -300,7 +311,10 @@ async fn a_browser_and_a_run_share_the_limit(pool: PgPool) {
     .await
     .unwrap();
     let next = f.start(&second, Utc::now()).await;
-    f.gate().authorize_paid_send(&second, None).await.unwrap();
+    f.gate()
+        .authorize_paid_send(&second, None, Uuid::nil())
+        .await
+        .unwrap();
     // Of the dollar the first run spent half, and its browser may use 180,000.
     assert_eq!(f.reserved(next).await, Some(320_000));
 }
@@ -325,12 +339,20 @@ async fn a_repeat_of_a_firing_whose_attempt_died_is_admitted_anew(pool: PgPool) 
         run_id
     };
     let died = begin().await;
-    f.gate().authorize_paid_send(&routine, None).await.unwrap();
+    f.gate()
+        .authorize_paid_send(&routine, None, Uuid::nil())
+        .await
+        .unwrap();
     f.spend(died, 50.0).await;
 
     let repeat = begin().await;
 
-    assert!(f.gate().authorize_paid_send(&routine, None).await.is_err());
+    assert!(
+        f.gate()
+            .authorize_paid_send(&routine, None, Uuid::nil())
+            .await
+            .is_err()
+    );
     assert_eq!(f.reserved(repeat).await, None);
 }
 
@@ -360,25 +382,33 @@ async fn the_gate_never_switches_a_bots_routine_off(pool: PgPool) {
             .unwrap()
             .is_none()
     );
-    gate.authorize_paid_send(&routine, None).await.unwrap();
+    gate.authorize_paid_send(&routine, None, Uuid::nil())
+        .await
+        .unwrap();
     f.finish(run).await;
 
     // Many caps' worth later it still needs no one's consent.
     for _ in 0..2 {
         let run = f.start(&routine, Utc::now()).await;
-        gate.authorize_paid_send(&routine, None).await.unwrap();
+        gate.authorize_paid_send(&routine, None, Uuid::nil())
+            .await
+            .unwrap();
         f.spend(run, 5.0).await;
         f.finish(run).await;
     }
     gate.authorize_queue_start(&routine).await.unwrap();
     assert!(f.stored(&routine).await.enabled);
 
-    // Not even when it is taken for an ordinary one, which is refused.
+    // Not even when it is taken for an ordinary one, which is refused in a
+    // run without free AI.
+    let no_free_run = generate_uuid_v7();
     let taken_for_ordinary = ScheduledAction {
         bot: None,
         ..routine.clone()
     };
-    let refused = gate.authorize_queue_start(&taken_for_ordinary).await;
+    let refused = gate
+        .authorize_paid_send(&taken_for_ordinary, None, no_free_run)
+        .await;
     assert!(refused.unwrap_err().is::<SponsorshipDenied>());
     assert!(f.stored(&routine).await.enabled);
 
@@ -392,7 +422,7 @@ async fn the_gate_never_switches_a_bots_routine_off(pool: PgPool) {
         )
         .await
         .unwrap();
-    let refused = gate.authorize_queue_start(&ordinary).await;
+    let refused = gate.authorize_paid_send(&ordinary, None, no_free_run).await;
     assert!(refused.unwrap_err().is::<SponsorshipDenied>());
     assert!(!f.stored(&ordinary).await.enabled);
 }
@@ -407,7 +437,12 @@ async fn only_a_run_of_the_owners_personal_bot_is_admitted(pool: PgPool) {
     for bot in [coder, theirs] {
         let routine = bots_routine(&f.pool, USER_A, bot, &[]).await;
         let run = f.start(&routine, Utc::now()).await;
-        assert!(f.gate().authorize_paid_send(&routine, None).await.is_err());
+        assert!(
+            f.gate()
+                .authorize_paid_send(&routine, None, Uuid::nil())
+                .await
+                .is_err()
+        );
         assert_eq!(f.reserved(run).await, None);
     }
 }
@@ -502,7 +537,10 @@ async fn an_exhausted_allowance_stops_conversations_but_no_admitted_run(pool: Pg
     };
 
     assert!(turn(run).await.is_err(), "not admitted by the limit yet");
-    f.gate().authorize_paid_send(&routine, None).await.unwrap();
+    f.gate()
+        .authorize_paid_send(&routine, None, Uuid::nil())
+        .await
+        .unwrap();
     turn(run).await.unwrap();
     assert!(turn(generate_uuid_v7()).await.is_err());
     // Chatting on in the run's session is a conversation.
@@ -533,11 +571,14 @@ async fn a_bots_code_spends_under_the_daily_limit_and_any_other_needs_consent(po
 
     let bots = f.routine().await;
     let run = f.start(&bots, Utc::now()).await;
-    assert_eq!(consents.check(step(&bots, run)).await, Ok(()));
+    assert_eq!(
+        consents.check(step(&bots, run), AiFeature::Chat).await,
+        Ok(())
+    );
     assert!(f.stored(&bots).await.enabled);
     f.spend(run, 1_000.0).await;
     assert_eq!(
-        consents.check(step(&bots, run)).await,
+        consents.check(step(&bots, run), AiFeature::Chat).await,
         Err(AiAdmissionError::Denied(DenyReason::OverageLimitReached))
     );
 
@@ -547,7 +588,7 @@ async fn a_bots_code_spends_under_the_daily_limit_and_any_other_needs_consent(po
         .unwrap();
     let run = f.start(&other, Utc::now()).await;
     assert_eq!(
-        consents.check(step(&other, run)).await,
+        consents.check(step(&other, run), AiFeature::Chat).await,
         Err(AiAdmissionError::RoutineConsent)
     );
 }

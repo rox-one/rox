@@ -99,7 +99,9 @@ impl PgUsageRepo {
     ///
     /// Whether the row counts toward the quota: `count_usage`, unless a routine
     /// run whose AI is free (`scheduled_action_run.free_ai`) made the call and
-    /// had not spent [`FREE_RUN_AI_USD`] yet. The run's row adds the call up in
+    /// had not spent [`FREE_RUN_AI_USD`] yet. Past that sum a run whose owner
+    /// agreed to pay for nothing is stopped, and what it still had in flight
+    /// isn't charged either. The run's row adds the call up in
     /// the same statement, so its lock orders calls recorded at once. A
     /// call is a run's when it is stamped with it, or when the run's agent
     /// session, which has the run's id, made it before the run ended: later
@@ -198,7 +200,18 @@ impl PgUsageRepo {
                 SET free_ai_spent_usd = run.free_ai_spent_usd + COALESCE($18::real, 0)
                 WHERE $19::boolean
                   AND run.run_id = COALESCE($25::uuid, $21::uuid) AND run.free_ai
-                  AND run.free_ai_spent_usd < $30
+                  AND (
+                      run.free_ai_spent_usd < $30
+                      OR EXISTS (
+                          SELECT 1 FROM scheduled_action routine
+                          WHERE routine.id = run.action_id AND routine.bot_id IS NULL
+                            AND NOT EXISTS (
+                                SELECT 1 FROM scheduled_sponsorship_consents consent
+                                WHERE consent.action_id = routine.id
+                                  AND consent.status = 'confirmed'
+                            )
+                      )
+                  )
                   AND (
                       run.status = 'running'
                       OR run.finished_at > now() - make_interval(secs => $29)

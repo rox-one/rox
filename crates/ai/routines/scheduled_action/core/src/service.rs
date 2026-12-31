@@ -680,7 +680,11 @@ impl<Rpo: ScheduledActionRepo, Exe, Grants, Targets, Github, Code, Upgrades, Rol
         self.take_limit_reasons(&mut created).await?;
         if self.sponsorship.is_enforced() && needs_sponsorship(&created) && created.enabled {
             self.sponsorship.handle_scope_change(&created).await?;
-            created.enabled = false;
+            if let Err(error) = self.sponsorship.authorize_queue_start(&created).await
+                && error.is::<SponsorshipDenied>()
+            {
+                created.enabled = false;
+            }
         }
         self.dispatcher_tx
             .send(DispatchEvent::Create(created.clone()))

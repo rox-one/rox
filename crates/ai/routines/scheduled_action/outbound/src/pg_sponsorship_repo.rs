@@ -1,11 +1,14 @@
 //! PostgreSQL persistence for scheduled routine sponsorship consent.
 
 #[cfg(test)]
-mod test;
+pub(crate) mod test;
 
 use std::sync::Arc;
 
+use ai_admission::free_runs::FreeRuns;
+use ai_admission::pg_free_runs::PgFreeRuns;
 use anyhow::{Context, Result};
+use bot_id::BotId;
 use chrono::{DateTime, Utc};
 use futures::future::BoxFuture;
 use rox_user_id::user_id::RoxUserIdStr;
@@ -309,6 +312,41 @@ impl<B: entity_registry_core::BotFacts + 'static> SponsorshipRepository for PgSp
         Box::pin(async move {
             let mut connection = self.db.acquire().await.context("could not record a task")?;
             crate::pg_code_upgrades::record_task(&mut connection, action, task).await
+        })
+    }
+
+    fn free_ai_covers(&self, agents: Vec<BotId>) -> BoxFuture<'_, Result<bool>> {
+        Box::pin(async move {
+            // A teammate that lives on a computer is paid for by its own
+            // payer, call by call.
+            let bills_apart: bool = sqlx::query_scalar(
+                r#"SELECT EXISTS (
+                       SELECT 1
+                       FROM agent_configs config
+                       JOIN harnesses harness ON harness.id = config.harness_id
+                       JOIN hosted_runtime computer ON computer.id = harness.computer_id
+                       WHERE config.bot_id = ANY($1) AND computer.agent_user_id IS NOT NULL
+                   )"#,
+            )
+            .bind(
+                agents
+                    .into_iter()
+                    .map(BotId::as_uuid)
+                    .collect::<Vec<Uuid>>(),
+            )
+            .fetch_one(&self.db)
+            .await
+            .context("could not read who pays for a routine's agents")?;
+            Ok(!bills_apart)
+        })
+    }
+
+    fn has_free_ai(&self, run: Uuid) -> BoxFuture<'_, Result<bool>> {
+        Box::pin(async move {
+            PgFreeRuns::new(self.db.clone())
+                .is_free(run)
+                .await
+                .map_err(|error| anyhow::anyhow!("could not read a run's free AI: {error}"))
         })
     }
 
