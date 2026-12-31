@@ -71,8 +71,9 @@ VALUES ('99999999-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'channel', '33333333-aaaa-aaaa-a
 INSERT INTO public.comms_channel_participants ("channel_id", "role", "user_id", "joined_at", "left_at")
 VALUES ('33333333-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'member', 'macro|user-1@example.com', '2023-01-07 10:00:00', NULL);
 
-INSERT INTO public.email_links ("id", "rox_id", "fusionauth_user_id", "email_address", "provider")
-VALUES ('55555555-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'macro|user-1@example.com', 'fa-user-1', 'user@example.com', 'GMAIL');
+-- The trigger that fills in is_primary is off here.
+INSERT INTO public.email_links ("id", "rox_id", "fusionauth_user_id", "email_address", "provider", "is_primary")
+VALUES ('55555555-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'macro|user-1@example.com', 'fa-user-1', 'user@example.com', 'GMAIL', FALSE);
 
 INSERT INTO public.email_threads ("id", "link_id", "inbox_visible", "is_signal", "latest_inbound_message_ts", "created_at", "updated_at")
 VALUES ('44444444-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '55555555-aaaa-aaaa-aaaa-aaaaaaaaaaaa', TRUE, TRUE, '2024-06-01 10:12:00+00', '2024-06-01 10:12:00+00', '2024-06-01 10:12:00+00'),

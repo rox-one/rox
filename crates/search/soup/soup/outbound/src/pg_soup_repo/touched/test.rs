@@ -6,7 +6,7 @@ use soup_core::models::TouchedPagePosition;
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 
-const USER_1: &str = "macro|user-1@test.com";
+const USER_1: &str = "macro|user-1@example.com";
 const DOC_A: &str = "11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const DOC_B: &str = "11111111-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 const CHAT_A: &str = "22222222-aaaa-aaaa-aaaa-aaaaaaaaaaaa";

@@ -2103,6 +2103,11 @@ fn date_in_range(
     {
         return "FALSE".to_owned();
     }
+    if start.is_none() && end.is_none() {
+        // Postgres 17 and later fold `<@` an unbounded range to TRUE, also for
+        // a missing date.
+        return format!("{date_value} IS NOT NULL");
+    }
     let bound = |at: Option<DateTime<Utc>>| {
         at.map_or_else(
             || "NULL".to_owned(),
