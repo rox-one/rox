@@ -28,3 +28,18 @@ html[data-theme-light="true"] .site-theme-toggle-light {
 html[data-theme-light="true"] .site-theme-toggle-dark {
   display: block;
 }
+.site-theme-toggle svg {
+  animation: site-theme-in 460ms var(--rx-spring);
+}
+@keyframes site-theme-in {
+  from {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.6);
+  }
+}
+/* The other palette spreads from the switch, see ThemeToggle. */
+html[data-palette-spreads]::view-transition-old(root),
+html[data-palette-spreads]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

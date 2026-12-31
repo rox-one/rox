@@ -1,4 +1,12 @@
-import { For, type JSX, type ParentProps } from 'solid-js';
+import {
+  createEffect,
+  For,
+  type JSX,
+  on,
+  onCleanup,
+  onMount,
+  type ParentProps,
+} from 'solid-js';
 import { type Action, hint } from './hint';
 import { AgentMark, PEOPLE, type Person } from './people';
 
@@ -83,9 +91,39 @@ export function Pills<T extends string>(props: {
   value: T;
   onPick: (id: T) => void;
 }) {
+  let row!: HTMLDivElement;
+  // On a phone a long row scrolls: the choice that is on comes into it, also
+  // when the example makes the choice by itself. Only the row moves.
+  createEffect(
+    on(
+      () => props.value,
+      () => {
+        const chosen = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+        if (!chosen || row.scrollWidth <= row.clientWidth) return;
+        row.scrollTo?.({
+          left: chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2,
+          behavior: 'smooth',
+        });
+      },
+      { defer: true }
+    )
+  );
+  // The end fades while there is more to scroll to.
+  onMount(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const mark = () => {
+      row.dataset.more = String(
+        row.scrollWidth - row.clientWidth - row.scrollLeft > 4
+      );
+    };
+    const resized = new ResizeObserver(mark);
+    resized.observe(row);
+    row.addEventListener('scroll', mark, { passive: true });
+    onCleanup(() => resized.disconnect());
+  });
   return (
-    <fieldset class="rs-pills">
-      <legend class="rx-sr-only">{props.label}</legend>
+    // Not a fieldset: browsers do not let one scroll by its own styles alone.
+    <div ref={row} class="rs-pills" role="group" aria-label={props.label}>
       <For each={props.options}>
         {(option) => (
           <button
@@ -98,6 +136,6 @@ export function Pills<T extends string>(props: {
           </button>
         )}
       </For>
-    </fieldset>
+    </div>
   );
 }

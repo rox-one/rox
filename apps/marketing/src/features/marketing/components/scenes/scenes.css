@@ -59,6 +59,9 @@ html[data-palette="cream"] [data-tone] {
 .rs-host[data-scene="snippet"] {
   min-height: 342px;
 }
+.rs-host[data-scene="code"] {
+  min-height: 346px;
+}
 @media (min-width: 1024px) {
   .rs-host[data-scene="form"] {
     min-height: 439px;
@@ -1089,7 +1092,7 @@ html[data-palette="cream"] [data-tone] {
   right: 7px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--rx-vivid);
+  background: #1766a8;
   color: #fff;
   font-size: 10px;
   font-weight: 500;
@@ -3661,22 +3664,10 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   .rs-file-tiles > :nth-child(3) {
     display: none;
   }
-  /* The end of a longer row fades while there is more to scroll to. */
-  @supports (animation-timeline: scroll()) {
-    .rs-pills {
-      animation: rs-pills-more linear both;
-      animation-timeline: scroll(self inline);
-    }
-  }
 }
-@keyframes rs-pills-more {
-  0%,
-  90% {
-    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-  }
-  100% {
-    mask-image: linear-gradient(90deg, #000 100%, transparent);
-  }
+/* The end of a longer row fades while there is more to scroll to. */
+.rs-pills[data-more="true"] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
 }
 @container (max-width: 300px) {
   .rs-space section {

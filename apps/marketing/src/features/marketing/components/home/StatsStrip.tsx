@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { STATS_URL } from '../../core/site-links';
+import { Roll } from '../../motion/Roll';
 import { type Stop, whenSeen } from '../../primitives/motion';
 import './stats-strip.css';
 
@@ -50,6 +51,8 @@ export function StatsStrip() {
   onMount(() => {
     const cancelled = new AbortController();
     const load = async () => {
+      // Nobody looks at a tab in the background.
+      if (document.hidden) return;
       try {
         const response = await fetch(
           `${STATS_URL}/api/v1/stats/overview?window=24h`,
@@ -79,10 +82,23 @@ export function StatsStrip() {
       cancelled.abort();
     });
   });
-  const items = (known: Figures) => [
-    { value: whole.format(known.online), name: 'в сети' },
-    { value: whole.format(known.registrations), name: 'регистраций' },
-    { value: short.format(known.tokens), name: 'токенов за 24 часа' },
+  /** Every figure keeps its place, so that it counts on from the last one. */
+  const items: readonly {
+    value: (known: Figures) => number;
+    format: (value: number) => string;
+    name: string;
+  }[] = [
+    { value: (known) => known.online, format: whole.format, name: 'в сети' },
+    {
+      value: (known) => known.registrations,
+      format: whole.format,
+      name: 'регистраций',
+    },
+    {
+      value: (known) => known.tokens,
+      format: short.format,
+      name: 'токенов за сутки',
+    },
   ];
   return (
     <a
@@ -97,15 +113,23 @@ export function StatsStrip() {
         when={figures()}
         fallback={
           <span class="rx-stats-words">
-            Кто в сети, сколько регистраций и токенов за сутки
+            Сколько людей в сети и токенов за сутки, в прямом эфире
           </span>
         }
       >
         {(known) => (
-          <For each={items(known())}>
+          <For each={items}>
             {(item) => (
               <span class="rx-stats-figure">
-                <b>{item.value}</b> {item.name}
+                <b>
+                  <Roll
+                    value={item.value(known())}
+                    format={item.format}
+                    from={0.9}
+                    step={1}
+                  />
+                </b>{' '}
+                {item.name}
               </span>
             )}
           </For>

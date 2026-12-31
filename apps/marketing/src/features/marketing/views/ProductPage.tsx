@@ -21,7 +21,7 @@ import { loadSpring, onEngine } from '../motion/engines';
 import { Glyph } from '../motion/Glyph';
 import { HeroThreads, iconEnd } from '../motion/HeroThreads';
 import { forwardGuideHash } from '../primitives/forwardGuideHash';
-import { whenSeen } from '../primitives/motion';
+import { fromBelow } from '../primitives/motion';
 
 function Link(props: { title: string; href: string; class?: string }) {
   const away = () => isExternal(props.href);
@@ -60,17 +60,16 @@ function AllParts(props: { path: string }) {
   });
   // Their icons are drawn one after another once the row is reached.
   onMount(() => {
-    if (row.getBoundingClientRect().top < window.innerHeight) return;
     let drawn: ReturnType<typeof setTimeout> | undefined;
     onCleanup(() => clearTimeout(drawn));
     onCleanup(
-      whenSeen(
+      fromBelow(
         row,
+        () => {},
         () => {
           row.dataset.drawn = '';
           drawn = setTimeout(() => delete row.dataset.drawn, 2200);
-        },
-        { once: true }
+        }
       )
     );
   });

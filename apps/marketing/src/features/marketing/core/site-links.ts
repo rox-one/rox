@@ -60,7 +60,7 @@ const WORKSPACE_GROUPS: readonly ProductGroup[] = [
       {
         icon: 'mail',
         title: 'Почта',
-        description: 'Рабочая и личная в одном окне',
+        description: 'Все ящики в одном списке',
         href: '/email',
       },
       {
@@ -120,19 +120,19 @@ const WORKSPACE_GROUPS: readonly ProductGroup[] = [
       {
         icon: 'crm',
         title: 'CRM',
-        description: 'Клиенты из переписки и сделки',
+        description: 'Клиенты и сделки из переписки',
         href: '/crm',
       },
       {
         icon: 'database',
         title: 'Базы данных',
-        description: 'Любые записи и свойства',
+        description: 'Таблица, доска и шкала времени',
         href: '/databases',
       },
       {
         icon: 'table',
         title: 'Таблицы',
-        description: 'Расчёты рядом с документами',
+        description: 'Формулы, диаграммы и ИИ',
         href: '/spreadsheets',
       },
       {
@@ -155,7 +155,7 @@ const AI_LINKS: readonly ProductLink[] = [
   {
     icon: 'routine',
     title: 'Сценарии',
-    description: 'Запуск по расписанию и событию',
+    description: 'Работа по расписанию и событию',
     href: '/routines',
   },
   {
@@ -167,13 +167,13 @@ const AI_LINKS: readonly ProductLink[] = [
   {
     icon: 'connect',
     title: 'Свой ИИ',
-    description: 'Свои агенты по ACP, клиенты по MCP',
+    description: 'Claude Code, Codex и другие агенты',
     href: OPEN.mcp || OPEN.roxd ? '/docs/AI/bring-your-own' : undefined,
   },
   {
     icon: 'stats',
     title: 'Статистика',
-    description: 'Кто в сети, модели и токены',
+    description: 'Люди в сети, модели и токены',
     href: STATS_URL,
   },
 ];
@@ -194,7 +194,7 @@ const EXTENSION_LINKS: readonly ProductLink[] = [
   {
     icon: 'review',
     title: 'GitHub',
-    description: 'Запросы на слияние рядом с задачами',
+    description: 'Проверка кода рядом с задачами',
     href: OPEN.github ? '/github' : undefined,
   },
   {

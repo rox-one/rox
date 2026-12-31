@@ -106,12 +106,10 @@ export function revealWords(words: readonly HTMLElement[]): Stop {
   const first = words[0];
   if (!first) return () => {};
   return withAnime(({ animate, stagger, utils }) => {
-    // What is already on the screen stays as it is.
-    if (first.getBoundingClientRect().top < window.innerHeight) return;
-    utils.set([...words], { opacity: 0.12 });
     let playing: ReturnType<typeof animate> | undefined;
-    const stop = whenSeen(
+    const stop = fromBelow(
       first,
+      () => utils.set([...words], { opacity: 0.12 }),
       () => {
         playing = animate([...words], {
           opacity: 1,
@@ -119,8 +117,7 @@ export function revealWords(words: readonly HTMLElement[]): Stop {
           delay: stagger(60),
           ease: 'outQuad',
         });
-      },
-      { once: true, part: 0 }
+      }
     );
     return () => {
       stop();
@@ -128,6 +125,34 @@ export function revealWords(words: readonly HTMLElement[]): Stop {
       for (const word of words) word.style.removeProperty('opacity');
     };
   });
+}
+
+/**
+ * Prepares an element that waits below the screen and shows it once reached.
+ * What is already on the screen stays as it is. The browser tells the place:
+ * asking for it while a page starts would lay the page out once per element.
+ */
+export function fromBelow(
+  element: Element,
+  prepare: () => void,
+  show: () => void
+): Stop {
+  if (typeof IntersectionObserver === 'undefined') return () => {};
+  let isReady = false;
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry) return;
+    if (entry.isIntersecting) {
+      seen.disconnect();
+      if (isReady) show();
+    } else if (!isReady) {
+      // Above the screen: the visitor has passed it already.
+      if (entry.boundingClientRect.top < 0) return seen.disconnect();
+      isReady = true;
+      prepare();
+    }
+  });
+  seen.observe(element);
+  return () => seen.disconnect();
 }
 
 /** Draws the lines of an icon again. Strokes only; a filled shape stays. */
@@ -274,6 +299,9 @@ export function lean(
 
 /** Stretches a line as the page is read. */
 export function showProgress(line: HTMLElement): Stop {
+  // The styles do it by themselves, without the library: see site-tokens.css.
+  if (globalThis.CSS?.supports?.('animation-timeline: --rx-read'))
+    return () => {};
   return withSprings(({ scroll, springValue }) => {
     const read = springValue<number>(0, { stiffness: 220, damping: 32 });
     const stopStyle = read.on('change', (value) => {

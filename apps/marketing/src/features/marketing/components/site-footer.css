@@ -16,6 +16,10 @@
   padding: 32px 0;
   border-top: 1px solid var(--rx-line);
 }
+/* The word stands on the edge of the text under it. */
+.rx-footer .rx-logo {
+  margin-left: -6px;
+}
 .rx-footer p {
   flex: 1 1 240px;
   margin: 0;
@@ -44,11 +48,18 @@
 }
 .rx-footer nav a {
   padding: 8px 0;
+  background: linear-gradient(currentColor 0 0) no-repeat 100% calc(100% - 7px) /
+    0% 1px;
   color: var(--rx-muted);
   text-decoration: none;
-  transition: color 160ms ease;
+  transition:
+    color 160ms ease,
+    background-size 320ms var(--rx-ease);
 }
+/* The line comes from the left and leaves to the right. */
 .rx-footer nav a:hover {
+  background-position-x: 0;
+  background-size: 100% 1px;
   color: var(--rx-ink);
 }
 /* The button that leads to the top stands in this corner. */
@@ -70,7 +81,9 @@
     width: 100%;
   }
   .rx-footer nav a {
+    justify-self: start;
     padding: 12px 0;
+    font-size: 14px;
   }
   .rx-footer-note {
     box-sizing: border-box;

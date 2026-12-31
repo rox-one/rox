@@ -27,11 +27,17 @@ beforeEach(() => {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      constructor(notify: (entries: { isIntersecting: boolean }[]) => void) {
-        reachEnd = () => notify([{ isIntersecting: true }]);
+      // The end of the list looks ahead; the days watch only the screen.
+      private readonly isEnd: boolean;
+      constructor(
+        notify: (entries: { isIntersecting: boolean }[]) => void,
+        options?: IntersectionObserverInit
+      ) {
+        this.isEnd = options?.rootMargin !== undefined;
+        if (this.isEnd) reachEnd = () => notify([{ isIntersecting: true }]);
       }
       observe() {
-        if (isNearEnd) queueMicrotask(reachEnd);
+        if (this.isEnd && isNearEnd) queueMicrotask(reachEnd);
       }
       disconnect() {}
     }

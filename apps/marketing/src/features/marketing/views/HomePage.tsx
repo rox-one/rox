@@ -1,3 +1,5 @@
+import Check from '@icon/system/regular/check.svg';
+import Copy from '@icon/system/regular/clipboard.svg';
 import {
   createSignal,
   For,
@@ -37,18 +39,18 @@ const POINTS: readonly {
 }[] = [
   {
     icon: 'link',
-    title: 'Упоминания связывают',
-    text: 'Напишите @ и сошлитесь на задачу, письмо или запись CRM.',
+    title: 'Всё связано через @',
+    text: 'Введите @ и выберите задачу, письмо или запись CRM.',
   },
   {
     icon: 'lock',
-    title: 'Доступ следует за ссылкой',
-    text: 'Поделились в канале, и его участники смогут открыть.',
+    title: 'Ссылка сразу открывается',
+    text: 'Отправьте документ в канал, и у его участников сразу будет доступ.',
   },
   {
     icon: 'search',
     title: 'Один поиск на всё',
-    text: 'Письма, файлы, задачи и звонки, к которым у вас есть доступ.',
+    text: 'Письма, файлы, задачи и звонки ищутся в одной строке. Чужое в ответ не попадёт.',
   },
 ];
 
@@ -139,6 +141,22 @@ const SAMPLES: readonly { title: string; code: () => JSX.Element }[] = [
 
 function CodePanel() {
   const [tab, setTab] = createSignal('SDK');
+  const [copied, setCopied] = createSignal(false);
+  let samples!: HTMLDivElement;
+  let rest: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(rest));
+  const copy = async () => {
+    const shown = samples.querySelector('[data-shown="true"]')?.textContent;
+    try {
+      await navigator.clipboard.writeText(shown ?? '');
+    } catch {
+      // The browser refused; the text can still be selected by hand.
+      return;
+    }
+    setCopied(true);
+    clearTimeout(rest);
+    rest = setTimeout(() => setCopied(false), 1800);
+  };
   return (
     <div class="rx-code">
       <fieldset class="rx-code-tabs">
@@ -154,9 +172,23 @@ function CodePanel() {
             </button>
           )}
         </For>
+        <button
+          type="button"
+          class="rx-code-copy"
+          data-done={copied()}
+          aria-label={copied() ? 'Скопировано' : 'Скопировать код'}
+          onClick={copy}
+        >
+          <Show
+            when={copied()}
+            fallback={<Copy width="16" height="16" aria-hidden="true" />}
+          >
+            <Check width="16" height="16" aria-hidden="true" />
+          </Show>
+        </button>
       </fieldset>
       {/* The samples take the same grid cell, so switching never moves the page. */}
-      <div class="rx-code-samples">
+      <div ref={samples} class="rx-code-samples">
         <For each={SAMPLES}>
           {({ title, code }) => (
             <pre data-shown={tab() === title}>
@@ -189,7 +221,7 @@ export function HomePage() {
     <main ref={page} class="rx rx-page rx-home" lang="ru">
       <section class="rx-section rx-hero">
         <span class="rx-hero-icon">
-          <RoxAppIcon size={58} />
+          <RoxAppIcon size={58} first />
         </span>
         <PageHeading text={HEADING} />
         <p>
@@ -257,23 +289,24 @@ export function HomePage() {
         <h2 id="rx-open">
           <Words text="Код открыт." />{' '}
           <span class="rx-quiet">
-            <Words text="Стройте на нём" />
+            <Words text="Делайте на нём своё" />
           </span>
         </h2>
         <div class="rx-bento">
           <div class="rx-dev">
             <p>
-              Rox распространяется по лицензии AGPL-3.0. Пишите свои приложения
-              на TypeScript SDK
+              Rox распространяется по лицензии{' '}
+              <span class="rx-whole">AGPL-3.0</span>. Пишите свои приложения на
+              TypeScript SDK
               {OPEN.mcp || OPEN.roxd
                 ? ', вызывайте модели через API и подключайте своих агентов.'
                 : ' и вызывайте модели через API.'}
             </p>
             <div class="rx-dev-actions">
-              <a class="rx-button rx-button-sdk" href="/sdk">
+              <a class="rx-button" href="/sdk">
                 Rox SDK
               </a>
-              <a class="rx-button rx-button-api" href={API_GUIDE_PATH}>
+              <a class="rx-button rx-button-line" href={API_GUIDE_PATH}>
                 Rox API
               </a>
               <a

@@ -13,8 +13,11 @@ export function BackToTop(props: { root: () => HTMLElement }) {
   const [far, setFar] = createSignal(false);
   onMount(() => {
     const root = props.root();
+    // Where the styles follow the scrolling, the ring needs no script.
+    const isDrawn = globalThis.CSS?.supports?.('animation-timeline: --rx-read');
     const read = () => {
       setFar(root.scrollTop > FAR_PX);
+      if (isDrawn) return;
       const way = root.scrollHeight - root.clientHeight;
       ring.style.strokeDashoffset = String(
         1 - (way > 0 ? Math.min(1, root.scrollTop / way) : 0)

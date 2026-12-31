@@ -1,7 +1,7 @@
 import { createSignal, For, onCleanup, onMount } from 'solid-js';
 import { MODULES } from '../core/modules';
 import { toneOf } from '../core/tones';
-import { isCalm, stopAll, whenSeen } from '../primitives/motion';
+import { fromBelow, isCalm, stopAll, whenSeen } from '../primitives/motion';
 import { Words } from './PageHeading';
 import { RoxAppIcon } from './RoxAppIcon';
 import { SignupButton } from './SignupButton';
@@ -69,11 +69,15 @@ function PartsBoard() {
     if (typeof IntersectionObserver === 'undefined') return;
     let timer: number | undefined;
     const rest = () => window.clearInterval(timer);
-    if (!isCalm() && board.getBoundingClientRect().top > window.innerHeight)
-      setApart(true);
     onCleanup(
       stopAll(
-        whenSeen(board, () => setApart(false), { once: true }),
+        isCalm()
+          ? () => {}
+          : fromBelow(
+              board,
+              () => setApart(true),
+              () => setApart(false)
+            ),
         whenSeen(
           board,
           () => {
@@ -127,7 +131,7 @@ export function ClosingCall() {
               <Words text="в одном приложении" />
             </span>
           </h2>
-          <p>Начните один или позовите команду.</p>
+          <p>Начните сами, а команду позовите, когда будет удобно.</p>
           <div class="rx-end-actions">
             <SignupButton event="closing" big />
           </div>

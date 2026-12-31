@@ -53,6 +53,20 @@
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
+@supports (animation-timeline: --rx-read) {
+  .rx-progress {
+    animation: rx-progress linear both;
+    animation-timeline: --rx-read;
+  }
+}
+@keyframes rx-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
 .rx-header-bar {
   position: relative;
   display: flex;
@@ -125,13 +139,26 @@
   transform: rotate(180deg);
 }
 .rx-new {
-  padding: 0 5px;
+  padding: 0 6px;
   border-radius: 999px;
-  background: #dcf5e6;
+  background: linear-gradient(
+      100deg,
+      transparent 40%,
+      rgb(255 255 255 / 85%) 50%,
+      transparent 60%
+    )
+    150% 0 / 250% 100% no-repeat #dcf5e6;
   color: #14693c;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 450;
-  line-height: 14px;
+  line-height: 15px;
+  /* A light passes over it twice, then it rests. */
+  animation: rx-glint 1400ms ease-in-out 1600ms 2;
+}
+@keyframes rx-glint {
+  to {
+    background-position: -50% 0;
+  }
 }
 .rx-menu-panel {
   box-sizing: border-box;
@@ -278,6 +305,18 @@ a.rx-menu-link:hover > svg {
     padding: 18px 10px 10px;
   }
 }
+@keyframes rx-menu-row {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes rx-turn-in {
+  from {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.7);
+  }
+}
 @keyframes rx-menu-in {
   from {
     opacity: 0;
@@ -305,6 +344,30 @@ a.rx-menu-link:hover > svg {
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--rx-bg);
+    animation: rx-menu-in 320ms var(--rx-ease);
+  }
+  /* The rows come one after another. */
+  .rx-header[data-open="true"] .rx-nav > * {
+    animation: rx-menu-row 420ms var(--rx-ease) backwards;
+  }
+  .rx-header[data-open="true"] .rx-nav > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .rx-header[data-open="true"] .rx-nav > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .rx-header[data-open="true"] .rx-nav > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .rx-header[data-open="true"] .rx-nav > :nth-child(n + 5) {
+    animation-delay: 160ms;
+  }
+  /* A blur this wide is dear on a phone. */
+  .rx-header::before {
+    backdrop-filter: blur(12px) saturate(1.6);
+  }
+  .rx-burger svg {
+    animation: rx-turn-in 320ms var(--rx-ease);
   }
   .rx-nav-item {
     width: 100%;
