@@ -205,3 +205,16 @@
     margin-inline: auto;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-board > * {
+    transition: none;
+  }
+}
+@media print {
+  .rx-board.is-apart > * > * {
+    translate: none;
+    rotate: none;
+    opacity: 1;
+  }
+}

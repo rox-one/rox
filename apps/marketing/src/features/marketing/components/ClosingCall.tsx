@@ -32,6 +32,18 @@ const place = (cell: number) => ({
   '--row': Math.floor(cell / SIDE),
 });
 
+/** Instead of travelling, the two parts show up in their new cells. */
+function appear(...cells: readonly (Element | null)[]) {
+  for (const cell of cells)
+    cell?.firstElementChild?.animate(
+      [
+        { opacity: 0, scale: 0.9 },
+        { opacity: 1, scale: 1 },
+      ],
+      { duration: 480, easing: 'ease-out' }
+    );
+}
+
 /** The parts of Rox come together on one board, and Rox walks among them. */
 function PartsBoard() {
   let board!: HTMLElement;
@@ -47,8 +59,10 @@ function PartsBoard() {
     const ways = around(from).filter((cell) => cell !== previous);
     const to = ways[Math.floor(Math.random() * ways.length)];
     previous = from;
+    const moved = cells().indexOf(to);
     setCells((all) => all.map((cell) => (cell === to ? from : cell)));
     setRox(to);
+    if (isCalm()) appear(board.children[moved], board.lastElementChild);
   };
 
   onMount(() => {
@@ -102,25 +116,16 @@ function PartsBoard() {
 }
 
 /** Every page closes with the same call. */
-export function ClosingCall(props: { heading?: string; plans?: boolean }) {
+export function ClosingCall(props: { plans?: boolean }) {
   return (
     <section class="rx-section rx-closing" aria-labelledby="rx-begin">
       <div class="rx-end">
         <div class="rx-end-text">
           <h2 id="rx-begin">
-            <Show
-              when={props.heading}
-              fallback={
-                <>
-                  <Words text="Соберите работу" />{' '}
-                  <span class="rx-quiet">
-                    <Words text="в одном приложении" />
-                  </span>
-                </>
-              }
-            >
-              {(heading) => <Words text={heading()} />}
-            </Show>
+            <Words text="Соберите работу" />{' '}
+            <span class="rx-quiet">
+              <Words text="в одном приложении" />
+            </span>
           </h2>
           <p>Начните один или позовите команду.</p>
           <div class="rx-end-actions">

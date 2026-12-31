@@ -1,5 +1,5 @@
 ---
-pr: 431
+pr: 432
 title: "fix(marketing): correct layout, stale notices and names on the home page and guides"
 date: 2026-12-31
 area: "marketing"
@@ -16,7 +16,7 @@ source: written
 
 # fix(marketing): correct layout, stale notices and names on the home page and guides
 
-[#431](https://github.com/rox-one/rox/pull/431).
+[#432](https://github.com/rox-one/rox/pull/432).
 
 ## Symptom
 

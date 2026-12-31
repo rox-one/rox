@@ -163,8 +163,9 @@ the menu and the homepage card always agree. Scenes that only a page uses are in
 `components/scenes/page-scenes.ts`.
 
 `/pricing`, `/replace-apps` and `/download` have their own views and the same parts:
-`Page`, `PageHero`, `PageQuestions` and `PageEnd` from `components/PageParts.tsx`, with
-the shared rules in `views/page.css`. The header and the closing section carry the same
+`Page`, `PageHero` and `PageQuestions` from `components/PageParts.tsx`, with the shared
+rules in `views/page.css`. Every page, the home page included, ends with `ClosingCall`
+from `components/ClosingCall.tsx`: the signup action and a board of the parts of Rox. The header and the closing section carry the same
 signup action on every page, and so does the hero of a product page. Keep billing
 guidance on `/pricing`.
 

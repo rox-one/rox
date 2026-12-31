@@ -214,7 +214,9 @@ export function RoutineScene() {
                 {current.ask}
               </b>
               <fieldset class="rs-ways">
-                <legend class="rx-sr-only">Каким путём пойдёт сценарий</legend>
+                <legend class="rx-sr-only">
+                  Каким путём пойдёт автоматизация
+                </legend>
                 <For each={WAYS}>
                   {(item) => (
                     <button
