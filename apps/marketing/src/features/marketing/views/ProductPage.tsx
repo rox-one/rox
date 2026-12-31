@@ -8,6 +8,8 @@ import { Page, PageHero, PageQuestions } from '../components/PageParts';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
 import { SceneHost } from '../components/scenes/SceneHost';
+// The scene's code loads late, its styles must not: they set heights in the hero.
+import '../components/scenes/page-scenes.css';
 import { MODULES } from '../core/modules';
 import {
   PART_GROUPS,
@@ -21,7 +23,7 @@ import { loadSpring, onEngine } from '../motion/engines';
 import { Glyph } from '../motion/Glyph';
 import { HeroThreads, iconEnd } from '../motion/HeroThreads';
 import { forwardGuideHash } from '../primitives/forwardGuideHash';
-import { whenSeen } from '../primitives/motion';
+import { fromBelow } from '../primitives/motion';
 
 function Link(props: { title: string; href: string; class?: string }) {
   const away = () => isExternal(props.href);
@@ -60,17 +62,16 @@ function AllParts(props: { path: string }) {
   });
   // Their icons are drawn one after another once the row is reached.
   onMount(() => {
-    if (row.getBoundingClientRect().top < window.innerHeight) return;
     let drawn: ReturnType<typeof setTimeout> | undefined;
     onCleanup(() => clearTimeout(drawn));
     onCleanup(
-      whenSeen(
+      fromBelow(
         row,
+        () => {},
         () => {
           row.dataset.drawn = '';
           drawn = setTimeout(() => delete row.dataset.drawn, 2200);
-        },
-        { once: true }
+        }
       )
     );
   });

@@ -43,9 +43,38 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
 }
-.rx-to-top > svg:last-child {
-  transition: transform 480ms var(--rx-spring);
+@supports (animation-timeline: --rx-read) {
+  .rx-to-top circle {
+    animation: rx-ring linear both;
+    animation-timeline: --rx-read;
+  }
 }
-.rx-to-top:hover > svg:last-child {
-  transform: translateY(-2px);
+@keyframes rx-ring {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* The arrow leaves through the top and comes back from below. */
+@media (hover: hover) {
+  .rx-to-top:hover > svg:last-child {
+    animation: rx-lift 460ms var(--rx-ease);
+  }
+}
+@keyframes rx-lift {
+  45% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  46% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (max-width: 767px) {
+  .rx-to-top {
+    backdrop-filter: blur(10px) saturate(1.6);
+  }
 }

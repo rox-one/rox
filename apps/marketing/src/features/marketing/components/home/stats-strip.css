@@ -117,10 +117,15 @@
     flex: 1 1 0;
     min-width: 0;
   }
+  /* A line of text: a button as wide as the card looked like an empty bar. */
   .rx-stats-more {
-    flex: 1 0 100%;
-    justify-content: center;
-    box-sizing: border-box;
-    margin-top: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--rx-accent);
+  }
+  .rx-stats:hover .rx-stats-more {
+    background: none;
   }
 }

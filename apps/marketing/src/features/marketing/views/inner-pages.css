@@ -173,6 +173,11 @@
   .rx-parts-group ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* The first item is the sliding mark, so a link left alone in its row is an
+     even one; it takes the whole row. */
+  .rx-parts-group li:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
 }
 .rx-parts a:focus-visible {
   outline: 2px solid var(--rx-accent);
@@ -284,7 +289,7 @@
 }
 @media (hover: hover) {
   .rx-inner .rx-tile:hover h3 svg,
-  .rx-parts > div:not([data-drawn]) > a:hover svg,
+  .rx-parts > div:not([data-drawn]) a:hover svg,
   .plugins-cards a:hover .plugins-icon svg {
     animation: rx-sweep 620ms ease-out;
   }

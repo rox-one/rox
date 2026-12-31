@@ -250,6 +250,8 @@ const RootLayout: ParentComponent = (props) => {
           'scrollbar-width': 'none',
           'overflow-y': 'scroll',
           'overflow-x': 'hidden',
+          // Moves the line of the header and the ring of the "up" button.
+          'scroll-timeline': '--rx-read block',
           // Viewport units are NOT scaled by the html `zoom` (--site-scale), so
           // 100vw would render 10% wider than the screen and shove the centered
           // grid content off to the right. Divide by the zoom to land exactly

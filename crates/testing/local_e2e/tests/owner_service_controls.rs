@@ -71,11 +71,15 @@ async fn owner_service_controls_ae15() -> anyhow::Result<()> {
         .ensure_team(team_id)
         .await
         .context("seeding team quota")?;
+    // A database used before keeps its old reading, and a stale one refuses uploads.
     sqlx::query(
         "INSERT INTO physical_pool_state
          (pool_id, limit_bytes, usage_bytes, safety_margin_bytes, reserved_bytes, observed_at)
          VALUES ('primary', 100000000000000, 0, 0, 0, now())
-         ON CONFLICT (pool_id) DO NOTHING",
+         ON CONFLICT (pool_id) DO UPDATE SET
+             limit_bytes = COALESCE(physical_pool_state.limit_bytes, EXCLUDED.limit_bytes),
+             usage_bytes = COALESCE(physical_pool_state.usage_bytes, EXCLUDED.usage_bytes),
+             observed_at = EXCLUDED.observed_at",
     )
     .execute(&pool)
     .await

@@ -1042,8 +1042,8 @@ async fn dual_primary_multi_inbox_opt_in_preserves_both_outbox_rows_and_uses_per
     let (repo, team, gmail_primary) = setup(&pool).await?;
     let outlook_primary = Uuid::now_v7();
     sqlx::query(
-        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_sync_active)
-           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', TRUE)"#,
+        r#"INSERT INTO email_links (id, rox_id, fusionauth_user_id, email_address, provider, is_sync_active, is_primary)
+           VALUES ($1, $2, $3, 'owner@example.com', 'OUTLOOK', TRUE, FALSE)"#,
     )
     .bind(outlook_primary)
     .bind(OWNER)

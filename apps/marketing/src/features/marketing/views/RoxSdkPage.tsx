@@ -1,3 +1,4 @@
+import CaretDown from '@icon/system/regular/caret-down.svg';
 import {
   createPromptCopy,
   PromptNotice,
@@ -21,13 +22,16 @@ export default function RoxSdkPage() {
           class="rx-section rx-sdk-prompt"
           aria-labelledby="agent-prompt"
         >
-          <h2 id="agent-prompt">Настройку можно поручить агенту</h2>
+          <h2 id="agent-prompt">Поручите настройку своему агенту</h2>
           <p>
             Скопируйте промпт и отправьте его своему агенту. Он установит пакет,
             подскажет, где взять ключ, и проверит подключение.
           </p>
           <details>
-            <summary>Посмотреть промпт</summary>
+            <summary>
+              Прочитать промпт целиком
+              <CaretDown width="12" height="12" aria-hidden="true" />
+            </summary>
             <pre tabindex="0">{SDK_AGENT_PROMPT}</pre>
           </details>
         </section>

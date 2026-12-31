@@ -1,4 +1,5 @@
 //! Properties HTTP, access control and Postgres integration tests.
+#![recursion_limit = "256"]
 
 mod crm_contact_access;
 mod merged_company;

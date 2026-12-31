@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import '@app/lib/i18n/vitest.setup';
 import { DEFAULT_ROUTE, TOUCH_LAUNCH_ROUTE } from '@app/constants/defaultRoute';
 import { setPostLoginRedirect } from '@core/util/postLoginRedirect';
 import { ThrownResultError } from '@core/util/result';

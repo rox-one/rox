@@ -487,6 +487,8 @@ pub(super) async fn update(
     .await?;
 
     if let Some(update) = &args.share_permission {
+        let share_link_created =
+            super::share::enables_link(&mut tx, &share_permission_id, update).await?;
         super::share::apply_share_patch(
             &mut tx,
             super::share::ShareTarget::initiative(&targets, &share_permission_id),
@@ -496,6 +498,24 @@ pub(super) async fn update(
         if let Some(backing_sp_id) = backing_share_permission_id.as_deref() {
             super::share::mirror_share_patch_to_backing_folder(&mut tx, backing_sp_id, update)
                 .await?;
+        }
+        if share_link_created {
+            let actor = args
+                .actor_id
+                .as_ref()
+                .ok_or(InitiativeError::Unauthorized)?;
+            enterprise::audit::append(
+                &mut tx,
+                &enterprise::audit::AuditRecord::new(
+                    actor,
+                    enterprise::audit::AuditAction::ShareLinkCreate,
+                    args.id.to_string(),
+                    enterprise::audit::AuditResult::Success,
+                ),
+            )
+            .await
+            .map_err(AdapterError::Sqlx)
+            .map_err(map_sqlx)?;
         }
     }
 

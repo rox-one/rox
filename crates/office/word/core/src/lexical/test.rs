@@ -8,7 +8,7 @@ fn markdown_roundtrip_preserves_headings_formatting_lists_quotes_code_tables_and
     let md = "\
 # Main Title
 
-A paragraph with **bold**, *italic*, ~~strike~~, `code`, and [Macro](https://rox.one).
+A paragraph with **bold**, *italic*, ~~strike~~, `code`, and [Rox](https://rox.one).
 
 ## Section Two
 

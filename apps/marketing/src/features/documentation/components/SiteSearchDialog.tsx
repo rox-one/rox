@@ -21,7 +21,7 @@ export default function SiteSearchDialog(props: { onClose: () => void }) {
           <SiteSearch
             autofocus
             label="Поиск по сайту"
-            placeholder="Найти страницу"
+            placeholder="Например, звонки или тарифы"
             onNavigate={props.onClose}
           />
         </Dialog.Content>

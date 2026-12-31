@@ -112,10 +112,10 @@ async fn assert_target_state(pool: &PgPool) {
         vec![
             ("composio", "deprecating"),
             ("custom", "healthy"),
-            ("rox_connect", "healthy"),
             ("nango", "deprecating"),
             ("native", "healthy"),
             ("pipedream", "degraded"),
+            ("rox_connect", "healthy"),
         ]
     );
     for source in &sources {

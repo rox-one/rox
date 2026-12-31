@@ -27,7 +27,7 @@ impl RecordingReader for InMemoryReader {
 #[tokio::test]
 async fn end_to_end_human_mode_writes_only_stdout_and_leaves_stderr_empty() {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../core/fixtures/real/subagent_macro_inmem.jsonl");
+        .join("../core/fixtures/real/subagent_rox_inmem.jsonl");
     let cli = Cli {
         recording: fixture,
         json: false,
@@ -56,7 +56,7 @@ async fn end_to_end_human_mode_writes_only_stdout_and_leaves_stderr_empty() {
 #[tokio::test]
 async fn end_to_end_json_mode_writes_single_json_doc_to_stdout_and_leaves_stderr_empty() {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../core/fixtures/real/subagent_macro_inmem.jsonl");
+        .join("../core/fixtures/real/subagent_rox_inmem.jsonl");
     let cli = Cli {
         recording: fixture,
         json: true,

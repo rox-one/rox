@@ -17,6 +17,7 @@ import {
   onEngine,
   type SpringEngine,
 } from '../../marketing/motion/engines';
+import { fromBelow } from '../../marketing/primitives/motion';
 import {
   CHANGE_AREAS,
   CHANGE_KINDS,
@@ -93,13 +94,17 @@ function Day(props: { day: ChangelogDay; filter: ChangeFilter }) {
   );
   let article: HTMLElement | undefined;
   // A date below the screen comes up with its point on the line of time.
-  onEngine(loadSpring, ({ animate, inView }) => {
-    if (!article || article.getBoundingClientRect().top < window.innerHeight)
-      return undefined;
+  onEngine(loadSpring, ({ animate }) => {
+    if (!article) return undefined;
     const day = article;
-    day.style.opacity = '0';
-    return inView(
+    const show = () => {
+      day.style.opacity = '';
+    };
+    const stop = fromBelow(
       day,
+      () => {
+        day.style.opacity = '0';
+      },
       () => {
         animate(
           day,
@@ -109,9 +114,12 @@ function Day(props: { day: ChangelogDay; filter: ChangeFilter }) {
           // The date inside is sticky.
           day.style.transform = '';
         });
-      },
-      { margin: '0px 0px -4% 0px' }
+      }
     );
+    return () => {
+      stop();
+      show();
+    };
   });
   return (
     <Show when={entries().length > 0}>

@@ -1,183 +1,17 @@
 //! Owner quota allocations (pooled overcommit matrix, per-user caps, temporary boosts,
-//! tier presets) and the anonymized user-facing `/account/quotas` projection.
-//!
-//! Security invariant: `read_account_quotas` exposes ONLY anonymized model-family labels,
-//! remaining amounts, window reset timers, and whether free-model fallback is active.
-//! Upstream subscription names, API key hints, and owner overcommit ratios never leak.
+//! tier presets). What an account sees of its own quotas is read in `inference_keys`.
 
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::{PgConnection, PgPool, Row};
+use sqlx::{PgConnection, Row};
 use std::collections::HashMap;
 use uuid::Uuid;
 
 use super::owner_change::{Change, ChangeError};
-use super::owner_supply::{
-    FREE_FALLBACK_POOL_ID, compute_pool_capacity, deterministic_target_uuid,
-};
+use super::owner_supply::{compute_pool_capacity, deterministic_target_uuid};
 
 const ALLOWED_MODES: &[&str] = &["inherit_preset", "pooled_cap", "percent_of_pool", "blocked"];
-
-// ---------------------------------------------------------------------------
-// Anonymized public labels for `/account/quotas`
-// ---------------------------------------------------------------------------
-
-pub fn public_pool_label(pool_id: &str) -> &'static str {
-    match pool_id {
-        "pool_claude_max" => "Семейство Claude",
-        "pool_chatgpt_pro" => "Семейство ChatGPT / Reasoning",
-        "pool_google_ultra" => "Семейство Gemini",
-        "pool_opencode_go" => "Модели для кода",
-        "pool_paid_api" => "Расширенный API-баланс",
-        _ => "Модели ИИ",
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct PublicPoolQuotaItem {
-    pub family_label: String,
-    pub unit: String,
-    pub window_kind: String,
-    pub limit_amount: f64,
-    pub used_amount: f64,
-    pub remaining_amount: f64,
-    pub reset_at: Option<DateTime<Utc>>,
-    pub fallback_active: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct AccountQuotasSnapshot {
-    pub ai_paused: bool,
-    pub free_fallback_enabled: bool,
-    pub free_fallback_models: Vec<String>,
-    pub any_fallback_active: bool,
-    pub pools: Vec<PublicPoolQuotaItem>,
-}
-
-/// Safe user-facing projection for `GET /account/quotas`.
-/// Gracefully returns an empty snapshot when the supply tables have not been migrated yet.
-pub async fn read_account_quotas(
-    db: &PgPool,
-    account_id: Uuid,
-) -> Result<AccountQuotasSnapshot, sqlx::Error> {
-    let table_exists: bool = sqlx::query(
-        "SELECT EXISTS(
-            SELECT 1 FROM information_schema.tables
-            WHERE table_schema = 'public' AND table_name = 'owner_capacity_pools'
-        ) AS present",
-    )
-    .fetch_one(db)
-    .await?
-    .try_get("present")?;
-
-    if !table_exists {
-        return Ok(AccountQuotasSnapshot {
-            ai_paused: false,
-            free_fallback_enabled: false,
-            free_fallback_models: Vec::new(),
-            any_fallback_active: false,
-            pools: Vec::new(),
-        });
-    }
-
-    let free_rows = sqlx::query(
-        "SELECT models_json
-         FROM owner_upstream_sources
-         WHERE pool_id = $1 AND status = 'healthy'
-         ORDER BY priority ASC, created_at ASC",
-    )
-    .bind(FREE_FALLBACK_POOL_ID)
-    .fetch_all(db)
-    .await?;
-
-    let mut free_models = Vec::new();
-    for row in free_rows {
-        let models_val: Value = row.try_get("models_json")?;
-        if let Some(arr) = models_val.as_array() {
-            for item in arr {
-                if let Some(name) = item.as_str() {
-                    let short = name.rsplit('/').next().unwrap_or(name).to_owned();
-                    if !free_models.contains(&short) {
-                        free_models.push(short);
-                    }
-                }
-            }
-        }
-    }
-
-    let rows = sqlx::query(
-        "SELECT p.pool_id, p.unit, p.window_kind, p.fallback_pool_id,
-                a.mode, a.limit_amount, a.used_in_window, a.ai_paused, a.window_reset_at,
-                COALESCE((
-                    SELECT SUM(b.extra_amount)
-                    FROM owner_account_quota_boosts b
-                    WHERE b.account_id = a.account_id
-                      AND b.pool_id = a.pool_id
-                      AND b.expires_at > now()
-                ), 0)::double precision AS active_boost
-         FROM owner_account_pool_allocations a
-         JOIN owner_capacity_pools p ON p.pool_id = a.pool_id
-         WHERE a.account_id = $1
-           AND p.pool_role = 'primary'
-           AND p.enabled = true
-           AND a.mode <> 'blocked'
-         ORDER BY p.pool_id ASC",
-    )
-    .bind(account_id)
-    .fetch_all(db)
-    .await?;
-
-    let mut items = Vec::with_capacity(rows.len());
-    let mut ai_paused = false;
-    let mut any_fallback_active = false;
-    let free_fallback_enabled = !free_models.is_empty();
-
-    for row in rows {
-        let pool_id: String = row.try_get("pool_id")?;
-        let unit: String = row.try_get("unit")?;
-        let window_kind: String = row.try_get("window_kind")?;
-        let fallback_pool_id: Option<String> = row.try_get("fallback_pool_id")?;
-        let limit: f64 = row.try_get("limit_amount")?;
-        let boost: f64 = row.try_get("active_boost")?;
-        let used: f64 = row.try_get("used_in_window")?;
-        let paused: bool = row.try_get("ai_paused")?;
-        let reset_at: Option<DateTime<Utc>> = row.try_get("window_reset_at")?;
-
-        if paused {
-            ai_paused = true;
-        }
-        let total_limit = ((limit + boost) * 100.0).round() / 100.0;
-        let used_clean = (used * 100.0).round() / 100.0;
-        let remaining = ((total_limit - used_clean).max(0.0) * 100.0).round() / 100.0;
-        let fallback_active =
-            total_limit > 0.0 && remaining <= 0.0 && fallback_pool_id.is_some() && !paused;
-        if fallback_active {
-            any_fallback_active = true;
-        }
-
-        items.push(PublicPoolQuotaItem {
-            family_label: public_pool_label(&pool_id).to_owned(),
-            unit,
-            window_kind,
-            limit_amount: total_limit,
-            used_amount: used_clean,
-            remaining_amount: remaining,
-            reset_at,
-            fallback_active,
-        });
-    }
-
-    Ok(AccountQuotasSnapshot {
-        ai_paused,
-        free_fallback_enabled,
-        free_fallback_models: free_models,
-        any_fallback_active,
-        pools: items,
-    })
-}
 
 // ---------------------------------------------------------------------------
 // Owner read side (`POST /owner/read` with `domain: "allocations"`)
@@ -1059,24 +893,6 @@ impl Prepared {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn public_pool_labels_never_leak_subscription_names() {
-        for (pool_id, expected) in [
-            ("pool_claude_max", "Семейство Claude"),
-            ("pool_chatgpt_pro", "Семейство ChatGPT / Reasoning"),
-            ("pool_google_ultra", "Семейство Gemini"),
-            ("pool_opencode_go", "Модели для кода"),
-            ("pool_paid_api", "Расширенный API-баланс"),
-        ] {
-            let label = public_pool_label(pool_id);
-            assert_eq!(label, expected);
-            assert!(!label.to_lowercase().contains("max"));
-            assert!(!label.to_lowercase().contains("ultra"));
-            assert!(!label.to_lowercase().contains("200"));
-            assert!(!label.to_lowercase().contains("opencode"));
-        }
-    }
 
     #[test]
     fn projected_amounts_return_to_owner_units() {

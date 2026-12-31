@@ -19,7 +19,7 @@ export const prerendered: Record<SceneId, Component> | undefined = import.meta
   : undefined;
 
 /** Starts a scene's code a little before the visitor reaches it. */
-const AHEAD = '300px';
+const AHEAD = '600px';
 
 /** Calls `start` shortly before `host` scrolls into view, and again the next
     time it comes near if that failed. Returns what ends the watch. */

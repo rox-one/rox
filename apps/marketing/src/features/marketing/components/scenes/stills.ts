@@ -20,9 +20,12 @@ export function showStill(host: HTMLElement) {
 /** A scene may grow while it plays but never pulls the page up again. The kept
     height belongs to one width only. */
 export function keepHeight(host: HTMLElement) {
-  let width = host.offsetWidth;
+  // Read by the observer, after the browser has laid the page out: reading it
+  // here made fifteen cards lay the home page out in turn.
+  let width: number | undefined;
   let kept = 0;
   const resized = new ResizeObserver(() => {
+    width ??= host.offsetWidth;
     if (host.offsetWidth !== width) {
       width = host.offsetWidth;
       kept = 0;

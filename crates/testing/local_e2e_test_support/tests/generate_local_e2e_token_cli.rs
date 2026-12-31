@@ -56,7 +56,7 @@ fn help_exits_zero_on_stdout_with_empty_stderr() {
     assert!(output.stderr.is_empty());
     let stdout = String::from_utf8(output.stdout).expect("UTF-8 help output");
     assert!(stdout.contains("--email"));
-    assert!(stdout.contains("--macro-user-id"));
+    assert!(stdout.contains("--rox-user-id"));
     assert!(stdout.contains("--fusion-user-id"));
     assert!(stdout.contains("--expiry-seconds"));
     assert!(stdout.contains("--organization-id"));
@@ -70,7 +70,7 @@ fn invalid_and_unknown_arguments_exit_2_with_empty_stdout() {
         &["--unknown-flag", "value"],
         &["--expiry-seconds", "0"],
         &["--organization-id", "not-an-int"],
-        &["--macro-user-id", "not-a-user-id"],
+        &["--rox-user-id", "not-a-user-id"],
         &["--issuer", "   "],
     ];
 
@@ -152,7 +152,7 @@ fn explicit_flags_override_claims_and_preserve_bare_token_output() {
         .args([
             "--email",
             "custom@example.com",
-            "--macro-user-id",
+            "--rox-user-id",
             "macro|custom@example.com",
             "--fusion-user-id",
             "macro|custom@example.com",
@@ -204,7 +204,7 @@ fn explicit_flags_override_claims_and_preserve_bare_token_output() {
 fn env_file_issuer_and_expiry_apply_when_flags_are_omitted() {
     let (private_pem, public_pem) = local_fixture_keys();
     let env_file = write_env_file(&format!(
-        "ROX_API_TOKEN_PRIVATE_SECRET_KEY=\"{}\"\nMACRO_API_TOKEN_ISSUER=env-issuer\nMACRO_API_TOKEN_EXPIRY_SECONDS=180\n",
+        "ROX_API_TOKEN_PRIVATE_SECRET_KEY=\"{}\"\nROX_API_TOKEN_ISSUER=env-issuer\nROX_API_TOKEN_EXPIRY_SECONDS=180\n",
         pem_as_single_line_dotenv_value(&private_pem)
     ));
 

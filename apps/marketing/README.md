@@ -49,6 +49,23 @@ in `src/features/marketing/motion/`:
 - `Page` in `components/PageParts.tsx` runs the shared behaviours for `.rx-card`,
   `.rx-tile`, headings, buttons and FAQs, so a new page gets them without code.
 
+Speed rules that the pages keep:
+
+- To start something when an element comes into view, use `fromBelow` in
+  `primitives/motion.ts` or an `IntersectionObserver`. Never call
+  `getBoundingClientRect` for it: it forces a layout in the middle of loading.
+- Reading progress runs on the `--rx-read` scroll timeline of `#app-scroll-root`,
+  declared in `App.tsx`; a script draws it only where the browser has none.
+- A scene that grows while it plays gets its tallest height as `min-height` on
+  `.rs-host[data-scene]` in `scenes.css`, or it pushes the page down.
+- Long lists use `content-visibility: auto` with a guessed size (`/changelog`,
+  `/plugins`).
+- `public/_headers` sets how long browsers keep files. `/assets` names carry a
+  hash and stay a year; anything else needs a new name or address to change early.
+
+A card that keeps its colours in both palettes, like the two model cards, sets its
+own `--rx-*` tokens: otherwise the dark palette turns its words white.
+
 The font files in `public/fonts/` hold weights 300 to 700 of Inter, split by
 `unicode-range` into Latin, Cyrillic and the rest of Latin. A weight outside
 that range or a glyph outside those sets needs new files, not a style.
@@ -160,7 +177,8 @@ show, six facts, related modules and questions. To change or add a page, edit th
 record and add its address to `PART_GROUPS`, the four cards at the end of every page; the
 routes, the prerender list, the titles, the search data and the checks read the same file. Its icon and module name come from `core/modules.ts`, so the page,
 the menu and the homepage card always agree. Scenes that only a page uses are in
-`components/scenes/page-scenes.ts`.
+`components/scenes/page-scenes.ts`. Their code loads after first paint, so the page view
+imports `page-scenes.css` itself: styles that arrive with the code move the hero.
 
 `/pricing`, `/replace-apps` and `/download` have their own views and the same parts:
 `Page`, `PageHero` and `PageQuestions` from `components/PageParts.tsx`, with the shared

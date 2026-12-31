@@ -5,7 +5,7 @@ use std::path::PathBuf;
 #[test]
 fn reads_existing_recording_fixture_from_disk() {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../core/fixtures/real/subagent_macro_inmem.jsonl");
+        .join("../core/fixtures/real/subagent_rox_inmem.jsonl");
 
     let text = FsRecordingReader
         .read_to_string(&fixture)

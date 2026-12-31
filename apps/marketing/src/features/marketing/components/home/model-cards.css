@@ -8,6 +8,18 @@
   --model-accent: #2f6ae0;
   --model-muted: #505868;
   --model-line: rgb(47 106 224 / 13%);
+  /* The card is light in both palettes, and so is all that stands on it. */
+  --rx-bg: #fafaf8;
+  --rx-ink: #0c0d0f;
+  --rx-muted: #505868;
+  --rx-card: #f3f3ef;
+  --rx-raised: #fff;
+  --rx-line: #dbe3f3;
+  --rx-line-strong: #c3cfe6;
+  --rx-accent: #1766a8;
+  --rx-button: #0c0d0f;
+  --rx-button-ink: #fff;
+  color: var(--rx-ink);
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -34,12 +46,19 @@
   position: relative;
   z-index: 1;
 }
+/* The texture lies deeper than the card and shifts a little under a pointer. */
 .rx-model-glyphs {
   position: absolute;
-  inset: 0;
+  top: -10px;
+  left: -10px;
   z-index: 0;
-  width: 100%;
-  height: 100%;
+  width: calc(100% + 20px);
+  height: calc(100% + 20px);
+  transform: translate(
+    calc(var(--px, 0) * -9px),
+    calc(var(--py, 0) * -9px)
+  );
+  transition: transform 600ms var(--rx-ease);
   pointer-events: none;
   user-select: none;
   font-family: var(--rx-mono);
@@ -112,12 +131,12 @@
 .rx-model[data-model="free"]:hover {
   border-color: rgb(47 106 224 / 28%);
 }
+/* What the model is for stands over its name, on the same line in both cards. */
 .rx-model header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
 }
 .rx-page .rx-model h3 {
   font-size: clamp(1.35rem, 1.05rem + 0.9vw, 1.75rem);
@@ -126,6 +145,7 @@
   letter-spacing: -0.028em;
 }
 .rx-model header span {
+  order: -1;
   padding: 3px 10px;
   border: 1px solid color-mix(in srgb, var(--model-accent) 28%, transparent);
   border-radius: 999px;

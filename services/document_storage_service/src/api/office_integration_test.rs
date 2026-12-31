@@ -1403,14 +1403,14 @@ async fn full_office_runtime_lifecycle_over_real_postgres_fake_sync_and_fake_s3(
     );
 
     // 6. delete_document removes `office-assets/{xlsm_id}/*` while leaving copy's assets intact.
-    crate::service::s3::delete::delete_document(
+    crate::service::s3::delete::delete_document_files(
         &s3_client,
         TEST_BUCKET,
         &owner,
         &xlsm_id.to_string(),
     )
     .await
-    .expect("delete_document");
+    .expect("delete_document_files");
 
     assert!(
         s3_server

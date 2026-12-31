@@ -157,6 +157,7 @@ fn signup_to_hold(
 /// Issues a 15-minute registration session in `store`, holding working tokens strictly
 /// server-side and returning only the `__Host-rox-reg-session` cookie (plus legacy
 /// domain cookie clearers when `scope == HostOnly`) and a token-free JSON response.
+#[cfg(test)]
 pub fn build_pending_passkey_stage(
     store: &RegistrationSessionStore,
     account_id: Option<Uuid>,

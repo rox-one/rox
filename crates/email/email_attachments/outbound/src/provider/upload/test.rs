@@ -828,8 +828,8 @@ async fn assert_history_plan(
         probe.rollback().await?;
         let root = &plan[0]["Plan"];
         assert_eq!(
-            root["Actual Rows"].as_u64(),
-            Some(expected_claims),
+            root["Actual Rows"].as_f64(),
+            Some(expected_claims as f64),
             "{mode}"
         );
         assert_eq!(root["Temp Written Blocks"].as_u64(), Some(0), "{mode}");
@@ -853,9 +853,10 @@ async fn assert_history_plan(
                 || node["Index Name"] == "idx_email_message_recipients_contact_id"
                 || node["Index Name"] == "email_message_recipients_pkey"
             {
-                let rows = node["Actual Rows"].as_u64().unwrap()
-                    + node["Rows Removed by Filter"].as_u64().unwrap_or(0);
-                recipient_rows += rows * node["Actual Loops"].as_u64().unwrap();
+                // A row count is an average over the loops, with decimals since Postgres 18.
+                let rows = node["Actual Rows"].as_f64().unwrap()
+                    + node["Rows Removed by Filter"].as_f64().unwrap_or(0.0);
+                recipient_rows += (rows * node["Actual Loops"].as_f64().unwrap()).round() as u64;
             }
             // Reading the primary key in message order with only a contact
             // predicate walks unrelated messages, even when EXPLAIN says Index Cond.
