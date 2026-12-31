@@ -14,5 +14,6 @@
 	"roxMail": true,
 	"callNotes": false,
 	"callTranscript": true,
+	"outsideMail": false,
 	"routineRuns": false
 }

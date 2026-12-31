@@ -34,6 +34,8 @@ export const OPEN: {
   callNotes: boolean;
   /** The words of a call, with names and times, stay on its page afterwards. */
   callTranscript: boolean;
+  /** Invitations and news reach people without an account by mail. */
+  outsideMail: boolean;
   /** Every account gets 10,000 routine runs a month, on the Free plan too. */
   routineRuns: boolean;
 } = availability;
