@@ -317,11 +317,14 @@ export function RoutineDetailView(props: {
     Boolean(props.source.loadPlan) &&
     hasPlanSteps(schedule()?.draft);
   let paymentConsent: HTMLElement | undefined;
-  /** Every paid run is refused until its payer agrees. */
+  /** Every run is refused until its payer agrees. Free runs need no consent:
+   * nothing pauses the routine then. */
   const paymentMissing = () => {
     const view = props.source.sponsorship?.();
     return Boolean(
-      view?.requiresPaidSponsorship && view.status !== 'confirmed'
+      view?.requiresPaidSponsorship &&
+        view.status !== 'confirmed' &&
+        view.pauseReason
     );
   };
   const showPayment = () => {

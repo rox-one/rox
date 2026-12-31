@@ -93,6 +93,7 @@ impl ScheduledSponsorshipGate for RefusesAfterCode {
         &self,
         _: Uuid,
         _: Option<u16>,
+        _free_run: Option<Uuid>,
     ) -> BoxFuture<'_, Result<Option<SponsorshipGrant>>> {
         unimplemented!()
     }
@@ -101,6 +102,7 @@ impl ScheduledSponsorshipGate for RefusesAfterCode {
         &'a self,
         _: &'a ScheduledAction,
         _: Option<&'a SponsorshipGrant>,
+        _run: Uuid,
     ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
         let ran = !self.code.runs.lock().unwrap().is_empty();
         Box::pin(async move {

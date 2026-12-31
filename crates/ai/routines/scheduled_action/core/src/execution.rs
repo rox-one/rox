@@ -291,7 +291,7 @@ where
         // holds are reserved per provider send in the gateway, not here.
         handle.sponsorship = self
             .sponsorship
-            .authorize_paid_send(action, handle.sponsorship.as_ref())
+            .authorize_paid_send(action, handle.sponsorship.as_ref(), handle.session_id)
             .await?;
         let runs_model = program.agent_steps().into_iter().any(|step| {
             matches!(
@@ -436,7 +436,7 @@ where
         action.bot.as_ref()?;
         let refusal = self
             .sponsorship
-            .authorize_paid_send(action, None)
+            .authorize_paid_send(action, None, run_id)
             .await
             .err()?;
         if !matches!(refusal.downcast_ref(), Some(BotLimitReached::Reserved)) {
@@ -869,7 +869,10 @@ where
         action.owner_user()?;
         anyhow::ensure!(!self.cancellation.is_cancelled(), "executor is stopping");
         let id = action.id.context("persisted action required")?;
-        let initial_grant = self.sponsorship.authorize_queue_start(&action).await?;
+        let initial_grant = match &trial {
+            Some(_) => self.sponsorship.authorize_trial(&action).await?,
+            None => self.sponsorship.authorize_queue_start(&action).await?,
+        };
         let start_time = Utc::now();
         let deadline = start_time + MAX_ACTION_TIME;
         // The claim is fenced to `next_run_at`, so a run started once it is
@@ -1066,7 +1069,7 @@ where
                 // each provider send itself.
                 handle.sponsorship = executor
                     .sponsorship
-                    .authorize_paid_send(&action, handle.sponsorship.as_ref())
+                    .authorize_paid_send(&action, handle.sponsorship.as_ref(), handle.session_id)
                     .await?;
                 executor.runner.run(&action, &mut handle, firing).await
             };
@@ -1169,7 +1172,7 @@ where
             // Eligibility re-check only; provider sends reserve their own holds.
             handle.sponsorship = self
                 .sponsorship
-                .authorize_paid_send(&run.action, handle.sponsorship.as_ref())
+                .authorize_paid_send(&run.action, handle.sponsorship.as_ref(), handle.session_id)
                 .await?;
             self.runner
                 .run(&run.action, &mut handle, RoutineRun::Event(&run.run))

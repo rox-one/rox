@@ -10,7 +10,7 @@ const ROUTINE: Uuid = Uuid::from_u128(7);
 struct Consents(Mutex<(Result<(), AiAdmissionError>, usize)>);
 
 impl RoutineConsents for Consents {
-    fn check(&self, run: RoutineRun) -> AdmissionFuture<'_> {
+    fn check(&self, run: RoutineRun, _: AiFeature) -> AdmissionFuture<'_> {
         assert_eq!((run.routine_id, run.step), (ROUTINE, Some(0)));
         let mut state = self.0.lock().unwrap();
         state.1 += 1;

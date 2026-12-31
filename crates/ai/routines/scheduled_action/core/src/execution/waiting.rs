@@ -7,7 +7,7 @@ use crate::block_reasons::BlockReason;
 use crate::event_runs::FinalizeEventRun;
 use crate::models::{ExecutionResourceType, RunStart};
 use crate::ports::WaitingRoutineRun;
-use crate::sponsorship::SponsorshipPauseReason;
+use crate::sponsorship::{SponsorshipPauseReason, while_paid_for};
 use crate::waiting_runs::{
     OwnerAnswer, RUNS_PER_PASS, RunContinuations, RunSoFar, TakenRun, WaitingRun, WaitingTrial,
     answers_prompt,
@@ -215,15 +215,21 @@ where
             // who paid for it so far.
             let grant = self
                 .sponsorship
-                .authorize_paid_send(&action, handle.sponsorship.as_ref())
+                .authorize_paid_send(&action, handle.sponsorship.as_ref(), handle.session_id)
                 .await?;
-            if grant.is_some() != handle.sponsorship.is_some() {
+            // One that began free may go on under a consent given since.
+            if grant.is_none() && handle.sponsorship.is_some() {
                 return Err(SponsorshipDenied::from(SponsorshipPauseReason::ScopeChanged).into());
             }
             handle.sponsorship = grant;
-            sessions
-                .go_on(&action, &handle, answers_prompt(&asked))
-                .await?;
+            while_paid_for(
+                self.sponsorship.as_ref(),
+                &action,
+                handle.sponsorship.as_ref(),
+                run_id,
+                sessions.go_on(&action, &handle, answers_prompt(&asked)),
+            )
+            .await?;
             handle.steps.push(agent_record(None));
             if !edited {
                 return self.runner.run_rest(&action, &mut handle).await;

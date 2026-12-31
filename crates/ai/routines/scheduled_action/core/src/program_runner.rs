@@ -33,7 +33,7 @@ use super::{
         CodeOutcome, CodeRun, CodeUpgrades, KnobEntities, NoKnobEntities, NoRoutineCode,
         RoutineAgents, RoutineCode, RoutineEventReader, RoutineRun, ScheduledAgentRunner,
     },
-    sponsorship::{DisabledSponsorshipGate, ScheduledSponsorshipGate},
+    sponsorship::{DisabledSponsorshipGate, ScheduledSponsorshipGate, while_paid_for},
 };
 
 #[cfg(test)]
@@ -256,7 +256,11 @@ where
                         // provider send made by this step.
                         handle.sponsorship = self
                             .sponsorship
-                            .authorize_paid_send(action, handle.sponsorship.as_ref())
+                            .authorize_paid_send(
+                                action,
+                                handle.sponsorship.as_ref(),
+                                handle.session_id,
+                            )
                             .await?;
                     }
                     let outcome = match self.unusable_item(owner, step, &mut known_items).await {
@@ -503,7 +507,7 @@ where
         // provider send in the gateway.
         handle.sponsorship = self
             .sponsorship
-            .authorize_paid_send(action, handle.sponsorship.as_ref())
+            .authorize_paid_send(action, handle.sponsorship.as_ref(), handle.session_id)
             .await?;
         if handle.agent.is_none() {
             self.agents
@@ -511,7 +515,7 @@ where
                 .await?;
             handle.sponsorship = self
                 .sponsorship
-                .authorize_paid_send(action, handle.sponsorship.as_ref())
+                .authorize_paid_send(action, handle.sponsorship.as_ref(), handle.session_id)
                 .await?;
         }
         let instructions = AgentInstructions::of(action, step);
@@ -534,7 +538,14 @@ where
             let triggers = serde_json::to_string(&triggers(&action.trigger))?;
             prompt.push_str(&triggers);
         }
-        self.agents.run(owner, handle, prompt, context).await
+        while_paid_for(
+            self.sponsorship.as_ref(),
+            action,
+            handle.sponsorship.as_ref(),
+            handle.session_id,
+            self.agents.run(owner, handle, prompt, context),
+        )
+        .await
     }
 
     /// None when the triggering event could not be read; the agent is then

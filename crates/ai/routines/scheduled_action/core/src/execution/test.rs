@@ -1,4 +1,5 @@
 mod confirmed;
+mod free_runs;
 mod waiting;
 
 use super::*;
@@ -1535,6 +1536,8 @@ struct SponsorshipTestState {
     team_id: Option<Uuid>,
     payer_eligible: bool,
     spent_micro_usd: i64,
+    free_ai_covers: bool,
+    free_ai_left: bool,
 }
 
 #[derive(Clone)]
@@ -1557,6 +1560,16 @@ impl InMemorySponsorshipRepo {
 }
 
 impl crate::sponsorship::SponsorshipRepository for InMemorySponsorshipRepo {
+    fn free_ai_covers(&self, _: Vec<BotId>) -> futures::future::BoxFuture<'_, Result<bool>> {
+        let covers = self.state.lock().unwrap().free_ai_covers;
+        Box::pin(async move { Ok(covers) })
+    }
+
+    fn has_free_ai(&self, _: Uuid) -> futures::future::BoxFuture<'_, Result<bool>> {
+        let left = self.state.lock().unwrap().free_ai_left;
+        Box::pin(async move { Ok(left) })
+    }
+
     fn record_task<'a>(
         &'a self,
         action: &'a ScheduledAction,
@@ -1716,6 +1729,8 @@ impl crate::sponsorship::SponsorshipRepository for InMemorySponsorshipRepo {
 impl Clone for SponsorshipTestState {
     fn clone(&self) -> Self {
         Self {
+            free_ai_covers: self.free_ai_covers,
+            free_ai_left: self.free_ai_left,
             action: self.action.clone(),
             records: self.records.clone(),
             pause_calls: self.pause_calls.clone(),
@@ -2152,14 +2167,14 @@ async fn routine_code_is_admitted_only_under_a_live_consent() {
     let gate = Arc::new(RepositorySponsorshipGate::new(Arc::clone(&repo)));
     let routines = SponsoredRoutines::new(gate.clone());
     let refused = Err(AiAdmissionError::RoutineConsent);
-    assert_eq!(routines.check(step_of(id)).await, refused);
+    assert_eq!(routines.check(step_of(id), AiFeature::Chat).await, refused);
 
     gate.confirm_current_test_helper(&paid).await;
-    assert_eq!(routines.check(step_of(id)).await, Ok(()));
+    assert_eq!(routines.check(step_of(id), AiFeature::Chat).await, Ok(()));
 
     let owner = RoxUserIdStr::parse_from_str(USER).unwrap();
     repo.revoke_consent(id, &owner).await.unwrap();
-    assert_eq!(routines.check(step_of(id)).await, refused);
+    assert_eq!(routines.check(step_of(id), AiFeature::Chat).await, refused);
 }
 
 #[tokio::test]
@@ -2181,7 +2196,7 @@ async fn an_owner_is_asked_to_consent_to_a_paid_call_the_check_missed() {
     let gate = Arc::new(RepositorySponsorshipGate::new(Arc::clone(&repo)));
     let routines = SponsoredRoutines::new(gate.clone());
     assert_eq!(
-        routines.check(step_of(id)).await,
+        routines.check(step_of(id), AiFeature::Chat).await,
         Err(AiAdmissionError::RoutineConsent)
     );
     // The step is known to be paid now, so the page asks for a consent.
@@ -2198,7 +2213,7 @@ async fn an_owner_is_asked_to_consent_to_a_paid_call_the_check_missed() {
     assert_eq!(view.status, SponsorshipStatus::Unconfirmed);
 
     gate.confirm_current_test_helper(&found_paid).await;
-    assert_eq!(routines.check(step_of(id)).await, Ok(()));
+    assert_eq!(routines.check(step_of(id), AiFeature::Chat).await, Ok(()));
 }
 
 #[tokio::test]

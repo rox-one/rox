@@ -13,10 +13,11 @@ mod test;
 /// Whether a routine may spend its owner's AI allowance now.
 pub trait RoutineConsents: Send + Sync + 'static {
     /// Succeeds only under a consent of `run`'s routine that is confirmed at
-    /// this moment. A refusal has the owner asked for one.
+    /// this moment, or while `run` has free AI that covers `feature`. A refusal
+    /// has the owner asked for a consent.
     /// [`AiAdmissionError::RoutineConsent`] refuses the work;
     /// [`AiAdmissionError::Unavailable`] when it can't be read.
-    fn check(&self, run: RoutineRun) -> AdmissionFuture<'_>;
+    fn check(&self, run: RoutineRun, feature: AiFeature) -> AdmissionFuture<'_>;
 }
 
 /// Asks for the routine's consent before `inner` when the request being
@@ -40,7 +41,7 @@ impl AiAdmissionService for RoutineConsentAdmission {
         let run = context::current_routine_run().filter(|_| is_billable_feature(feature));
         Box::pin(async move {
             if let Some(run) = run {
-                self.consents.check(run).await?;
+                self.consents.check(run, feature).await?;
             }
             self.inner.admit(user, feature).await
         })
@@ -52,7 +53,7 @@ impl AiAdmissionService for RoutineConsentAdmission {
 pub struct NoRoutineRequests;
 
 impl RoutineConsents for NoRoutineRequests {
-    fn check(&self, _: RoutineRun) -> AdmissionFuture<'_> {
+    fn check(&self, _: RoutineRun, _: AiFeature) -> AdmissionFuture<'_> {
         Box::pin(async { Err(AiAdmissionError::RoutineConsent) })
     }
 }

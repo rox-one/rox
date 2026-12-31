@@ -13,6 +13,7 @@ use scheduled_action_core::sponsorship::{
 };
 
 use super::*;
+use crate::pg_bot_routines::test::insert_agent;
 use crate::pg_payer_resolver::PgPayerResolver;
 use crate::pg_scheduled_action_repo::PgScheduledActionRepo;
 use crate::pg_scheduled_action_repo::test::{
@@ -25,7 +26,11 @@ fn user(id: &'static str) -> RoxUserIdStr<'static> {
     RoxUserIdStr::parse_from_str(id).expect("valid user id")
 }
 
-fn consent(action_id: Uuid, ceiling_micro_usd: i64, digest: &str) -> NewSponsorshipConsent {
+pub(crate) fn consent(
+    action_id: Uuid,
+    ceiling_micro_usd: i64,
+    digest: &str,
+) -> NewSponsorshipConsent {
     consent_starting_at(
         action_id,
         ceiling_micro_usd,
@@ -1413,7 +1418,7 @@ async fn a_refused_step_is_stored_as_paid_and_pauses_the_schedule(pool: PgPool) 
     let gate =
         RepositorySponsorshipGate::new(Arc::new(PgSponsorshipRepo::new(pool.clone(), actions)));
 
-    gate.authorize_spending(id, Some(0))
+    gate.authorize_spending(id, Some(0), None)
         .await
         .expect_err("no consent was given");
 
@@ -1425,4 +1430,47 @@ async fn a_refused_step_is_stored_as_paid_and_pauses_the_schedule(pool: PgPool) 
             .expect("action should load");
     assert_eq!(paid_code, serde_json::json!([{ "index": 0 }]));
     assert!(!enabled);
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn free_ai_covers_every_agent_but_one_whose_computer_has_an_account(pool: PgPool) {
+    insert_user(&pool, USER).await;
+    let ours = insert_agent(&pool, USER, "ours", "in-memory").await;
+    let hosted = insert_agent(&pool, USER, "hosted", "roxd").await;
+    sqlx::raw_sql(
+        r#"
+        INSERT INTO hosted_runtime_host (id, name, awake_capacity_units, sold_capacity_units)
+        VALUES ('00000000-0000-0000-0000-000000000001', 'host-1', 8, 8);
+        INSERT INTO hosted_runtime (
+            id, team_id, name, vcpus, memory_gib, disk_gib, catalog_entry,
+            purchase_key, host_id, state, created_by
+        )
+        VALUES (
+            '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003',
+            'Computer', 2, 8, 40, 'standard-v1', 'buy-1',
+            '00000000-0000-0000-0000-000000000001', '{}', 'someone'
+        );
+        INSERT INTO harnesses (id, kind, name, owner_user_id, created_by, computer_id)
+        SELECT '00000000-0000-0000-0000-000000000004', 'roxd', 'Computer', id, id,
+               '00000000-0000-0000-0000-000000000002'
+        FROM "User";
+        UPDATE agent_configs SET harness_id = '00000000-0000-0000-0000-000000000004'
+        WHERE harness = 'roxd';
+        "#,
+    )
+    .execute(&pool)
+    .await
+    .expect("computer should insert");
+    let repo = PgSponsorshipRepo::new(pool.clone(), Arc::new(test_repo(pool.clone())));
+
+    assert!(repo.free_ai_covers(Vec::new()).await.unwrap());
+    assert!(repo.free_ai_covers(vec![ours, hosted]).await.unwrap());
+
+    sqlx::query("UPDATE hosted_runtime SET agent_user_id = $1")
+        .bind(USER)
+        .execute(&pool)
+        .await
+        .expect("account should bind");
+    assert!(!repo.free_ai_covers(vec![ours, hosted]).await.unwrap());
+    assert!(repo.free_ai_covers(vec![ours]).await.unwrap());
 }

@@ -1989,6 +1989,7 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
             &self,
             _: uuid::Uuid,
             _: Option<u16>,
+            _: Option<uuid::Uuid>,
         ) -> futures::future::BoxFuture<'_, anyhow::Result<Option<SponsorshipGrant>>> {
             Box::pin(async { anyhow::bail!("the gateway asks for a queued action's grant") })
         }
@@ -1997,6 +1998,7 @@ data: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\
             &'a self,
             _action: &'a ScheduledAction,
             _queued_grant: Option<&'a SponsorshipGrant>,
+            _run: uuid::Uuid,
         ) -> futures::future::BoxFuture<'a, anyhow::Result<Option<SponsorshipGrant>>> {
             Box::pin(async { Ok(None) })
         }

@@ -6,7 +6,7 @@ const OWNER = 'macro|owner@example.com';
 const RUN = { type: 'agent', id: 'run-1' };
 const MISSING_CONSENT = {
   error:
-    'Paid runs are paused until the responsible user confirms sponsorship consent.',
+    'This routine needs more AI than is free. Its runs are paused until the responsible user confirms sponsorship consent.',
   reason: 'missing_consent',
 };
 const PLAN = {
@@ -35,6 +35,8 @@ async function stubScheduler(
     confirmations?: (number | 'lost')[];
     /** Its payer hasn't agreed to pay for its AI. */
     unpaid?: boolean;
+    /** Its runs are free, so it needs no consent. */
+    freeRuns?: boolean;
   } = {}
 ) {
   const calls = {
@@ -52,6 +54,7 @@ async function stubScheduler(
     requiresPaidSponsorship: true,
     enabled: false,
     status: 'unconfirmed',
+    pauseReason: options.freeRuns ? undefined : 'missing_consent',
     scopeDigest: 'scope',
     termsDigest: 'terms',
     payerUserId: OWNER,
@@ -275,6 +278,29 @@ test('a run nobody agreed to pay for says so, and where to agree', async ({
   await consent.getByRole('button', { name: 'Confirm sponsorship' }).click();
   await expect(toConsent).toHaveCount(0);
   await panel.getByRole('button', { name: 'Review again' }).click();
+  await panel.getByRole('button', { name: 'Confirm and run once' }).click();
+  await expect(panel.getByRole('status')).toContainText('Running');
+});
+
+test('a routine whose runs are free runs without a consent', async ({
+  page,
+}) => {
+  await stubScheduler(page, {
+    confirmations: [200],
+    unpaid: true,
+    freeRuns: true,
+  });
+  await createFromPlan(page);
+  const panel = page.getByRole('region', { name: 'Plan', exact: true });
+  const consent = page.getByRole('region', {
+    name: 'Payment sponsorship consent',
+  });
+  await expect(consent).toContainText('Not needed for free runs');
+  await expect(consent.getByRole('note')).toContainText('$1');
+  await expect(
+    panel.getByRole('button', { name: 'Go to payment consent' })
+  ).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Review plan' }).click();
   await panel.getByRole('button', { name: 'Confirm and run once' }).click();
   await expect(panel.getByRole('status')).toContainText('Running');
 });

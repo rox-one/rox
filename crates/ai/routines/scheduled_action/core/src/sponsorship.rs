@@ -12,6 +12,9 @@
 //! paid send. Legacy schedules without consent and schedules whose confirmed
 //! scope changes automatically pause paid runs and expose a structured pause
 //! reason.
+//!
+//! The runs every user gets free each month need no consent for the AI that is
+//! free in them: see [`FreeAi`].
 
 use std::collections::BTreeMap;
 
@@ -19,7 +22,9 @@ use agent_attribution::context::RoutineRun;
 use ai_admission::bot_limit::BotLimitReached;
 use ai_billing_core::DenyReason;
 use ai_billing_core::admission::{AdmissionFuture, AiAdmissionError, RoutineConsents};
+use ai_usage_core::AiFeature;
 use anyhow::Result;
+use bot_id::BotId;
 use chrono::{DateTime, Utc};
 use futures::future::BoxFuture;
 use routine_program::{RoutineProgram, Step};
@@ -100,7 +105,7 @@ impl SponsorshipPauseReason {
     pub fn message(self) -> &'static str {
         match self {
             Self::MissingConsent => {
-                "Paid runs are paused until the responsible user confirms sponsorship consent."
+                "This routine needs more AI than is free. Its runs are paused until the responsible user confirms sponsorship consent."
             }
             Self::ScopeChanged => {
                 "Paid runs were paused because the schedule's actions or trigger conditions changed."
@@ -936,24 +941,39 @@ pub trait ScheduledSponsorshipGate: Send + Sync + 'static {
         action_id: Uuid,
     ) -> BoxFuture<'_, Result<Option<SponsorshipGrant>>>;
 
+    /// Check that `action` may be tried out now. A trial's AI is never free, so
+    /// it needs the owner's consent; unlike the other checks a refusal pauses
+    /// nothing, as the routine itself may run without one.
+    fn authorize_trial<'a>(
+        &'a self,
+        action: &'a ScheduledAction,
+    ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
+        self.authorize_queue_start(action)
+    }
+
     /// Check that `action_id` may spend at this moment, for a paid call that
     /// its code step at `step` among all its steps is making. Unlike the other
     /// checks it never answers that the code is free: it is spending, whatever
-    /// its check found. `None` only for a personal bot's routine, which its
-    /// owner's daily limit pays for. On failure it records the step as paid and
+    /// its check found. `None` for a personal bot's routine, which its owner's
+    /// daily limit pays for, and while `free_run`, the run whose own AI this
+    /// is, still has free AI. On failure it records the step as paid and
     /// pauses paid runs, so the owner is asked for consent.
     fn authorize_spending(
         &self,
         action_id: Uuid,
         step: Option<u16>,
+        free_run: Option<Uuid>,
     ) -> BoxFuture<'_, Result<Option<SponsorshipGrant>>>;
 
     /// Re-check immutable terms version, current persisted scope, payer, and
-    /// membership generation before each new paid send. Pauses paid runs on failure.
+    /// membership generation before each new paid send of `run`. `None` also
+    /// while that run's AI is free and no consent covers it. Pauses paid runs on
+    /// failure.
     fn authorize_paid_send<'a>(
         &'a self,
         action: &'a ScheduledAction,
         queued_grant: Option<&'a SponsorshipGrant>,
+        run: Uuid,
     ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>>;
 
     /// View current sponsorship terms, bindings, and pause reason for an action.
@@ -1006,6 +1026,43 @@ pub trait ScheduledSponsorshipGate: Send + Sync + 'static {
     }
 }
 
+/// How often a run that goes on without a consent is asked whether it still may.
+const FREE_AI_POLL: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Do `work`, an agent's turn in `run` of `action`, stopping it once the run
+/// needs a consent it doesn't have. A run under `grant` needs no watch: its
+/// sends are held to the grant's ceiling. Nor does a personal bot's, which has
+/// a cap.
+pub(crate) async fn while_paid_for<T>(
+    gate: &dyn ScheduledSponsorshipGate,
+    action: &ScheduledAction,
+    grant: Option<&SponsorshipGrant>,
+    run: Uuid,
+    work: impl Future<Output = Result<T>>,
+) -> Result<T> {
+    if grant.is_some() || action.bot.is_some() {
+        return work.await;
+    }
+    let refused = async {
+        loop {
+            tokio::time::sleep(FREE_AI_POLL).await;
+            match gate.authorize_paid_send(action, None, run).await {
+                Ok(None) => {}
+                // Its owner agreed to pay since.
+                Ok(Some(_)) => std::future::pending().await,
+                Err(error) if error.is::<SponsorshipDenied>() => return error,
+                Err(error) => {
+                    tracing::warn!(?error, %run, "could not tell whether a run may go on unpaid");
+                }
+            }
+        }
+    };
+    tokio::select! {
+        done = work => done,
+        error = refused => Err(error),
+    }
+}
+
 /// Answers AI admission for the routine a request's code runs in, from its
 /// live sponsorship.
 pub struct SponsoredRoutines(std::sync::Arc<dyn ScheduledSponsorshipGate>);
@@ -1018,10 +1075,17 @@ impl SponsoredRoutines {
 }
 
 impl RoutineConsents for SponsoredRoutines {
-    fn check(&self, run: RoutineRun) -> AdmissionFuture<'_> {
+    fn check(&self, run: RoutineRun, feature: AiFeature) -> AdmissionFuture<'_> {
         let routine_id = run.routine_id;
+        // An agent session the code starts outlives the call, and what it
+        // spends isn't the run's: that is never free.
+        let free_run = (feature != AiFeature::AgentSession).then_some(run.run_id);
         Box::pin(async move {
-            match self.0.authorize_spending(routine_id, run.step).await {
+            match self
+                .0
+                .authorize_spending(routine_id, run.step, free_run)
+                .await
+            {
                 Ok(_) => Ok(()),
                 Err(error) if error.downcast_ref::<SponsorshipDenied>().is_some() => {
                     Err(AiAdmissionError::RoutineConsent)
@@ -1067,6 +1131,7 @@ impl ScheduledSponsorshipGate for DisabledSponsorshipGate {
         &self,
         _action_id: Uuid,
         _step: Option<u16>,
+        _free_run: Option<Uuid>,
     ) -> BoxFuture<'_, Result<Option<SponsorshipGrant>>> {
         Box::pin(async { anyhow::bail!("this host enforces no routine consents") })
     }
@@ -1075,6 +1140,7 @@ impl ScheduledSponsorshipGate for DisabledSponsorshipGate {
         &'a self,
         _action: &'a ScheduledAction,
         queued_grant: Option<&'a SponsorshipGrant>,
+        _run: Uuid,
     ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
         let cloned = queued_grant.cloned();
         Box::pin(async move { Ok(cloned) })
@@ -1171,6 +1237,18 @@ pub trait SponsorshipRepository: Send + Sync + 'static {
         revoked_by: &'a RoxUserIdStr<'static>,
     ) -> BoxFuture<'a, Result<Option<SponsorshipRecord>>>;
 
+    /// Whether the AI of the runs every user gets free each month covers what
+    /// `agents` spend: none of them bills an account of its own, whose calls
+    /// can't be told to be a run's.
+    fn free_ai_covers(&self, _agents: Vec<BotId>) -> BoxFuture<'_, Result<bool>> {
+        Box::pin(async { Ok(false) })
+    }
+
+    /// Whether `run` is in progress and its next AI call is free.
+    fn has_free_ai(&self, _run: Uuid) -> BoxFuture<'_, Result<bool>> {
+        Box::pin(async { Ok(false) })
+    }
+
     /// Atomically reserve a hold against the terms spend ledger.
     fn reserve_hold(
         &self,
@@ -1206,11 +1284,71 @@ impl<R> RepositorySponsorshipGate<R> {
     }
 }
 
+/// What a paid schedule may do without a consent, as the AI of the runs every
+/// user gets free each month costs its owner nothing.
+#[derive(Debug, Clone, Copy)]
+enum FreeAi {
+    /// Start a run. Whether its AI is free is known once it began.
+    Start,
+    /// Spend in this run, while it has free AI.
+    Run(Uuid),
+    /// Nothing.
+    None,
+}
+
+/// The agents `action`'s program runs. `None` for one that can't be read.
+fn agents(action: &ScheduledAction) -> Option<Vec<BotId>> {
+    let program = RoutineProgram::from_task(&action.task).ok()?;
+    program
+        .agent_steps()
+        .into_iter()
+        .map(|step| Some(ResolvedTaskTarget::of(step).ok()?.session_target().0))
+        .collect()
+}
+
 impl<R: SponsorshipRepository> RepositorySponsorshipGate<R> {
+    /// Whether `action`, which no consent covers, may do `what` all the same.
+    /// Weighing trigger conditions is never free, so one with conditions
+    /// starts no run.
+    async fn goes_free(&self, action: &ScheduledAction, what: FreeAi) -> Result<bool> {
+        let may = match what {
+            FreeAi::Start => !summarize_trigger(&action.trigger).has_conditions,
+            FreeAi::Run(run) => self.repo.has_free_ai(run).await?,
+            FreeAi::None => false,
+        };
+        let Some(agents) = agents(action).filter(|_| may) else {
+            return Ok(false);
+        };
+        self.repo.free_ai_covers(agents).await
+    }
+
+    /// `view` of `action`, which nothing pauses while its runs may go on
+    /// without a consent.
+    async fn with_free_runs(
+        &self,
+        view: SponsorshipView,
+        action: &ScheduledAction,
+        payer: &PayerContext,
+    ) -> Result<SponsorshipView> {
+        if view.pause_reason.is_none()
+            || !payer.payer_eligible
+            || !self.goes_free(action, FreeAi::Start).await?
+        {
+            return Ok(view);
+        }
+        Ok(SponsorshipView {
+            enabled: action.enabled,
+            pause_reason: None,
+            pause_reason_message: None,
+            ..view
+        })
+    }
+
     async fn evaluate_live(
         &self,
         passed_action: &ScheduledAction,
         queued_grant: Option<&SponsorshipGrant>,
+        free: FreeAi,
     ) -> Result<Option<SponsorshipGrant>> {
         let action_id = passed_action
             .id
@@ -1225,6 +1363,10 @@ impl<R: SponsorshipRepository> RepositorySponsorshipGate<R> {
         let live_scope_digest = compute_scope_digest(live_action);
         if live_scope_digest != compute_scope_digest(passed_action) {
             if requires_paid_sponsorship(live_action) || requires_paid_sponsorship(passed_action) {
+                // An edit leaves a run no consent pays for as it began.
+                if queued_grant.is_none() && self.goes_free(passed_action, free).await? {
+                    return Ok(None);
+                }
                 // Only pause if latest consent isn't already confirmed for the modified live scope.
                 if latest.as_ref().is_none_or(|r| {
                     !consent_covers(&r.scope_digest, live_action)
@@ -1275,6 +1417,7 @@ impl<R: SponsorshipRepository> RepositorySponsorshipGate<R> {
                 Ok(Some(grant))
             }
             Ok(None) => Ok(None),
+            Err(_) if payer.payer_eligible && self.goes_free(live_action, free).await? => Ok(None),
             Err(reason) => {
                 // Keep consent_revoked status if already revoked, while ensuring schedule
                 // paid runs are paused.
@@ -1294,7 +1437,7 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
         &'a self,
         action: &'a ScheduledAction,
     ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
-        Box::pin(async move { self.evaluate_live(action, None).await })
+        Box::pin(async move { self.evaluate_live(action, None, FreeAi::Start).await })
     }
 
     fn authorize_queued_action_id(
@@ -1305,7 +1448,7 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
             let (Some(action), _) = self.repo.load_latest_for_action(action_id).await? else {
                 return Err(SponsorshipDenied::from(SponsorshipPauseReason::MissingConsent).into());
             };
-            self.evaluate_live(&action, None).await
+            self.evaluate_live(&action, None, FreeAi::Start).await
         })
     }
 
@@ -1313,13 +1456,18 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
         &self,
         action_id: Uuid,
         step: Option<u16>,
+        free_run: Option<Uuid>,
     ) -> BoxFuture<'_, Result<Option<SponsorshipGrant>>> {
         Box::pin(async move {
+            let free = free_run.map_or(FreeAi::None, FreeAi::Run);
             let (Some(action), latest) = self.repo.load_latest_for_action(action_id).await? else {
                 return Err(SponsorshipDenied::from(SponsorshipPauseReason::MissingConsent).into());
             };
-            if let Some(grant) = self.evaluate_live(&action, None).await? {
+            if let Some(grant) = self.evaluate_live(&action, None, free).await? {
                 return Ok(Some(grant));
+            }
+            if requires_paid_sponsorship(&action) {
+                return Ok(None);
             }
 
             // Its last check found nothing paid: the call is hidden from the
@@ -1332,6 +1480,9 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
                 .await?;
             let reason = match evaluate_consent(&action, latest.as_ref(), &payer, Utc::now()) {
                 Ok(grant) => return Ok(Some(grant)),
+                Err(_) if payer.payer_eligible && self.goes_free(&action, free).await? => {
+                    return Ok(None);
+                }
                 Err(reason) => reason,
             };
 
@@ -1354,8 +1505,31 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
         &'a self,
         action: &'a ScheduledAction,
         queued_grant: Option<&'a SponsorshipGrant>,
+        run: Uuid,
     ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
-        Box::pin(async move { self.evaluate_live(action, queued_grant).await })
+        Box::pin(async move {
+            self.evaluate_live(action, queued_grant, FreeAi::Run(run))
+                .await
+        })
+    }
+
+    fn authorize_trial<'a>(
+        &'a self,
+        action: &'a ScheduledAction,
+    ) -> BoxFuture<'a, Result<Option<SponsorshipGrant>>> {
+        Box::pin(async move {
+            let action_id = action
+                .id
+                .ok_or_else(|| SponsorshipDenied::from(SponsorshipPauseReason::MissingConsent))?;
+            let (_, latest) = self.repo.load_latest_for_action(action_id).await?;
+            let since = latest.as_ref().map(|record| record.term.starts_at.get());
+            let payer = self
+                .repo
+                .resolve_payer_context(action.owner_user()?, Some(action_id), since)
+                .await?;
+            evaluate_sponsorship(action, latest.as_ref(), &payer, Utc::now())
+                .map_err(|reason| SponsorshipDenied::from(reason).into())
+        })
     }
 
     fn view_sponsorship<'a>(
@@ -1377,12 +1551,8 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
                     latest.as_ref().map(|r| r.term.starts_at.get()),
                 )
                 .await?;
-            Ok(build_sponsorship_view(
-                current,
-                latest.as_ref(),
-                &payer,
-                Utc::now(),
-            ))
+            let view = build_sponsorship_view(current, latest.as_ref(), &payer, Utc::now());
+            self.with_free_runs(view, current, &payer).await
         })
     }
 
@@ -1506,12 +1676,8 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
                     latest.as_ref().map(|r| r.term.starts_at.get()),
                 )
                 .await?;
-            Ok(build_sponsorship_view(
-                current,
-                latest.as_ref(),
-                &payer,
-                Utc::now(),
-            ))
+            let view = build_sponsorship_view(current, latest.as_ref(), &payer, Utc::now());
+            self.with_free_runs(view, current, &payer).await
         })
     }
 
@@ -1531,7 +1697,11 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
             let Some(action) = persisted_action else {
                 anyhow::bail!("scheduled action not found for sponsorship hold");
             };
-            if self.evaluate_live(&action, Some(grant)).await?.is_none() {
+            if self
+                .evaluate_live(&action, Some(grant), FreeAi::None)
+                .await?
+                .is_none()
+            {
                 return Ok(None);
             }
             match self.repo.reserve_hold(request).await? {
@@ -1578,7 +1748,10 @@ impl<R: SponsorshipRepository> ScheduledSponsorshipGate for RepositorySponsorshi
             let Some(action_id) = action.id else {
                 return Ok(());
             };
-            let requires_paid = requires_paid_sponsorship(action);
+            // One whose runs may go on without a consent stays as it is: the
+            // run asks for one when it spends more than is free.
+            let requires_paid =
+                requires_paid_sponsorship(action) && !self.goes_free(action, FreeAi::Start).await?;
             let (_, latest) = self.repo.load_latest_for_action(action_id).await?;
             let Some(record) = latest else {
                 // Legacy/unconfirmed schedule changed before confirmation; if paid, ensure paused.
