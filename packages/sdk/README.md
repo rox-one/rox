@@ -1305,7 +1305,8 @@ macro.events.on('agent_session.settled', async ({ metadata, session, thread }) =
 To receive the same events as HTTPS POSTs instead of (or in addition to) SSE,
 register a webhook and pass a `webhookSecret` (or set `ROX_WEBHOOK_SECRET`).
 Use a framework like Hono or Express to handle the request; the SDK verifies
-the signature and dispatches.
+the signature and dispatches. The Fetch handler rejects request bodies larger
+than 1 MiB with HTTP 413 before full buffering or signature verification.
 
 ```ts
 const macro = new Rox({
