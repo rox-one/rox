@@ -46,13 +46,6 @@
   gap: 10px;
   margin-top: 10px;
 }
-.rx-end .rx-button-line {
-  background: rgb(255 255 255 / 5%);
-  color: var(--rx-ink);
-}
-.rx-end .rx-button-line:hover {
-  background: rgb(255 255 255 / 10%);
-}
 
 /* The board: every cell is a quarter wide and stands where its numbers say. */
 .rx-board {

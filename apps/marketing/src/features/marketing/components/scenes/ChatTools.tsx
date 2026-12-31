@@ -11,7 +11,7 @@ export const TOOLS = [
   { id: 'call', icon: 'call', title: 'Созвон', note: 'идёт' },
   { id: 'files', icon: 'drive', title: 'Файлы', note: '12' },
   { id: 'review', icon: 'review', title: 'GitHub', note: '2' },
-  { id: 'routine', icon: 'routine', title: 'Автоматизации', note: '3' },
+  { id: 'routine', icon: 'routine', title: 'Сценарии', note: '3' },
 ] as const satisfies readonly {
   id: string;
   icon: SiteIconName;

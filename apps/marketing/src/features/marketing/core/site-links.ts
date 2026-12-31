@@ -154,7 +154,7 @@ const AI_LINKS: readonly ProductLink[] = [
   },
   {
     icon: 'routine',
-    title: 'Автоматизации',
+    title: 'Сценарии',
     description: 'Запуск по расписанию и событию',
     href: '/routines',
   },

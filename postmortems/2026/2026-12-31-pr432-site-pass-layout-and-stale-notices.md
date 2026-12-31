@@ -1,6 +1,6 @@
 ---
 pr: 432
-title: "fix(marketing): correct layout, stale notices and names on the home page and guides"
+title: "fix(marketing): correct layout, stale notices on the home page and guides"
 date: 2026-12-31
 area: "marketing"
 crates:
@@ -14,19 +14,18 @@ severity: user-facing
 source: written
 ---
 
-# fix(marketing): correct layout, stale notices and names on the home page and guides
+# fix(marketing): correct layout, stale notices on the home page and guides
 
 [#432](https://github.com/rox-one/rox/pull/432).
 
 ## Symptom
 
 - GitHub was marked as coming soon three days after it opened in the app.
-- The site named a section differently from the app and the guides.
 - One Russian guide was shown in English, and pictures in Russian guides had
   English text.
 - English guides promised mail, calendars and imports that cannot be connected
   yet, while the Russian ones said so.
-- Words broke in the middle or were clipped in the automation scene, and prices
+- Words broke in the middle or were clipped in the routine scene, and prices
   on the model cards stood at different heights.
 
 ## Root cause
@@ -39,7 +38,7 @@ were added to the Russian guides only.
 ## Fix
 
 The GitHub switch is open and the texts name only what the read-only connection
-does. The section has one name. The translation hash is recorded, the pictures
+does. The translation hash is recorded, the pictures
 take the language of the guide, and the English guides carry the same notices.
 The layout rules are corrected at the widths where they failed.
 

@@ -194,7 +194,7 @@ export function ProductLayout(props: {
       <PageQuestions
         items={page.questions.map(({ q, a }) => ({ q, a: <p>{a}</p> }))}
       />
-      <ClosingCall plans />
+      <ClosingCall />
     </Page>
   );
 }

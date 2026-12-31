@@ -659,7 +659,7 @@ export function SketchStory() {
 /** An instruction in plain words. */
 export function WordsStory() {
   return (
-    <Story icon="routine" title="Новая автоматизация" beats={6}>
+    <Story icon="routine" title="Новый сценарий" beats={6}>
       {(at) => (
         <div class="rs-two">
           <div class="rs-card-quiet">

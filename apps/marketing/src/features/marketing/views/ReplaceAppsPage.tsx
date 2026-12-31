@@ -257,7 +257,7 @@ export default function ReplaceAppsPage() {
       <section class="rx-section" aria-label="Сравнение расходов">
         <Costs />
       </section>
-      <ClosingCall plans />
+      <ClosingCall />
     </Page>
   );
 }

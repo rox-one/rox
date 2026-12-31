@@ -290,7 +290,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <ClosingCall plans />
+      <ClosingCall />
     </main>
   );
 }

@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, For, onCleanup, onMount } from 'solid-js';
 import { MODULES } from '../core/modules';
 import { toneOf } from '../core/tones';
 import { isCalm, stopAll, whenSeen } from '../primitives/motion';
@@ -116,7 +116,7 @@ function PartsBoard() {
 }
 
 /** Every page closes with the same call. */
-export function ClosingCall(props: { plans?: boolean }) {
+export function ClosingCall() {
   return (
     <section class="rx-section rx-closing" aria-labelledby="rx-begin">
       <div class="rx-end">
@@ -130,11 +130,6 @@ export function ClosingCall(props: { plans?: boolean }) {
           <p>Начните один или позовите команду.</p>
           <div class="rx-end-actions">
             <SignupButton event="closing" big />
-            <Show when={props.plans}>
-              <a class="rx-button rx-button-big rx-button-line" href="/pricing">
-                Тарифы и модели
-              </a>
-            </Show>
           </div>
         </div>
         <PartsBoard />

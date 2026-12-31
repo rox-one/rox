@@ -141,7 +141,7 @@ export function RoutineScene() {
           icon: props.step.icon,
           title: props.step.title,
           note: !on()
-            ? 'Автоматизация остановлена'
+            ? 'Сценарий остановлен'
             : props.off
               ? 'В этот раз пропущен'
               : {
@@ -169,7 +169,7 @@ export function RoutineScene() {
     <div class="rs-panel rs-routine" ref={scene.ref}>
       <div class="rs-head">
         <Pills
-          label="Пример автоматизации"
+          label="Пример сценария"
           options={ROUTINES}
           value={routine().id}
           onPick={(id) => {
@@ -185,12 +185,12 @@ export function RoutineScene() {
           class="rs-switch"
           role="switch"
           aria-checked={on()}
-          aria-label="Автоматизация включена"
+          aria-label="Сценарий включён"
           onClick={() => setOn(!on())}
           ref={hint(() =>
             on()
-              ? 'Автоматизация включена. Нажмите, чтобы остановить'
-              : 'Автоматизация остановлена. Нажмите, чтобы включить'
+              ? 'Сценарий включён. Нажмите, чтобы остановить'
+              : 'Сценарий остановлен. Нажмите, чтобы включить'
           )}
         >
           <i />
@@ -214,9 +214,7 @@ export function RoutineScene() {
                 {current.ask}
               </b>
               <fieldset class="rs-ways">
-                <legend class="rx-sr-only">
-                  Каким путём пойдёт автоматизация
-                </legend>
+                <legend class="rx-sr-only">Каким путём пойдёт сценарий</legend>
                 <For each={WAYS}>
                   {(item) => (
                     <button

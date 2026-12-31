@@ -164,7 +164,7 @@ export function RouteDownload() {
           <DevicesScene />
         </div>
       </div>
-      <ClosingCall plans />
+      <ClosingCall />
     </Page>
   );
 }
