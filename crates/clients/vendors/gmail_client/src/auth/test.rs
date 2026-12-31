@@ -62,3 +62,33 @@ async fn jwks_defaults_to_zero_for_invalid_cache_control() {
         .expect("JWKS should decode");
     assert_eq!(keys.max_age_seconds, 0);
 }
+
+fn claims(email: &str, email_verified: bool) -> GoogleJwtClaims {
+    GoogleJwtClaims {
+        iss: "https://accounts.google.com".into(),
+        sub: "100000000000000000001".into(),
+        aud: "test-audience".into(),
+        iat: 1,
+        exp: 2,
+        email: email.into(),
+        email_verified,
+    }
+}
+
+#[test]
+fn only_the_exact_verified_push_principal_is_authorized() {
+    let expected = "gmail-push@example.iam.gserviceaccount.com";
+
+    assert!(verify_google_push_principal(claims(expected, true), expected).is_ok());
+    assert!(matches!(
+        verify_google_push_principal(
+            claims("other-push@example.iam.gserviceaccount.com", true),
+            expected
+        ),
+        Err(JwtVerificationError::InvalidPrincipal)
+    ));
+    assert!(matches!(
+        verify_google_push_principal(claims(expected, false), expected),
+        Err(JwtVerificationError::InvalidPrincipal)
+    ));
+}

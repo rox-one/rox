@@ -139,6 +139,10 @@ pub(crate) fn service_env(addresses: &Addresses<'_>) -> BTreeMap<String, String>
             "GMAIL_GCP_QUEUE",
             "projects/email-e2e/topics/gmail".to_owned(),
         ),
+        (
+            "GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL",
+            gmail_emulator::PUSH_SERVICE_ACCOUNT_EMAIL.to_owned(),
+        ),
         ("INTERNAL_API_KEY", INTERNAL_API_KEY.to_owned()),
         // Both services run the IMAP engine in process and need its key at
         // boot; only IMAP scenarios give them a KMS that holds it.

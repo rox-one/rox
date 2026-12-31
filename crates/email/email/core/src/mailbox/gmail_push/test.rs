@@ -394,6 +394,7 @@ async fn every_other_verification_error_is_terminal_without_refresh() {
         JwtVerificationError::MissingKid,
         JwtVerificationError::InvalidAudience,
         JwtVerificationError::InvalidIssuer,
+        JwtVerificationError::InvalidPrincipal,
         JwtVerificationError::UnsupportedKeyType("EC".into()),
         JwtVerificationError::HeaderDecodeError(anyhow::anyhow!("header")),
         JwtVerificationError::DecodingKeyCreationError(anyhow::anyhow!("key")),

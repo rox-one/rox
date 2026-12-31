@@ -12,6 +12,8 @@ env_vars! {
     pub struct RoxDbUrl;
     pub struct RedisUri;
     pub struct GmailGcpQueue;
+    #[derive(Clone)]
+    pub struct GmailPushServiceAccountEmail;
     #[derive(Debug)]
     pub struct AttachmentBucket;
     pub struct NotificationsEnabled;
@@ -86,6 +88,10 @@ pub struct Config {
 
     /// The GCP queue name that has the subscription that hits our webhook endpoint
     pub gmail_gcp_queue: GmailGcpQueue,
+
+    /// Exact verified email claim of the service account authorized to push
+    /// Gmail notifications.
+    pub gmail_push_service_account_email: GmailPushServiceAccountEmail,
 
     /// The amount of time to delay processing of a sent message (undo send window) - default 10s
     #[rox_config_default(10)]

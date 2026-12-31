@@ -55,7 +55,8 @@ impl GmailApiClientRepository {
             .map_err(map_gmail_error)
     }
 
-    /// Verifies a Gmail webhook JWT with previously fetched Google public keys.
+    /// Verifies a Gmail webhook JWT with previously fetched Google public keys
+    /// and the exact service-account email authorized to publish notifications.
     ///
     /// This provider-specific authentication operation does not belong to the
     /// neutral email capability traits.
@@ -63,8 +64,13 @@ impl GmailApiClientRepository {
         &self,
         token: &str,
         public_keys: KeyMap,
+        expected_service_account_email: &str,
     ) -> Result<GoogleJwtClaims, JwtVerificationError> {
-        self.client.verify_google_token(token, public_keys)
+        self.client.verify_google_token(
+            token,
+            public_keys,
+            expected_service_account_email,
+        )
     }
 }
 

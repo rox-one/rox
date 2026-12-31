@@ -71,6 +71,7 @@ use tokio_util::task::TaskTracker;
 pub use calendar::{AccessRole, CalendarSummary, ChannelSummary, ResourceState};
 pub use control::{AttendeeResponse, MessageSummary};
 pub use fault::{Fault, FaultError, Route};
+pub use push::PUSH_SERVICE_ACCOUNT_EMAIL;
 pub use seed::{
     DEFAULT_PUSH_AUDIENCE, NewAttachment, NewEvent, NewMessage, PushConfig, Seed, SeedCalendar,
     SeedContact, SeedError, SeedLabel, SeedMailbox, SeedReminder, SeedSendAs,

@@ -194,6 +194,9 @@ pub enum JwtVerificationError {
     #[error("Invalid issuer.")]
     InvalidIssuer,
 
+    #[error("Token principal is not authorized for Gmail push notifications")]
+    InvalidPrincipal,
+
     #[error("Token expired at: {0}")]
     TokenExpired(chrono::DateTime<chrono::Utc>),
 
