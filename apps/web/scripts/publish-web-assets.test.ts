@@ -40,6 +40,7 @@ function publishingFixture() {
     'assets/font-abcdefgh.woff2': 'font',
     'assets/other-abcdefgh.wasm': 'unrelated wasm',
     'app-archive.zip': 'must not overwrite the managed archive',
+    'app-archive.zip.sig': 'must not overwrite managed signature metadata',
   })) {
     mkdirSync(dirname(join(dist, path)), { recursive: true });
     writeFileSync(join(dist, path), content);
@@ -49,6 +50,10 @@ function publishingFixture() {
   writeFileSync(join(dist, 'assets/cache_wasm_bg-hash.wasm.br'), compressed);
   writeFileSync(join(bucket, 'app/index.html'), 'previous entrypoint');
   writeFileSync(join(bucket, 'app/app-archive.zip'), 'managed archive');
+  writeFileSync(
+    join(bucket, 'app/app-archive.zip.sig'),
+    'managed signature metadata'
+  );
   writeFileSync(join(bucket, 'app/retained-old.js'), 'old build');
   writeFileSync(log, '');
   copyFileSync(
@@ -121,6 +126,9 @@ describe('web build publication', () => {
       readFileSync(join(fixture.bucket, 'app/app-archive.zip'), 'utf8')
     ).toBe('managed archive');
     expect(
+      readFileSync(join(fixture.bucket, 'app/app-archive.zip.sig'), 'utf8')
+    ).toBe('managed signature metadata');
+    expect(
       readFileSync(join(fixture.bucket, 'app/retained-old.js'), 'utf8')
     ).toBe('old build');
     expect(
@@ -161,6 +169,9 @@ describe('web build publication', () => {
     expect(
       readFileSync(join(fixture.bucket, 'app/app-archive.zip'), 'utf8')
     ).toBe('managed archive');
+    expect(
+      readFileSync(join(fixture.bucket, 'app/app-archive.zip.sig'), 'utf8')
+    ).toBe('managed signature metadata');
   });
 
   it('repairs cache metadata even when immutable bytes did not change', () => {

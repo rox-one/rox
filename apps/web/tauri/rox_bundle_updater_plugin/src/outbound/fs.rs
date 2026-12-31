@@ -4,6 +4,7 @@ use crate::domain::{
     models::{UnzipError, UnzipRequest},
     ports::{BundleAssetRepo, FsRepo},
 };
+use base64::Engine;
 use digest::Digest;
 use sha2::Sha256;
 use std::path::PathBuf;
@@ -69,21 +70,33 @@ fn map_zip_err(err: ZipError) -> UnzipError {
 }
 
 impl FsRepo for FileSystem {
-    async fn verify_checksum<P: AsRef<std::path::Path> + Send>(
+    async fn verify_archive<P: AsRef<std::path::Path> + Send>(
         &self,
         path: P,
-        expected: &str,
+        expected_checksum: &str,
+        signature: &str,
+        public_key: &str,
     ) -> Result<(), UnzipError> {
         let path = path.as_ref().to_path_buf();
-        let expected = expected.to_owned();
-        let mut file = tokio::fs::File::open(&path).await?.into_std().await;
+        let expected = expected_checksum.to_owned();
+        let signature = signature.to_owned();
+        let public_key = public_key.to_owned();
         tokio::task::spawn_blocking(move || {
-            let mut hasher = Sha256::new();
-            std::io::copy(&mut file, &mut hasher)?;
-            let actual = format!("{:x}", hasher.finalize());
+            let bytes = std::fs::read(path)?;
+            let actual = format!("{:x}", Sha256::digest(&bytes));
             if actual != expected {
                 return Err(UnzipError::ChecksumMismatch { expected, actual });
             }
+
+            let public_key = decode_minisign(&public_key)
+                .and_then(|key| minisign_verify::PublicKey::decode(&key).ok())
+                .ok_or(UnzipError::SignatureInvalid)?;
+            let signature = decode_minisign(&signature)
+                .and_then(|signature| minisign_verify::Signature::decode(&signature).ok())
+                .ok_or(UnzipError::SignatureInvalid)?;
+            public_key
+                .verify(&bytes, &signature, true)
+                .map_err(|_| UnzipError::SignatureInvalid)?;
             Ok(())
         })
         .await
@@ -211,4 +224,11 @@ impl FsRepo for FileSystem {
         .await
         .unwrap_or_else(|_| vec![Err(std::io::ErrorKind::Other); count])
     }
+}
+
+fn decode_minisign(value: &str) -> Option<String> {
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(value)
+        .ok()?;
+    String::from_utf8(decoded).ok()
 }

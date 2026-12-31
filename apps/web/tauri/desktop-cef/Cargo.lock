@@ -7293,9 +7293,11 @@ dependencies = [
 name = "rox_bundle_updater_plugin"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "digest 0.10.7",
  "futures",
  "jni 0.21.1",
+ "minisign-verify",
  "ndk-context",
  "objc2 0.5.3",
  "objc2-foundation 0.2.2",

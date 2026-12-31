@@ -31,6 +31,8 @@ on:
         required: true
       POSTHOG_API_KEY:
         required: true
+      MACOS_RELEASE_DOPPLER_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       environment:
@@ -85,6 +87,11 @@ jobs:
         with:
           name: web-app-dist-${{ inputs.environment }}
           path: apps/web/dist
+      - name: Sign native bundle archive
+        run: bash scripts/sign-bundle-archive.sh dist
+        env:
+          DOPPLER_TOKEN: ${{ secrets.MACOS_RELEASE_DOPPLER_TOKEN }}
+        working-directory: apps/web
       - name: Install infra dependencies
         run: bun install
         working-directory: infra

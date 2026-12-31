@@ -77,7 +77,7 @@ pub struct BundleManifest {
     pub bundle_build: u64,
     /// Minimum native app build that can safely run this bundle.
     pub min_native_build: u64,
-    /// Platform-specific native minima. Schema 3 requires both mobile platforms.
+    /// Platform-specific native minima. Schemas 3 and 4 require both mobile platforms.
     #[serde(default)]
     pub min_native_builds: Option<MobileBuildMinima>,
     /// Short git SHA used to build the bundle.
@@ -123,11 +123,13 @@ impl BundleManifest {
         match (self.schema_version, &self.min_native_builds, target) {
             (2, None, AllTargets::Mobile(MobileTarget::Android)) => None,
             (2, None, _) => Some(self.min_native_build),
-            (3, Some(builds), AllTargets::Mobile(MobileTarget::Android)) => Some(builds.android),
-            (3, Some(builds), AllTargets::Mobile(MobileTarget::Ios)) => Some(builds.ios),
+            (3 | 4, Some(builds), AllTargets::Mobile(MobileTarget::Android)) => {
+                Some(builds.android)
+            }
+            (3 | 4, Some(builds), AllTargets::Mobile(MobileTarget::Ios)) => Some(builds.ios),
             // Desktop keeps the shared minimum; its release numbers come from
             // hand-typed tags, so they cannot gate updater capabilities.
-            (3, Some(_), AllTargets::Desktop(_)) => Some(self.min_native_build),
+            (3 | 4, Some(_), AllTargets::Desktop(_)) => Some(self.min_native_build),
             _ => None,
         }
     }
@@ -160,6 +162,20 @@ pub struct BundleUpdate {
     pub url: Url,
     /// the expected SHA-256 hex digest of the bundle archive
     pub checksum: String,
+    /// identifies the native-embedded publisher key that authenticates the archive
+    pub signature_key_id: String,
+    /// detached minisign signature over the exact bundle archive bytes
+    pub signature: String,
+}
+
+/// Publisher authentication metadata stored beside the bundle archive.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct BundleArchiveSignature {
+    /// identifies the publisher key that signed the archive
+    pub key_id: String,
+    /// detached minisign signature over the exact archive bytes
+    pub signature: String,
 }
 
 /// A response instructing the client to clear the active OTA bundle.
@@ -190,8 +206,8 @@ pub struct BundleUpdateRequest {
     pub current_bundle_build: u64,
     /// the native app build number
     pub native_build: u64,
-    /// The newest bundle manifest schema the updater reads. Desktop updaters
-    /// that predate schema 3 send none and reject it after downloading.
+    /// The newest bundle manifest schema the updater reads. Schema 4 also
+    /// signals that the updater verifies publisher signatures.
     pub manifest_schema: Option<u64>,
     /// Short git SHA of the commit the running bundle was built from, when the
     /// app knows it. Older apps send none.
@@ -262,6 +278,8 @@ impl BundlePolicyRule {
 pub static BUNDLE_MANIFEST_FILE_NAME: &str = "/app/bundle-manifest.json";
 /// the name of the bundle file as it exists in the s3 bucket
 pub static BUNDLE_ARCHIVE_NAME: &str = "/app/app-archive.zip";
+/// the name of the archive signature metadata in the s3 bucket
+pub static BUNDLE_SIGNATURE_FILE_NAME: &str = "/app/app-archive.zip.sig";
 
 /// the typed of errors that can occur while querying the bundle state
 #[derive(Debug, Error)]
@@ -272,6 +290,9 @@ pub enum UpdateErr {
     /// failed to parse a bundle manifest
     #[error("Failed to parse bundle manifest")]
     Manifest,
+    /// failed to retrieve or parse archive signature metadata
+    #[error("Failed to read bundle signature")]
+    Signature,
     /// failed to parse the update policy
     #[error("Failed to parse bundle update policy")]
     Policy,

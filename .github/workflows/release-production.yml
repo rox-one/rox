@@ -120,6 +120,11 @@ jobs:
         with:
           name: web-app-dist-prod
           path: apps/web/dist
+      - name: Sign native bundle archive
+        run: bash scripts/sign-bundle-archive.sh dist
+        env:
+          DOPPLER_TOKEN: ${{ secrets.MACOS_RELEASE_DOPPLER_TOKEN }}
+        working-directory: apps/web
       - name: Install infra dependencies
         run: bun install
         working-directory: infra

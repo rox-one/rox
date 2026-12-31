@@ -43,13 +43,15 @@ pub trait UpdateRepo: Send + Sync + 'static {
     ) -> impl Future<Output = Result<(), Report<DownloadBundleError>>> + Send;
 }
 
-/// Port for filesystem operations (checksum, extract, I/O).
+/// Port for filesystem operations (archive authentication, extract, I/O).
 pub trait FsRepo: Clone + Send + Sync + 'static {
-    /// Verify that the file at `path` has the expected SHA-256 hex digest.
-    fn verify_checksum<P: AsRef<Path> + Send>(
+    /// Verify the archive digest and its publisher signature before extraction.
+    fn verify_archive<P: AsRef<Path> + Send>(
         &self,
         path: P,
-        expected: &str,
+        expected_checksum: &str,
+        signature: &str,
+        public_key: &str,
     ) -> impl Future<Output = Result<(), UnzipError>> + Send;
 
     /// Extract a zip archive, streaming progress.

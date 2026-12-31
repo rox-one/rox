@@ -4,8 +4,10 @@ name = "rox_bundle_updater_plugin"
 version = "0.1.0"
 
 [dependencies]
+base64 = { workspace = true }
 rootcause = { workspace = true }
 futures = { version = "0.3" }
+minisign-verify = { workspace = true }
 digest = "0.10"
 reqwest = { workspace = true, features = ["json", "stream"] }
 sha2 = "0.10"

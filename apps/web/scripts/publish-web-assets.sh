@@ -10,7 +10,7 @@ script_dir="$(\cd "$(dirname "$0")" && pwd)"
 
 # These URLs name the current build, rather than a content-hashed object.
 entrypoints=('*.html' '*.json' '*.txt' 'sw.js')
-filters=(--exclude 'app-archive.zip')
+filters=(--exclude 'app-archive.zip' --exclude 'app-archive.zip.sig')
 
 case "$phase" in
   assets)

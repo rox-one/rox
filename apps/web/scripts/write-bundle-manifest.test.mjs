@@ -22,7 +22,7 @@ function build(env) {
 
 await test('independent mobile minima use a schema older updaters reject', () => {
   const manifest = build({ MIN_NATIVE_BUILD_ANDROID: '2050001', MIN_NATIVE_BUILD_IOS: '184' });
-  assert.equal(manifest.schemaVersion, 3);
+  assert.equal(manifest.schemaVersion, 4);
   assert.deepEqual(manifest.minNativeBuilds, { android: 2050001, ios: 184 });
 });
 await test('incomplete or unsafe minima fail the build', () => {

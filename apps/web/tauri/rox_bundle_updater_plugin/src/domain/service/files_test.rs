@@ -9,6 +9,7 @@ use super::{
 };
 use crate::domain::{
     completion::{BundleFile, CompletionRecord},
+    models::BundleSigningKeys,
     startup::SavedSelection,
 };
 
@@ -18,8 +19,9 @@ fn seed_listed_bundle(fs: &FakeFs) -> PathBuf {
     let dir = seed_bundle(fs, &cache_dir(), "1", 20, 0);
     fs.write_file(dir.join("assets/startup-1.js"), "console.log(1)");
     let record = CompletionRecord {
+        signature_key_id: "desktop-2026-01".to_string(),
         bundle_build: 20,
-        files: Some(vec![
+        files: vec![
             BundleFile {
                 path: PathBuf::from("assets/startup-1.js"),
                 size: 14,
@@ -32,7 +34,7 @@ fn seed_listed_bundle(fs: &FakeFs) -> PathBuf {
                 path: PathBuf::from("index.html"),
                 size: 13,
             },
-        ]),
+        ],
     };
     fs.write_file(dir.with_extension("complete"), record.render());
     dir
@@ -129,7 +131,17 @@ async fn completed_download_missing_a_listed_file_is_neither_applied_nor_reused(
     let startup = service.load_bundle_root(&cache_dir(), 0).await;
 
     assert_eq!(startup.selection, StartupSelection::Embedded);
-    assert!(find_cached_bundle(&fs, &cache_dir(), 20, 0).await.is_none());
+    assert!(
+        find_cached_bundle(
+            &fs,
+            &cache_dir(),
+            20,
+            0,
+            &BundleSigningKeys::bundled().unwrap(),
+        )
+        .await
+        .is_none()
+    );
 }
 
 #[tokio::test]
@@ -154,8 +166,9 @@ async fn extraction_records_every_file_except_the_archive() {
     assert_eq!(
         CompletionRecord::parse(&record),
         Some(CompletionRecord {
+            signature_key_id: "desktop-2026-01".to_string(),
             bundle_build: 40,
-            files: Some(vec![
+            files: vec![
                 BundleFile {
                     path: PathBuf::from("assets/startup-1.js"),
                     size: 14,
@@ -168,8 +181,18 @@ async fn extraction_records_every_file_except_the_archive() {
                     path: PathBuf::from("index.html"),
                     size: 13,
                 },
-            ]),
+            ],
         })
     );
-    assert!(find_cached_bundle(&fs, &cache, 40, 0).await.is_some());
+    assert!(
+        find_cached_bundle(
+            &fs,
+            &cache,
+            40,
+            0,
+            &BundleSigningKeys::bundled().unwrap(),
+        )
+        .await
+        .is_some()
+    );
 }

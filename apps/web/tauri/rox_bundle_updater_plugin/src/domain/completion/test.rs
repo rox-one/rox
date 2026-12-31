@@ -5,6 +5,7 @@ use super::{BundleFile, CompletionRecord};
 #[test]
 fn record_with_files_round_trips() {
     let record = CompletionRecord::new(
+        "desktop-2026-01".to_string(),
         42,
         vec![
             BundleFile {
@@ -23,20 +24,15 @@ fn record_with_files_round_trips() {
 
     assert_eq!(
         rendered,
-        "42\nfiles 2\n120 index.html\n0 assets/startup 1.js\n"
+        "signed desktop-2026-01\n42\nfiles 2\n120 index.html\n0 assets/startup 1.js\n"
     );
     assert_eq!(CompletionRecord::parse(&rendered), Some(record));
 }
 
 #[test]
-fn record_from_a_release_before_file_lists_has_no_files() {
-    assert_eq!(
-        CompletionRecord::parse("42"),
-        Some(CompletionRecord {
-            bundle_build: 42,
-            files: None,
-        })
-    );
+fn unsigned_legacy_records_are_rejected() {
+    assert_eq!(CompletionRecord::parse("42"), None);
+    assert_eq!(CompletionRecord::parse("42\nfiles 0\n"), None);
 }
 
 #[test]
@@ -44,6 +40,8 @@ fn truncated_or_malformed_records_are_rejected() {
     for contents in [
         "",
         "not-a-build",
+        "signed \n42\nfiles 0\n",
+        "signed key\nnot-a-build\nfiles 0\n",
         "42\n",
         "42\nfiles 2\n120 index.html",
         "42\nfiles 2\n120 index.html\n",
@@ -61,6 +59,7 @@ fn truncated_or_malformed_records_are_rejected() {
 #[test]
 fn file_names_that_break_the_line_format_are_refused() {
     let result = CompletionRecord::new(
+        "desktop-2026-01".to_string(),
         42,
         vec![BundleFile {
             path: PathBuf::from("assets/a\nb.js"),

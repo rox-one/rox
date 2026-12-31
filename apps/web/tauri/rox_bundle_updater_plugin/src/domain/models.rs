@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use strum::IntoStaticStr;
 use thiserror::Error;
@@ -16,7 +17,7 @@ const EMBEDDED_BUNDLE_MARKER: &str = "embedded";
 
 /// Swappable root directory for serving frontend assets.
 pub(crate) enum BundleRoot {
-    /// No selection was persisted; legacy completed downloads may be recovered.
+    /// No selection was persisted; authenticated completed downloads may be recovered.
     Uninitialized,
     /// Explicitly selected embedded assets, including after an OTA revocation.
     Embedded,
@@ -140,7 +141,75 @@ impl BundleRoot {
 
 /// The newest bundle manifest schema this updater reads, sent with each check
 /// so the server never offers desktop a schema it would reject.
-pub const SUPPORTED_MANIFEST_SCHEMA: u64 = 3;
+pub const SUPPORTED_MANIFEST_SCHEMA: u64 = 4;
+
+const BUNDLED_SIGNING_KEYS_JSON: &str = include_str!("../../../bundle-signing-keys.json");
+
+/// Publisher keys embedded into the native application.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BundleSigningKeys {
+    active_key_id: String,
+    keys: Vec<BundleSigningKey>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BundleSigningKey {
+    id: String,
+    public_key: String,
+}
+
+#[derive(Debug, Error)]
+pub(crate) enum BundleSigningKeysError {
+    #[error("Bundle signing key configuration is invalid")]
+    Json(#[from] serde_json::Error),
+    #[error("Bundle signing key configuration has no keys")]
+    Empty,
+    #[error("Bundle signing key configuration has an empty key")]
+    EmptyKey,
+    #[error("Bundle signing key configuration has a duplicate key id")]
+    DuplicateKey,
+    #[error("Bundle signing key configuration does not contain its active key")]
+    ActiveKeyMissing,
+}
+
+impl BundleSigningKeys {
+    /// Read and validate the trust anchors compiled into this native build.
+    pub(crate) fn bundled() -> Result<Self, BundleSigningKeysError> {
+        Self::from_json(BUNDLED_SIGNING_KEYS_JSON)
+    }
+
+    fn from_json(json: &str) -> Result<Self, BundleSigningKeysError> {
+        let keys: Self = serde_json::from_str(json)?;
+        if keys.keys.is_empty() {
+            return Err(BundleSigningKeysError::Empty);
+        }
+        if keys
+            .keys
+            .iter()
+            .any(|key| key.id.is_empty() || key.public_key.is_empty())
+        {
+            return Err(BundleSigningKeysError::EmptyKey);
+        }
+        let mut ids = HashSet::new();
+        if keys.keys.iter().any(|key| !ids.insert(key.id.as_str())) {
+            return Err(BundleSigningKeysError::DuplicateKey);
+        }
+        if !ids.contains(keys.active_key_id.as_str()) {
+            return Err(BundleSigningKeysError::ActiveKeyMissing);
+        }
+        Ok(keys)
+    }
+
+    /// Resolve a key only from this native build's embedded rotation set.
+    pub(crate) fn public_key(&self, key_id: &str) -> Option<&str> {
+        self.keys
+            .iter()
+            .find(|key| key.id == key_id)
+            .map(|key| key.public_key.as_str())
+    }
+}
 
 /// Metadata generated with each JavaScript bundle build.
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
@@ -152,7 +221,7 @@ pub struct BundleManifest {
     pub bundle_build: u64,
     /// Minimum native app build that can safely run this bundle.
     pub min_native_build: u64,
-    /// Independent mobile build minima for schema 3 bundles.
+    /// Independent mobile build minima for schema 3 and 4 bundles.
     #[serde(default)]
     pub min_native_builds: Option<MobileBuildMinima>,
     /// Short git SHA used to build the bundle.
@@ -176,9 +245,9 @@ impl BundleManifest {
         match (self.schema_version, &self.min_native_builds, target) {
             (2, None, Target::Android) => None,
             (2, None, _) => Some(self.min_native_build),
-            (3, Some(builds), Target::Android) => Some(builds.android),
-            (3, Some(builds), Target::Ios) => Some(builds.ios),
-            (3, Some(_), Target::Darwin | Target::Linux | Target::Windows) => {
+            (3 | 4, Some(builds), Target::Android) => Some(builds.android),
+            (3 | 4, Some(builds), Target::Ios) => Some(builds.ios),
+            (3 | 4, Some(_), Target::Darwin | Target::Linux | Target::Windows) => {
                 Some(self.min_native_build)
             }
             _ => None,
@@ -335,6 +404,10 @@ pub struct BundleUpdate {
     pub url: Url,
     /// the expected SHA-256 hex digest of the downloaded zip file
     pub checksum: String,
+    /// native-embedded publisher key that must authenticate the archive
+    pub signature_key_id: String,
+    /// detached minisign signature over the exact archive bytes
+    pub signature: String,
 }
 
 impl BundleUpdate {
@@ -475,6 +548,9 @@ pub enum UnzipError {
         /// Actual hex digest.
         actual: String,
     },
+    /// The archive was not signed by the expected publisher key.
+    #[error("Bundle publisher signature is invalid")]
+    SignatureInvalid,
     /// An I/O error occurred.
     #[error(transparent)]
     IoErr(#[from] std::io::Error),
@@ -498,9 +574,12 @@ pub enum UpdateError {
     /// The download step failed.
     #[error("Failed to download the update")]
     DownloadErr,
-    /// Extraction or checksum verification failed.
+    /// Extraction, checksum, or publisher verification failed.
     #[error("Failed to unzip the update")]
     Unzip,
+    /// The update server offered a non-monotonic bundle build.
+    #[error("Refused a bundle build that does not advance the active build")]
+    Rollback,
     /// User approval could not be obtained.
     #[error("Failed to grant permission to update")]
     GrantErr,
@@ -561,6 +640,10 @@ pub struct UnzipStatus {
     pub expected_min_native_build: u64,
     /// Expected SHA-256 hex digest.
     pub expected_checksum: String,
+    /// Native-embedded key that must authenticate the archive.
+    pub signature_key_id: String,
+    /// Detached minisign signature over the archive.
+    pub signature: String,
     /// Current extraction progress.
     pub progress: ProgressPercentage,
 }

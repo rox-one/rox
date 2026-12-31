@@ -36,9 +36,11 @@ webauthn-authenticator-rs = { git = "https://github.com/beeper/webauthn-rs", rev
 webauthn-rs-proto = { git = "https://github.com/beeper/webauthn-rs", rev = "579f9144d37161bedf25ed1236d73486ce303de6" }
 
 async-trait = "0.1"
+base64 = "0.22"
 # Crash reports: reads Chromium's minidumps; tests build synthetic ones.
 minidump = "0.27"
 minidump-synth = "0.27"
+minisign-verify = "0.2"
 pollster = "0.4"
 reqwest = "0.13"
 rootcause = "0.12"

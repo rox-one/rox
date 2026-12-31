@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -130,4 +130,85 @@ test('publication refuses a Windows installer without its release metadata', asy
   expect(result.code).not.toBe(0);
   expect(result.stderr).toContain('Expected one updater artifact for each of release-artifacts/darwin-aarch64.release.json release-artifacts/linux-x86_64.release.json');
   expect(result.stderr).toContain('-x86_64-windows-setup.exe');
+});
+
+test('bundle publication signs the exact filtered archive with the active embedded key', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'rox-bundle-signing-'));
+  directories.push(directory);
+  const dist = join(directory, 'dist');
+  const bin = join(directory, 'bin');
+  mkdirSync(join(dist, 'assets'), { recursive: true });
+  mkdirSync(join(dist, 'web-hosted'), { recursive: true });
+  mkdirSync(bin);
+  writeFileSync(join(dist, 'index.html'), '<html>signed</html>');
+  writeFileSync(join(dist, 'bundle-manifest.json'), '{"bundleBuild":123}');
+  writeFileSync(join(dist, 'app.js.map'), 'source map');
+  writeFileSync(join(dist, 'assets/cache_wasm_bg.wasm.br'), 'brotli sidecar');
+  writeFileSync(join(dist, 'web-hosted/video.mp4'), 'hosted video');
+  writeFileSync(join(dist, 'app-archive.zip'), 'stale archive');
+  writeFileSync(join(dist, 'app-archive.zip.sig'), 'stale signature');
+
+  const executable = (name: string, body: string) =>
+    writeFileSync(
+      join(bin, name),
+      `#!/usr/bin/env bash\nset -euo pipefail\n${body}\n`,
+      { mode: 0o755 }
+    );
+  executable(
+    'curl',
+    `printf '%s' '{"TAURI_SIGNING_PRIVATE_KEY":"test private key","TAURI_SIGNING_PRIVATE_KEY_PASSWORD":""}'`
+  );
+  const signature = Buffer.from('detached signature').toString('base64');
+  executable(
+    'nix',
+    `case "$*" in
+  *'cargo-tauri signer sign'*) archive="\${!#}"; printf '%s' "$TEST_SIGNATURE" > "$archive.sig" ;;
+  *'minisign -Vm'*) printf '%s\\n' verified > "$TEST_VERIFICATIONS" ;;
+  *) exit 1 ;;
+esac`
+  );
+
+  const script = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    'sign-bundle-archive.sh'
+  );
+  const result = spawnSync('bash', [script, dist], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      BASH_ENV: undefined,
+      ENV: undefined,
+      PATH: `${bin}:${process.env.PATH}`,
+      DOPPLER_TOKEN: 'test-only',
+      TEST_SIGNATURE: signature,
+      TEST_VERIFICATIONS: join(directory, 'verified'),
+    },
+  });
+  expect(result.status, result.stderr).toBe(0);
+  const metadata = JSON.parse(
+    readFileSync(join(dist, 'app-archive.zip.sig'), 'utf8')
+  );
+  const signingKeys = JSON.parse(
+    readFileSync(
+      resolve(dirname(fileURLToPath(import.meta.url)), '../tauri/bundle-signing-keys.json'),
+      'utf8'
+    )
+  );
+  expect(metadata).toEqual({
+    keyId: signingKeys.activeKeyId,
+    signature,
+  });
+  expect(readFileSync(join(directory, 'verified'), 'utf8')).toBe('verified\n');
+
+  const archiveEntries = spawnSync(
+    'unzip',
+    ['-Z1', join(dist, 'app-archive.zip')],
+    { encoding: 'utf8' }
+  );
+  expect(archiveEntries.status, archiveEntries.stderr).toBe(0);
+  expect(archiveEntries.stdout.trim().split('\n').sort()).toEqual([
+    'assets/',
+    'bundle-manifest.json',
+    'index.html',
+  ]);
 });

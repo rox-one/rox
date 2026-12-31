@@ -14,6 +14,7 @@ use tower::ServiceExt;
 use {
     native_app_service_core as domain, native_app_service_core::models::AllTargets,
     native_app_service_core::models::Arch, native_app_service_core::models::BundleAction,
+    native_app_service_core::models::BundleArchiveSignature,
     native_app_service_core::models::BundleManifest,
     native_app_service_core::models::BundlePolicyAction,
     native_app_service_core::models::BundlePolicyRule,
@@ -101,6 +102,16 @@ impl GetJsBundleManifest for MockBundleFetcher {
     ) -> Result<String, Report<UpdateErr>> {
         Ok("abc123".to_string())
     }
+
+    async fn get_app_bundle_signature(
+        &self,
+        _bundle_build: u64,
+    ) -> Result<BundleArchiveSignature, Report<UpdateErr>> {
+        Ok(BundleArchiveSignature {
+            key_id: "desktop-2026-01".to_string(),
+            signature: "signed-archive".to_string(),
+        })
+    }
 }
 
 fn mock_platform_data() -> PlatformData {
@@ -133,7 +144,7 @@ fn request(
         arch,
         current_bundle_build,
         native_build,
-        manifest_schema: Some(3),
+        manifest_schema: Some(4),
         current_git_sha: None,
     }
 }
@@ -156,8 +167,29 @@ async fn returns_update_when_deployed_bundle_is_newer() {
             assert_eq!(update.min_native_build, 0);
             assert_eq!(update.url.as_str(), "https://example.com/");
             assert_eq!(update.checksum, "abc123");
+            assert_eq!(update.signature_key_id, "desktop-2026-01");
+            assert_eq!(update.signature, "signed-archive");
         }
     );
+}
+
+#[tokio::test]
+async fn clients_without_signature_support_are_not_offered_executable_bundles() {
+    let service = service(20, 0, BundleUpdatePolicy::default());
+
+    for target in [
+        AllTargets::Mobile(MobileTarget::Android),
+        AllTargets::Mobile(MobileTarget::Ios),
+        AllTargets::Desktop(DesktopTarget::Darwin),
+        AllTargets::Desktop(DesktopTarget::Linux),
+        AllTargets::Desktop(DesktopTarget::Windows),
+    ] {
+        for manifest_schema in [None, Some(3)] {
+            let mut request = request(target, Arch::Aarch64, 10, 100);
+            request.manifest_schema = manifest_schema;
+            assert_matches!(service.get_bundle_update(request).await, Ok(None));
+        }
+    }
 }
 
 #[tokio::test]
@@ -304,7 +336,7 @@ async fn route_returns_update_for_bundle_query_parameters() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/update/bundle/ios/aarch64?current_bundle_build=10&native_build=142")
+                .uri("/update/bundle/ios/aarch64?current_bundle_build=10&native_build=142&manifest_schema=4")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -321,6 +353,8 @@ async fn route_returns_update_for_bundle_query_parameters() {
     assert_eq!(body["bundleBuild"], 20);
     assert_eq!(body["minNativeBuild"], 0);
     assert_eq!(body["checksum"], "abc123");
+    assert_eq!(body["signatureKeyId"], "desktop-2026-01");
+    assert_eq!(body["signature"], "signed-archive");
 }
 
 #[tokio::test]
@@ -333,7 +367,7 @@ async fn route_returns_204_when_no_bundle_action_is_needed() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/update/bundle/ios/aarch64?current_bundle_build=20&native_build=142")
+                .uri("/update/bundle/ios/aarch64?current_bundle_build=20&native_build=142&manifest_schema=4")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -353,7 +387,7 @@ async fn route_returns_native_update_required_for_incompatible_newer_bundle() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/update/bundle/ios/aarch64?current_bundle_build=10&native_build=142")
+                .uri("/update/bundle/ios/aarch64?current_bundle_build=10&native_build=142&manifest_schema=4")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -420,7 +454,7 @@ fn with_policy_env(json: Option<&str>, file: Option<&str>, test: impl FnOnce()) 
 #[tokio::test]
 async fn shared_bundle_uses_independent_mobile_build_minima() {
     let mut service = service(20, 0, BundleUpdatePolicy::default());
-    service.bundle_fetcher.manifest.schema_version = 3;
+    service.bundle_fetcher.manifest.schema_version = 4;
     service.bundle_fetcher.manifest.min_native_builds = Some(domain::models::MobileBuildMinima {
         android: 2_050_001,
         ios: 184,
@@ -445,9 +479,9 @@ async fn shared_bundle_uses_independent_mobile_build_minima() {
 }
 
 #[tokio::test]
-async fn schema_3_reaches_only_desktop_updaters_that_read_it() {
+async fn schema_4_reaches_only_updaters_that_verify_signatures() {
     let mut service = service(20, 0, BundleUpdatePolicy::default());
-    service.bundle_fetcher.manifest.schema_version = 3;
+    service.bundle_fetcher.manifest.schema_version = 4;
     service.bundle_fetcher.manifest.min_native_build = 5;
     service.bundle_fetcher.manifest.min_native_builds = Some(domain::models::MobileBuildMinima {
         android: 2_050_001,
@@ -455,8 +489,8 @@ async fn schema_3_reaches_only_desktop_updaters_that_read_it() {
     });
     for target in DesktopTarget::iter() {
         let target = AllTargets::Desktop(target);
-        // Older desktop updaters reject schema 3 after downloading it, on
-        // every check, so they are never offered one.
+        // Older updaters do not authenticate archives, so they are never
+        // offered executable content from the mutable bundle origin.
         let legacy = domain::models::BundleUpdateRequest {
             manifest_schema: None,
             ..request(target, Arch::Aarch64, 10, 202_611_100_001)
@@ -480,7 +514,7 @@ async fn schema_3_reaches_only_desktop_updaters_that_read_it() {
 #[tokio::test]
 async fn route_reads_the_updater_manifest_schema() {
     let mut service = service(20, 0, BundleUpdatePolicy::default());
-    service.bundle_fetcher.manifest.schema_version = 3;
+    service.bundle_fetcher.manifest.schema_version = 4;
     service.bundle_fetcher.manifest.min_native_builds = Some(domain::models::MobileBuildMinima {
         android: 2_050_001,
         ios: 184,
@@ -495,6 +529,10 @@ async fn route_reads_the_updater_manifest_schema() {
         ),
         (
             "current_bundle_build=10&native_build=1&manifest_schema=3",
+            StatusCode::NO_CONTENT,
+        ),
+        (
+            "current_bundle_build=10&native_build=1&manifest_schema=4",
             StatusCode::OK,
         ),
     ] {
@@ -587,12 +625,12 @@ async fn route_reads_the_running_git_sha() {
     };
 
     assert_eq!(
-        status("current_bundle_build=10&native_build=1&manifest_schema=3&current_git_sha=cd95980")
+        status("current_bundle_build=10&native_build=1&manifest_schema=4&current_git_sha=cd95980")
             .await,
         StatusCode::NO_CONTENT
     );
     assert_eq!(
-        status("current_bundle_build=10&native_build=1&manifest_schema=3&current_git_sha=f2cc9fe")
+        status("current_bundle_build=10&native_build=1&manifest_schema=4&current_git_sha=f2cc9fe")
             .await,
         StatusCode::OK
     );
