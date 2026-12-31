@@ -19,6 +19,11 @@ const resources: pulumi.runtime.MockResourceArgs[] = [];
 const dependencies = new Map<string, string[]>();
 const dist = mkdtempSync(join(tmpdir(), 'web-publication-'));
 writeFileSync(join(dist, 'index.html'), '<html>fixture</html>');
+writeFileSync(join(dist, 'app-archive.zip'), 'signed archive fixture');
+writeFileSync(
+  join(dist, 'app-archive.zip.sig'),
+  '{"keyId":"fixture","signature":"signed"}'
+);
 
 beforeAll(async () => {
   // Staging commands must not run in a resource-graph test. The command
@@ -88,13 +93,19 @@ describe('web publication resource ordering', () => {
     expect(dependsOn('app-route-lambda', 'sync-assets-command')).toBe(true);
   });
 
-  test('mutable entrypoints wait for both assets and the native archive', () => {
+  test('mutable entrypoints wait for assets and signed native metadata', () => {
     expect(
       dependsOn('index-html-object-metadata-command', 'sync-assets-command')
     ).toBe(true);
     expect(dependsOn('index-html-object-metadata-command', 'app-archive')).toBe(
       true
     );
+    expect(
+      dependsOn(
+        'index-html-object-metadata-command',
+        'app-archive-signature'
+      )
+    ).toBe(true);
     expect(
       resources.find(
         (resource) => resource.name === 'index-html-object-metadata-command'
@@ -114,10 +125,19 @@ describe('web publication resource ordering', () => {
     ).toBe(true);
   });
 
-  test('the stable archive URL is not cached as an immutable asset', () => {
+  test('stable archive URLs preserve the exact signed publication', () => {
     expect(
       resources.find((resource) => resource.name === 'app-archive')?.inputs
         .cacheControl
     ).toBe('no-store');
+    expect(
+      resources.find(
+        (resource) => resource.name === 'app-archive-signature'
+      )?.inputs
+    ).toMatchObject({
+      cacheControl: 'no-store',
+      contentType: 'application/json',
+      key: 'app/app-archive.zip.sig',
+    });
   });
 });

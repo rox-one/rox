@@ -4,8 +4,8 @@
 use futures::StreamExt;
 use native_app_service_core::{
     models::{
-        BUNDLE_ARCHIVE_NAME, BUNDLE_MANIFEST_FILE_NAME, BundleManifest, BundleUpdatePolicy,
-        UpdateErr,
+        BUNDLE_ARCHIVE_NAME, BUNDLE_MANIFEST_FILE_NAME, BUNDLE_SIGNATURE_FILE_NAME,
+        BundleArchiveSignature, BundleManifest, BundleUpdatePolicy, UpdateErr,
     },
     ports::GetJsBundleManifest,
 };
@@ -22,6 +22,27 @@ env_vars! {
 
 struct BundleChecksumCache {
     inner: RwLock<Option<(u64, String)>>,
+}
+
+struct BundleSignatureCache {
+    inner: RwLock<Option<(u64, BundleArchiveSignature)>>,
+}
+
+impl BundleSignatureCache {
+    fn new() -> Self {
+        Self {
+            inner: RwLock::new(None),
+        }
+    }
+
+    async fn get(&self, bundle_build: u64) -> Option<BundleArchiveSignature> {
+        let (cached_build, cached_signature) = self.inner.read().await.as_ref()?.clone();
+        (cached_build == bundle_build).then_some(cached_signature)
+    }
+
+    async fn set(&self, bundle_build: u64, signature: BundleArchiveSignature) {
+        *self.inner.write().await = Some((bundle_build, signature));
+    }
 }
 
 impl BundleChecksumCache {
@@ -52,6 +73,8 @@ pub struct DefaultBundleFetcher {
     pub bundle_archive_name: &'static str,
     /// cached (bundle build, checksum) to avoid re-downloading the bundle
     checksum_cache: BundleChecksumCache,
+    /// cached publisher signature metadata for the current bundle build
+    signature_cache: BundleSignatureCache,
 }
 
 impl DefaultBundleFetcher {
@@ -62,6 +85,7 @@ impl DefaultBundleFetcher {
             manifest_file_name: BUNDLE_MANIFEST_FILE_NAME,
             bundle_archive_name: BUNDLE_ARCHIVE_NAME,
             checksum_cache: BundleChecksumCache::new(),
+            signature_cache: BundleSignatureCache::new(),
         }
     }
 
@@ -116,6 +140,28 @@ impl GetJsBundleManifest for DefaultBundleFetcher {
             .set(bundle_build, checksum.clone())
             .await;
         Ok(checksum)
+    }
+
+    #[tracing::instrument(skip(self), ret, err)]
+    async fn get_app_bundle_signature(
+        &self,
+        bundle_build: u64,
+    ) -> Result<BundleArchiveSignature, Report<UpdateErr>> {
+        if let Some(cached_signature) = self.signature_cache.get(bundle_build).await {
+            return Ok(cached_signature);
+        }
+
+        let signature = async move {
+            let url = self.base_url.join(BUNDLE_SIGNATURE_FILE_NAME)?;
+            let response = reqwest::get(url).await?.error_for_status()?.text().await?;
+            Result::<_, Report>::Ok(serde_json::from_str(&response)?)
+        }
+        .await
+        .context(UpdateErr::Signature)?;
+        self.signature_cache
+            .set(bundle_build, signature.clone())
+            .await;
+        Ok(signature)
     }
 }
 

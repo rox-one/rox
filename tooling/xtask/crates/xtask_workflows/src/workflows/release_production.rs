@@ -187,6 +187,7 @@ fn deploy() -> Job {
         .add_step(deploy_web_app::download_dist(&build_web_app::artifact(
             ENVIRONMENT,
         )))
+        .add_step(deploy_web_app::sign_bundle_archive())
         .add_step(deploy_web_app::install_infra_dependencies())
         .add_step(deploy_web_app::configure_aws_credentials())
         .add_step(deploy_web_app::pulumi_up(ENVIRONMENT))

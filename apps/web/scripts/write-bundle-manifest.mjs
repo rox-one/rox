@@ -43,7 +43,8 @@ const platformMinima = androidMinimum === undefined ? undefined : {
 };
 
 const manifest = {
-  schemaVersion: platformMinima ? 3 : 2,
+  // Schema 4 native updaters require a publisher signature before extraction.
+  schemaVersion: platformMinima ? 4 : 2,
   bundleBuild: parseBuildNumber('BUNDLE_BUILD_NUMBER', Date.now()),
   minNativeBuild: parseBuildNumber('MIN_NATIVE_BUILD', 0),
   ...(platformMinima ? { minNativeBuilds: platformMinima } : {}),

@@ -17,9 +17,9 @@ fn archive(schema: u64, minima: &str) -> tempfile::NamedTempFile {
 
 #[test]
 fn served_metadata_matches_archive_platform_minima_and_build() {
-    let file = archive(3, r#""minNativeBuilds":{"android":42,"ios":99},"#);
+    let file = archive(4, r#""minNativeBuilds":{"android":42,"ios":99},"#);
     let manifest = read_archive_manifest(file.path()).unwrap();
-    assert_eq!(manifest.schema_version, 3);
+    assert_eq!(manifest.schema_version, 4);
     assert_eq!(manifest.bundle_build, 123);
     assert_eq!(
         manifest.minimum_for(AllTargets::Mobile(MobileTarget::Android)),

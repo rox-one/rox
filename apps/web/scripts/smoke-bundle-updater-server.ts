@@ -51,6 +51,8 @@ type BundleArtifact = {
   zipPath: string;
   fileName: string;
   checksum: string;
+  signatureKeyId: string;
+  signature: string;
 };
 
 const scenarios = new Set<Scenario>([
@@ -62,6 +64,7 @@ const scenarios = new Set<Scenario>([
 ]);
 
 const appRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+const repoRoot = resolve(appRoot, '../..');
 const distDir = join(appRoot, 'packages', 'app', 'dist');
 const packageJsonPath = join(appRoot, 'packages', 'app', 'package.json');
 const workDir = join(appRoot, '.bundle-smoke');
@@ -125,6 +128,10 @@ Runtime controls:
   GET /__scenario/<scenario>
 
 Native build example:
+  # Temporarily add the corresponding test public key to bundle-signing-keys.json
+  # before building the debug app; do not commit it or use the release key.
+  export BUNDLE_SMOKE_SIGNATURE_KEY_ID=local-smoke
+  export TAURI_SIGNING_PRIVATE_KEY_PATH=/path/to/local-smoke.key
   ROX_BUNDLE_UPDATE_BASE_URL=http://<LAN-IP>:3001 \\
   BUNDLE_BUILD_NUMBER=100 MIN_NATIVE_BUILD=0 just ios-build
 `);
@@ -148,9 +155,10 @@ function writeManifest(bundleDir: string, build: number, minNativeBuild: number)
     join(bundleDir, 'bundle-manifest.json'),
     `${JSON.stringify(
       {
-        schemaVersion: 2,
+        schemaVersion: 4,
         bundleBuild: build,
         minNativeBuild,
+        minNativeBuilds: { android: minNativeBuild, ios: minNativeBuild },
         gitSha: 'smoke',
         appVersion: appVersion(),
       },
@@ -175,6 +183,39 @@ function sha256(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
+function signArchive(zipPath: string) {
+  const signatureKeyId = process.env.BUNDLE_SMOKE_SIGNATURE_KEY_ID?.trim();
+  if (!signatureKeyId) {
+    throw new Error(
+      'BUNDLE_SMOKE_SIGNATURE_KEY_ID must name a test key embedded in this debug native build'
+    );
+  }
+  if (!process.env.TAURI_SIGNING_PRIVATE_KEY_PATH) {
+    throw new Error(
+      'TAURI_SIGNING_PRIVATE_KEY_PATH must point to the matching local test key'
+    );
+  }
+  const result = spawnSync(
+    'nix',
+    [
+      'shell',
+      '--inputs-from',
+      repoRoot,
+      'nixpkgs#cargo-tauri',
+      '--command',
+      'cargo-tauri',
+      'signer',
+      'sign',
+      zipPath,
+    ],
+    { cwd: repoRoot, stdio: 'inherit' }
+  );
+  if (result.status !== 0) throw new Error(`signing failed for ${zipPath}`);
+  const signature = readFileSync(`${zipPath}.sig`, 'utf8').trim();
+  if (!signature) throw new Error(`signing produced no signature for ${zipPath}`);
+  return { signatureKeyId, signature };
+}
+
 function buildArtifact(build: number, minNativeBuild: number): BundleArtifact {
   const bundleDir = join(workDir, `bundle-${build}`);
   const fileName = `bundle-${build}.zip`;
@@ -184,6 +225,7 @@ function buildArtifact(build: number, minNativeBuild: number): BundleArtifact {
   cpSync(distDir, bundleDir, { recursive: true });
   writeManifest(bundleDir, build, minNativeBuild);
   zipDir(bundleDir, zipPath);
+  const signed = signArchive(zipPath);
 
   return {
     build,
@@ -191,6 +233,7 @@ function buildArtifact(build: number, minNativeBuild: number): BundleArtifact {
     zipPath,
     fileName,
     checksum: sha256(zipPath),
+    ...signed,
   };
 }
 
@@ -233,6 +276,8 @@ function updateResponse(artifact: BundleArtifact, origin: string) {
     notes: null,
     url: `${origin}/artifacts/${artifact.fileName}`,
     checksum: artifact.checksum,
+    signatureKeyId: artifact.signatureKeyId,
+    signature: artifact.signature,
   });
 }
 
@@ -308,14 +353,22 @@ const server = Bun.serve({
     const [, target, arch] = match;
     const currentBundleBuild = parseQueryBuildNumber(url, 'current_bundle_build');
     const nativeBuild = parseQueryBuildNumber(url, 'native_build');
-    if (currentBundleBuild == null || nativeBuild == null) {
-      return badRequest('current_bundle_build and native_build must be non-negative integers');
+    const manifestSchema = parseQueryBuildNumber(url, 'manifest_schema');
+    if (
+      currentBundleBuild == null ||
+      nativeBuild == null ||
+      manifestSchema == null
+    ) {
+      return badRequest(
+        'current_bundle_build, native_build, and manifest_schema must be non-negative integers'
+      );
     }
     console.log(
       `[bundle-smoke] ${target}/${arch} current=${currentBundleBuild} native=${nativeBuild} scenario=${scenario}`
     );
 
     if (scenario === 'no-update') return noContent();
+    if (manifestSchema < 4) return noContent();
     if (scenario === 'revoke-101') {
       if (currentBundleBuild === 101) {
         return Response.json({ action: 'clear', reason: 'bundle_revoked' });

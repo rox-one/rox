@@ -9,7 +9,7 @@ use url::Url;
 use crate::{
     domain::{
         bundle_routes::BundleRoutes,
-        models::{UpdateError, UpdateStatus},
+        models::{BundleSigningKeys, UpdateError, UpdateStatus},
         ports::AutoUpdateService,
         service::{ApplyUpdateResult, Service},
         startup::{BundleStartup, StartupSelection},
@@ -518,6 +518,7 @@ impl<R: Runtime> Plugin<R> for RoxBundleUpdaterPlugin {
             native_build()
         };
         let system_info = SystemInfo::new(app.clone(), native_build, self.embedded_git_sha);
+        let signing_keys = BundleSigningKeys::bundled()?;
 
         let mut service = Service::new::<_, _, TauriTaskSpawner>(
             client,
@@ -526,6 +527,7 @@ impl<R: Runtime> Plugin<R> for RoxBundleUpdaterPlugin {
             self.embedded_bundle_build,
             native_build,
             self.bundle_routes.clone(),
+            signing_keys,
         );
         let mut acknowledge_setup_apply = false;
         let mut start_update_check = false;

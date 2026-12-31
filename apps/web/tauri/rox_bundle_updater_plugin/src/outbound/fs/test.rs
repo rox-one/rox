@@ -1,7 +1,25 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use digest::Digest;
+use sha2::Sha256;
+
 use super::FileSystem;
-use crate::domain::{completion::BundleFile, models::BundleRoot, ports::FsRepo};
+use crate::domain::{
+    completion::BundleFile,
+    models::{BundleRoot, UnzipError},
+    ports::FsRepo,
+};
+
+const SIGNED_BYTES: &[u8] =
+    include_bytes!("../../../../src-tauri/src/desktop_update/desktop/test/fixtures/update.txt");
+const SIGNATURE: &str =
+    include_str!("../../../../src-tauri/src/desktop_update/desktop/test/fixtures/update.txt.sig");
+const PUBLIC_KEY: &str =
+    include_str!("../../../../src-tauri/src/desktop_update/desktop/test/fixtures/updater.pub");
+
+fn checksum(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
 
 #[tokio::test]
 async fn embedded_selection_persists_when_the_cache_directory_does_not_exist() {
@@ -68,4 +86,31 @@ async fn bundle_files_are_listed_recursively_and_their_sizes_read() {
         ]
     );
     assert_eq!(sizes, vec![Ok(4), Err(std::io::ErrorKind::NotFound)]);
+}
+
+#[tokio::test]
+async fn archive_signature_rejects_origin_bytes_with_a_matching_checksum() {
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "rox-bundle-signature-{}-{unique}",
+        std::process::id()
+    ));
+    std::fs::write(&path, SIGNED_BYTES).unwrap();
+
+    FileSystem
+        .verify_archive(&path, &checksum(SIGNED_BYTES), SIGNATURE.trim(), PUBLIC_KEY.trim())
+        .await
+        .unwrap();
+
+    let altered = b"origin-controlled replacement";
+    std::fs::write(&path, altered).unwrap();
+    let result = FileSystem
+        .verify_archive(&path, &checksum(altered), SIGNATURE.trim(), PUBLIC_KEY.trim())
+        .await;
+    std::fs::remove_file(path).unwrap();
+
+    assert!(matches!(result, Err(UnzipError::SignatureInvalid)));
 }

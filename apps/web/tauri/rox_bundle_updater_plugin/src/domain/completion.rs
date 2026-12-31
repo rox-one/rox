@@ -16,21 +16,30 @@ pub struct BundleFile {
 ///
 /// It names the bundle build and lists every file the extraction produced, so
 /// startup can tell a bundle that lost files since (to storage cleanup, for
-/// example) from an intact one. The format is the build on the first line,
-/// `files <count>` on the second, then one `<size> <path>` line per file.
-/// Records from releases before the file list hold only the build, with no
-/// newline; they still mark a completed extraction, without a list to check.
+/// example) from an intact one. The format is `signed <key id>`, the build,
+/// `files <count>`, then one `<size> <path>` line per file. Older records are
+/// deliberately rejected because they do not prove native-anchored publisher
+/// verification happened before extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CompletionRecord {
+    pub(crate) signature_key_id: String,
     pub(crate) bundle_build: u64,
-    pub(crate) files: Option<Vec<BundleFile>>,
+    pub(crate) files: Vec<BundleFile>,
 }
 
+const SIGNED_PREFIX: &str = "signed ";
 const FILES_PREFIX: &str = "files ";
 
 impl CompletionRecord {
     /// Build a record listing `files`, which must be representable one per line.
-    pub(crate) fn new(bundle_build: u64, files: Vec<BundleFile>) -> Result<Self, Report> {
+    pub(crate) fn new(
+        signature_key_id: String,
+        bundle_build: u64,
+        files: Vec<BundleFile>,
+    ) -> Result<Self, Report> {
+        if signature_key_id.is_empty() || signature_key_id.contains(['\n', '\r']) {
+            return Err(report!("bundle signature key id cannot be recorded"));
+        }
         for file in &files {
             let Some(path) = file.path.to_str() else {
                 return Err(report!("bundle file {:?} is not valid UTF-8", file.path));
@@ -40,34 +49,34 @@ impl CompletionRecord {
             }
         }
         Ok(Self {
+            signature_key_id,
             bundle_build,
-            files: Some(files),
+            files,
         })
     }
 
     /// Render the record in its on-disk format.
     pub(crate) fn render(&self) -> String {
-        let mut out = format!("{}\n", self.bundle_build);
-        if let Some(files) = &self.files {
-            out.push_str(&format!("{FILES_PREFIX}{}\n", files.len()));
-            for file in files {
-                out.push_str(&format!("{} {}\n", file.size, file.path.display()));
-            }
+        let mut out = format!(
+            "{SIGNED_PREFIX}{}\n{}\n{FILES_PREFIX}{}\n",
+            self.signature_key_id,
+            self.bundle_build,
+            self.files.len()
+        );
+        for file in &self.files {
+            out.push_str(&format!("{} {}\n", file.size, file.path.display()));
         }
         out
     }
 
     /// Parse a record, returning `None` when it is malformed or truncated.
     pub(crate) fn parse(contents: &str) -> Option<Self> {
-        // Older releases wrote the build alone, without a newline. A record
-        // that ends after its build line is one cut short while it was written.
-        let Some(listed) = contents.strip_suffix('\n') else {
-            return Some(Self {
-                bundle_build: contents.parse().ok()?,
-                files: None,
-            });
-        };
+        let listed = contents.strip_suffix('\n')?;
         let mut lines = listed.split('\n');
+        let signature_key_id = lines.next()?.strip_prefix(SIGNED_PREFIX)?.to_string();
+        if signature_key_id.is_empty() {
+            return None;
+        }
         let bundle_build = lines.next()?.parse().ok()?;
 
         // The count guards against a record cut short while it was written:
@@ -89,8 +98,9 @@ impl CompletionRecord {
         }
 
         Some(Self {
+            signature_key_id,
             bundle_build,
-            files: Some(files),
+            files,
         })
     }
 }

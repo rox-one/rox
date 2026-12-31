@@ -8,6 +8,7 @@ use tokio::io::AsyncReadExt;
 use tower_http::services::ServeFile;
 use url::Url;
 use {
+    native_app_service_core::models::BundleArchiveSignature,
     native_app_service_core::models::BundleManifest,
     native_app_service_core::models::BundleUpdatePolicy,
     native_app_service_core::models::PlatformData, native_app_service_core::models::UpdateErr,
@@ -44,6 +45,17 @@ impl GetJsBundleManifest for ArchiveBundleFetcher {
             tracing::error!(error=?e, path=?self.archive_path, "failed to hash bundle archive");
             report!(e).context(UpdateErr::Network)
         })
+    }
+
+    async fn get_app_bundle_signature(
+        &self,
+        _bundle_build: u64,
+    ) -> Result<BundleArchiveSignature, Report<UpdateErr>> {
+        let signature_path = self.archive_path.with_extension("zip.sig");
+        let contents = tokio::fs::read_to_string(&signature_path)
+            .await
+            .map_err(|e| report!(e).context(UpdateErr::Signature))?;
+        serde_json::from_str(&contents).map_err(|e| report!(e).context(UpdateErr::Signature))
     }
 }
 

@@ -82,6 +82,10 @@ pub fn deploy_web_app() -> Workflow {
                     .add_secret(
                         "POSTHOG_API_KEY",
                         WorkflowCallSecret::default().required(true),
+                    )
+                    .add_secret(
+                        "MACOS_RELEASE_DOPPLER_TOKEN",
+                        WorkflowCallSecret::default().required(true),
                     ),
             ))
         .concurrency(
@@ -137,6 +141,7 @@ fn deploy() -> Job {
         .add_step(steps::setup_nix())
         .add_step(steps::setup_reqs_web("Setup", false))
         .add_step(download_dist(&build_web_app::artifact(environment())))
+        .add_step(sign_bundle_archive())
         .add_step(install_infra_dependencies())
         .add_step(configure_aws_credentials())
         .add_step(pulumi_up(environment()))
@@ -154,6 +159,14 @@ pub fn download_dist(artifact: &str) -> Step<Use> {
         .name(artifact)
         .path(xtask_paths::runtime_path!("apps/web/dist").as_str())
         .step()
+}
+
+/// Creates and publisher-signs the exact archive Pulumi uploads.
+pub fn sign_bundle_archive() -> Step<Run> {
+    Step::new("Sign native bundle archive")
+        .run("bash scripts/sign-bundle-archive.sh dist")
+        .working_directory(xtask_paths::repo_dir!("apps/web"))
+        .add_env(("DOPPLER_TOKEN", vars::MACOS_RELEASE_DOPPLER_TOKEN))
 }
 
 pub fn install_infra_dependencies() -> Step<Run> {

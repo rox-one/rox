@@ -172,7 +172,7 @@ build-dev: build-wasm (bundle "development")
 build-staging: build-wasm (bundle "staging")
 
 # Production bundles carry the native build floors checked in at
-# min-native-build.json (schema 3 manifest, see scripts/write-bundle-manifest.mjs);
+# min-native-build.json (signed schema 4 manifest, see scripts/write-bundle-manifest.mjs);
 # `just ios-bump` raises the iOS one and `just android-bump` the Android one.
 # Explicit MIN_NATIVE_BUILD_* env still wins.
 build-prod: build-wasm
@@ -257,17 +257,18 @@ build-tauri-dev: build-cache-wasm build-agent-fold-wasm
     find dist -type f -name '*.map' -delete
     rm -rf dist/web-hosted
 
-# Build the bundle, zip it, and install it at
-# tooling/native_app_server/app-archive.zip for the bundle
-# updater test server. The server hashes the archive at request time, so no
-# checksum wiring is needed.
+# Build and publisher-sign the bundle, then install the exact archive and its
+# detached metadata for the bundle updater test server. This requires the same
+# restricted Doppler token as a release deploy; unsigned local archives must
+# never exercise the successful installation path.
 dist-archive: build-prod
     #!/usr/bin/env bash
     set -euo pipefail
-    TARGET="$(cd {{ justfile_directory() }}/../../tooling/native_app_server && pwd)/app-archive.zip"
-    rm -f "$TARGET"
-    (cd dist && zip -qr "$TARGET" . -x '*cache_wasm_bg*.wasm.br' '*.map' 'web-hosted/*')
-    echo "Archive: $TARGET"
+    bash scripts/sign-bundle-archive.sh dist
+    TARGET_DIR="$(\cd {{ justfile_directory() }}/../../tooling/native_app_server && pwd)"
+    install -m 0644 dist/app-archive.zip "$TARGET_DIR/app-archive.zip"
+    install -m 0644 dist/app-archive.zip.sig "$TARGET_DIR/app-archive.zip.sig"
+    echo "Archive: $TARGET_DIR/app-archive.zip"
 
 bundle-smoke-server *ARGS:
     # Local manual OTA smoke server. Example:
