@@ -291,6 +291,14 @@ impl DocumentService for FakeDocumentService {
         panic!("unexpected update_task_status call")
     }
 
+    async fn start_task(
+        &self,
+        _entity_access_receipt: EntityAccessReceipt<entity_access_core::models::EditAccessLevel>,
+        _credited_user: Option<RoxUserIdStr<'static>>,
+    ) -> Result<(), DocumentError> {
+        panic!("unexpected start_task call")
+    }
+
     async fn copy_document(
         &self,
         _entity_access_receipt: EntityAccessReceipt<ViewAccessLevel>,

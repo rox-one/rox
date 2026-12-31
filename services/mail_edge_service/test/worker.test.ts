@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { createHash, createHmac } from 'node:crypto';
 import { type Env, type IncomingMail, receive } from '../src/worker';
 
@@ -114,6 +114,32 @@ describe("a person's letter while the service is failing", () => {
     expect(requests).toHaveLength(2);
     expect(forwarded).toEqual([]);
     expect(rejected).toEqual([]);
+  });
+
+  test('a timeout is left to the sender, not repeated at once', async () => {
+    const { mail, forwarded, rejected } = letter('maria@rox.one');
+    const { requests, fetch } = service(
+      new DOMException('The operation timed out.', 'TimeoutError'),
+      accepted()
+    );
+    await expect(receive(mail, env, fetch, REQUEST)).rejects.toThrow();
+    expect(requests).toHaveLength(1);
+    expect(forwarded).toEqual([]);
+    expect(rejected).toEqual([]);
+  });
+
+  test('the service gets time for the largest letter', async () => {
+    const timeout = spyOn(AbortSignal, 'timeout');
+    try {
+      const { mail } = letter('maria@rox.one');
+      await receive(mail, env, service(accepted()).fetch, REQUEST);
+      const [limit = 0] = timeout.mock.calls[0] ?? [];
+      // A 25 MB letter took about 25 s; Cloudflare's proxy stops at 125 s.
+      expect(limit).toBeGreaterThanOrEqual(75_000);
+      expect(limit).toBeLessThan(125_000);
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   test('is delivered when the second attempt succeeds', async () => {

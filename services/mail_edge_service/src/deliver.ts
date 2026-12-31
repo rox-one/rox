@@ -20,7 +20,11 @@ export type Letter = {
 };
 
 const ATTEMPTS = 2;
-const ATTEMPT_TIMEOUT_MS = 20_000;
+/**
+ * Room for the largest letter (25 MB took about 25 s), and less than the 125 s
+ * after which Cloudflare's proxy gives up on the mail service itself.
+ */
+const ATTEMPT_TIMEOUT_MS = 100_000;
 
 /** Must equal `SIGNATURE_CONTEXT` in email_service's `inbound/raw.rs`. */
 const SIGNATURE_CONTEXT = 'rox-inbound-raw-v1\n';
@@ -41,9 +45,16 @@ export async function deliver(
       return await submit(target, letter, envelope);
     } catch (error) {
       failure = error;
+      // The service may still be working on it: sending the whole letter again
+      // at once only adds load. The sender comes back later.
+      if (isTimeout(error)) break;
     }
   }
   throw failure;
+}
+
+function isTimeout(error: unknown): boolean {
+  return error instanceof Error && error.name === 'TimeoutError';
 }
 
 async function submit(

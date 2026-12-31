@@ -450,6 +450,14 @@ pub trait TaskPropertiesPort: Send + Sync + 'static {
         status: &str,
     ) -> impl Future<Output = anyhow::Result<()>> + Send;
 
+    /// Moves a task nobody has started to In Progress, credited like
+    /// [`Self::update_task_status`]. A task with any other status keeps it.
+    fn start_task(
+        &self,
+        access: &EntityAccessReceipt<EditAccessLevel>,
+        credited_user: Option<&RoxUserIdStr<'static>>,
+    ) -> impl Future<Output = anyhow::Result<()>> + Send;
+
     /// Set a property value on an entity as the principal that created it.
     fn set_entity_property(
         &self,
@@ -820,6 +828,15 @@ pub trait DocumentService: Send + Sync + 'static {
         credited_user: Option<RoxUserIdStr<'static>>,
         source: Option<PropertyChangeSource>,
         status: &str,
+    ) -> impl Future<Output = Result<(), DocumentError>> + Send;
+
+    /// Moves a task nobody has started to In Progress, credited to
+    /// `credited_user` when they can edit it. A task with any other status
+    /// keeps it.
+    fn start_task(
+        &self,
+        entity_access_receipt: EntityAccessReceipt<EditAccessLevel>,
+        credited_user: Option<RoxUserIdStr<'static>>,
     ) -> impl Future<Output = Result<(), DocumentError>> + Send;
 
     /// Copy an existing document, creating a new document with the same content

@@ -1037,6 +1037,15 @@ impl TaskPropertiesPort for NoOpTaskProperties {
     ) -> anyhow::Result<()> {
         Ok(())
     }
+
+    async fn start_task(
+        &self,
+        _access: &EntityAccessReceipt<EditAccessLevel>,
+        _credited_user: Option<&RoxUserIdStr<'static>>,
+    ) -> anyhow::Result<()> {
+        Ok(())
+    }
+
     async fn attach_task_properties(&self, _entity_ids: Vec<String>) -> anyhow::Result<()> {
         Ok(())
     }
@@ -1144,6 +1153,25 @@ impl TaskPropertiesPort for TaskPropertiesAdapter {
             .await
             .map(|_| ())
             .map_err(Into::into)
+    }
+
+    async fn start_task(
+        &self,
+        access: &EntityAccessReceipt<EditAccessLevel>,
+        credited_user: Option<&RoxUserIdStr<'static>>,
+    ) -> anyhow::Result<()> {
+        let view = access.clone().try_into_requirement::<ViewAccessLevel>()?;
+        if !properties_core::task_start::task_has_not_started(
+            self.properties.as_ref(),
+            &view,
+            access,
+        )
+        .await?
+        {
+            return Ok(());
+        }
+        self.update_task_status(access, credited_user, None, "In Progress")
+            .await
     }
 
     async fn set_entity_property(

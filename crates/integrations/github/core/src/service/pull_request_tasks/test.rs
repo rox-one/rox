@@ -254,6 +254,7 @@ impl GithubSyncClient for FakeClient {
         Ok(GithubInstallationAccessToken {
             token: "ghs-installation".to_owned(),
             expires_at: "2099-01-01T00:00:00Z".to_owned(),
+            permissions: Default::default(),
         })
     }
 

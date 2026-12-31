@@ -218,6 +218,7 @@ impl GithubSyncClient for FakeClient {
         Ok(GithubInstallationAccessToken {
             token: "ghs-scoped".to_owned(),
             expires_at: "2099-01-01T00:00:00Z".to_owned(),
+            permissions: Default::default(),
         })
     }
 
@@ -479,6 +480,7 @@ fn reads_the_expiry_github_sent() {
     let token = GithubInstallationAccessToken {
         token: "ghs-scoped".to_owned(),
         expires_at: "2099-01-01T00:00:00Z".to_owned(),
+        permissions: Default::default(),
     };
 
     assert_eq!(
@@ -492,6 +494,7 @@ fn an_unparseable_expiry_is_an_error() {
     let token = GithubInstallationAccessToken {
         token: "ghs-scoped".to_owned(),
         expires_at: "whenever".to_owned(),
+        permissions: Default::default(),
     };
 
     assert!(matches!(token.expires_at(), Err(GithubError::Internal(_))));
