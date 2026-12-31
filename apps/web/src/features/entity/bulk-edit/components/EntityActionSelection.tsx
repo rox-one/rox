@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ItemPreview } from '@core/component/ItemPreview';
 import type { ItemEntity } from '@queries/preview';
 import { Button, Tooltip } from '@ui';
@@ -48,21 +49,25 @@ export function EntityActionSelection(props: {
               disabled={props.disabled}
               aria-label={
                 expanded()
-                  ? 'Hide selected items'
-                  : `View all ${props.entities.length} selected items`
+                  ? t('itemLists.hideSelected')
+                  : t('itemLists.viewAllSelected', {
+                      count: props.entities.length,
+                    })
               }
               aria-expanded={expanded()}
               aria-controls={listId}
               onClick={() => setExpanded(!expanded())}
             >
-              {expanded() ? 'Less' : `+${props.entities.length - 2}`}
+              {expanded()
+                ? t('itemLists.less')
+                : `+${props.entities.length - 2}`}
             </Button>
           </Show>
         </div>
         <Show when={expanded()}>
           <ul
             id={listId}
-            aria-label="Selected items"
+            aria-label={t('itemLists.selectedItems')}
             class="mt-2 max-h-40 overflow-y-auto border-t border-edge-muted pt-1"
           >
             <For each={props.entities}>
@@ -72,7 +77,7 @@ export function EntityActionSelection(props: {
                     <EntityIcon entity={entity} />
                   </span>
                   <Tooltip
-                    label={entity.name ?? 'Untitled'}
+                    label={entity.name ?? t('itemLists.untitled')}
                     class="min-w-0 max-w-full"
                   >
                     <EntityTitle entity={entity} hideMatchedMember />

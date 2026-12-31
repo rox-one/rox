@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { CurrentSystemStatus } from '@queries/system-status/status';
 import { match } from 'ts-pattern';
 
@@ -18,9 +19,15 @@ export const STATUS_LEVELS: readonly StatusLevel[] = [
 ];
 
 export const STATUS_LABELS: Record<StatusLevel, string> = {
-  operational: 'Operational',
-  degraded: 'Degraded performance',
-  major_outage: 'Major outage',
+  get operational() {
+    return t('statusAndImport.operational');
+  },
+  get degraded() {
+    return t('statusAndImport.degraded');
+  },
+  get major_outage() {
+    return t('statusAndImport.outage');
+  },
 };
 
 export const MAX_MESSAGE_LENGTH = 500;

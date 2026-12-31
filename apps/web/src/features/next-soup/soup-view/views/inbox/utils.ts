@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { plural } from '@core/util/string';
 import type { EntityData, Notification, WithNotification } from '@entity';
 import {
@@ -71,14 +72,30 @@ const NOTIFICATION_CONTENT_FIELD: Partial<
   agent_session_waiting_for_input: 'question',
 };
 
+function accessRequestText(level: string): string {
+  if (level === 'view') return t('itemLists.requestedView');
+  if (level === 'comment') return t('itemLists.requestedComment');
+  if (level === 'edit') return t('itemLists.requestedEdit');
+  if (level === 'owner') return t('itemLists.requestedOwner');
+  return t('itemLists.requestedAccess', { level });
+}
+
+function accessGrantText(level: string): string {
+  if (level === 'view') return t('itemLists.grantedView');
+  if (level === 'comment') return t('itemLists.grantedComment');
+  if (level === 'edit') return t('itemLists.grantedEdit');
+  if (level === 'owner') return t('itemLists.grantedOwner');
+  return t('itemLists.grantedAccess', { level });
+}
+
 function notificationContent(notification: Notification): string | undefined {
   const metadata = notification.notification_metadata;
   if (metadata.tag === 'entity_access_requested')
     return notification.entity_type === 'harness'
-      ? 'Requested to use'
-      : `Requested ${metadata.content.accessLevel} access`;
+      ? t('itemLists.requestedToUse')
+      : accessRequestText(metadata.content.accessLevel);
   if (metadata.tag === 'entity_access_granted')
-    return `Granted you ${metadata.content.accessLevel} access`;
+    return accessGrantText(metadata.content.accessLevel);
   const field =
     NOTIFICATION_CONTENT_FIELD[notification.notification_metadata.tag];
   if (!field) return undefined;

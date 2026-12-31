@@ -79,6 +79,7 @@ import { useSoupFilterPersistence } from '@app/features/next-soup/use-soup-filte
 import { deduplicateEntities } from '@app/features/next-soup/utils';
 import { withEntityNotifications } from '@app/features/soup/entity-notifications';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
+import { t } from '@app/lib/i18n';
 import { makeFlaggedPersisted } from '@app/preferences/make-flagged-persisted';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import { useEntryState } from '@components/app/split-layout/entry-state';
@@ -1790,7 +1791,7 @@ export const createSoupViewState = (props: SoupViewContextProviderProps) => {
       const group: GroupMeta = {
         key,
         value: key,
-        label: 'Saved on this device',
+        label: t('itemLists.savedOnDevice'),
         count: recovery.length,
         isExpanded: () => soup.grouping.isExpanded(key),
         toggle: () => soup.grouping.toggle(key),

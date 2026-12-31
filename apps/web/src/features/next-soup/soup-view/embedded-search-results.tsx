@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { registerHotkey } from '@core/hotkey/hotkeys';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isEditableInput } from '@core/util/isEditableInput';
@@ -63,7 +64,7 @@ export function EmbeddedSearchResults(props: {
     registerHotkey({
       ...options,
       hotkey,
-      description: 'Navigate search results',
+      description: () => t('itemLists.moveInResults'),
       keyDownHandler: (event) => {
         if (!accepts(event) || !props.items.length) return false;
         if (!navigating()) {
@@ -80,7 +81,7 @@ export function EmbeddedSearchResults(props: {
   registerHotkey({
     ...options,
     hotkey: 'enter',
-    description: 'Open search result',
+    description: () => t('itemLists.openResult'),
     keyDownHandler: (event) => {
       if (!accepts(event) || event?.shiftKey || !navigating()) return false;
       const item = list.selectedItem();
@@ -92,7 +93,7 @@ export function EmbeddedSearchResults(props: {
   registerHotkey({
     ...options,
     hotkey: 'escape',
-    description: 'Exit search navigation',
+    description: () => t('itemLists.exitResults'),
     keyDownHandler: (event) => {
       if (!accepts(event) || !navigating()) return false;
       setNavigating(false);
@@ -117,7 +118,7 @@ export function EmbeddedSearchResults(props: {
       <div
         ref={setContainer}
         role="listbox"
-        aria-label="Search results"
+        aria-label={t('itemLists.searchResults')}
         aria-busy={props.loading}
         class="soup-list max-h-80 overflow-auto"
       >
@@ -126,7 +127,9 @@ export function EmbeddedSearchResults(props: {
             each={props.items}
             fallback={
               <p role="status" class="px-3 py-6 text-sm text-ink-muted">
-                {props.loading ? 'Searching…' : 'No results found'}
+                {props.loading
+                  ? t('itemLists.searching')
+                  : t('itemLists.nothingFound')}
               </p>
             }
           >
@@ -161,7 +164,7 @@ export function EmbeddedSearchResults(props: {
           loading={props.loadingMore}
           onClick={() => fireAndForget(props.loadMore(), 'universal-input')}
         >
-          Load more
+          {t('itemLists.loadMore')}
         </Button>
       </Show>
     </div>

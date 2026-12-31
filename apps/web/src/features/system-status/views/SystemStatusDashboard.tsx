@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { useEmail, useIsAuthenticated } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
@@ -37,19 +38,18 @@ export function SystemStatusDashboard() {
     <div class="size-full overflow-y-auto bg-surface font-sans text-ink">
       <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10 touch:pt-[calc(var(--mobile-content-inset-top,0px)+1.5rem)] sm:px-6">
         <header class="flex flex-col gap-1">
-          <h1 class="text-xl font-semibold tracking-tight">System status</h1>
-          <p class="text-sm text-ink-muted">
-            While Rox isn't operational, every user sees a banner with the
-            status and your message. Changes reach open apps immediately.
-          </p>
+          <h1 class="text-xl font-semibold tracking-tight">
+            {t('statusAndImport.systemStatus')}
+          </h1>
+          <p class="text-sm text-ink-muted">{t('statusAndImport.intro')}</p>
         </header>
 
         <Switch>
           <Match when={isAuthenticated() === false}>
-            <Gate body="Log in with a @rox.one account to continue." />
+            <Gate body={t('statusAndImport.logIn')} />
           </Match>
           <Match when={isAuthenticated() === true && !isStaff()}>
-            <Gate body="Only @rox.one accounts can set the system status." />
+            <Gate body={t('statusAndImport.onlyStaff')} />
           </Match>
           <Match when={isAuthenticated() === true && isStaff()}>
             <CurrentStatus />
@@ -66,7 +66,7 @@ export function SystemStatusDashboard() {
 function Gate(props: { body: string }) {
   return (
     <div class="flex flex-col gap-1 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-card-fill p-6">
-      <h2 class="text-base font-semibold">Rox staff only</h2>
+      <h2 class="text-base font-semibold">{t('statusAndImport.staffOnly')}</h2>
       <p class="text-sm text-ink-muted">{props.body}</p>
     </div>
   );
@@ -87,14 +87,14 @@ function CurrentStatus() {
     !query.isPending && query.data ? bannerStatus(query.data) : undefined;
 
   return (
-    <Section title="Current status">
+    <Section title={t('statusAndImport.currentStatus')}>
       <Switch>
         <Match when={query.isPending}>
-          <p class="text-sm text-ink-muted">Loading…</p>
+          <p class="text-sm text-ink-muted">{t('statusAndImport.loading')}</p>
         </Match>
         <Match when={query.isError && !query.data}>
           <p class="text-sm text-failure">
-            Couldn't load the current status — refresh to try again.
+            {t('statusAndImport.currentFailed')}
           </p>
         </Match>
         <Match when={banner()}>
@@ -107,7 +107,7 @@ function CurrentStatus() {
         </Match>
         <Match when={query.data}>
           <p class="rounded-lg border border-success/20 bg-success-bg px-4 py-2 text-sm text-success-ink">
-            Operational — no banner is showing.
+            {t('statusAndImport.noBanner')}
           </p>
         </Match>
       </Switch>
@@ -142,7 +142,7 @@ function SetStatusForm() {
   };
 
   return (
-    <Section title="Set status">
+    <Section title={t('statusAndImport.setStatus')}>
       <form
         class="flex flex-col gap-4 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-card-fill p-5"
         onSubmit={(e) => {
@@ -151,7 +151,7 @@ function SetStatusForm() {
         }}
       >
         <Tabs
-          aria-label="Status"
+          aria-label={t('statusAndImport.status')}
           value={level()}
           onChange={setLevel}
           options={STATUS_LEVELS.map((value) => ({
@@ -161,19 +161,24 @@ function SetStatusForm() {
         />
         <Show when={needsMessage()}>
           <TextField value={message()} onChange={setMessage} required>
-            <TextField.Label>Message</TextField.Label>
+            <TextField.Label>{t('statusAndImport.message')}</TextField.Label>
             <TextField.TextArea
               autoResize
               maxLength={MAX_MESSAGE_LENGTH}
-              placeholder="Search results are delayed. We're working on a fix."
+              placeholder={t('statusAndImport.messageExample')}
             />
             <TextField.Description>
-              {trimmed().length}/{MAX_MESSAGE_LENGTH} · shown to every user
+              {t('statusAndImport.messageLength', {
+                count: trimmed().length,
+                max: MAX_MESSAGE_LENGTH,
+              })}
             </TextField.Description>
           </TextField>
           <Show when={trimmed()}>
             <div class="flex flex-col gap-1.5">
-              <span class="text-xs font-medium text-ink-muted">Preview</span>
+              <span class="text-xs font-medium text-ink-muted">
+                {t('statusAndImport.preview')}
+              </span>
               <StatusBanner
                 level={level() === 'major_outage' ? 'major_outage' : 'degraded'}
                 message={trimmed()}
@@ -189,20 +194,22 @@ function SetStatusForm() {
             type="submit"
             disabled={!canSubmit()}
           >
-            {setStatus.isPending ? 'Publishing…' : 'Publish'}
+            {setStatus.isPending
+              ? t('statusAndImport.publishing')
+              : t('statusAndImport.publish')}
           </Button>
         </div>
       </form>
       <ConfirmDialog
         open={confirming()}
         onOpenChange={setConfirming}
-        title={`Set status to ${STATUS_LABELS[level()]}?`}
+        title={t('statusAndImport.setAsk', { status: STATUS_LABELS[level()] })}
         body={
           needsMessage()
-            ? 'Every user will see this banner right away.'
-            : 'The banner will disappear for every user.'
+            ? t('statusAndImport.willShow')
+            : t('statusAndImport.willHide')
         }
-        confirmLabel="Publish"
+        confirmLabel={t('statusAndImport.publish')}
         tone={level() === 'major_outage' ? 'danger' : 'default'}
         onConfirm={publish}
       />
@@ -210,12 +217,13 @@ function SetStatusForm() {
   );
 }
 
-const dateTime = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
+const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString(formatLocale(), {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 
 function History() {
   const query = useSystemStatusHistoryQuery();
@@ -223,19 +231,19 @@ function History() {
     !query.isPending && query.data ? query.data : [];
 
   return (
-    <Section title="History">
+    <Section title={t('statusAndImport.history')}>
       <Switch>
         <Match when={query.isPending}>
-          <p class="text-sm text-ink-muted">Loading…</p>
+          <p class="text-sm text-ink-muted">{t('statusAndImport.loading')}</p>
         </Match>
         <Match when={query.isError && !query.data}>
           <p class="text-sm text-failure">
-            Couldn't load the history — refresh to try again.
+            {t('statusAndImport.historyFailed')}
           </p>
         </Match>
         <Match when={updates().length === 0}>
           <p class="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-ink-muted">
-            No status has been set yet.
+            {t('statusAndImport.noHistory')}
           </p>
         </Match>
         <Match when={updates().length > 0}>
@@ -248,7 +256,7 @@ function History() {
                       {STATUS_LABELS[update.status]}
                     </span>
                     <span class="text-xs text-ink-muted">
-                      {dateTime.format(new Date(update.createdAt))} ·{' '}
+                      {formatDateTime(update.createdAt)} ·{' '}
                       {idToDisplayName(update.userId)}
                     </span>
                   </div>
@@ -279,13 +287,13 @@ function ApiDocs() {
     <Section title="API">
       <div class="flex flex-col gap-3 text-sm text-ink-muted">
         <p>
-          Any @rox.one account can set the status from a script with a personal
-          API key (Settings → API keys). <code>status</code> is{' '}
-          <code>operational</code>, <code>degraded</code>, or{' '}
-          <code>major_outage</code>; the latter two require a 1–
-          {MAX_MESSAGE_LENGTH} character <code>message</code>, and operational
-          takes none. <code>GET {endpoint}</code> returns the current status (no
-          auth), and <code>GET {endpoint}/history</code> the recent updates.
+          {t('statusAndImport.apiIntro')} <code>status</code>:{' '}
+          <code>operational</code>, <code>degraded</code>,{' '}
+          <code>major_outage</code>.{' '}
+          {t('statusAndImport.apiMessage', { max: String(MAX_MESSAGE_LENGTH) })}{' '}
+          <code>message</code>. {t('statusAndImport.apiRead')}{' '}
+          <code>GET {endpoint}</code>. {t('statusAndImport.apiHistory')}{' '}
+          <code>GET {endpoint}/history</code>.
         </p>
         <div class="relative">
           <pre class="overflow-x-auto rounded-lg border border-(color:--card-line,var(--color-edge)) bg-card-fill mercury:bg-ink/[0.03] p-3 pr-12 text-xs text-ink">
@@ -295,7 +303,7 @@ function ApiDocs() {
             variant="ghost"
             size="sm"
             class="absolute top-2 right-2"
-            aria-label="Copy example"
+            aria-label={t('statusAndImport.copyExample')}
             onClick={() => navigator.clipboard.writeText(example())}
             icon={<CopyIcon class="size-4" />}
           ></CopyButton>

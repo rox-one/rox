@@ -33,8 +33,18 @@ import type { UniversalInputController } from '../primitives/universal-input';
 
 type TypeOption = { value: Intent | 'auto'; label: string };
 const TYPE_OPTIONS: TypeOption[] = [
-  { value: 'auto', label: 'Auto' },
-  ...intents.map((value) => ({ value, label: intentLabels[value] })),
+  {
+    value: 'auto',
+    get label() {
+      return t('quickCreate.auto');
+    },
+  },
+  ...intents.map((value) => ({
+    value,
+    get label() {
+      return intentLabels[value];
+    },
+  })),
 ];
 
 function ComposerFooter(props: {
@@ -45,11 +55,12 @@ function ComposerFooter(props: {
   const s = props.state;
   const action = () => {
     const intent = s.draft().intent;
-    // The event draft speaks the interface language; the other drafts don't yet.
     if (s.sending() && !s.savingEmailDraft())
-      return intent === 'calendar' ? t('calendar.draftCreating') : 'Working…';
+      return intent === 'calendar'
+        ? t('calendar.draftCreating')
+        : t('quickCreate.working');
     if (intent === 'calendar') return t('calendar.createEvent');
-    return intent ? actionLabels[intent] : 'Continue';
+    return intent ? actionLabels[intent] : t('quickCreate.continue');
   };
   return (
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -64,7 +75,9 @@ function ComposerFooter(props: {
             disabled={s.sending() || s.pending() || !!s.emailDraftValidation()}
             onClick={() => fireAndForget(s.saveEmailDraft(), 'universal-input')}
           >
-            {s.savingEmailDraft() ? 'Saving…' : 'Save as draft'}
+            {s.savingEmailDraft()
+              ? t('quickCreate.saving')
+              : t('quickCreate.saveDraft')}
           </Button>
         </Show>
         {props.modelControl}
@@ -121,13 +134,13 @@ export function UniversalComposer(props: {
   registerHotkey({
     ...typeHotkeys,
     hotkey: 'shift+cmd+arrowright',
-    description: 'Next content type',
+    description: () => t('quickCreate.nextType'),
     keyDownHandler: (event) => cycleType(1, event),
   });
   registerHotkey({
     ...typeHotkeys,
     hotkey: 'shift+cmd+arrowleft',
-    description: 'Previous content type',
+    description: () => t('quickCreate.previousType'),
     keyDownHandler: (event) => cycleType(-1, event),
   });
   const fields = () => (
@@ -154,10 +167,14 @@ export function UniversalComposer(props: {
             disabled={s.sending()}
             disallowEmptySelection
           >
-            <Select.Label class="sr-only">Content type</Select.Label>
+            <Select.Label class="sr-only">
+              {t('quickCreate.contentType')}
+            </Select.Label>
             <Tooltip
               as="span"
-              label={`Change type · ${IS_MAC ? '⌘' : 'Ctrl'} + Shift + ←/→`}
+              label={t('quickCreate.changeType', {
+                keys: `${IS_MAC ? '⌘' : 'Ctrl'} + Shift + ←/→`,
+              })}
               disabled={typeMenuOpen()}
             >
               <Select.Trigger
@@ -169,7 +186,7 @@ export function UniversalComposer(props: {
                   {(selection) => {
                     const selected = selection.selectedOption();
                     return selected.value === 'auto'
-                      ? `Auto${type() ? ` · ${intentLabels[type()!]}` : ''}`
+                      ? `${t('quickCreate.auto')}${type() ? ` · ${intentLabels[type()!]}` : ''}`
                       : selected.label;
                   }}
                 </Select.Value>
@@ -196,21 +213,25 @@ export function UniversalComposer(props: {
             </Show>
             <Show when={s.pending() && type() !== 'search'}>
               <span role="status" class="text-xs text-ink-muted">
-                {type() ? 'Updating fields…' : 'Finding the shape…'}
+                {type()
+                  ? t('quickCreate.updatingFields')
+                  : t('quickCreate.findingShape')}
               </span>
             </Show>
           </div>
         </div>
         <div
           role="region"
-          aria-label="Suggested fields"
+          aria-label={t('quickCreate.suggestedFields')}
           class="min-h-0 space-y-4 overscroll-contain [overflow-y:var(--universal-input-body-overflow,visible)] empty:hidden"
         >
           <Show when={a.attachmentCount()}>
             <div class="flex items-center gap-2 text-xs text-ink-muted">
-              <span>{a.attachmentCount()} attached item(s) · AI context</span>
+              <span>
+                {t('quickCreate.attached', { count: a.attachmentCount() })}
+              </span>
               <Button size="sm" variant="ghost" onClick={a.clearAttachments}>
-                Remove
+                {t('quickCreate.remove')}
               </Button>
             </div>
           </Show>
@@ -222,8 +243,7 @@ export function UniversalComposer(props: {
           >
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-panel px-3 py-2.5">
               <p class="text-xs text-ink-muted">
-                Connect Google to send email and create calendar events. Then
-                return here to compose.
+                {t('quickCreate.connectGoogleNote')}
               </p>
               <Button
                 size="sm"
@@ -233,7 +253,7 @@ export function UniversalComposer(props: {
                   fireAndForget(a.connectGoogle(), 'universal-input')
                 }
               >
-                Connect Google
+                {t('quickCreate.connectGoogle')}
               </Button>
             </div>
           </Show>
@@ -248,7 +268,7 @@ export function UniversalComposer(props: {
                 <Suspense
                   fallback={
                     <Skeleton.Root
-                      label="Loading task properties"
+                      label={t('quickCreate.loadingTaskFields')}
                       class="flex gap-2"
                     >
                       <Skeleton.Box radius="full" class="h-6 w-20" />
@@ -320,7 +340,7 @@ export function UniversalComposer(props: {
   return (
     <section
       class="contents"
-      aria-label="Create or find something"
+      aria-label={t('quickCreate.createOrFind')}
       ref={attachHotkeys}
     >
       {props.layout({

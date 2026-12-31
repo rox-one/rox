@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { getShownEmailFor } from '@core/user/displayName';
 import type { IUser } from '@core/user/types';
@@ -17,7 +18,7 @@ export function ImportAssigneePicker(props: {
   let picked: IUser | undefined;
   const label = () => {
     const person = props.person;
-    if (!person) return 'Unassigned';
+    if (!person) return t('statusAndImport.unassigned');
     const email = getShownEmailFor(person.id, person.email);
     const name = person.name || email || '';
     return email && email !== name ? `${name} (${email})` : name;
@@ -33,7 +34,7 @@ export function ImportAssigneePicker(props: {
         variant="secondary"
         size="sm"
         disabled={props.disabled}
-        aria-label={`Map ${props.label}`}
+        aria-label={t('statusAndImport.mapNamed', { name: props.label })}
         class="max-w-full min-w-40 justify-start sm:max-w-80"
       >
         <Show when={props.person}>
@@ -51,7 +52,9 @@ export function ImportAssigneePicker(props: {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content class="menu-surface z-action-menu w-80 max-w-[calc(100vw-1rem)] menu-open-animation">
-          <Popover.Title class="sr-only">Map assignee</Popover.Title>
+          <Popover.Title class="sr-only">
+            {t('statusAndImport.mapAssignee')}
+          </Popover.Title>
           <Button
             variant="ghost"
             onClick={() => {
@@ -59,13 +62,13 @@ export function ImportAssigneePicker(props: {
               setOpen(false);
             }}
           >
-            Unassigned
+            {t('statusAndImport.unassigned')}
           </Button>
           <PropertyEntitySelector
             config={{
               specificEntityType: 'USER',
               isMultiSelect: false,
-              placeholder: 'Search assignees...',
+              placeholder: t('statusAndImport.searchAssignees'),
               additionalUsers: () => (props.person ? [props.person] : []),
             }}
             selectedOptions={() =>

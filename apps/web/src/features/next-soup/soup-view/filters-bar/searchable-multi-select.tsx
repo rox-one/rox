@@ -106,7 +106,7 @@ function PickerSearchInput(props: {
       onInput={props.onInput}
       onKeyDown={props.onKeyDown}
       class="flex-1 min-w-0 text-sm bg-transparent outline-none caret-accent placeholder:text-ink-placeholder"
-      placeholder={props.placeholder ?? 'Search...'}
+      placeholder={props.placeholder ?? t('itemLists.searchDots')}
     />
   );
 }

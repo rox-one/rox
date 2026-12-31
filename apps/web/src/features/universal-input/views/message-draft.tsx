@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ComposerEditor } from '@core/component/LexicalMarkdown/component/ComposerEditor';
 import { RecipientSelector } from '@core/component/RecipientSelector';
 import { recipientEntityMapper } from '@core/user/combinedRecipient';
@@ -76,7 +77,7 @@ export function MessageDraft(props: {
   );
   return (
     <div class="min-w-0">
-      <ComposeFieldRow label="To">
+      <ComposeFieldRow label={t('quickCreate.to')}>
         <RecipientSelector
           createSource={a.createMessageSource}
           selectedOptions={selection.selected()}
@@ -93,7 +94,7 @@ export function MessageDraft(props: {
           noPadding
           disabled={s.sending()}
           inputRef={(input) =>
-            input.setAttribute('aria-label', 'To person or channel')
+            input.setAttribute('aria-label', t('quickCreate.toPerson'))
           }
           portalScope="local"
         />
@@ -113,8 +114,8 @@ export function MessageDraft(props: {
                   config={config}
                   value={s.fields().body}
                   disabled={s.sending()}
-                  placeholder="Write a message…"
-                  ariaLabel="Outgoing message"
+                  placeholder={t('quickCreate.writeMessage')}
+                  ariaLabel={t('quickCreate.outgoing')}
                   portalScope="local"
                 />
               </Input.Editor>

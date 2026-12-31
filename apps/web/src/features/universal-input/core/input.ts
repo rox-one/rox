@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { markdownToSearchText } from '@rox-one/lexical-core/utils/parsers';
 import { z } from 'zod';
 import { searchFiltersSchema } from '../../next-soup/core/search-filters';
@@ -16,22 +17,50 @@ export const intentSchema = z.enum([
 export type Intent = z.infer<typeof intentSchema>;
 export const intents = intentSchema.options;
 export const intentLabels: Record<Intent, string> = {
-  ai: 'AI',
-  search: 'Search',
-  email: 'Email',
-  note: 'Note',
-  task: 'Task',
-  calendar: 'Event',
-  message: 'Message',
+  get ai() {
+    return t('quickCreate.typeAi');
+  },
+  get search() {
+    return t('quickCreate.typeSearch');
+  },
+  get email() {
+    return t('quickCreate.typeEmail');
+  },
+  get note() {
+    return t('quickCreate.typeNote');
+  },
+  get task() {
+    return t('quickCreate.typeTask');
+  },
+  get calendar() {
+    return t('quickCreate.typeEvent');
+  },
+  get message() {
+    return t('quickCreate.typeMessage');
+  },
 };
 export const actionLabels: Record<Intent, string> = {
-  ai: 'Ask Rox',
-  search: 'Search Rox',
-  email: 'Send email',
-  note: 'Create note',
-  task: 'Create task',
-  calendar: 'Create event',
-  message: 'Send message',
+  get ai() {
+    return t('quickCreate.askRox');
+  },
+  get search() {
+    return t('quickCreate.searchRox');
+  },
+  get email() {
+    return t('quickCreate.sendEmail');
+  },
+  get note() {
+    return t('quickCreate.createNote');
+  },
+  get task() {
+    return t('quickCreate.createTask');
+  },
+  get calendar() {
+    return t('quickCreate.createEvent');
+  },
+  get message() {
+    return t('quickCreate.sendMessage');
+  },
 };
 export const fieldsSchema = z.object({
   title: z.string().default(''),
@@ -236,14 +265,16 @@ export type SubmissionResult = {
 
 export function missingFields(input: Submission): string | undefined {
   const f = input.fields;
-  if (!input.text.trim()) return 'Type something to begin';
+  if (!input.text.trim()) return t('quickCreate.typeSomething');
   if (['note', 'task'].includes(input.intent) && !f.title.trim())
-    return 'Add a title';
+    return t('quickCreate.addTitle');
   if (['email', 'message'].includes(input.intent)) {
     const addresses =
       input.intent === 'email' ? [f.recipients, f.cc, f.bcc] : [f.recipients];
-    if (!addresses.some((value) => value.trim())) return 'Choose a recipient';
-    if (!f.body.trim()) return 'Add the outgoing message';
+    if (!addresses.some((value) => value.trim()))
+      return t('quickCreate.chooseRecipient');
+    if (!f.body.trim()) return t('quickCreate.addMessage');
   }
-  if (input.intent === 'email' && !f.subject.trim()) return 'Add a subject';
+  if (input.intent === 'email' && !f.subject.trim())
+    return t('quickCreate.addSubject');
 }

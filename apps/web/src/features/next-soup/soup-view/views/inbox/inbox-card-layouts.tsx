@@ -472,7 +472,7 @@ const createSenderDisplayName = (
     if (parsed.type !== 'bot') return undefined;
 
     if (parsed.name) return parsed.name;
-    return parsed.id === ROX_AI_BOT_ID ? ROX_AI_NAME : 'Bot';
+    return parsed.id === ROX_AI_BOT_ID ? ROX_AI_NAME : t('itemLists.bot');
   };
 
   return () => {
@@ -729,7 +729,7 @@ export function ChannelCardLayout(
   });
 
   const senderLabel = () => {
-    if (messageSenderId() === currentUserId()) return 'You';
+    if (messageSenderId() === currentUserId()) return t('itemLists.you');
     return isDM() ? undefined : messageSenderName();
   };
 
@@ -950,7 +950,7 @@ export function ChannelThreadCardLayout(props: InboxCardLayoutProps) {
   const currentUserId = useUserId();
 
   const senderLabel = () =>
-    senderId() === currentUserId() ? 'You' : senderName();
+    senderId() === currentUserId() ? t('itemLists.you') : senderName();
 
   // The root/original thread message sender (who a reply is replying to).
   const originalSenderId = () =>
@@ -959,7 +959,9 @@ export function ChannelThreadCardLayout(props: InboxCardLayoutProps) {
       : undefined;
   const originalSenderName = createSenderDisplayName(originalSenderId);
   const originalSenderLabel = () =>
-    originalSenderId() === currentUserId() ? 'You' : originalSenderName();
+    originalSenderId() === currentUserId()
+      ? t('itemLists.you')
+      : originalSenderName();
 
   const text = createMemo(() => threadCardText(props.item));
 
@@ -1287,7 +1289,9 @@ export function AgentSessionCardLayout(props: InboxCardLayoutProps) {
     const current = meta();
     if (!current) return undefined;
     if (mentionedBy()) {
-      return mentionedBy() === currentUserId() ? 'You' : mentionedByName();
+      return mentionedBy() === currentUserId()
+        ? t('itemLists.you')
+        : mentionedByName();
     }
     return current.content.botName;
   };
@@ -1389,9 +1393,8 @@ export function EmailCardLayout(props: InboxCardLayoutProps) {
         {(subject) => (
           <InboxCard.Content class="truncate">
             {props.item.notification?.notification_event_type === 'reminder'
-              ? 'Reminder: '
-              : ''}
-            {subject()}
+              ? t('itemLists.reminderNamed', { subject: subject() })
+              : subject()}
           </InboxCard.Content>
         )}
       </Show>
@@ -1818,8 +1821,8 @@ export function AccountManagerNoticeCardLayout(props: InboxCardLayoutProps) {
 export function GenericCardLayout(props: InboxCardLayoutProps) {
   const text = createMemo(() => ({
     title: props.item.entity.name
-      ? `${props.item.entity.name} updated`
-      : 'Updated',
+      ? t('itemLists.updatedNamed', { name: props.item.entity.name })
+      : t('itemLists.updated'),
     content: itemContent(props.item.entity, props.item.notification),
   }));
 

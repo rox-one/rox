@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   type Span,
   Telemetry,
@@ -369,7 +370,9 @@ export function createBulkDeleteDssItemsMutation() {
         context?.searchSnapshot.rollback();
       }
       console.error(`Failed to delete dss items`, entities, error);
-      toast.failure(partialFailure ? error.message : 'Failed to delete items');
+      toast.failure(
+        partialFailure ? error.message : t('itemLists.deleteFailed')
+      );
     },
   }));
 }
@@ -651,7 +654,7 @@ function invalidateAfterMove(
   failed?: boolean
 ) {
   if (failed) {
-    toast.failure('Failed to move item');
+    toast.failure(t('itemLists.moveFailed'));
   }
 
   // Destination folder's list queries don't contain the entities yet, so match by project id in the key
@@ -739,7 +742,7 @@ function useDssFolderMove<Variables extends object>(
           const hasProjects = entities.some(({ type }) => type === 'project');
           if (projectId !== null)
             return invalidateAfterMove(projectId, hasProjects, failed);
-          if (failed) toast.failure('Failed to remove items from folder');
+          if (failed) toast.failure(t('itemLists.removeFromFolderFailed'));
           invalidateSoupQueriesReferencing(context?.sourceProjectIds ?? []);
           queryClient.invalidateQueries({ queryKey: ['entity'] });
           if (hasProjects)

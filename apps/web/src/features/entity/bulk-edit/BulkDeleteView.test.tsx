@@ -1,10 +1,21 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { Dialog } from '@kobalte/core/dialog';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { For, type JSX, type ParentProps } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { BulkDeleteFailure } from '../queries/bulk-delete-result';
 import type { EntityData } from '../types/entity';
 import { BulkDeleteView } from './BulkDeleteView';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const mutateAsync = vi.hoisted(() => vi.fn());
 vi.mock('../queries/dss', () => ({

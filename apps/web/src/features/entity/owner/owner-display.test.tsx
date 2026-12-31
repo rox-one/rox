@@ -1,6 +1,15 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createSignal, type JSX } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 type QueryLike = { isPending: boolean; isError: boolean; data: unknown };
 
@@ -58,6 +67,8 @@ vi.mock('@core/component/UserCardTrigger', () => ({
 }));
 
 import { OwnerLabel } from './owner-display';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const VIEWER = 'macro|me@example.com';
 const PETER = 'macro|peter@example.com';

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isRoxId } from '@core/user/roxId';
 import { Show } from 'solid-js';
 import { DisplayName } from '../components/DisplayName';
@@ -18,7 +19,7 @@ export function SearchSender(props: SearchSenderProps) {
   return (
     <Show when={senderId()}>
       {(id) => (
-        <Show when={isRoxId(id())} fallback="Guest">
+        <Show when={isRoxId(id())} fallback={t('itemLists.guest')}>
           <DisplayName id={id()} format="firstName" />
         </Show>
       )}

@@ -1,11 +1,22 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, render, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { TaskEntity } from '../types/entity';
 import {
   GlobalBulkEditEntityModal,
   openBulkEditModal,
 } from './BulkEditEntityModal';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const mutateAsync = vi.hoisted(() => vi.fn());
 const openItem = vi.hoisted(() => vi.fn());

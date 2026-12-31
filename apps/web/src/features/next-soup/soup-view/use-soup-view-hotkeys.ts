@@ -6,6 +6,7 @@ import {
   openEntityInSplitFromUnifiedList,
 } from '@app/features/next-soup/utils';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import type { SplitHandle } from '@components/app/split-layout/layoutManager';
@@ -108,10 +109,10 @@ function registerSplitEscapeHotkey(
 
   const escapeDescription = () => {
     if (clearMultiCondition()) {
-      return 'Clear multi selection';
+      return t('itemLists.clearSelection');
     }
     if (closeSpotlightCondition()) {
-      return 'Close spotlight';
+      return t('itemLists.closeSpotlight');
     }
     return '';
   };
@@ -165,7 +166,7 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
     hotkey: ['home', 'cmd+arrowup'],
     scopeId,
     hotkeyToken: TOKENS.entity.jump.home,
-    description: 'Go to top of list',
+    description: () => t('itemLists.goTop'),
     keyDownHandler: () => {
       const next = soup.navigate.toFirst();
       if (next) {
@@ -184,7 +185,7 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
   registerHotkey({
     hotkey: 'g',
     scopeId: GO_TO_COMMAND_SCOPE,
-    description: 'Go to top of list',
+    description: () => t('itemLists.goTop'),
     condition: () => isScopeInActiveBranch(scopeId),
     keyDownHandler: () => {
       const next = soup.navigate.toFirst();
@@ -202,7 +203,7 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
     hotkey: ['shift+g', 'end', 'cmd+arrowdown'],
     scopeId,
     hotkeyToken: TOKENS.entity.jump.end,
-    description: 'Go to bottom of list',
+    description: () => t('itemLists.goBottom'),
     keyDownHandler: () => {
       const next = soup.navigate.toLast();
       if (next) {
@@ -265,7 +266,7 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
     hotkey: ['enter'],
     hotkeyToken: TOKENS.entity.open,
     scopeId,
-    description: 'Open',
+    description: () => t('itemLists.openItem'),
     hide: true,
     keyDownHandler: (event) => {
       if (enterIsTheControls(event)) return false;
@@ -322,7 +323,7 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
   registerHotkey({
     hotkey: ['x'],
     scopeId,
-    description: 'Toggle select item',
+    description: () => t('itemLists.toggleItem'),
     keyDownHandler: () => {
       const entity = soup.focus.item();
       if (!entity) return false;
@@ -336,7 +337,7 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
   registerHotkey({
     hotkey: ['cmd+a'],
     scopeId,
-    description: 'Toggle select all',
+    description: () => t('itemLists.toggleAll'),
     keyDownHandler: (e) => {
       const rows = soup.rows();
       if (rows.length === 0) return false;
@@ -357,7 +358,9 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
   registerHotkey({
     scopeId,
     description: () => {
-      return CommandState.isOpen() ? 'Close command menu' : 'Open command menu';
+      return CommandState.isOpen()
+        ? t('itemLists.closeCommands')
+        : t('itemLists.openCommands');
     },
     hotkeyToken: TOKENS.global.commandMenu,
     hotkey: 'cmd+k',
@@ -391,7 +394,7 @@ export const useSoupViewHotkeys = (options: UseSoupViewHotkeysOptions) => {
   registerHotkey({
     hotkey: ['shift+enter'],
     scopeId,
-    description: 'Open in new split',
+    description: () => t('itemLists.openInSplit'),
     condition: () => soup.focus.id() !== undefined,
     keyDownHandler: (event) => {
       if (enterIsTheControls(event)) return false;

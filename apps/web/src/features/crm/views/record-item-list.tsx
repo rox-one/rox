@@ -172,13 +172,15 @@ export function RecordItemList(props: {
     }),
     activation: {
       createMetadata: (intent) => ({ newSplit: intent === 'alternate' }),
-      alternateDescription: 'Open in new split',
+      get alternateDescription() {
+        return t('crmTools.openSplit');
+      },
     },
   });
   const space = registerHotkey({
     hotkey: 'space',
     scopeId: gridScopeId,
-    description: 'Open item',
+    description: () => t('crmTools.openItem'),
     condition: () => gridHasFocus() && list.focus.key() !== undefined,
     keyDownHandler: () =>
       list.activate.current({ reason: 'keyboard' }) !== undefined,

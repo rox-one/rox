@@ -1,11 +1,14 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { EntityData, Notification } from '@entity';
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import {
   itemContent,
   notifiedAttachments,
   replyCardContent,
   sentOnlyAttachments,
 } from './utils';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 it.each(['view', 'comment', 'edit'] as const)(
   'shows readable %s request and grant previews without a text field',

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { ActionDialogShell, Button, Tabs, TextField, TruncatedText } from '@ui';
@@ -39,12 +40,12 @@ export const BulkRenameEntitiesView = (props: {
   const preview = () => updates()[0];
   const label = () =>
     !multi()
-      ? 'Name'
+      ? t('itemLists.name')
       : match(mode())
-          .with('append', () => 'Text to append')
-          .with('prepend', () => 'Text to prepend')
-          .with('replace', () => 'Find')
-          .with('total', () => 'New name for all items')
+          .with('append', () => t('itemLists.textToAppend'))
+          .with('prepend', () => t('itemLists.textToPrepend'))
+          .with('replace', () => t('itemLists.find'))
+          .with('total', () => t('itemLists.nameForAll'))
           .exhaustive();
   const finishEditing = async () => {
     try {
@@ -70,26 +71,26 @@ export const BulkRenameEntitiesView = (props: {
       <ActionDialogShell.Body>
         <ActionDialogShell.Header>
           <ActionDialogShell.Title>
-            {multi() ? `Rename ${props.entities.length} items` : 'Rename item'}
+            {multi()
+              ? t('itemLists.renameItems', { count: props.entities.length })
+              : t('itemLists.renameItem')}
           </ActionDialogShell.Title>
           <ActionDialogShell.Description>
-            {multi()
-              ? 'Choose how to update the selected names.'
-              : 'Give this item a name that’s easy to find.'}
+            {multi() ? t('itemLists.renameHow') : t('itemLists.renameHint')}
           </ActionDialogShell.Description>
         </ActionDialogShell.Header>
         <EntityActionSelection entities={props.entities} />
         <Show when={multi()}>
           <Tabs
-            aria-label="Rename mode"
+            aria-label={t('itemLists.renameMode')}
             value={mode()}
             fullWidth
             onChange={setMode}
             options={[
-              { value: 'prepend', label: 'Prepend' },
-              { value: 'append', label: 'Append' },
-              { value: 'replace', label: 'Replace' },
-              { value: 'total', label: 'Total' },
+              { value: 'prepend', label: t('itemLists.modePrepend') },
+              { value: 'append', label: t('itemLists.modeAppend') },
+              { value: 'replace', label: t('itemLists.modeReplace') },
+              { value: 'total', label: t('itemLists.modeTotal') },
             ]}
           />
         </Show>
@@ -100,7 +101,7 @@ export const BulkRenameEntitiesView = (props: {
               <TextField.Label>{label()}</TextField.Label>
               <TextField.Input
                 {...{ [RENAME_FIELD_ATTRIBUTE]: '' }}
-                placeholder="Enter text…"
+                placeholder={t('itemLists.enterText')}
                 onFocus={(event) => event.currentTarget.select()}
               />
             </TextField>
@@ -108,12 +109,12 @@ export const BulkRenameEntitiesView = (props: {
         >
           <div class="grid grid-cols-2 gap-3">
             <TextField value={find()} onChange={setFind}>
-              <TextField.Label>Find</TextField.Label>
-              <TextField.Input placeholder="Text to replace" />
+              <TextField.Label>{t('itemLists.find')}</TextField.Label>
+              <TextField.Input placeholder={t('itemLists.textToReplace')} />
             </TextField>
             <TextField value={replacement()} onChange={setReplacement}>
-              <TextField.Label>Replace with</TextField.Label>
-              <TextField.Input placeholder="New text" />
+              <TextField.Label>{t('itemLists.replaceWith')}</TextField.Label>
+              <TextField.Input placeholder={t('itemLists.newText')} />
             </TextField>
           </div>
         </Show>
@@ -121,25 +122,28 @@ export const BulkRenameEntitiesView = (props: {
           {(_preview) => (
             <div>
               <div class="mb-2 flex justify-between gap-2 text-xs text-ink-muted">
-                <span>Preview · first item</span>
+                <span>{t('itemLists.previewFirst')}</span>
                 <span aria-live="polite">
-                  {changes().length} of {props.entities.length} names change
+                  {t('itemLists.namesChange', {
+                    changed: changes().length,
+                    total: props.entities.length,
+                  })}
                 </span>
               </div>
               <div class="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)] items-center gap-2 rounded-lg border border-card-line bg-card-fill mercury:bg-input/50 p-3 text-xs">
                 <TruncatedText
                   class="min-w-0 text-ink-muted"
-                  text={preview()?.entity.name ?? 'Untitled'}
+                  text={preview()?.entity.name ?? t('itemLists.untitled')}
                 />
                 <ArrowRight class="size-3 text-ink-muted" />
                 <TruncatedText
                   class="min-w-0"
-                  text={preview()?.newName || 'Empty name'}
+                  text={preview()?.newName || t('itemLists.emptyName')}
                 />
               </div>
               <Show when={mode() === 'total'}>
                 <p class="mt-2 text-xs text-ink-muted">
-                  All selected items will have the same name.
+                  {t('itemLists.sameName')}
                 </p>
               </Show>
             </div>
@@ -148,12 +152,12 @@ export const BulkRenameEntitiesView = (props: {
       </ActionDialogShell.Body>
       <ActionDialogShell.Footer>
         <Button type="button" variant="ghost" onClick={props.onCancel}>
-          Cancel
+          {t('itemLists.cancel')}
         </Button>
         <Button type="submit" variant="secondary">
           {multi()
-            ? `Rename ${props.entities.length} ${props.entities.length === 1 ? 'item' : 'items'}`
-            : 'Save name'}
+            ? t('itemLists.renameItems', { count: props.entities.length })
+            : t('itemLists.saveName')}
         </Button>
       </ActionDialogShell.Footer>
     </form>

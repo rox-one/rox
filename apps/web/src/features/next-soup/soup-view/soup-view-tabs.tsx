@@ -20,6 +20,7 @@ import {
   type TabbedListView,
   VIEW_TAB_LISTS,
 } from '@app/features/next-soup/soup-view/tab-lists';
+import { t } from '@app/lib/i18n';
 import { PillTabs } from '@components/app/mobile/PillTabs';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { useUserContext } from '@core/context/user';
@@ -276,7 +277,7 @@ const ViewTabs = (props: { view: TabbedListView }) => {
   return (
     <Tabs
       ref={setTabs}
-      aria-label="View tabs"
+      aria-label={t('itemLists.viewTabs')}
       class="shrink-0"
       options={visibleViewTabs(props.view)}
       value={activeTab() ?? VIEW_TAB_PRESETS[props.view].default}

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { openDocument } from '@core/component/LexicalMarkdown/component/core/BlockLink';
 import { TaskStatusIcon } from '@core/component/TaskStatusIcon';
@@ -148,7 +149,9 @@ export function EntityReferenceProperties(props: {
               ref={overflowControl}
               variant="ghost"
               size="xs"
-              aria-label={`Show ${accessible().length - 2} more property values`}
+              aria-label={t('itemLists.moreValues', {
+                count: accessible().length - 2,
+              })}
             >
               +{accessible().length - 2}
             </Dropdown.Trigger>

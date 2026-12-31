@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MarkdownTextarea } from '@core/component/LexicalMarkdown/component/core/MarkdownTextarea';
 import { triggerFocusInput } from '@core/directive/focusInput';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -25,9 +26,24 @@ export function EmailDraft(props: {
   const a = props.actions;
   const [showCopies, setShowCopies] = createSignal(false);
   const recipientFields = [
-    { key: 'recipients', label: 'To' },
-    { key: 'cc', label: 'Cc' },
-    { key: 'bcc', label: 'Bcc' },
+    {
+      key: 'recipients',
+      get label() {
+        return t('quickCreate.to');
+      },
+    },
+    {
+      key: 'cc',
+      get label() {
+        return t('quickCreate.cc');
+      },
+    },
+    {
+      key: 'bcc',
+      get label() {
+        return t('quickCreate.bcc');
+      },
+    },
   ] as const;
   type RecipientKey = (typeof recipientFields)[number]['key'];
   const inputs: Partial<Record<RecipientKey, HTMLInputElement>> = {};
@@ -51,7 +67,7 @@ export function EmailDraft(props: {
   onCleanup(() => a.captureEmailEditor?.(undefined));
   return (
     <div>
-      <ComposeFieldRow label="From">
+      <ComposeFieldRow label={t('quickCreate.from')}>
         <FromInboxSelector
           pill
           class="w-fit max-w-full"
@@ -85,7 +101,7 @@ export function EmailDraft(props: {
                         });
                       }}
                     >
-                      Cc/Bcc
+                      {t('quickCreate.ccBcc')}
                     </button>
                   ) : undefined
                 }
@@ -113,7 +129,7 @@ export function EmailDraft(props: {
                   focusOnMount={false}
                   disabled={s.sending()}
                   includeSelf
-                  placeholder="Rox users or email addresses"
+                  placeholder={t('quickCreate.addressPlaceholder')}
                 />
               </ComposeFieldRow>
             </Show>
@@ -133,12 +149,12 @@ export function EmailDraft(props: {
             if (value !== s.fields().body) s.edit('body', value);
           }}
           captureEditor={a.captureEmailEditor}
-          placeholder="Outgoing message"
+          placeholder={t('quickCreate.outgoing')}
           floatingFormatMenu
           autoLinkMatchMode="common-tlds"
           portalScope="local"
           domRef={(element) =>
-            element.setAttribute('aria-label', 'Outgoing message')
+            element.setAttribute('aria-label', t('quickCreate.outgoing'))
           }
           class="h-auto min-h-28 text-base text-ink [&>[contenteditable]]:min-h-28"
           onEnter={(event) => {

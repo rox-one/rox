@@ -804,13 +804,17 @@ export function CrmWorkspaceView(props: {
                       when={
                         !pipelines.loading() && !sharedPipelines.lookingUp()
                       }
-                      fallback={<CrmListSkeleton label="Loading pipeline" />}
+                      fallback={
+                        <CrmListSkeleton
+                          label={t('crmTools.loadingPipeline')}
+                        />
+                      }
                     >
                       <CrmListError
                         title={
                           pipelines.error()
-                            ? 'Could not load this pipeline.'
-                            : 'This pipeline is unavailable or you no longer have access.'
+                            ? t('crmTools.pipelineLoadFailed')
+                            : t('crmTools.pipelineGone')
                         }
                         onRetry={() => pipelines.refresh()}
                       />
@@ -912,8 +916,8 @@ export function CrmWorkspaceView(props: {
                         <CrmHeaderSearch
                           label={
                             peopleActive()
-                              ? 'Search people'
-                              : 'Search companies'
+                              ? t('crmTools.searchPeople')
+                              : t('crmTools.searchCompanies')
                           }
                           value={
                             peopleActive() ? peopleSearch() : view.searchText()

@@ -1,4 +1,5 @@
 import { displaySubject } from '@app/features/email-compose/core/subject-text';
+import { t } from '@app/lib/i18n';
 import { channelListName } from '@channel/group-chat-name';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { unifiedListMarkdownTheme } from '@core/component/LexicalMarkdown/theme';
@@ -16,7 +17,10 @@ function extractRawTitle(entity: EntityData): JSX.Element {
         fullyQualifiedBlockName: true,
       })
     )
-    .with({ type: 'initiative' }, (e) => e.name || 'Untitled project')
+    .with(
+      { type: 'initiative' },
+      (e) => e.name || t('itemLists.untitledProject')
+    )
     .with({ type: 'project' }, (e) => e.name)
     .with({ type: 'channel' }, (e) => channelListName(e))
     .with({ type: 'channel_message' }, (e) =>
@@ -24,7 +28,10 @@ function extractRawTitle(entity: EntityData): JSX.Element {
     )
     .with({ type: 'channel_thread' }, (e) => e.name)
     .with({ type: 'email' }, (e) => displaySubject(e.name))
-    .with({ type: 'agent_session' }, (e) => e.name || 'Agent session')
+    .with(
+      { type: 'agent_session' },
+      (e) => e.name || t('itemLists.agentSession')
+    )
     .with({ type: 'chat' }, (e) => e.name)
     .with({ type: 'call' }, (e) => e.name || blockNameToDefaultFile('call'))
     .with(
@@ -40,12 +47,15 @@ function extractRawTitle(entity: EntityData): JSX.Element {
       </>
     ))
     .with({ type: 'foreign' }, (e) => e.name)
-    .with({ type: 'crm_company' }, (e) => e.name || 'Unknown Company')
+    .with(
+      { type: 'crm_company' },
+      (e) => e.name || t('itemLists.unknownCompany')
+    )
     .with(
       { type: 'crm_contact' },
-      (e) => e.name || e.email || 'Unknown Contact'
+      (e) => e.name || e.email || t('itemLists.unknownContact')
     )
-    .with({ type: 'calendar_event' }, (e) => e.name || '(No title)')
+    .with({ type: 'calendar_event' }, (e) => e.name || t('itemLists.noTitle'))
     .with(
       { type: 'database' },
       (entity) => entity.name || blockNameToDefaultFile('database')
@@ -56,7 +66,7 @@ function extractRawTitle(entity: EntityData): JSX.Element {
     )
     .with({ type: 'harness' }, (entity) => entity.name)
     .with({ type: 'team' }, (entity) => entity.name)
-    .exhaustive(() => 'Untitled');
+    .exhaustive(() => t('itemLists.untitled'));
 }
 
 function extractSearchHighlight(entity: EntityData): string | undefined {

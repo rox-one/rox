@@ -1,5 +1,6 @@
 import { copyCalendarEventMentionTarget } from '@app/features/calendar-view/copy-event-mention';
 import { getEntityUrl } from '@app/features/next-soup/actions/entity-url';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import { COMMENT_LINK_PARAM } from '@core/messages/comment-link';
@@ -161,7 +162,7 @@ async function copyText(text: string) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    toast.failure('Could not copy link');
+    toast.failure(t('itemLists.copyLinkFailed'));
     return false;
   }
 }

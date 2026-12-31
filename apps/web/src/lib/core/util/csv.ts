@@ -1,3 +1,5 @@
+import { t } from '@app/lib/i18n';
+
 type CsvParseResult<TRecord extends Record<string, string>> =
   | {
       ok: true;
@@ -27,7 +29,7 @@ export function parseCsv(
   csvText: string
 ): CsvParseResult<Record<string, string>> {
   const text = normalizeNewlines(csvText);
-  if (!text.trim()) return { ok: false, error: 'CSV is empty' };
+  if (!text.trim()) return { ok: false, error: t('statusAndImport.csvEmpty') };
 
   const rows: string[][] = [];
   let row: string[] = [];
@@ -79,7 +81,7 @@ export function parseCsv(
     field += ch;
   }
 
-  if (inQuotes) return { ok: false, error: 'CSV has an unterminated quote' };
+  if (inQuotes) return { ok: false, error: t('statusAndImport.csvQuote') };
 
   // Flush the last field/row (common when file does not end with newline).
   row.push(field);
@@ -89,12 +91,12 @@ export function parseCsv(
 
   const headerRow = rows[0];
   if (!headerRow || headerRow.length === 0) {
-    return { ok: false, error: 'CSV is missing a header row' };
+    return { ok: false, error: t('statusAndImport.csvHeader') };
   }
 
   const headers = headerRow.map((h) => h.trim());
   if (headers.some((h) => h.length === 0)) {
-    return { ok: false, error: 'CSV contains an empty header column' };
+    return { ok: false, error: t('statusAndImport.csvEmptyHeader') };
   }
 
   const dataRows = rows.slice(1);

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { useUserId } from '@core/context/user';
 import { getDisplayName } from '@core/user';
@@ -170,7 +171,7 @@ function ProfileBot(props: {
   const name = () => {
     const found = settled();
     if (found) return botOwnerName(found);
-    return found === null || profile.isError ? 'Bot' : '';
+    return found === null || profile.isError ? t('itemLists.bot') : '';
   };
   return (
     <BotFace
@@ -236,10 +237,11 @@ function TeamOwner(props: {
   const name = () => {
     if (queryReadyGate(teams)) {
       return (
-        teams.data.find((team) => team.id === props.teamId)?.name ?? 'Team'
+        teams.data.find((team) => team.id === props.teamId)?.name ??
+        t('itemLists.team')
       );
     }
-    return teams.isError ? 'Team' : '';
+    return teams.isError ? t('itemLists.team') : '';
   };
   return (
     <TeamBadge
@@ -262,7 +264,7 @@ function UnknownOwner(props: {
 }): JSX.Element {
   return (
     <IconAndName
-      name="Unknown"
+      name={t('itemLists.unknownOwner')}
       textOnly={props.textOnly}
       iconOnly={props.iconOnly}
       nameTooltip={props.nameTooltip}

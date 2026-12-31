@@ -1,3 +1,5 @@
+import { t } from '@app/lib/i18n';
+
 export type InputFailure =
   | 'network'
   | 'timeout'
@@ -14,9 +16,7 @@ export type InputFailure =
 /** A bounded failure category; provider responses and draft values stay private. */
 export class InputInferenceError extends Error {
   constructor(readonly kind: InputFailure) {
-    super(
-      'Automatic suggestions are unavailable. Choose a type and fill in the fields.'
-    );
+    super(t('quickCreate.suggestionsOff'));
     this.name = 'InputInferenceError';
   }
 }
