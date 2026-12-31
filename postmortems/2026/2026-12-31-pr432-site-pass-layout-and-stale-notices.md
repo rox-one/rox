@@ -1,6 +1,6 @@
 ---
 pr: 432
-title: "fix(marketing): correct layout, stale notices on the home page and guides"
+title: "fix(marketing): correct layout and stale notices on the home page and guides"
 date: 2026-12-31
 area: "marketing"
 crates:
@@ -14,7 +14,7 @@ severity: user-facing
 source: written
 ---
 
-# fix(marketing): correct layout, stale notices on the home page and guides
+# fix(marketing): correct layout and stale notices on the home page and guides
 
 [#432](https://github.com/rox-one/rox/pull/432).
 
