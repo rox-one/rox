@@ -127,7 +127,6 @@
       srcFilter =
         path: type:
         (sqlxFilter path type)
-        || (localCaFilter path type)
         || (pdfiumFilter path type)
         || (assetFilter path type)
         || (routineCatalogFilter path type)
