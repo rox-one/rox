@@ -2317,6 +2317,12 @@ pub async fn run() -> anyhow::Result<()> {
     let guest_sockets = Arc::new(computers::guest::GuestSockets::new(
         hosted_runtimes_core::guest::HarnessReplica::from_uuid(replica.as_uuid()),
     ));
+    let guest_claim_limiter = rate_limit_outbound::redis::RedisRateLimitAdapter {
+        redis: redis
+            .get_connection_manager()
+            .await
+            .context("failed to connect the guest claim limiter to Redis")?,
+    };
     computers::guest::spawn_renewal(
         Arc::clone(&guest_service),
         Arc::clone(&guest_sockets),
@@ -2345,6 +2351,7 @@ pub async fn run() -> anyhow::Result<()> {
         guests: guest_service,
         commands: Arc::clone(&guest_commands),
         sockets: Arc::clone(&guest_sockets),
+        claim_limits: computers::guest::ClaimLimits::new(guest_claim_limiter),
         claims: Arc::default(),
         dials: Arc::default(),
         timings: computers::guest::GuestTimings::default(),

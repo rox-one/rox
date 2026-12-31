@@ -18,8 +18,9 @@ pub(crate) enum ClaimError {
     /// 401: the harness doesn't know the secret.
     #[error("the harness refused the enrollment's secret")]
     Refused,
-    /// 503: the computer's enrollment is busy (an operator holds its lock,
-    /// as around first boot): ask again after `retry_after`, when given.
+    /// 429 or 503: the claim is paced or the computer's enrollment is busy
+    /// (an operator holds its lock, as around first boot): ask again after
+    /// `retry_after`, when given.
     #[error("the computer's enrollment is busy")]
     Busy { retry_after: Option<Duration> },
     /// 410: the computer has a newer enrollment than this one.
@@ -108,7 +109,7 @@ async fn send(
         StatusCode::OK => {}
         StatusCode::UNAUTHORIZED => return Err(ClaimError::Refused),
         StatusCode::GONE => return Err(ClaimError::Stale),
-        StatusCode::SERVICE_UNAVAILABLE => {
+        StatusCode::TOO_MANY_REQUESTS | StatusCode::SERVICE_UNAVAILABLE => {
             // Delay-seconds; the harness sends no HTTP date.
             let retry_after = response
                 .headers()

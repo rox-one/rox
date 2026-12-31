@@ -570,7 +570,7 @@ async fn fake_claim(
         .answered_busy
         .swap(true, std::sync::atomic::Ordering::SeqCst)
     {
-        return (StatusCode::SERVICE_UNAVAILABLE, [("retry-after", "2")]).into_response();
+        return (StatusCode::TOO_MANY_REQUESTS, [("retry-after", "2")]).into_response();
     }
     let claim = harness
         .claims
@@ -746,8 +746,8 @@ async fn claims_connects_says_hello_serves_commands_and_reconnects() {
         }
     };
 
-    // Busy (503, Retry-After 2 s): it asks again after the wait, at most
-    // the cap (50 ms here), with the same body.
+    // Paced (429, Retry-After 2 s): it asks again after the wait, at most the
+    // cap (50 ms here), with the same body.
     let Seen::Claim { computer, body } = next().await else {
         panic!("the guest did not claim first");
     };
