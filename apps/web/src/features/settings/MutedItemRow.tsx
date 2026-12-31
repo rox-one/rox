@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import {
   EntityIcon,
   type EntityIconSelector,
@@ -136,7 +136,7 @@ function MutedItemLayout(props: {
           {(until) => (
             <div class="text-xs text-ink-muted">
               {t('settingsNotifications.until', {
-                time: formatSnoozeDeadline(until()),
+                time: formatSnoozeDeadline(until(), formatLocale()),
               })}
             </div>
           )}

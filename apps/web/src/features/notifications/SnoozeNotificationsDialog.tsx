@@ -1,9 +1,10 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
 import { useDateSearch } from '@core/util/dateSearch/useDateSearch';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Telemetry } from '@rox-one/observability';
 import { useBulkNotificationPreferencesMutation } from '@queries/notification/unsubscribes';
+import { Telemetry } from '@rox-one/observability';
 import type { UserUnsubscribe } from '@service-notification/generated/schemas/userUnsubscribe';
 import {
   type DialogHandle,
@@ -12,13 +13,28 @@ import {
   openDialog,
 } from '@ui';
 import { createSignal } from 'solid-js';
+import { match } from 'ts-pattern';
 import { SnoozePicker } from './components/SnoozePicker';
 import {
   formatSnoozeDeadline,
   type SnoozeOption,
   snoozePresets,
 } from './core/snooze';
-import { createSnoozeController } from './primitives/create-snooze-controller';
+import {
+  createSnoozeController,
+  type SnoozeError,
+} from './primitives/create-snooze-controller';
+
+function errorText(error: SnoozeError | undefined): string | undefined {
+  if (!error) return undefined;
+  return match(error)
+    .with({ kind: 'past' }, () => t('notificationSnooze.errorPast'))
+    .with({ kind: 'failed' }, () => t('notificationSnooze.errorFailed'))
+    .with({ kind: 'partial' }, ({ saved, total, remaining }) =>
+      t('notificationSnooze.errorPartial', { saved, total, remaining })
+    )
+    .exhaustive();
+}
 
 /** Presets matching the typed text, then the times it reads as. */
 function createSnoozeOptions() {
@@ -76,7 +92,10 @@ function SnoozeNotificationsDialog(
       if (actorId !== userId()) return;
       props.onOpenChange(false);
       toast.success(
-        `Snoozed ${count} ${count === 1 ? 'item' : 'items'} until ${formatSnoozeDeadline(until)}`
+        t('notificationSnooze.snoozed', {
+          count,
+          time: formatSnoozeDeadline(until, formatLocale()),
+        })
       );
     },
   });
@@ -94,7 +113,7 @@ function SnoozeNotificationsDialog(
       const error = controller.error();
 
       if (error) {
-        span.error(error);
+        span.error(`snooze ${error.kind}`);
       } else {
         span.setAttr('notification.snoozed_until', until.toISOString());
       }
@@ -108,7 +127,7 @@ function SnoozeNotificationsDialog(
       onQueryChange={setQuery}
       options={options()}
       pending={controller.pending()}
-      error={controller.error()}
+      error={errorText(controller.error())}
       onSelect={(until) => fireAndForget(submit(until), 'notifications')}
     />
   );
@@ -151,7 +170,7 @@ function SnoozeSectionDialog(
       onQueryChange={setQuery}
       options={options()}
       pending={controller.pending()}
-      error={controller.error()}
+      error={errorText(controller.error())}
       onSelect={(until) =>
         fireAndForget(controller.submit(until), 'notifications')
       }

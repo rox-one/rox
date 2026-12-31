@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { snoozePresets } from '../core/snooze';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('notification snooze presets', () => {
   it('keeps Monday at 9 AM across daylight saving weekends', () => {

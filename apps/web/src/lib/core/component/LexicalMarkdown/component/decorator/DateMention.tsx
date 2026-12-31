@@ -2,10 +2,10 @@ import { t } from '@app/lib/i18n';
 import { DatePicker } from '@core/component/DatePicker';
 import {
   formatMentionLabel,
-  formatRelativeDay,
-  formatTooltipDate,
   parseMentionDate,
+  storedMentionLabel,
 } from '@core/util/dateParser';
+import { formatTooltipDate } from '@core/util/dateSearch/dateLabels';
 import ClockIcon from '@icon/system/regular/clock.svg';
 import type { DateMentionDecoratorProps } from '@rox-one/lexical-core';
 import { $isDateMentionNode } from '@rox-one/lexical-core';
@@ -65,7 +65,7 @@ export function DateMention(props: DateMentionDecoratorProps) {
       const node = $getNodeByKey(props.key);
       if ($isDateMentionNode(node)) {
         node.setDate(newDate.toISOString());
-        node.setDisplayFormat(formatRelativeDay(newDate));
+        node.setDisplayFormat(storedMentionLabel(newDate));
       }
     });
 
@@ -132,7 +132,7 @@ export function DateMention(props: DateMentionDecoratorProps) {
         </span>
         <span
           data-date={props.date}
-          data-display-format={displayFormat()}
+          data-display-format={props.displayFormat}
           data-date-mention="true"
         >
           {displayFormat()}

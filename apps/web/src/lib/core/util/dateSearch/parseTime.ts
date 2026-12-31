@@ -1,3 +1,5 @@
+import { readRussianInput } from './russianInput';
+
 export interface ParsedTime {
   hours: number; // 0-23
   minutes: number; // 0-59
@@ -152,7 +154,7 @@ function isBareHourDatePrefix(rest: string): boolean {
 export function parseTime(
   input: string
 ): { time: ParsedTime; rest: string } | null {
-  const trimmed = input.trim();
+  const trimmed = readRussianInput(input.trim());
   if (!trimmed) return null;
 
   // "noon"
@@ -213,6 +215,15 @@ export function parseTime(
   if (match) {
     const time = parseHourMinute(match[1], match[2], match[3]);
     if (time) return { time, rest: match[4].trim() };
+  }
+
+  // 24-hour format at start: "9:00 tomorrow", "14:00 feb 17"
+  const time24AtStart = /^(\d{1,2}):(\d{2})\s+(.+)$/;
+  match = trimmed.match(time24AtStart);
+  // "10:30 1h" is a time and a length, not a day.
+  if (match && !/^\d+(?:\.\d+)?\s*[a-z]+$/i.test(match[3])) {
+    const time = parseHourMinute(match[1], match[2], undefined);
+    if (time) return { time, rest: match[3].trim() };
   }
 
   // Bare hour at start with date-word suffix: "8 tmrw", "9 friday"

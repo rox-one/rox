@@ -4,6 +4,7 @@ import {
   parseDurationString,
 } from '@core/util/dateSearch/dateParser';
 import { searchPresets } from '@core/util/dateSearch/presets';
+import { readRussianInput } from '@core/util/dateSearch/russianInput';
 import { parseNaturalDate } from '@core/util/dateSearch/useDateSearch';
 import { TZDate } from '@date-fns/tz';
 import type { TemplateDate } from '@service-storage/generated/schemas/templateDate';
@@ -23,7 +24,7 @@ export function searchTemplateDates(
   timeZone: string
 ): TemplateDate[] {
   const base = new TZDate(anchor, timeZone);
-  const input = query.trim();
+  const input = readRussianInput(query.trim());
   const relative = (date: Date): TemplateDate[] => {
     const days = templateDayOffset(date, base, timeZone);
     return Number.isInteger(days) && Math.abs(days) <= 3660

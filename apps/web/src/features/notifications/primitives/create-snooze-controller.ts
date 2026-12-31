@@ -1,6 +1,11 @@
 import { catchToResult } from '@core/util/result';
 import { createSignal } from 'solid-js';
 
+export type SnoozeError =
+  | { kind: 'past' }
+  | { kind: 'failed' }
+  | { kind: 'partial'; saved: number; total: number; remaining: number };
+
 /** Keep failures in the picker so a rejected write can be retried. */
 export function createSnoozeController<Item>(options: {
   items: readonly Item[];
@@ -12,7 +17,7 @@ export function createSnoozeController<Item>(options: {
   now?: () => number;
 }) {
   const [pending, setPending] = createSignal(false);
-  const [error, setError] = createSignal<string>();
+  const [error, setError] = createSignal<SnoozeError>();
   const [remainingItems, setRemainingItems] = createSignal(options.items);
   const remainingCount = () => remainingItems().length;
   const submit = async (until: Date) => {
@@ -21,7 +26,7 @@ export function createSnoozeController<Item>(options: {
       !Number.isFinite(until.getTime()) ||
       until.getTime() <= (options.now?.() ?? Date.now())
     ) {
-      setError('Choose a time in the future.');
+      setError({ kind: 'past' });
       return;
     }
     setPending(true);
@@ -39,8 +44,13 @@ export function createSnoozeController<Item>(options: {
       const saved = options.items.length - remainingCount();
       setError(
         saved
-          ? `${saved} of ${options.items.length} items snoozed. Choose a time to retry the ${remainingCount()} remaining. Closing keeps saved snoozes.`
-          : 'Could not snooze the selected items. Please try again.'
+          ? {
+              kind: 'partial',
+              saved,
+              total: options.items.length,
+              remaining: remainingCount(),
+            }
+          : { kind: 'failed' }
       );
       return;
     }

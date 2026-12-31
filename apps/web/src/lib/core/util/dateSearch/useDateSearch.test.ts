@@ -1,12 +1,9 @@
 import { addDays } from 'date-fns';
 import { createRoot, createSignal } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  formatDateWithContext,
-  parseNaturalDate,
-  parseTime,
-  useDateSearch,
-} from './useDateSearch';
+import { formatDateWithContext } from './dateLabels';
+import { parseTime } from './parseTime';
+import { parseNaturalDate, useDateSearch } from './useDateSearch';
 
 describe('parseNaturalDate', () => {
   const baseDate = new Date('2024-06-15T10:00:00');

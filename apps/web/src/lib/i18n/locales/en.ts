@@ -69,6 +69,7 @@ import dailyBrief from './en/daily-brief';
 import databaseAnswers from './en/database-answers';
 import databaseEditor from './en/database-editor';
 import databaseView from './en/database-view';
+import dateWords from './en/date-words';
 import desktopSignIn from './en/desktop-sign-in';
 import deviceSignIn from './en/device-sign-in';
 import dictation from './en/dictation';
@@ -216,6 +217,7 @@ import modelPicker from './en/model-picker';
 import myBots from './en/my-bots';
 import nav from './en/nav';
 import noteEditor from './en/note-editor';
+import notificationSnooze from './en/notification-snooze';
 import notificationText from './en/notification-text';
 import notificationsInbox from './en/notifications-inbox';
 import officeTools from './en/office-tools';
@@ -310,6 +312,7 @@ import workspaceLayouts from './en/workspace-layouts';
 export default {
   canvasEditor,
   databaseView,
+  dateWords,
   documentEditor,
   emailReminder,
   emailMessage,
@@ -317,6 +320,7 @@ export default {
   fileViewers,
   formEditor,
   noteEditor,
+  notificationSnooze,
   officeTools,
   presentationEditor,
   presentationShapes,

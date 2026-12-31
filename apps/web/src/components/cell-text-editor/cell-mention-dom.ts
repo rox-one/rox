@@ -1,4 +1,5 @@
-import { formatRelativeDay, parseMentionDate } from '@core/util/dateParser';
+import { parseMentionDate } from '@core/util/dateParser';
+import { formatRelativeDay } from '@core/util/dateSearch/dateLabels';
 import {
   type CellMention,
   cellMentionLabel,

@@ -159,23 +159,3 @@ export function couldBeDurationString(input: string): boolean {
 
   return false;
 }
-
-/**
- * Format a duration for display
- */
-export function formatDuration(duration: ParsedDuration): string {
-  const { value, unit } = duration;
-
-  const unitLabels: Record<TimeUnit, string> = {
-    ms: value === 1 ? 'millisecond' : 'milliseconds',
-    s: value === 1 ? 'second' : 'seconds',
-    min: value === 1 ? 'minute' : 'minutes',
-    h: value === 1 ? 'hour' : 'hours',
-    d: value === 1 ? 'day' : 'days',
-    w: value === 1 ? 'week' : 'weeks',
-    m: value === 1 ? 'month' : 'months',
-    y: value === 1 ? 'year' : 'years',
-  };
-
-  return `${value} ${unitLabels[unit]}`;
-}

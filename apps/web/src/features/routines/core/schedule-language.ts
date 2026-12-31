@@ -1,4 +1,5 @@
 import { parseTime } from '@core/util/dateSearch/parseTime';
+import { readRussianInput } from '@core/util/dateSearch/russianInput';
 import type { ScheduleTriggerDraft } from './routine-triggers';
 
 type ScheduleParts = Pick<
@@ -10,8 +11,7 @@ type ScheduleParts = Pick<
 export function parseRecurringSchedule(
   input: string
 ): ScheduleParts | undefined {
-  const text = input
-    .trim()
+  const text = readRussianInput(input.trim())
     .toLowerCase()
     .replace(/\s+at\s+/g, ' ');
   if (/^(every hour|hourly)$/.test(text))

@@ -1,11 +1,14 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { encodeCellMention } from '@rox-one/spreadsheet/cell-mentions';
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import {
   cellTextSelection,
   readCellText,
   setCellTextCursor,
   writeCellText,
 } from './cell-mention-dom';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 it('edits mention tokens atomically and maps selection offsets to the canonical cell input', () => {
   const root = document.createElement('div');

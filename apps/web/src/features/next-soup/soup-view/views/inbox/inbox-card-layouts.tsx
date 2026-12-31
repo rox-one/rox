@@ -18,7 +18,7 @@ import {
 import { UserIcon } from '@core/component/UserIcon';
 import { useUserId } from '@core/context/user';
 import { getDisplayName, tryRoxId } from '@core/user';
-import { formatRelativeDay } from '@core/util/dateParser';
+import { formatRelativeDay } from '@core/util/dateSearch/dateLabels';
 import {
   DraftBadge,
   type EntityData,

@@ -22,6 +22,10 @@ describe('parseLength', () => {
     ['2', 120],
     ['  2  ', 120],
     ['0.01', 1],
+    ['1 ч 30 мин', 90],
+    ['1ч30м', 90],
+    ['1,5 ч', 90],
+    ['90 минут', 90],
     ['10s', undefined],
   ])('reads %j as %s minutes', (input, minutes) => {
     const parsed = parseLength(input);

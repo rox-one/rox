@@ -14,7 +14,6 @@ import CheckIcon from '@icon/system/regular/check.svg';
 import { ContextMenu } from '@kobalte/core/context-menu';
 import { Key } from '@solid-primitives/keyed';
 import { Show } from 'solid-js';
-import { match } from 'ts-pattern';
 import { formatSnoozeDeadline, snoozePresets } from '../core/snooze';
 
 export type NotificationMuteMenuProps = {
@@ -38,20 +37,6 @@ type MuteOptionsProps = Pick<
   NotificationMuteMenuProps,
   'disabled' | 'onMute' | 'onSnooze' | 'mentionsOnly' | 'onActionComplete'
 >;
-
-function presetTranslationKey(id: string, now: Date) {
-  return match(id)
-    .with('30-minutes', () => 'channelSections.muteFor30Minutes' as const)
-    .with('1-hour', () => 'channelSections.muteFor1Hour' as const)
-    .with('3-hours', () => 'channelSections.muteFor3Hours' as const)
-    .with('morning', () => 'channelSections.muteUntilMorning' as const)
-    .with('weekend', () =>
-      now.getDay() === 0 || now.getDay() >= 5
-        ? ('channelSections.muteForWeekend' as const)
-        : ('channelSections.muteUntilMonday' as const)
-    )
-    .otherwise(() => 'channelSections.muteForWeek' as const);
-}
 
 function muteOptions(props: MuteOptionsProps) {
   const now = new Date();
@@ -91,7 +76,7 @@ function muteOptions(props: MuteOptionsProps) {
       checked: false,
       separatorBefore: index === 0,
       get label() {
-        return t(presetTranslationKey(preset.id, now));
+        return preset.label;
       },
       get deadline() {
         return formatSnoozeDeadline(preset.until, formatLocale());

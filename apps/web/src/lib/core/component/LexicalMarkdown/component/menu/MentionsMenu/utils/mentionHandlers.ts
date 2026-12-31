@@ -2,6 +2,7 @@ import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import type { EntityItem } from '@core/context/quickAccess';
 import { recordMention } from '@core/signal/mention';
+import { storedMentionLabel } from '@core/util/dateParser';
 import type { DateOption } from '@core/util/dateSearch/useDateSearch';
 import type { ChannelEntity, CrmCompanyEntity, EmailEntity } from '@entity';
 import { $createLinkNode } from '@lexical/link';
@@ -169,7 +170,7 @@ async function handleDateMentionFromOption(
   const { editor } = dependencies;
   editor.dispatchCommand(INSERT_DATE_MENTION_COMMAND, {
     date: dateOption.date.toISOString(),
-    displayFormat: dateOption.displayText,
+    displayFormat: storedMentionLabel(dateOption.date, dateOption.timed),
   });
 }
 

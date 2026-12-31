@@ -16,7 +16,7 @@ describe('snoozing notifications', () => {
     await controller.submit(new Date(1000));
     await controller.submit(new Date('invalid'));
     expect(save).not.toHaveBeenCalled();
-    expect(controller.error()).toBe('Choose a time in the future.');
+    expect(controller.error()).toEqual({ kind: 'past' });
   });
 
   it('keeps a failed write retryable and closes only after persistence succeeds', async () => {
@@ -91,9 +91,12 @@ describe('snoozing notifications', () => {
     await controller.submit(new Date(1000));
     expect(onSaved).not.toHaveBeenCalled();
     expect(controller.remainingCount()).toBe(1);
-    expect(controller.error()).toBe(
-      '1 of 2 items snoozed. Choose a time to retry the 1 remaining. Closing keeps saved snoozes.'
-    );
+    expect(controller.error()).toEqual({
+      kind: 'partial',
+      saved: 1,
+      total: 2,
+      remaining: 1,
+    });
     expect(saved.size).toBe(1);
 
     await controller.submit(new Date(2000));
