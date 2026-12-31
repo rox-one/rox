@@ -1,5 +1,6 @@
 import { AskMacroButton } from '@app/features/chat/ChatWithAgentButton';
 import { ExtensionSidePanelSections } from '@app/lib/extension-host/views/extension-side-panel-sections';
+import { t } from '@app/lib/i18n';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
 import {
   FileDetailsSection,
@@ -12,7 +13,7 @@ import { useBlockDocumentName } from '@core/util/currentBlockDocumentName';
 
 export function PdfSidePanelSections() {
   const documentId = useBlockId();
-  const name = useBlockDocumentName('Unknown Filename');
+  const name = useBlockDocumentName(t('fileViewers.unknownFilename'));
   return (
     <>
       <SidePanel.HeaderActions>
@@ -29,11 +30,11 @@ export function PdfSidePanelSections() {
 
 function PdfHeaderActions() {
   const documentId = useBlockId();
-  const name = useBlockDocumentName('Unknown Filename');
+  const name = useBlockDocumentName(t('fileViewers.unknownFilename'));
   const fileType = () => blockMetadataSignal()?.fileType;
 
   return (
-    <HeaderActionGroup label="Actions">
+    <HeaderActionGroup label={t('fileViewers.actions')}>
       <AskMacroButton
         grouped
         entity={{

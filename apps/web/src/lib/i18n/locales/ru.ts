@@ -74,6 +74,7 @@ import databaseView from './ru/database-view';
 import desktopSignIn from './ru/desktop-sign-in';
 import deviceSignIn from './ru/device-sign-in';
 import dictation from './ru/dictation';
+import documentEditor from './ru/document-editor';
 import documentLoading from './ru/document-loading';
 import drive from './ru/drive';
 import emailAccounts from './ru/email-accounts';
@@ -91,6 +92,7 @@ import externalChat from './ru/external-chat';
 import externalConversation from './ru/external-conversation';
 import feed from './ru/feed';
 import feedCategories from './ru/feed-categories';
+import fileViewers from './ru/file-viewers';
 import formEditor from './ru/form-editor';
 import githubConnect from './ru/github-connect';
 import home from './ru/home';
@@ -206,9 +208,11 @@ import workspaceLayouts from './ru/workspace-layouts';
 export default {
   canvasEditor,
   databaseView,
+  documentEditor,
   emailReminder,
   emailMessage,
   crmExtra,
+  fileViewers,
   formEditor,
   officeTools,
   presentationEditor,

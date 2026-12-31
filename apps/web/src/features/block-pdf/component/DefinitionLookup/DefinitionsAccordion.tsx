@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Accordion } from '@kobalte/core/accordion';
 import { cn } from '@ui';
 import Scrollbars from 'solid-custom-scrollbars';
@@ -234,15 +235,15 @@ export function DefinitionsAccordion(props: IProps) {
     >
       <Accordion value={expandedItem()} onChange={setExpandedItem}>
         <For each={terms()}>
-          {(t, idx) => {
-            const elArr = Array.from(t.definition.childNodes).filter((n) =>
+          {(entry, idx) => {
+            const elArr = Array.from(entry.definition.childNodes).filter((n) =>
               n.nodeName.includes('span')
             );
             const spans = constructSpans(elArr);
             const nearestSection = () =>
               TocUtils.getNearestSection({
-                page: t.pageNum,
-                yPos: t.yPos,
+                page: entry.pageNum,
+                yPos: entry.yPos,
                 idToSectionMap: idToSectionMap(),
               });
 
@@ -261,20 +262,30 @@ export function DefinitionsAccordion(props: IProps) {
                       <AccordionText>
                         <Show
                           when={nearestSection()}
-                          fallback={<>On page {t.pageNum + 1}</>}
+                          fallback={
+                            <>
+                              {t('fileViewers.onPage', {
+                                number: String(entry.pageNum + 1),
+                              })}
+                            </>
+                          }
                         >
                           {(section) => (
                             <>
-                              In{' '}
-                              {truncateSectionDescriptor(
-                                section().fullDescriptor
-                              )}{' '}
-                              on page {t.pageNum + 1}
+                              {t('fileViewers.inSectionOnPage', {
+                                section: truncateSectionDescriptor(
+                                  section().fullDescriptor
+                                ),
+                                number: String(entry.pageNum + 1),
+                              })}
                             </>
                           )}
                         </Show>
                       </AccordionText>
-                      <OpenRefInNewTabIcon reference={t} term={props.term} />
+                      <OpenRefInNewTabIcon
+                        reference={entry}
+                        term={props.term}
+                      />
                     </button>
                   </Accordion.Header>
                   <Accordion.Content>

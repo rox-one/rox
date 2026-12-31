@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   createImageActions,
   ImageActionButtons,
@@ -80,14 +81,14 @@ export function Lightbox(props: LightboxProps) {
       }}
     >
       <Dialog.Content
-        aria-label="Lightbox image viewer"
+        aria-label={t('fileViewers.imageViewer')}
         class="flex items-center justify-center bg-surface rounded-md overflow-hidden"
       >
         <LightboxToolbar isVisible={true}>
           <ImageActionButtons actions={images} />
           <Dialog.CloseButton
-            aria-label="Close"
-            tooltip="Close"
+            aria-label={t('common.close')}
+            tooltip={t('common.close')}
             as={Button}
             variant="ghost"
             size="icon-md"
@@ -151,7 +152,7 @@ export function Lightbox(props: LightboxProps) {
                 class="size-full sm:min-w-50 sm:max-h-[80vh] object-contain select-none"
                 style={{ '-webkit-touch-callout': 'none' }}
                 src={props.src()}
-                alt="preview"
+                alt={t('fileViewers.imagePreview')}
                 onLoad={(e) => zoom.handleImageLoad(e.currentTarget)}
               />
             </Zoompinch>

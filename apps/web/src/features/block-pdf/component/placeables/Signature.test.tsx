@@ -1,8 +1,19 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { Signature } from './Signature';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const state = vi.hoisted(() => ({
   modify: vi.fn(() => true),

@@ -1,5 +1,6 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, render } from '@solidjs/testing-library';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   type PdfDocumentContextValue,
   PdfDocumentProvider,
@@ -13,6 +14,8 @@ import {
 import type { PDFViewer } from '../PdfViewer';
 import { createEventBus, type TEvents } from '../PdfViewer/EventBus';
 import { useCreateTab, useNavigateToTab } from './tab';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 vi.mock('../queries/annotations', () => ({
   getPdfAnchors: vi.fn(async () => []),

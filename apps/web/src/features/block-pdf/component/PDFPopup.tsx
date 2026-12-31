@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { IHighlight } from '@block-pdf/model/Highlight';
 import { GeneralizedPopup } from '@core/component/GeneralizedPopup/Popup';
 import CheckIcon from '@icon/system/bold/check-bold.svg?component-solid';
@@ -140,12 +141,12 @@ export function PDFPopup(props: PDFPopupProps) {
                 fallback={
                   <>
                     <LinkIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
-                    Share
+                    {t('fileViewers.share')}
                   </>
                 }
               >
                 <CheckIcon class="text-success size-3.5 touch:size-6 shrink-0 pointer-events-none" />
-                Copied
+                {t('fileViewers.copied')}
               </Show>
             </Button>
           )}

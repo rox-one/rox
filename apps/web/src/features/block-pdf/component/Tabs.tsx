@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useCurrentPageNumber } from '@block-pdf/signal/pdfViewer';
 import {
   MAX_TAB_COUNT,
@@ -25,7 +26,10 @@ function Tab(props: IInternalTabProps) {
 
   const active = () => props.id === activeTabId();
 
-  const label = () => (active() ? `Page ${currentPageNumber()}` : props.label);
+  const label = () =>
+    active()
+      ? t('fileViewers.pageNumber', { number: String(currentPageNumber()) })
+      : props.label;
 
   return (
     <div

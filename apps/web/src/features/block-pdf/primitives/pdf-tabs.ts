@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
 
@@ -9,7 +10,7 @@ export type TabInfo = {
 
 const initialTab = (): TabInfo => ({
   id: 0,
-  label: 'Page 1',
+  label: t('fileViewers.pageNumber', { number: 1 }),
   locationHash: '#page=1',
 });
 

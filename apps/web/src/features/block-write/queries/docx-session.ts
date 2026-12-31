@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useAccountCopy } from '@core/collab-surface/account-copy';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode } from '@core/util/result';
@@ -118,15 +119,14 @@ function isPayloadTooLarge(cause: unknown): boolean {
 
 function openFailureMessage(cause: unknown) {
   if (thrownResultErrorHasCode(cause, 'CONFLICT'))
-    return 'This document is still processing. Try opening it again shortly.';
+    return t('documentEditor.stillProcessing');
   if (thrownResultErrorHasCode(cause, 'NOT_FOUND'))
-    return 'The original file is no longer available. Upload it again.';
+    return t('documentEditor.originalGone');
   // Legacy v2 rooms carrying >4 MiB of inline `b64:` media hit `sync_service`'s
   // `/state` MAX_BINARY_BYTES (4 MiB) cap during server-side migration; surface
   // an actionable message instead of a generic failure.
-  if (isPayloadTooLarge(cause))
-    return 'This document is too large to open in the live editor. You can still download it from the file menu.';
-  return 'Unable to open this document.';
+  if (isPayloadTooLarge(cause)) return t('documentEditor.tooLarge');
+  return t('documentEditor.unableToOpen');
 }
 
 /**
@@ -238,14 +238,14 @@ export function createDocxSession(options: DocxSessionOptions): DocxSession {
     if (version !== undefined && version > DOCX_FORMAT_VERSION) {
       setState({
         t: 'error',
-        message: 'This document uses a newer format. Update Rox to open it.',
+        message: t('documentEditor.newerFormat'),
       });
       return;
     }
     if (!isDocxSeeded(manager.doc)) {
       setState({
         t: 'error',
-        message: 'This document has no editable content.',
+        message: t('documentEditor.noEditableContent'),
       });
       return;
     }
@@ -280,7 +280,7 @@ export function createDocxSession(options: DocxSessionOptions): DocxSession {
       : [];
     if (failed.length) {
       console.error('DOCX snapshot import failed', failed);
-      setState({ t: 'error', message: 'This document could not be opened.' });
+      setState({ t: 'error', message: t('documentEditor.unableToOpen') });
       return;
     }
     if (started) notify();
@@ -324,7 +324,7 @@ export function createDocxSession(options: DocxSessionOptions): DocxSession {
             if (!disposed)
               setState({
                 t: 'error',
-                message: 'Unable to open this document.',
+                message: t('documentEditor.unableToOpen'),
               });
           });
     });
@@ -335,7 +335,7 @@ export function createDocxSession(options: DocxSessionOptions): DocxSession {
       if (!started)
         setState({
           t: 'error',
-          message: 'Unable to connect to this document.',
+          message: t('documentEditor.unableToConnect'),
         });
       return;
     }

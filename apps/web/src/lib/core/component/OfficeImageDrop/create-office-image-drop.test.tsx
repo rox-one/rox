@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { EntityDragData } from '@entity';
 import { cleanup, render } from '@solidjs/testing-library';
 import {
@@ -6,12 +7,14 @@ import {
   useDragDropContext,
 } from '@thisbeyond/solid-dnd';
 import { createSignal } from 'solid-js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   createOfficeImageDrop,
   type OfficeImageDropHandle,
   type OfficeImageDropPoint,
 } from './create-office-image-drop';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const PNG_BYTES = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00,

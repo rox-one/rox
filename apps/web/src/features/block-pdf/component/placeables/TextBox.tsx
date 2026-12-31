@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Color } from '@block-pdf/model/Color';
 import {
   useDeletePlaceable,
@@ -85,7 +86,7 @@ export function TextBox(props: TextBoxProps) {
         }
         textAreaRef = el;
       }}
-      placeholder="Text"
+      placeholder={t('fileViewers.text')}
       value={text()}
       readOnly={readOnly()}
       onInput={(e) => setText(e.currentTarget.value)}

@@ -1,6 +1,9 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { createRoot } from 'solid-js';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { createPdfTabs, type PdfTabs } from './pdf-tabs';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 function setup(): {
   tabs: PdfTabs;

@@ -4,6 +4,7 @@
  * the pages in place of the desktop ribbon.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   OfficeCommandSheet,
   OfficePhoneBar,
@@ -59,24 +60,24 @@ export function DocxPhoneBar(props: DocxRibbonProps) {
       <OfficePhoneBar keepFocus testId="docx-phone-toolbar">
         <Show when={props.canEdit}>
           <OfficePhoneButton
-            label="Undo"
+            label={t('documentEditor.undo')}
             icon={<ArrowCounterClockwise class="size-6 shrink-0" />}
             onClick={() => props.onUndo()}
           />
           <OfficePhoneButton
-            label="Redo"
+            label={t('documentEditor.redo')}
             icon={<ArrowClockwise class="size-6 shrink-0" />}
             onClick={() => props.onRedo()}
           />
           <OfficePhoneButton
-            label="Format"
+            label={t('documentEditor.format')}
             icon={<TextAa class="size-6 shrink-0" />}
             data-testid="docx-phone-format"
             aria-haspopup="dialog"
             onClick={() => show('home')}
           />
           <OfficePhoneButton
-            label="Insert"
+            label={t('documentEditor.insert')}
             icon={<Plus class="size-6 shrink-0" />}
             data-testid="docx-phone-insert"
             aria-haspopup="dialog"
@@ -84,18 +85,18 @@ export function DocxPhoneBar(props: DocxRibbonProps) {
           />
         </Show>
         <OfficePhoneButton
-          label="Comment on selection"
+          label={t('documentEditor.commentOnSelection')}
           icon={<ChatCircleText class="size-6 shrink-0" />}
           disabled={!props.canComment}
           onClick={() => props.onComment()}
         />
         <OfficePhoneButton
-          label="Find and replace"
+          label={t('officeTools.findAndReplace')}
           icon={<MagnifyingGlass class="size-6 shrink-0" />}
           onClick={() => props.onFind()}
         />
         <OfficePhoneButton
-          label="More commands"
+          label={t('documentEditor.moreCommands')}
           icon={<DotsThree class="size-6 shrink-0" />}
           data-testid="docx-phone-more"
           aria-haspopup="dialog"
