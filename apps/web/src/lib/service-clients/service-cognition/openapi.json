@@ -9778,7 +9778,7 @@
         "properties": {
           "by": {
             "type": "string",
-            "description": "The teammate who imported it, by email."
+            "description": "The teammate who imported it, as others see them."
           },
           "entityId": {
             "type": "string",

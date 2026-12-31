@@ -418,14 +418,24 @@ where
             &foreign_ids,
         )
         .await?;
-        Ok(copies
+        let copies: Vec<_> = copies
             .into_iter()
             .filter(|copy| copy.status == ImportStatus::Imported)
+            .collect();
+        if copies.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let mut importers: Vec<String> = copies.iter().map(|copy| copy.user_id.clone()).collect();
+        importers.sort_unstable();
+        importers.dedup();
+        let names = self.repo.shown_names(&importers).await?;
+        Ok(copies
+            .into_iter()
             .filter_map(|copy| {
-                let by = RoxUserIdStr::parse_from_str(&copy.user_id)
-                    .ok()?
-                    .email_str()
-                    .to_string();
+                let by = names
+                    .get(&copy.user_id)
+                    .map_or("a teammate", String::as_str)
+                    .to_owned();
                 Some((
                     copy.foreign_id,
                     NotionAlreadyImported {

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT account.id,\n                   COALESCE(shown.address, split_part(account.email, '@', 1)) AS \"name!\"\n            FROM \"User\" account\n            LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = account.id\n            WHERE account.id = ANY($1)\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "f5197f53eb071442af00de9832190c825d430e312ee0d134c65f7a1a4fcb0d4d"
+}

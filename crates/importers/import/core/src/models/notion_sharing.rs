@@ -10,7 +10,7 @@ use uuid::Uuid;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct NotionAlreadyImported {
-    /// The teammate who imported it, by email.
+    /// The teammate who imported it, as others see them.
     pub by: String,
     /// The Macro entity it became.
     pub entity_id: String,

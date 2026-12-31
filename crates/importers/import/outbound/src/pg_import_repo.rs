@@ -608,6 +608,27 @@ impl ImportRepo for PgImportRepo {
         Ok(team_id)
     }
 
+    #[tracing::instrument(skip_all, err)]
+    async fn shown_names(
+        &self,
+        user_ids: &[String],
+    ) -> Result<std::collections::HashMap<String, String>> {
+        let rows = sqlx::query!(
+            r#"
+            SELECT account.id,
+                   COALESCE(shown.address, split_part(account.email, '@', 1)) AS "name!"
+            FROM "User" account
+            LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = account.id
+            WHERE account.id = ANY($1)
+            "#,
+            user_ids,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(map_sqlx_error)?;
+        Ok(rows.into_iter().map(|row| (row.id, row.name)).collect())
+    }
+
     #[tracing::instrument(skip(self), err)]
     async fn team_members(&self, team_id: Uuid) -> Result<Vec<TeamMember>> {
         let rows = sqlx::query!(

@@ -32,7 +32,7 @@ pub trait WordDocumentLookup: Send + Sync + 'static {
         document_id: &str,
     ) -> impl std::future::Future<Output = anyhow::Result<Option<String>>> + Send;
 
-    /// The name a user goes by, when they set one.
+    /// The name a user goes by; `None` for someone without an account.
     fn display_name(
         &self,
         user_id: &str,

@@ -175,12 +175,12 @@ async fn get_user_name_reads_the_name_a_user_set(pool: Pool<Postgres>) {
             .unwrap(),
         (Some("Jacob".to_owned()), Some("Beckerman".to_owned()))
     );
-    // A user who never set a name has none.
+    // A user who never set a name goes by what is before the `@`.
     assert_eq!(
         repo.get_user_name("macro|teammate2@user.com")
             .await
             .unwrap(),
-        (None, None)
+        (Some("teammate2".to_owned()), None)
     );
 }
 

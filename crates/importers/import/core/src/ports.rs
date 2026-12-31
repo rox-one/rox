@@ -457,6 +457,13 @@ pub trait ImportRepo: Send + Sync + 'static {
     /// roster the import domain matches Slack emails against.
     fn team_members(&self, team_id: Uuid) -> impl Future<Output = Result<Vec<TeamMember>>> + Send;
 
+    /// How others see the accounts among `user_ids`, by id: their Rox
+    /// address, else what is before the `@` they sign in with.
+    fn shown_names(
+        &self,
+        user_ids: &[String],
+    ) -> impl Future<Output = Result<std::collections::HashMap<String, String>>> + Send;
+
     /// All discovery runs for the user.
     fn list_runs(
         &self,

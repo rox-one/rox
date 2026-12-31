@@ -334,9 +334,13 @@ impl RoxFeedApi for PgRoxFeedService {
     async fn signature(&self, viewer: &RoxUserIdStr<'static>) -> async_graphql::Result<String> {
         let name: Option<String> = sqlx::query_scalar(
             r#"
-            SELECT concat_ws(' ', NULLIF(info.first_name, 'N/A'), NULLIF(info.last_name, 'N/A'))
+            SELECT COALESCE(
+                NULLIF(BTRIM(concat_ws(' ', NULLIF(info.first_name, 'N/A'), NULLIF(info.last_name, 'N/A'))), ''),
+                split_part(COALESCE(shown.address, u.email), '@', 1)
+            )
             FROM "User" u
-            JOIN rox_user_info info ON info.rox_user_id = u.rox_user_id
+            LEFT JOIN rox_user_info info ON info.rox_user_id = u.rox_user_id
+            LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = u.id
             WHERE u.id = $1
             "#,
         )

@@ -154,6 +154,16 @@ impl CanonicalImportRepo for Repo {
 }
 
 impl ImportRepo for Repo {
+    async fn shown_names(
+        &self,
+        user_ids: &[String],
+    ) -> Result<std::collections::HashMap<String, String>> {
+        Ok(user_ids
+            .iter()
+            .map(|id| (id.clone(), format!("shown {id}")))
+            .collect())
+    }
+
     async fn list_runs(&self, caller: &RoxUserIdStr<'static>) -> Result<Vec<ImportRun>> {
         assert_eq!(caller, &user());
         Ok(self.0.lock().unwrap().runs.clone())

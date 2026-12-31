@@ -550,8 +550,11 @@ impl MessageRepository for PgMessageRepository {
     ) -> Result<HashMap<String, String>, MessageError> {
         let rows = sqlx::query!(
             r#"SELECT u.id, NULLIF(BTRIM(mui.first_name), 'N/A') AS first_name,
-                      NULLIF(BTRIM(mui.last_name), 'N/A') AS last_name
-               FROM "User" u JOIN rox_user_info mui ON mui.rox_user_id = u.rox_user_id
+                      NULLIF(BTRIM(mui.last_name), 'N/A') AS last_name,
+                      split_part(COALESCE(shown.address, u.email), '@', 1) AS "handle!"
+               FROM "User" u
+               LEFT JOIN rox_user_info mui ON mui.rox_user_id = u.rox_user_id
+               LEFT JOIN person_rox_addresses shown ON shown.user_profile_id = u.id
                WHERE u.id = ANY($1)"#,
             sender_ids,
         )
@@ -560,14 +563,16 @@ impl MessageRepository for PgMessageRepository {
         .map_err(database_error)?;
         Ok(rows
             .into_iter()
-            .filter_map(|row| {
+            .map(|row| {
                 let name = [row.first_name, row.last_name]
                     .into_iter()
                     .flatten()
                     .filter(|part| !part.is_empty())
                     .collect::<Vec<_>>()
                     .join(" ");
-                (!name.is_empty()).then_some((row.id, name))
+                // Someone without a name goes by the handle of their Rox
+                // address, else by what is before the `@` they sign in with.
+                (row.id, if name.is_empty() { row.handle } else { name })
             })
             .collect())
     }
