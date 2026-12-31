@@ -19,6 +19,7 @@
   letter-spacing: -0.01em;
 }
 .rx-plan > div p {
+  min-height: 40px;
   margin-top: 2px;
   color: var(--rx-muted);
   font-size: 14px;
@@ -72,12 +73,18 @@
 .rx-plan-ai .full {
   background: var(--tone);
 }
-.rx-plan-ai .some {
-  background: linear-gradient(
-    to top,
-    var(--rx-accent) 40%,
-    color-mix(in oklab, var(--rx-ink) 13%, transparent) 40%
-  );
+.rx-plan-ai.whole {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rx-plan-ai.whole .full {
+  background: var(--rx-accent);
+}
+.rx-plan-share {
+  display: grid;
+  gap: 8px;
+}
+.rx-plan-share small {
+  color: var(--rx-muted);
 }
 
 /* ---- How to pay ---- */

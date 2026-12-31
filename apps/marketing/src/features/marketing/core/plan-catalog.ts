@@ -38,8 +38,8 @@ export type CatalogPlan<Id extends string = string> = {
   cta: string;
   event: string;
   features: readonly string[];
-  /** How much AI it holds next to Pro, for the drawing on the card. Free has
-      a limited amount without a published size. */
+  /** How much use of the other makers' models it holds next to Pro, for the
+      drawing on the card. Free has none: it runs on Rox's own model. */
   aiShare?: number;
 };
 
@@ -114,7 +114,10 @@ export const annualSaving = (catalog: PlanCatalog) =>
     0,
     ...catalog.plans.map(({ price }) =>
       price.status === 'confirmed' && price.annualMonthlyCents !== undefined
-        ? Math.floor((1 - price.annualMonthlyCents / price.monthlyCents) * 100)
+        ? Math.floor(
+            ((price.monthlyCents - price.annualMonthlyCents) * 100) /
+              price.monthlyCents
+          )
         : 0
     )
   );
@@ -166,14 +169,14 @@ const PERSONAL_STORAGE = '1 ТБ';
 const LIMITS = {
   free: {
     models: 'Rox R1 Max',
-    usage: 'Ограниченный',
+    usage: false,
     emailAccounts: 'До 2',
     storage: PERSONAL_STORAGE,
     routines: '10',
   },
   pro: {
     models: 'Все',
-    usage: 'Стандартный',
+    usage: 'На каждый день',
     emailAccounts: 'Без ограничений',
     storage: PERSONAL_STORAGE,
     routines: '1 000',
@@ -229,33 +232,37 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       name: 'Free',
       price: { status: 'free' },
       availability: 'available',
-      note: 'Чтобы начать',
+      note: 'Для личных дел и знакомства с Rox',
       service: null,
       cta: 'Начать бесплатно',
       event: 'pricing_free_connect_google',
       features: [
-        `${LIMITS.free.usage} объём ИИ, модель ${LIMITS.free.models}`,
+        `ИИ и агенты на модели ${LIMITS.free.models} без лимита`,
         'До 2 почтовых ящиков',
         `${LIMITS.free.storage} на Диске навсегда`,
-        'Звонки по ссылке',
-        `${LIMITS.free.routines} сценариев`,
+        'Звонки, гости входят по ссылке',
+        `${LIMITS.free.routines} включённых сценариев`,
       ],
     },
     {
       id: 'pro',
       name: 'Pro',
-      price: { status: 'confirmed', monthlyCents: 4000 },
+      price: {
+        status: 'confirmed',
+        monthlyCents: 4000,
+        annualMonthlyCents: 3200,
+      },
       availability: 'available',
-      note: `${PRO_TRIAL_DAYS} дней бесплатно`,
+      note: 'Для ежедневной работы с сильными моделями',
       service: 'Своими силами',
-      cta: 'Попробовать Pro',
+      cta: `${PRO_TRIAL_DAYS} дней бесплатно`,
       event: 'pricing_paid_connect_google',
       aiShare: 1,
       features: [
         'Всё, что есть в Free',
-        `${LIMITS.pro.usage} объём ИИ, все модели`,
+        'Модели Anthropic, OpenAI и Google на каждый день',
         'Почтовые ящики без ограничений',
-        `${LIMITS.pro.routines} сценариев`,
+        `${LIMITS.pro.routines} включённых сценариев`,
       ],
     },
     {
@@ -263,20 +270,20 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       name: 'Business',
       price: {
         status: 'confirmed',
-        monthlyCents: 9000,
+        monthlyCents: 10000,
         annualMonthlyCents: 8000,
       },
       availability: 'available',
-      note: 'Для команды',
+      note: 'Для команды, которая ведёт всю работу в Rox',
       service: 'С помощью специалиста',
       cta: 'Выбрать Business',
       event: 'pricing_business_connect_google',
       aiShare: 3,
       features: [
         'Всё, что есть в Pro',
-        'В 3 раза больше ИИ, чем в Pro',
+        'Сильных моделей в 3 раза больше, чем в Pro',
+        'Специалист поможет подключить команду',
         'Приоритетная поддержка',
-        `${LIMITS.business.routines} сценариев`,
       ],
     },
     {
@@ -284,20 +291,19 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       name: 'Max',
       price: {
         status: 'confirmed',
-        monthlyCents: 22000,
+        monthlyCents: 25000,
         annualMonthlyCents: 20000,
       },
       availability: 'available',
-      note: 'Для большой работы с агентами',
+      note: 'Для тех, у кого агенты работают весь день',
       service: 'С помощью специалиста',
       cta: 'Выбрать Max',
       event: 'pricing_max_connect_google',
       aiShare: 10,
       features: [
         'Всё, что есть в Business',
-        'В 10 раз больше ИИ, чем в Pro',
-        'Приоритетная поддержка',
-        `${LIMITS.max.routines} сценариев`,
+        'Сильных моделей в 10 раз больше, чем в Pro',
+        `${LIMITS.max.routines} включённых сценариев`,
       ],
     },
   ],
@@ -305,8 +311,9 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
     {
       name: 'ИИ и агенты',
       rows: [
-        limitRow('usage', 'Объём ИИ'),
+        row('ownModel', 'Rox R1 Max без лимита', true, true, true, true),
         limitRow('models', 'Модели ИИ'),
+        limitRow('usage', 'Объём моделей Anthropic, OpenAI и Google'),
         row(
           'agents',
           'Агенты, которые видят вашу работу',
@@ -350,6 +357,12 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
       ],
     },
     {
+      name: 'Подписки',
+      rows: [
+        row('media', 'Платные разборы Rox Media', false, SOON, SOON, SOON),
+      ],
+    },
+    {
       name: 'Безопасность и оплата',
       rows: [
         row('sso', 'Вход через SSO/SAML', false, false, SOON, SOON),
@@ -357,7 +370,7 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
           'billing',
           'Оплата',
           'Бесплатно',
-          'За месяц',
+          'За месяц или за год',
           'За месяц или за год',
           'За месяц или за год'
         ),

@@ -29,21 +29,33 @@ const TONES: Record<string, Tone> = {
   max: 'doc',
 };
 
-/** Ten bars, as many of them full as the plan has AI next to Pro. */
+/** Ten bars, as many of them full as the plan has strong models next to Pro.
+    Free has one unbroken bar: Rox's own model has no limit. */
 function AiShare(props: { share: number | undefined }) {
   return (
-    <span class="rx-plan-ai" aria-hidden="true">
-      <For each={Array.from({ length: 10 }, (_, index) => index)}>
-        {(index) => (
-          <i
-            classList={{
-              full: index < (props.share ?? 0),
-              some: index === 0 && props.share === undefined,
-            }}
-          />
-        )}
-      </For>
-    </span>
+    <div class="rx-plan-share" aria-hidden="true">
+      <small>
+        {props.share === undefined
+          ? 'Rox R1 Max: без лимита'
+          : `Сильные модели: ×${props.share}`}
+      </small>
+      <span class="rx-plan-ai" classList={{ whole: props.share === undefined }}>
+        <For
+          each={Array.from(
+            { length: props.share === undefined ? 1 : 10 },
+            (_, index) => index
+          )}
+        >
+          {(index) => (
+            <i
+              classList={{
+                full: index < (props.share ?? 1),
+              }}
+            />
+          )}
+        </For>
+      </span>
+    </div>
   );
 }
 
@@ -61,7 +73,6 @@ function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
           { draw: ['0 0', '0 1'], duration: 420, delay: stagger(80) },
           160
         );
-        // The free plan fills less than one bar.
         const bars = card.querySelectorAll('.rx-plan-ai .full');
         if (bars.length)
           time.add(
@@ -89,11 +100,9 @@ function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
     canPurchase(props.plan) &&
     (OPEN.billing || props.plan.price.status === 'free');
   const available = () => props.plan.availability === 'available';
-  // A note may name an offer, such as free days, so it needs a known price.
   const note = () => {
     if (!available()) return PLAN_UNAVAILABLE;
-    if (buyable()) return props.plan.note;
-    return canPurchase(props.plan) ? 'Оплата скоро откроется' : undefined;
+    return canPurchase(props.plan) ? props.plan.note : undefined;
   };
   return (
     <article

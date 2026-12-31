@@ -38,6 +38,12 @@ it('never shows a price that is not confirmed as free', () => {
 
 it('rounds the promised saving down', () => {
   expect(annualSaving({ ...PLAN_CATALOG, plans: [both] })).toBe(11);
+  const fifth = priced({
+    status: 'confirmed',
+    monthlyCents: 4000,
+    annualMonthlyCents: 3200,
+  });
+  expect(annualSaving({ ...PLAN_CATALOG, plans: [fifth] })).toBe(20);
   expect(
     annualSaving({ ...PLAN_CATALOG, plans: [priced({ status: 'free' })] })
   ).toBe(0);

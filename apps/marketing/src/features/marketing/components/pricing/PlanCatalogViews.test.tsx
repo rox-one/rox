@@ -82,7 +82,7 @@ describe('plan views', () => {
     const amounts = [...document.querySelectorAll('.rx-plan-price strong')].map(
       (element) => element.textContent
     );
-    expect(amounts).toEqual(['$0', '$40', '$80', '$200']);
+    expect(amounts).toEqual(['$0', '$32', '$80', '$200']);
     for (const { id, cta } of PLAN_CATALOG.plans)
       expect(card(id).getByRole('link', { name: cta })).toBeTruthy();
   });
