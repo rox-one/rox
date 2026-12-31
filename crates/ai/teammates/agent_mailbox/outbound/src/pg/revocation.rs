@@ -111,7 +111,11 @@ impl PgAgentMailboxRepository {
                 Ok(DependentSend {
                     id: ProviderMessageId(row.message_id),
                     subject: row.subject,
-                    recipients: row.to_addresses.into_iter().chain(row.cc_addresses).collect(),
+                    recipients: row
+                        .to_addresses
+                        .into_iter()
+                        .chain(row.cc_addresses)
+                        .collect(),
                     send_state: send_state_from_name(&row.send_state)?,
                     send_at: row.send_at,
                 })

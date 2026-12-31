@@ -86,6 +86,146 @@ export type AgentSessionSearchResult = {
 export type AttachmentKind = 'pdf' | 'image' | 'document';
 
 /**
+ * A condition on one field of a block.
+ */
+export type BlockFieldCondition = {
+    /**
+     * The field's name.
+     */
+    name: string;
+    /**
+     * How the field's value compares.
+     */
+    op: BlockFieldOp;
+    /**
+     * Whether a relation or rollup with this name matches whatever it stores.
+     * Its shown value depends on other blocks, so the caller compares it.
+     * Only `any_of` reads this.
+     */
+    orDerived?: boolean;
+    /**
+     * The values it compares with.
+     */
+    values: Array<string>;
+};
+
+/**
+ * How a field condition compares.
+ */
+export type BlockFieldOp = 'any_of' | 'none_of';
+
+/**
+ * A field of a block.
+ */
+export type BlockFieldValue = {
+    /**
+     * The field's name.
+     */
+    name: string;
+    /**
+     * The field's type: `text`, `number`, `date`, `checkbox`,
+     * `location`, `relation` or `rollup`. A relation repeats, once per block
+     * it names.
+     */
+    type: string;
+    /**
+     * The field's value; empty when unset.
+     */
+    value: string;
+};
+
+/**
+ * A block's place in the fixed order pages are read in.
+ */
+export type BlockQueryCursor = {
+    /**
+     * The block's document.
+     */
+    documentId: string;
+    /**
+     * The block's node id.
+     */
+    nodeId: string;
+};
+
+/**
+ * A block a query matched.
+ */
+export type BlockQueryItem = {
+    /**
+     * The document that holds the block.
+     */
+    documentId: string;
+    /**
+     * The document's name.
+     */
+    documentName: string;
+    /**
+     * The block's fields.
+     */
+    fields: Array<BlockFieldValue>;
+    /**
+     * The editor node type of the block.
+     */
+    kind: string;
+    /**
+     * The block's node id inside the document.
+     */
+    nodeId: string;
+    /**
+     * The folder the document is in, if any.
+     */
+    projectId?: string | null;
+    /**
+     * The block's tags.
+     */
+    tags: Array<string>;
+    /**
+     * The block's text.
+     */
+    text: string;
+};
+
+/**
+ * A query over blocks.
+ */
+export type BlockQueryRequest = {
+    after?: null | BlockQueryCursor;
+    /**
+     * Conditions its fields must all meet.
+     */
+    fields?: Array<BlockFieldCondition>;
+    /**
+     * How many blocks to return, 1 to 100; 100 when left out.
+     */
+    limit?: number | null;
+    /**
+     * Only blocks of documents in these folders (and their subfolders).
+     */
+    projectIds?: Array<string>;
+    /**
+     * Tags a block must all carry.
+     */
+    tags?: Array<string>;
+    /**
+     * Words its text must contain.
+     */
+    text?: string | null;
+};
+
+/**
+ * The blocks a query matched.
+ */
+export type BlockQueryResponse = {
+    /**
+     * The matching blocks the caller can read, most recently indexed first
+     * unless the request has a cursor.
+     */
+    items: Array<BlockQueryItem>;
+    nextAfter?: null | BlockQueryCursor;
+};
+
+/**
  * Filters for canonical calendar-event entities.
  */
 export type CalendarEventFilters = {
@@ -2882,6 +3022,27 @@ export type UnifiedSearchResponses = {
 };
 
 export type UnifiedSearchResponse2 = UnifiedSearchResponses[keyof UnifiedSearchResponses];
+
+export type SearchBlocksData = {
+    body: BlockQueryRequest;
+    path?: never;
+    query?: never;
+    url: '/search/blocks';
+};
+
+export type SearchBlocksErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type SearchBlocksError = SearchBlocksErrors[keyof SearchBlocksErrors];
+
+export type SearchBlocksResponses = {
+    200: BlockQueryResponse;
+};
+
+export type SearchBlocksResponse = SearchBlocksResponses[keyof SearchBlocksResponses];
 
 export type SuggestEmailCorrespondentsData = {
     body: EmailCorrespondentSuggestionsRequest;

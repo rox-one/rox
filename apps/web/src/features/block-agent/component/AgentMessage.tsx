@@ -29,6 +29,7 @@ import {
 } from '@core/component/ContextMenu';
 import { useUserId } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { messageSendMotion } from '@core/util/message-send-motion';
 import { openExternalUrl } from '@core/util/url';
 import { ContextMenu } from '@kobalte/core/context-menu';
@@ -460,7 +461,7 @@ function UserMessage(props: { message: FoldedMessage }) {
               <ContextMenuContent>
                 <MenuItem
                   text={t('routineMenu.automate')}
-                  onClick={() => void automate(text())}
+                  onClick={() => fireAndForget(automate(text()), 'block-agent')}
                 />
               </ContextMenuContent>
             </ContextMenu.Portal>

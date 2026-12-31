@@ -354,7 +354,6 @@ rox_authorization_outbound = {workspace = true, features = ["postgres"], default
 rox_event_broker_core = {workspace = true, default-features = false}
 rox_event_broker_inbound = {workspace = true}
 rox_event_broker_outbound = {workspace = true,  default-features = true}
-rox_event_topics = {workspace = true}
 kafka_util = {workspace = true}
 rdkafka = {workspace = true}
 integration_catalog = { workspace = true }

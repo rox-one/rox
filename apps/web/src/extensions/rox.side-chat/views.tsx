@@ -3,6 +3,7 @@
 // - SideListPanel: source session side-panel section listing and creating branched side conversations
 // - SettingsPage: interactive settings for visible rows, auto-focus, max links, and permission health
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   ComponentProps,
   ProjectedJournalEntry,
@@ -296,7 +297,7 @@ export function SidePanePanel(props: ComponentProps): JSX.Element {
                     ? {
                         label: props.host.ui.t('ui_start_branch'),
                         onClick: () => {
-                          void handleStartBranch();
+                          fireAndForget(handleStartBranch(), 'rox.side-chat');
                         },
                       }
                     : undefined
@@ -392,7 +393,7 @@ export function SidePanePanel(props: ComponentProps): JSX.Element {
                     !canWrite() || busy() || draft().trim().length === 0
                   }
                   onClick={() => {
-                    void submitReply();
+                    fireAndForget(submitReply(), 'rox.side-chat');
                   }}
                 >
                   {props.host.ui.t('ui_send_reply')}
@@ -485,7 +486,7 @@ export function SideListPanel(props: ComponentProps): JSX.Element {
             size="xs"
             disabled={branching()}
             onClick={() => {
-              void handleQuickBranch();
+              fireAndForget(handleQuickBranch(), 'rox.side-chat');
             }}
           >
             {props.host.ui.t('ui_start_branch')}
@@ -530,7 +531,7 @@ export function SideListPanel(props: ComponentProps): JSX.Element {
                       variant="ghost"
                       size="xs"
                       onClick={() => {
-                        void openLink(link);
+                        fireAndForget(openLink(link), 'rox.side-chat');
                       }}
                     >
                       {props.host.ui.t('ui_open_side')}
@@ -669,7 +670,10 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
             disabled={saving()}
             label={props.host.ui.t('setting_auto-focus-side_label')}
             onChange={(checked: boolean) => {
-              void saveSetting('auto-focus-side', checked);
+              fireAndForget(
+                saveSetting('auto-focus-side', checked),
+                'rox.side-chat'
+              );
             }}
           />
 
@@ -689,7 +693,7 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
             size="sm"
             disabled={saving()}
             onClick={() => {
-              void handleSaveBounds();
+              fireAndForget(handleSaveBounds(), 'rox.side-chat');
             }}
           >
             {props.host.ui.t('ui_save_settings')}

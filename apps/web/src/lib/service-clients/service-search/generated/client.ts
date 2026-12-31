@@ -5,6 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type {
+  BlockQueryRequest,
+  BlockQueryResponse,
   EmailCorrespondentSuggestionsRequest,
   EmailCorrespondentSuggestionsResponse,
   ErrorResponse,
@@ -141,6 +143,69 @@ export const unifiedSearch = async (
     status: res.status,
     headers: res.headers,
   } as unifiedSearchResponse;
+};
+
+export type searchBlocksResponse200 = {
+  data: BlockQueryResponse;
+  status: 200;
+};
+
+export type searchBlocksResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type searchBlocksResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type searchBlocksResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type searchBlocksResponseSuccess = searchBlocksResponse200 & {
+  headers: Headers;
+};
+export type searchBlocksResponseError = (
+  | searchBlocksResponse400
+  | searchBlocksResponse401
+  | searchBlocksResponse500
+) & {
+  headers: Headers;
+};
+
+export type searchBlocksResponse =
+  | searchBlocksResponseSuccess
+  | searchBlocksResponseError;
+
+export const getSearchBlocksUrl = () => {
+  return `/search/blocks`;
+};
+
+/**
+ * @summary Query the blocks with tags or fields across every document the caller can
+read. Blocks of documents the caller cannot read, or that are in the
+trash, are never returned.
+ */
+export const searchBlocks = async (
+  blockQueryRequest: BlockQueryRequest,
+  options?: RequestInit
+): Promise<searchBlocksResponse> => {
+  const res = await fetch(getSearchBlocksUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', blockQueryRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: searchBlocksResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as searchBlocksResponse;
 };
 
 export type suggestEmailCorrespondentsResponse200 = {

@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -106,7 +107,7 @@ export function GraphPanel(props: ComponentProps) {
           size="xs"
           disabled={commitsState.loading()}
           onClick={() => {
-            void commitsState.reload();
+            fireAndForget(commitsState.reload(), 'rox.branch-graph');
           }}
         >
           {t('action_refresh')}
@@ -357,7 +358,10 @@ export function GraphHeaderAction(props: ComponentProps) {
       size="xs"
       data-testid="branch-graph-header-action"
       onClick={() => {
-        void props.host.ui.open('graph-panel', props.target);
+        fireAndForget(
+          props.host.ui.open('graph-panel', props.target),
+          'rox.branch-graph'
+        );
       }}
     >
       {t('action_open_graph')}

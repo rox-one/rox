@@ -33,6 +33,7 @@ export function BlockOutline(props: {
   toggleSplit?: () => void;
   documentId: string;
   allowLinks: boolean;
+  allowTabLinks?: boolean;
   canEdit: boolean;
   scrollContainer: HTMLElement;
   /** The saved view a link asked for. */
@@ -179,6 +180,7 @@ export function BlockOutline(props: {
         </div>
       </Show>
       <BlockWorkspace
+        allowTabLinks={props.allowTabLinks}
         split={props.split}
         toggleSplit={props.toggleSplit}
         editor={editor}

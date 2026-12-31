@@ -24,7 +24,7 @@ jobs:
         with:
           shell: ci
       - name: install tool
-        run: RUSTC_WRAPPER= cargo install cargo-workspace-dependency-checker@1.0.1
+        run: RUSTC_WRAPPER='' cargo install cargo-workspace-dependency-checker@1.0.1
       - name: check
         run: |
           # workspace-hack (generated, see xtask) re-declares third-party deps

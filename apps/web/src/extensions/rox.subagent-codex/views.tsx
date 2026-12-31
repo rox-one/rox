@@ -1,6 +1,7 @@
 // SolidJS UI contributions for `rox.subagent-codex`.
 // All agent and diagnostic strings render strictly as text nodes.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   ChatCardProps,
   ComponentProps,
@@ -249,7 +250,12 @@ export function DelegationCard(props: ChatCardProps<DelegationView>) {
                         variant="primary"
                         size="xs"
                         data-testid="codex-approve-btn"
-                        onClick={() => void onApprovalDecision('approve')}
+                        onClick={() =>
+                          fireAndForget(
+                            onApprovalDecision('approve'),
+                            'rox.subagent-codex'
+                          )
+                        }
                       >
                         {props.host.ui.t('ui_approve')}
                       </Button>
@@ -257,7 +263,12 @@ export function DelegationCard(props: ChatCardProps<DelegationView>) {
                         variant="danger"
                         size="xs"
                         data-testid="codex-deny-btn"
-                        onClick={() => void onApprovalDecision('deny')}
+                        onClick={() =>
+                          fireAndForget(
+                            onApprovalDecision('deny'),
+                            'rox.subagent-codex'
+                          )
+                        }
                       >
                         {props.host.ui.t('ui_deny')}
                       </Button>
@@ -395,7 +406,10 @@ export function SettingsPage(props: ComponentProps) {
               value={exe.value()}
               aria-label={props.host.ui.t('setting_executable-path_label')}
               onInput={(e: InputEvent & { currentTarget: HTMLInputElement }) =>
-                void exe.set(e.currentTarget.value)
+                fireAndForget(
+                  exe.set(e.currentTarget.value),
+                  'rox.subagent-codex'
+                )
               }
             />
             <Show when={!valid()}>
@@ -414,7 +428,10 @@ export function SettingsPage(props: ComponentProps) {
               placeholder={props.host.ui.t('setting_model_help')}
               aria-label={props.host.ui.t('setting_model_label')}
               onInput={(e: InputEvent & { currentTarget: HTMLInputElement }) =>
-                void model.set(e.currentTarget.value)
+                fireAndForget(
+                  model.set(e.currentTarget.value),
+                  'rox.subagent-codex'
+                )
               }
             />
           </div>
@@ -429,7 +446,8 @@ export function SettingsPage(props: ComponentProps) {
               optionTextValue="label"
               value={modeOptions().find((o) => o.value === mode.value())}
               onChange={(opt: SelectOption<string> | null) => {
-                if (opt) void mode.set(opt.value);
+                if (opt)
+                  fireAndForget(mode.set(opt.value), 'rox.subagent-codex');
               }}
               aria-label={props.host.ui.t('setting_permission-mode_label')}
             >
@@ -454,7 +472,8 @@ export function SettingsPage(props: ComponentProps) {
             value={[Math.max(500, Math.min(30000, grace.value()))]}
             onChange={(vals: number[]) => {
               const next = vals[0];
-              if (next !== undefined) void grace.set(next);
+              if (next !== undefined)
+                fireAndForget(grace.set(next), 'rox.subagent-codex');
             }}
           >
             <div class="flex items-center justify-between text-xs text-ink-muted">

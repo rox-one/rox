@@ -1,5 +1,6 @@
 // SolidJS views for `rox.evolve`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit, useHostTranslate } from '@rox-one/extension-sdk/ui';
 import { createResource, createSignal, For, type JSX, Show } from 'solid-js';
@@ -144,7 +145,10 @@ export function EvolvePanel(props: ComponentProps): JSX.Element {
                             variant="primary"
                             data-testid={`evolve-approve-${cand.id}`}
                             onClick={() => {
-                              void decide(cand.id, 'approved');
+                              fireAndForget(
+                                decide(cand.id, 'approved'),
+                                'rox.evolve'
+                              );
                             }}
                           >
                             {t('action_approve')}
@@ -154,7 +158,10 @@ export function EvolvePanel(props: ComponentProps): JSX.Element {
                             variant="secondary"
                             data-testid={`evolve-defer-${cand.id}`}
                             onClick={() => {
-                              void decide(cand.id, 'deferred');
+                              fireAndForget(
+                                decide(cand.id, 'deferred'),
+                                'rox.evolve'
+                              );
                             }}
                           >
                             {t('action_defer')}
@@ -164,7 +171,10 @@ export function EvolvePanel(props: ComponentProps): JSX.Element {
                             variant="ghost"
                             data-testid={`evolve-reject-${cand.id}`}
                             onClick={() => {
-                              void decide(cand.id, 'rejected');
+                              fireAndForget(
+                                decide(cand.id, 'rejected'),
+                                'rox.evolve'
+                              );
                             }}
                           >
                             {t('action_reject')}

@@ -1,4 +1,5 @@
 import type { TemplateContents } from '@app/features/templates/core/contents';
+import { taskConfirmed } from '@app/lib/analytics/demoJourney';
 import { t } from '@app/lib/i18n';
 import {
   createTaskComposerProperties,
@@ -613,6 +614,7 @@ export function createTaskComposer(
       showTaskCreatedToast(documentId, initialSnapshot, host.openTask);
     }
     linkCreatedTask({ documentId, title: taskTitle, content: taskContent });
+    taskConfirmed(props.composerContext?.key);
     props.onCreateTask?.(taskTitle, taskContent);
   };
   const createTask = () =>

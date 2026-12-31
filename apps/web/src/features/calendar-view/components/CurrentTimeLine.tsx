@@ -53,11 +53,11 @@ export function CurrentTimeLine(props: CurrentTimeLineProps) {
     >
       <span
         data-testid="current-time-pill"
-        class="ml-1 shrink-0 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums shadow-xs"
+        class="ml-1 shrink-0 rounded-full bg-panel text-red-ink ring-1 ring-red px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums shadow-xs"
       >
         {timeLabel()}
       </span>
-      <span class="h-[2px] min-w-0 flex-1 bg-red-500" />
+      <span class="h-[2px] min-w-0 flex-1 bg-red" />
     </div>
   );
 }

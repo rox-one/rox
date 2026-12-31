@@ -1603,6 +1603,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "expected_revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "requestBody": {
@@ -2106,6 +2115,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "expected_revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "requestBody": {
@@ -2314,6 +2332,231 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AiAdmissionErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/{id}/flow": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "operationId": "get_scheduled_action_flow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Scheduled action ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "description": "Exact program revision. Defaults to current.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowBinding"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown routine or no map for this revision",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["scheduled actions"],
+        "operationId": "set_scheduled_action_flow_layout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Scheduled action ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowLayoutUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowBinding"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/{id}/flow/program": {
+      "put": {
+        "tags": ["scheduled actions"],
+        "operationId": "reorder_scheduled_action_flow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Scheduled action ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale versions. An active execution returns a plain text conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowConflict"
                 }
               }
             }
@@ -3402,6 +3645,314 @@
           },
           "404": {
             "description": "The routine is not shared",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/{id}/trials": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "summary": "Inspect a specific preview, or the latest one (null when absent).",
+        "operationId": "get_scheduled_action_trial",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of a personal bot's routine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "query",
+            "description": "Omit to recover the latest preview after reopening the editor.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TrialView"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["scheduled actions"],
+        "summary": "Preview one saved revision. A retry with the same key returns the same run.",
+        "operationId": "start_scheduled_action_trial",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of a personal bot's routine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAdmissionErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, conflicting key, blocked or busy",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineAppsErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAdmissionErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/{id}/trials/stop": {
+      "post": {
+        "tags": ["scheduled actions"],
+        "summary": "Request cancellation of this preview. A completed run is left alone.",
+        "operationId": "stop_scheduled_action_trial",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of a personal bot's routine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopTrial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Stop requested or preview already finished"
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
             "content": {
               "text/plain": {
                 "schema": {
@@ -6894,6 +7445,168 @@
           }
         }
       },
+      "FlowBinding": {
+        "type": "object",
+        "description": "The IDs and kinds are parallel arrays indexed by top-level StepPath.",
+        "required": [
+          "scheduleId",
+          "revision",
+          "nodeIds",
+          "stepKinds",
+          "layoutRevision",
+          "positions"
+        ],
+        "properties": {
+          "layoutRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Independent compare-and-swap token for visual edits."
+          },
+          "nodeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Server-issued node identities in program order."
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowPosition"
+            },
+            "description": "Manually positioned nodes only."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Program revision. Old maps are never rebound to a new revision."
+          },
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Routine owning this map."
+          },
+          "stepKinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowStepKind"
+            },
+            "description": "Kinds of the steps at that exact revision."
+          }
+        }
+      },
+      "FlowConflict": {
+        "type": "object",
+        "description": "A stale writer can offer to reload without receiving any program data.",
+        "required": [
+          "expectedRevision",
+          "actualRevision",
+          "expectedLayoutRevision",
+          "actualLayoutRevision"
+        ],
+        "properties": {
+          "actualLayoutRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Current layout revision."
+          },
+          "actualRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Current program revision."
+          },
+          "expectedLayoutRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Submitted layout revision."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Submitted program revision."
+          }
+        }
+      },
+      "FlowLayoutUpdate": {
+        "type": "object",
+        "description": "Replace the current revision's positions without touching executable state.",
+        "required": ["expectedRevision", "expectedLayoutRevision", "positions"],
+        "properties": {
+          "expectedLayoutRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The last layout they saw."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The program displayed to the person."
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowPosition"
+            },
+            "description": "Complete replacement. An empty list resets the layout."
+          }
+        },
+        "additionalProperties": false
+      },
+      "FlowOrder": {
+        "type": "object",
+        "description": "A permutation only. The client has no field through which to replace code or policy.",
+        "required": ["expectedRevision", "expectedLayoutRevision", "nodeIds"],
+        "properties": {
+          "expectedLayoutRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last seen layout version."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Base version."
+          },
+          "nodeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Each of the server's current IDs, once."
+          }
+        },
+        "additionalProperties": false
+      },
+      "FlowPosition": {
+        "type": "object",
+        "description": "One position in world coordinates. A missing position means automatic placement.",
+        "required": ["nodeId", "x", "y"],
+        "properties": {
+          "nodeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable identity within this routine."
+          },
+          "x": {
+            "type": "number",
+            "format": "double",
+            "description": "Horizontal offset in pixels."
+          },
+          "y": {
+            "type": "number",
+            "format": "double",
+            "description": "Vertical offset in pixels."
+          }
+        },
+        "additionalProperties": false
+      },
+      "FlowStepKind": {
+        "type": "string",
+        "description": "A step's representation in history, without its title, code or instructions.",
+        "enum": ["code", "agent"]
+      },
       "FoundName": {
         "type": "object",
         "description": "An item found by the name the words use.",
@@ -7193,11 +7906,6 @@
             "description": "Whether it also writes on Saturdays and Sundays."
           }
         }
-      },
-      "ProposalKind": {
-        "type": "string",
-        "description": "What a bot can bring its owner.",
-        "enum": ["scenario", "automation", "collection", "brief", "insight"]
       },
       "ItemKind": {
         "type": "string",
@@ -7726,6 +8434,11 @@
         },
         "additionalProperties": false
       },
+      "ProposalKind": {
+        "type": "string",
+        "description": "What a bot can bring its owner.",
+        "enum": ["scenario", "automation", "collection", "brief", "insight"]
+      },
       "ProposalStatus": {
         "type": "string",
         "description": "What became of a proposal.",
@@ -7842,16 +8555,11 @@
           {
             "type": "object",
             "description": "Let the bot's browser visit a site.",
-            "required": [
-              "site",
-              "kind"
-            ],
+            "required": ["site", "kind"],
             "properties": {
               "kind": {
                 "type": "string",
-                "enum": [
-                  "allow_site"
-                ]
+                "enum": ["allow_site"]
               },
               "site": {
                 "type": "string",
@@ -9871,6 +10579,17 @@
         ],
         "description": "A routine's spend of one source at one step."
       },
+      "StopTrial": {
+        "type": "object",
+        "required": ["runId"],
+        "properties": {
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "SubRoutine": {
         "type": "object",
         "description": "How a routine created by a routine's run belongs to that routine.",
@@ -10709,6 +11428,89 @@
           }
         },
         "additionalProperties": false
+      },
+      "TrialDraft": {
+        "type": "object",
+        "description": "The board shows one line per action. Its projection never contains the\nstructured payload or a list of recipients.",
+        "required": ["summary"],
+        "properties": {
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "TrialMode": {
+        "type": "string",
+        "enum": ["dry_run"]
+      },
+      "TrialReceipt": {
+        "type": "object",
+        "required": ["runId", "revision", "mode"],
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/TrialMode"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TrialRequest": {
+        "type": "object",
+        "description": "A versioned preview, independent of the action's legacy activation trial.",
+        "required": ["expectedRevision", "idempotencyKey"],
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TrialView": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TrialReceipt"
+          },
+          {
+            "type": "object",
+            "required": ["status", "startedAt", "claimExpired", "drafts"],
+            "properties": {
+              "claimExpired": {
+                "type": "boolean",
+                "description": "The execution window and claim elapsed without a recorded outcome.\nThis is a read-time hint. The run log remains authoritative."
+              },
+              "drafts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TrialDraft"
+                }
+              },
+              "finishedAt": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "startedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "status": {
+                "$ref": "#/components/schemas/RunStatus"
+              }
+            }
+          }
+        ],
+        "description": "The run's own state, not whichever trial happens to be newest."
       },
       "UnusableKnob": {
         "type": "object",

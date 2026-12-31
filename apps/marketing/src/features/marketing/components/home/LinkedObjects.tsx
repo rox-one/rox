@@ -1,253 +1,773 @@
-import Check from '@icon/system/regular/check.svg';
+import ArrowRight from '@icon/system/regular/arrow-right.svg';
+import Pause from '@icon/system/regular/pause.svg';
+import Play from '@icon/system/regular/play.svg';
 import Close from '@icon/system/regular/x.svg';
-import { createSignal, For, onCleanup, onMount } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js';
+import { type DemoCase, recordDemo } from '../../core/demoJourney';
 import type { SiteIconName } from '../../core/site-links';
-import type { Tone } from '../../core/tones';
+import { toneOf } from '../../core/tones';
 import { whenSeen } from '../../primitives/motion';
+import { createPlayback } from '../../primitives/playback';
+import { SignupButton } from '../SignupButton';
 import { SiteIcon } from '../SiteIcon';
+import { type DemoPosition, readPosition } from '../scenes/demoLinks';
+import { drawConnection, followSelection, showTime } from './animateHome';
+import './linked-objects.css';
 
-type Link = {
+type Step = {
   icon: SiteIconName;
-  tone: Tone;
   kind: string;
+  short?: string;
   title: string;
-  /** What people do by hand while the objects do not know each other. */
-  before: string;
-  after: string;
+  text: string;
 };
 
-export const LINKED_STORIES: readonly {
+type Source = { step: 0 | 1 | 2 | 3; quote: string; original: string };
+type Story = {
+  id: DemoCase;
   title: string;
-  links: readonly Link[];
-}[] = [
+  steps: readonly [Step, Step, Step, Step, Step];
+  sources: readonly Source[];
+};
+
+// Fictional examples. Sources point to the same objects as the steps.
+const STORIES: readonly Story[] = [
   {
-    title: 'Договор',
-    links: [
+    id: 'support',
+    title: 'Поддержка',
+    steps: [
       {
         icon: 'mail',
-        tone: 'mail',
         kind: 'Письмо',
-        title: 'Правки к договору',
-        before: 'Переслать письмо коллеге и объяснить, что с ним делать',
-        after: 'Задача создаётся прямо из письма, и само письмо лежит внутри',
-      },
-      {
-        icon: 'task',
-        tone: 'task',
-        kind: 'Задача',
-        title: 'Согласовать правки',
-        before: 'Напоминать о сроке в чате и пересказывать переписку',
-        after: 'Срок виден в календаре, а исполнитель сразу читает переписку',
-      },
-      {
-        icon: 'call',
-        tone: 'call',
-        kind: 'Звонок',
-        title: 'Разбор правок',
-        before: 'Искать нужный файл, пока все ждут на звонке',
-        after: 'Письмо, задача и договор открыты рядом со звонком',
-      },
-      {
-        icon: 'doc',
-        tone: 'doc',
-        kind: 'Документ',
-        title: 'Договор, версия 3',
-        before: 'Вспоминать, кто попросил правку и почему',
-        after: 'От правки один шаг до письма и звонка, где о ней договорились',
+        title: 'Не приходит счёт',
+        text: 'Здравствуйте! Мы так и не получили счёт № 184 за март. Отправьте его, пожалуйста, на новый адрес бухгалтерии.',
       },
       {
         icon: 'crm',
-        tone: 'task',
-        kind: 'Клиент',
+        kind: 'Карточка клиента',
+        short: 'Клиент',
         title: 'Компания «Север»',
-        before: 'Собирать историю клиента по пяти программам',
-        after: 'Письма, звонки, договор и сделка уже в карточке клиента',
-      },
-    ],
-  },
-  {
-    title: 'Жалоба',
-    links: [
-      {
-        icon: 'form',
-        tone: 'call',
-        kind: 'Форма',
-        title: 'Не приходит счёт',
-        before: 'Копировать ответы из формы в таблицу',
-        after: 'Ответ сам становится записью в базе, с адресом клиента',
+        text: 'Бухгалтерия сменила адрес 1 марта. Новый адрес подтверждён. Счёт № 184 ушёл на старый адрес 3 марта.',
       },
       {
         icon: 'task',
-        tone: 'task',
         kind: 'Задача',
-        title: 'Починить отправку счёта',
-        before: 'Заводить задачу и пересказывать жалобу своими словами',
-        after: 'Задача создана из записи, слова клиента уже внутри',
+        title: 'Проверить отправку',
+        text: 'Сверить адрес со списком контактов и подготовить повторную отправку счёта. Перед отправкой показать письмо менеджеру.',
       },
       {
         icon: 'agent',
-        tone: 'doc',
-        kind: 'Агент',
+        kind: 'ИИ-агент',
+        short: 'Агент',
         title: 'Нашёл причину',
-        before: 'Каждый раз объяснять ИИ, о чём речь',
-        after: 'Агент видит форму, задачу и письма и сразу предлагает решение',
-      },
-      {
-        icon: 'chat',
-        tone: 'mail',
-        kind: 'Канал',
-        title: 'Поддержка',
-        before: 'Спрашивать у всех, что там с ошибкой',
-        after: 'Канал узнаёт, что задача готова, и открывает её из сообщения',
+        text: 'Счёт за март отправили на прежний адрес. Нашёл актуальный контакт в карточке клиента и подготовил ответ на проверку.',
       },
       {
         icon: 'mail',
-        tone: 'mail',
-        kind: 'Письмо',
-        title: 'Ответ клиенту',
-        before: 'Вспоминать, кому обещали ответить',
-        after: 'Черновик ждёт в той же переписке, осталось отправить',
+        kind: 'Черновик · не отправлен',
+        short: 'Ответ',
+        title: 'Счёт № 184 за март',
+        text: 'Здравствуйте! Счёт за март ушёл на прежний адрес бухгалтерии. Извините за задержку. Повторно направляем счёт на новый адрес.',
+      },
+    ],
+    sources: [
+      {
+        step: 0,
+        original: 'на новый адрес бухгалтерии',
+        quote: 'счёт на новый адрес',
+      },
+      {
+        step: 1,
+        original: 'Счёт № 184 ушёл на старый адрес 3 марта.',
+        quote: 'Счёт за март ушёл на прежний адрес бухгалтерии.',
       },
     ],
   },
   {
-    title: 'Встреча',
-    links: [
+    id: 'contract',
+    title: 'Договор',
+    steps: [
       {
-        icon: 'calendar',
-        tone: 'call',
-        kind: 'Встреча',
-        title: 'Планёрка в 11:00',
-        before: 'Рассылать повестку и файлы отдельным письмом',
-        after: 'Повестка и файлы приложены к самой встрече',
-      },
-      {
-        icon: 'call',
-        tone: 'call',
-        kind: 'Звонок',
-        title: 'Планёрка',
-        before: 'Искать ссылку на звонок за минуту до начала',
-        after: 'Звонок открывается из встречи, участники уже приглашены',
-      },
-      {
-        icon: 'note',
-        tone: 'doc',
-        kind: 'Заметка',
-        title: 'Итоги планёрки',
-        before: 'Переписывать договорённости после звонка',
-        after: 'Заметку ведут вместе во время звонка, и она остаётся у всех',
-      },
-      {
-        icon: 'task',
-        tone: 'task',
-        kind: 'Задачи',
-        title: 'Три дела на неделю',
-        before: 'Разносить решения по исполнителям вручную',
-        after: 'Строки заметки становятся задачами с исполнителями',
+        icon: 'mail',
+        kind: 'Письмо',
+        title: 'Правки к договору',
+        text: 'Просим увеличить срок оплаты с пяти до десяти рабочих дней. Отсчёт оставим с даты подписания акта.',
       },
       {
         icon: 'doc',
-        tone: 'doc',
-        kind: 'Документ',
-        title: 'План на январь',
-        before: 'Сводить отчёт из чужих статусов',
-        after: 'План показывает живые статусы тех же самых задач',
+        kind: 'Договор',
+        title: 'Пункт 4.2, версия 2',
+        text: 'Заказчик оплачивает услуги в течение пяти рабочих дней с даты подписания акта.',
       },
+      {
+        icon: 'chat',
+        kind: 'Обсуждение',
+        short: 'Чат',
+        title: 'Согласовала Мария, юрист клиента',
+        text: 'Десять рабочих дней нас устраивают. Меняем только пункт 4.2, остальные условия оставляем без изменений.',
+      },
+      {
+        icon: 'agent',
+        kind: 'ИИ-агент',
+        short: 'Агент',
+        title: 'Сравнил условия',
+        text: 'Срок увеличился на пять рабочих дней. Дата начала отсчёта не изменилась. Предлагаю новую редакцию пункта 4.2.',
+      },
+      {
+        icon: 'doc',
+        kind: 'Предложенная правка',
+        short: 'Правка',
+        title: 'Пункт 4.2, версия 3',
+        text: 'Заказчик оплачивает услуги в течение десяти рабочих дней с даты подписания акта.',
+      },
+    ],
+    sources: [
+      {
+        step: 0,
+        original: 'с пяти до десяти рабочих дней',
+        quote: 'в течение десяти рабочих дней',
+      },
+      {
+        step: 1,
+        original: 'с даты подписания акта',
+        quote: 'с даты подписания акта',
+      },
+      { step: 2, original: 'Меняем только пункт 4.2', quote: 'Пункт 4.2' },
+    ],
+  },
+  {
+    id: 'meeting',
+    title: 'Встреча',
+    steps: [
+      {
+        icon: 'calendar',
+        kind: 'Календарь',
+        short: 'Встреча',
+        title: 'Запуск сайта',
+        text: 'В четверг в 11:00 команда проверит мобильную версию сайта перед публикацией.',
+      },
+      {
+        icon: 'note',
+        kind: 'Заметка',
+        title: 'Решение команды',
+        text: 'Проверить регистрацию и меню на телефоне. Приложить скриншоты к задаче. Ответственная — Анна.',
+      },
+      {
+        icon: 'chat',
+        kind: 'Чат',
+        title: 'Уточнили срок',
+        text: 'Давайте закончим проверку в среду до 18:00. Тогда к встрече в четверг успеем исправить ошибки.',
+      },
+      {
+        icon: 'agent',
+        kind: 'ИИ-агент',
+        short: 'Агент',
+        title: 'Собрал договорённости',
+        text: 'В заметке нашёл ответственного и список проверок. В чате команда уточнила срок. Подготовил задачу для Анны.',
+      },
+      {
+        icon: 'task',
+        kind: 'Проект задачи',
+        short: 'Задача',
+        title: 'Проверить сайт на телефоне',
+        text: 'Анна, проверь регистрацию и меню на телефоне до среды, 18:00. Приложи скриншоты к задаче перед встречей в четверг.',
+      },
+    ],
+    sources: [
+      {
+        step: 0,
+        original: 'В четверг в 11:00',
+        quote: 'перед встречей в четверг',
+      },
+      {
+        step: 1,
+        original:
+          'Проверить регистрацию и меню на телефоне. Приложить скриншоты к задаче. Ответственная — Анна.',
+        quote: 'Анна, проверь регистрацию и меню на телефоне',
+      },
+      { step: 2, original: 'в среду до 18:00', quote: 'до среды, 18:00' },
     ],
   },
 ];
 
-/**
- * A chain of linked objects. Every step says what is done by hand without the
- * link and what happens with it. The steps follow one another by themselves
- * while the card is in view and nobody points at it.
- */
-export function LinkedObjects() {
-  let card!: HTMLDivElement;
-  const [story, setStory] = createSignal(0);
-  const [step, setStep] = createSignal(0);
-  const [playing, setPlaying] = createSignal(false);
-  const links = () => LINKED_STORIES[story()]!.links;
-  const current = () => links()[step()]!;
-  const open = (next: number) => {
-    setStory(next % LINKED_STORIES.length);
-    setStep(0);
-  };
-  const forward = () => {
-    if (step() + 1 < links().length) setStep(step() + 1);
-    else open(story() + 1);
-  };
-  onMount(() =>
-    onCleanup(
-      whenSeen(card, () => setPlaying(true), {
-        leave: () => setPlaying(false),
-      })
-    )
-  );
+const RESULT = 4;
+const STEP_MS = 5000;
+
+// Keep the original result readable even if an excerpt no longer matches.
+function highlight(text: string, quote?: string) {
+  if (!quote) return text;
+  const index = text.indexOf(quote);
+  if (index < 0) return text;
   return (
-    <div ref={card} class="rx-linked" data-playing={playing()}>
-      <fieldset class="rx-linked-stories">
-        <legend class="rx-sr-only">Пример</legend>
-        <For each={LINKED_STORIES}>
-          {(item, index) => (
-            <button
-              type="button"
-              aria-pressed={story() === index()}
-              onClick={() => open(index())}
-            >
-              {item.title}
-            </button>
-          )}
-        </For>
-      </fieldset>
-      <ol class="rx-linked-chain">
-        <For each={links()}>
-          {(link, index) => (
-            <li
-              data-tone={link.tone}
-              data-state={
-                index() === step() ? 'now' : index() < step() ? 'past' : 'next'
-              }
-              style={{ '--i': index() }}
-            >
+    <>
+      {text.slice(0, index)}
+      <mark>{quote}</mark>
+      {text.slice(index + quote.length)}
+    </>
+  );
+}
+
+// Keep the short touch label in the accessible name for voice commands.
+function stepLabel(item: Step, number: number) {
+  const name = `${item.kind}. ${item.title}`;
+  return item.short && !name.toLowerCase().includes(item.short.toLowerCase())
+    ? `${number}. ${item.short}. ${name}`
+    : `${number}. ${name}`;
+}
+
+function Facts(props: {
+  text: string;
+  sources: readonly Source[];
+  active?: Source;
+  inspect: (source: Source, button: HTMLButtonElement) => void;
+}) {
+  // Stable segments keep the same focused button when the inspector changes.
+  const chunks = createMemo(() => {
+    const text = props.text;
+    const chunks: (string | Source)[] = [];
+    let start = 0;
+    for (const source of [...props.sources].sort(
+      (a, b) => text.indexOf(a.quote) - text.indexOf(b.quote)
+    )) {
+      const at = text.indexOf(source.quote, start);
+      if (at < 0) continue;
+      chunks.push(text.slice(start, at), source);
+      start = at + source.quote.length;
+    }
+    chunks.push(text.slice(start));
+    return chunks;
+  });
+  return (
+    <For each={chunks()}>
+      {(part) =>
+        typeof part === 'string' ? (
+          part
+        ) : (
+          <button
+            type="button"
+            class="rx-story-fact"
+            aria-expanded={props.active === part}
+            aria-controls={
+              props.active === part ? 'rx-story-source' : undefined
+            }
+            onClick={(event) => props.inspect(part, event.currentTarget)}
+          >
+            <Show when={props.active === part} fallback={part.quote}>
+              <mark>{part.quote}</mark>
+            </Show>
+          </button>
+        )
+      }
+    </For>
+  );
+}
+
+export function LinkedObjects(props: {
+  search?: string;
+  state?: {
+    demoPrevious?: DemoPosition;
+    demoJump?: boolean;
+    demoTop?: number;
+  } | null;
+  openDemo?: (next: DemoPosition, previous: DemoPosition) => void;
+}) {
+  let card!: HTMLDivElement;
+  let mark!: HTMLSpanElement;
+  let ring: SVGCircleElement | undefined;
+  let sourceButton: HTMLButtonElement | undefined;
+  let remaining = STEP_MS;
+  const [source, setSource] = createSignal<Story['sources'][number]>();
+  const [index, setIndex] = createSignal(0);
+  const [step, setStep] = createSignal(RESULT);
+  const [visible, setVisible] = createSignal(false);
+  const { playing, play, pause, reduced } = createPlayback();
+  const story = () => STORIES[index()];
+  const [withoutChat, setWithoutChat] = createSignal(false);
+  const [revised, setRevised] = createSignal(false);
+  const [review, setReview] = createSignal<'approved' | 'revise'>();
+  const missingChat = () => story().id === 'meeting' && withoutChat();
+  const sources = createMemo(() =>
+    story().sources.filter((item) => !missingChat() || item.step !== 2)
+  );
+  const current = createMemo(() => {
+    const entry = story().steps[step()];
+    if (missingChat()) {
+      if (step() === 2)
+        return {
+          ...entry,
+          title: 'Чат исключён',
+          text: 'Верните чат в источники, чтобы проверить точный срок.',
+        };
+      if (step() === 3)
+        return {
+          ...entry,
+          text: 'В заметке есть исполнитель и список проверок. Срок нужно уточнить.',
+        };
+      if (step() === RESULT)
+        return {
+          ...entry,
+          text: 'Анна, проверь регистрацию и меню на телефоне. Срок нужно уточнить. Приложи скриншоты к задаче перед встречей в четверг.',
+        };
+    }
+    if (story().id === 'support' && step() === RESULT && revised()) {
+      return {
+        ...entry,
+        text: entry.text + ' Подтвердите получение, пожалуйста.',
+      };
+    }
+    return entry;
+  });
+  const position = () => ({ demo: story().id, step: step() + 1 });
+  const choose = (next: number) => {
+    pause();
+    remaining = STEP_MS;
+    ring?.setAttribute('stroke-dashoffset', '1');
+    setSource(undefined);
+    setStep(next);
+  };
+  const visit = (next: number, example = index()) => {
+    const previous = position();
+    setIndex(example);
+    choose(next);
+    recordDemo('case_selected', story().id);
+    props.openDemo?.(position(), previous);
+  };
+  let initial = true;
+  createEffect(
+    on([() => props.search, () => props.state], ([search, state]) => {
+      const first = initial;
+      initial = false;
+      const target = readPosition(search ?? '') ?? state?.demoPrevious;
+      if (!target || target.step > RESULT + 1) return;
+      const example = STORIES.findIndex((item) => item.id === target.demo);
+      if (example < 0) return;
+      if (
+        !first &&
+        !state?.demoJump &&
+        index() === example &&
+        step() === target.step - 1
+      )
+        return;
+      setIndex(example);
+      choose(target.step - 1);
+      recordDemo('case_selected', story().id);
+      if (
+        (first || state?.demoJump !== false) &&
+        state?.demoTop === undefined
+      ) {
+        const frame = requestAnimationFrame(() =>
+          card.scrollIntoView({ block: 'start', behavior: 'instant' })
+        );
+        onCleanup(() => cancelAnimationFrame(frame));
+      }
+    })
+  );
+  const openStep = (next: number) => {
+    visit(next);
+    // The return button leaves the DOM when activated.
+    card
+      .querySelector<HTMLButtonElement>('[aria-current="step"]')
+      ?.focus({ preventScroll: true });
+  };
+  const move = (event: KeyboardEvent, from: number) => {
+    if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
+      return;
+    const next = new Map([
+      ['ArrowRight', from + 1],
+      ['ArrowDown', from + 1],
+      ['ArrowLeft', from - 1],
+      ['ArrowUp', from - 1],
+      ['Home', 0],
+      ['End', RESULT],
+    ]).get(event.key);
+    if (next === undefined) return;
+    event.preventDefault();
+    openStep(Math.min(RESULT, Math.max(0, next)));
+  };
+  const closeSource = () => {
+    setSource(undefined);
+    sourceButton?.focus({ preventScroll: true });
+  };
+  const inspect = (
+    item: Story['sources'][number],
+    button: HTMLButtonElement
+  ) => {
+    if (item === source()) return closeSource();
+    recordDemo('case_selected', story().id);
+    recordDemo('source_opened', story().id);
+    sourceButton = button;
+    setSource(item);
+    // On a phone the source follows the result. Reveal only the missing part.
+    card
+      .querySelector('.rx-story-inspector')
+      ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  };
+  const toggle = () => {
+    if (playing()) return pause();
+    if (step() === RESULT) choose(0);
+    if (!visible())
+      card.scrollIntoView({ block: 'center', behavior: 'instant' });
+    play();
+  };
+  onMount(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !source()) return;
+      event.preventDefault();
+      closeSource();
+    };
+    card.addEventListener('keydown', closeOnEscape);
+    onCleanup(() => card.removeEventListener('keydown', closeOnEscape));
+    if (typeof IntersectionObserver === 'undefined') setVisible(true);
+    onCleanup(
+      whenSeen(card, () => setVisible(true), {
+        part: 0.2,
+        leave: () => {
+          setVisible(false);
+          pause();
+        },
+      })
+    );
+  });
+  createEffect(() => {
+    if (!playing()) return;
+    if (step() === RESULT) return pause();
+    const deadline = performance.now() + remaining;
+    const stop = ring && showTime(ring, deadline, STEP_MS);
+    let advanced = false;
+    const timer = setTimeout(() => {
+      advanced = true;
+      setStep((n) => n + 1);
+    }, remaining);
+    onCleanup(() => {
+      clearTimeout(timer);
+      stop?.();
+      remaining = advanced
+        ? STEP_MS
+        : Math.max(0, deadline - performance.now());
+      ring?.setAttribute('stroke-dashoffset', String(remaining / STEP_MS));
+    });
+  });
+  createEffect(() => {
+    if (!visible() || reduced()) return;
+    followSelection(mark, index);
+    createEffect(
+      on(
+        step,
+        (next, previous) => {
+          // A longer jump applies its final state immediately.
+          if (previous === undefined || Math.abs(next - previous) !== 1) return;
+          const path =
+            card.querySelectorAll<SVGPathElement>('.rx-link-line path')[
+              Math.min(previous, next)
+            ];
+          if (path) onCleanup(drawConnection(path, next < previous));
+        },
+        { defer: true }
+      )
+    );
+  });
+
+  return (
+    <div class="rx-linked" ref={card} data-playing={playing()}>
+      <div class="rx-story-bar">
+        <span class="rx-story-label">Демо Rox</span>
+        <fieldset class="rx-linked-stories" onFocusIn={pause}>
+          <legend class="rx-sr-only">Выберите пример</legend>
+          <span
+            ref={mark}
+            class="rx-story-mark"
+            style={{ '--index': index() }}
+          />
+          <For each={STORIES}>
+            {(example, n) => (
               <button
                 type="button"
-                class="rx-linked-item"
-                aria-current={index() === step() ? 'step' : undefined}
-                aria-label={`${link.kind}: ${link.title}`}
-                onClick={() => setStep(index())}
+                aria-pressed={index() === n()}
+                onClick={() => {
+                  visit(RESULT, n());
+                }}
               >
-                <SiteIcon name={link.icon} size={18} />
-                <span>
-                  <small>{link.kind}</small>
-                  {link.title}
-                </span>
-                {/* Its end moves the story on; under a pointer it waits. */}
-                <i class="rx-linked-time" onAnimationEnd={forward} />
+                {example.title}
               </button>
-            </li>
-          )}
-        </For>
-      </ol>
-      <p class="rx-linked-now" aria-hidden="true">
-        <small>{current().kind}</small>
-        {current().title}
-      </p>
-      <div class="rx-linked-change" data-tone={current().tone}>
-        <p class="rx-linked-before">
-          <small>Когда программы разные</small>
-          <span>
-            <Close width="16" height="16" aria-hidden="true" />
-            {current().before}
+            )}
+          </For>
+        </fieldset>
+        <Show
+          when={!reduced()}
+          fallback={
+            <span class="rx-manual">
+              {source() ? 'Сверьте источник' : 'Выберите шаг'}
+            </span>
+          }
+        >
+          <button type="button" class="rx-story-play" onClick={toggle}>
+            <span class="rx-play-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+                <circle
+                  cx="13"
+                  cy="13"
+                  r="11"
+                  stroke="currentColor"
+                  opacity="0.18"
+                  stroke-width="1.8"
+                />
+                <circle
+                  ref={ring}
+                  cx="13"
+                  cy="13"
+                  r="11"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  pathLength="1"
+                  stroke-dasharray="1"
+                  stroke-dashoffset="1"
+                  transform="rotate(-90 13 13)"
+                />
+              </svg>
+              <Show when={playing()} fallback={<Play width={13} height={13} />}>
+                <Pause width={13} height={13} />
+              </Show>
+            </span>
+            {playing()
+              ? 'Пауза'
+              : step() === RESULT
+                ? 'По шагам'
+                : 'Продолжить'}
+          </button>
+        </Show>
+      </div>
+      <div class="rx-story-work" data-inspecting={!!source()} onFocusIn={pause}>
+        <ol class="rx-linked-chain" aria-label="Шаги примера">
+          <For each={story().steps}>
+            {(item, n) => (
+              <li data-past={n() < step()}>
+                <Show when={n() < RESULT}>
+                  <svg
+                    class="rx-link-line"
+                    aria-hidden="true"
+                    viewBox="0 0 2 2"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M1 0 V2"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-dasharray="1"
+                      pathLength="1"
+                    />
+                  </svg>
+                </Show>
+                <button
+                  type="button"
+                  class="rx-linked-item"
+                  aria-current={step() === n() ? 'step' : undefined}
+                  aria-label={stepLabel(item, n() + 1)}
+                  tabIndex={step() === n() ? 0 : -1}
+                  onKeyDown={(event) => move(event, n())}
+                  onClick={() => visit(n())}
+                >
+                  <span
+                    class="rx-story-icon"
+                    style={{ color: `var(--rx-${toneOf(item.icon)})` }}
+                  >
+                    <SiteIcon name={item.icon} size={19} />
+                  </span>
+                  <span class="rx-story-name">
+                    <small>{item.kind}</small>
+                    {item.title}
+                  </span>
+                  <span class="rx-story-short">{item.short ?? item.kind}</span>
+                </button>
+              </li>
+            )}
+          </For>
+        </ol>
+        <div class="rx-story-paper">
+          <div>
+            <div class="rx-story-meta">
+              <SiteIcon name={current().icon} size={18} />
+              {current().kind}
+              <small>
+                {step() + 1} / {story().steps.length}
+              </small>
+            </div>
+            <h3>
+              <Facts
+                text={current().title}
+                active={source()}
+                sources={step() === RESULT ? sources() : []}
+                inspect={inspect}
+              />
+            </h3>
+            <p>
+              <Facts
+                text={current().text}
+                active={source()}
+                sources={step() === RESULT ? sources() : []}
+                inspect={inspect}
+              />
+            </p>
+            <Show when={sources().find((source) => source.step === step())}>
+              {(source) => (
+                <div class="rx-story-quote">
+                  <small>В результате</small>
+                  <mark>{source().quote}</mark>
+                </div>
+              )}
+            </Show>
+          </div>
+          <Show
+            when={step() === RESULT}
+            fallback={
+              <button
+                type="button"
+                class="rx-story-return"
+                onClick={() => openStep(RESULT)}
+              >
+                К результату{' '}
+                <ArrowRight width={16} height={16} aria-hidden="true" />
+              </button>
+            }
+          >
+            <div class="rx-story-sources">
+              <small>Источники</small>
+              <For each={sources()}>
+                {(item) => (
+                  <button
+                    type="button"
+                    aria-expanded={source() === item}
+                    aria-controls={
+                      source() === item ? 'rx-story-source' : undefined
+                    }
+                    onClick={(event) => inspect(item, event.currentTarget)}
+                  >
+                    <SiteIcon name={story().steps[item.step].icon} size={15} />
+                    {story().steps[item.step].kind}
+                  </button>
+                )}
+              </For>
+            </div>
+          </Show>
+        </div>
+        <Show when={source()}>
+          {(item) => {
+            const record = () => story().steps[item().step];
+            return (
+              <section
+                id="rx-story-source"
+                class="rx-story-inspector"
+                aria-label="Источник"
+              >
+                <div class="rx-story-meta">
+                  <SiteIcon name={record().icon} size={18} />
+                  {record().kind}
+                  <button
+                    type="button"
+                    aria-label="Закрыть источник"
+                    onClick={closeSource}
+                  >
+                    <Close width={18} height={18} aria-hidden="true" />
+                  </button>
+                </div>
+                <h3>{record().title}</h3>
+                <p>{highlight(record().text, item().original)}</p>
+                <Show when={story().id === 'contract' && item().step === 1}>
+                  <div class="rx-versions">
+                    <div>
+                      Было · версия 2 · <del>5 рабочих дней</del>
+                    </div>
+                    <div>
+                      Стало · версия 3 · <ins>10 рабочих дней</ins>
+                    </div>
+                    <div>Дата начала отсчёта не изменилась.</div>
+                  </div>
+                </Show>
+              </section>
+            );
+          }}
+        </Show>
+      </div>
+      <span class="rx-sr-only" role="status" aria-atomic="true">
+        {source()
+          ? source()?.quote + ' — ' + story().steps[source()?.step ?? 0].kind
+          : playing()
+            ? ''
+            : current().title}
+      </span>
+      <div class="rx-story-actions">
+        <Show when={story().id === 'meeting'}>
+          <label>
+            <input
+              type="checkbox"
+              checked={withoutChat()}
+              onChange={(event) => {
+                setWithoutChat(event.currentTarget.checked);
+                if (step() !== RESULT) visit(RESULT);
+                else setSource(undefined);
+              }}
+            />{' '}
+            Без чата
+          </label>
+          <span role="status">
+            {withoutChat() ? 'Срок нужно уточнить' : 'Срок из чата'}
           </span>
-        </p>
-        <p class="rx-linked-after">
-          <small>В Rox</small>
-          <span>
-            <Check width="16" height="16" aria-hidden="true" />
-            {current().after}
-          </span>
-        </p>
+        </Show>
+        <Show when={story().id === 'support' && step() === RESULT}>
+          <div class="rx-draft-actions">
+            <button
+              type="button"
+              aria-pressed={review() === 'approved'}
+              onClick={() => {
+                recordDemo('case_selected', 'support');
+                setReview('approved');
+                recordDemo('draft_approved', 'support');
+              }}
+            >
+              Одобрить
+            </button>
+            <button
+              type="button"
+              aria-pressed={review() === 'revise'}
+              onClick={() => {
+                recordDemo('case_selected', 'support');
+                setRevised(true);
+                setReview('revise');
+                recordDemo('revision_requested', 'support');
+              }}
+            >
+              Попросить уточнить
+            </button>
+            <Show when={review()}>
+              <button
+                type="button"
+                onClick={() => {
+                  setReview(undefined);
+                  setRevised(false);
+                }}
+              >
+                Отменить
+              </button>
+            </Show>
+            <span role="status">
+              {review() === 'approved'
+                ? 'Одобрено в демо · письмо не отправлено'
+                : review() === 'revise'
+                  ? 'Агент добавил просьбу подтвердить получение · письмо не отправлено'
+                  : ''}
+            </span>
+          </div>
+        </Show>
+        <SignupButton event="story" demo={story().id} />
       </div>
     </div>
   );

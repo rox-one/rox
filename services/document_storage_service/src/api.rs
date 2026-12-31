@@ -332,10 +332,10 @@ fn api_router(state: ApiContext, agent_permissions: bool) -> Router {
             "/call",
             call_inbound::axum_router::internal_call_router(state.call_internal_state.clone()),
         )
-        .nest(
-            extensions::inbound::agent_link::AGENT_LINK_PREFIX,
+        .merge(extensions::inbound::agent_link::mount_agent_link(
             state.extensions_agent_link.clone(),
-        );
+            state.authorization_state.clone(),
+        ));
 
     let internal_router = Router::new()
         .merge(sync::router())

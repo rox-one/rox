@@ -1,5 +1,7 @@
-import { createSignal, For, Show } from 'solid-js';
+import { createEffect, createSignal, For, on, Show } from 'solid-js';
 import { SiteIcon } from '../../SiteIcon';
+import { createTaskLink, TaskPanel } from '../ContractPanel';
+import { CONTRACT_MAIL } from '../contract';
 import { hint } from '../hint';
 import { Avatar, Fold, PEOPLE, type Person, Tick } from '../parts';
 import { Face, Line, Press, Say, Step, Story, Tag, Thing, Typed } from './kit';
@@ -14,45 +16,57 @@ const STATES = [
 
 /** One press on a letter makes a task that remembers the letter. */
 export function FromMailStory() {
+  const link = createTaskLink();
+  const { task, title, from, time, body } = CONTRACT_MAIL;
   return (
     <Story icon="task" title="Задача из письма" beats={5}>
-      {(at) => (
-        <div class="rs-two">
-          <div class="rs-card-quiet">
-            <p class="rs-side-title">
-              <SiteIcon name="mail" size={14} />
-              <b>Правки к договору</b>
-              <small>Марк, 9:58</small>
-            </p>
-            <p>
-              Посмотрел договор. Нужно поправить срок оплаты в пункте 4 и
-              подпись на последней странице. Успеем до четверга?
-            </p>
-            <Press
-              on={at(1)}
-              text="В задачу"
-              done="Задача создана"
-              about="Завести задачу из письма"
-            />
-          </div>
-          <div>
-            <Fold open={at(2)}>
-              <Line icon="task" title="Согласовать правки" lit>
-                <Tag tone="orange" text="В работе" />
-              </Line>
-            </Fold>
-            <Fold open={at(3)}>
-              <Line who="mark" title="Исполнитель" note="Марк" />
-            </Fold>
-            <Fold open={at(4)}>
-              <Line icon="calendar" title="Срок" note="четверг, 14 января" />
-            </Fold>
-            <Fold open={at(5)}>
-              <Line icon="link" title="Источник" note="письмо Марка" />
-            </Fold>
-          </div>
-        </div>
-      )}
+      {(at, beat) => {
+        createEffect(on(beat, link.dismiss, { defer: true }));
+        return (
+          <>
+            <div
+              class="rs-two"
+              style={{ display: link.detail() ? 'none' : undefined }}
+            >
+              <div class="rs-card-quiet">
+                <p class="rs-side-title">
+                  <SiteIcon name="mail" size={14} />
+                  <b>{title}</b>
+                  <small>
+                    {from}, {time}
+                  </small>
+                </p>
+                <p>{body}</p>
+                <Press
+                  on={at(1)}
+                  text={link.contract.linked() ? 'Открыть задачу' : 'В задачу'}
+                  onPress={(trigger) => link.open(trigger)}
+                />
+              </div>
+              <div>
+                <Fold open={at(2)}>
+                  <Line icon="task" title={task.title} note={task.id} lit>
+                    <Tag
+                      tone={link.contract.done() ? 'green' : 'orange'}
+                      text={link.contract.status()}
+                    />
+                  </Line>
+                </Fold>
+                <Fold open={at(3)}>
+                  <Line who={task.who} title="Исполнитель" note={from} />
+                </Fold>
+                <Fold open={at(4)}>
+                  <Line icon="calendar" title="Срок" note={task.due} />
+                </Fold>
+                <Fold open={at(5)}>
+                  <Line icon="link" title="Источник" note={task.link} />
+                </Fold>
+              </div>
+            </div>
+            <TaskPanel link={link} back="К примеру" />
+          </>
+        );
+      }}
     </Story>
   );
 }
@@ -659,8 +673,8 @@ export function SketchStory() {
 /** An instruction in plain words. */
 export function WordsStory() {
   return (
-    <Story icon="routine" title="Новый сценарий" beats={6}>
-      {(at) => (
+    <Story icon="routine" title="Новый сценарий" beats={6} rest={5}>
+      {(at, _beat, go) => (
         <div class="rs-two">
           <div class="rs-card-quiet">
             <p class="rs-side-title">
@@ -685,12 +699,15 @@ export function WordsStory() {
               <Line icon="chat" title="Куда" note="канал «запуск»" />
             </Fold>
             <Fold open={at(5)}>
-              <Line who="agent" title="Кто" note="Агент Rox">
+              <Line
+                who="agent"
+                title="Агент Rox"
+                note={at(6) ? 'Демо включено' : 'Демо выключено'}
+              >
                 <Press
                   on={at(6)}
-                  text="Включить"
-                  done="Включён"
-                  about="Выключить можно в любой момент"
+                  text={at(6) ? 'Выключить' : 'Включить'}
+                  onPress={() => go(at(6) ? 5 : 6)}
                 />
               </Line>
             </Fold>

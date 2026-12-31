@@ -11,6 +11,7 @@ import {
 } from '../components/PageParts';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
+import { createContract } from '../components/scenes/contract';
 import { SceneHost } from '../components/scenes/SceneHost';
 import { MODULES } from '../core/modules';
 import {
@@ -134,6 +135,7 @@ export function ProductLayout(props: {
     title: 'Как это работает',
     href: page.guide ?? DOCS_PATH,
   };
+  const contract = createContract();
   const related = MODULES.filter((module) => page.related.includes(module.id));
   return (
     <Page class={`rx-product ${props.class ?? ''}`} tone={toneOf(page.icon)}>
@@ -151,7 +153,7 @@ export function ProductLayout(props: {
 
       <section class="rx-section" aria-label={`${page.name}: живой пример`}>
         <div class="rx-tile rx-stage">
-          <SceneHost id={page.scene} />
+          <SceneHost id={page.scene} contract={contract} />
         </div>
       </section>
 
@@ -189,7 +191,9 @@ export function ProductLayout(props: {
           <Words text="Работает вместе" />
         </h2>
         <div class="rx-bento rx-related">
-          <For each={related}>{(module) => <ModuleTile module={module} />}</For>
+          <For each={related}>
+            {(module) => <ModuleTile module={module} contract={contract} />}
+          </For>
         </div>
       </section>
 

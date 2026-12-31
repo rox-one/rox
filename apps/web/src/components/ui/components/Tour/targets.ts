@@ -46,7 +46,9 @@ const [version, setVersion] = createSignal(0);
 const bump = () => setVersion((value) => value + 1);
 
 /** Reruns a tracked scope when a target registers, unregisters, or resizes. */
-export const trackTourTargets = () => void version();
+export const trackTourTargets = () => {
+  version();
+};
 
 // Targets appear and disappear through layout too (a sidebar expanding from
 // zero width), so size changes of registered elements re-resolve. Only

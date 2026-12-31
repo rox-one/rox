@@ -194,6 +194,17 @@ const LIMITS = {
   },
 } as const;
 
+/** Model access, the app allowance and API prices are different conditions.
+ * See docs/agent-guide/ai-chat.md and apps/docs/ru/developers/api.md.
+ */
+export const FREE_AI = {
+  model: LIMITS.free.models,
+  usage: `На Free доступна ${LIMITS.free.models}. Обычные сообщения между людьми не расходуют лимит ИИ. Запросы агентам и правки документов с ИИ учитываются в месячном лимите.`,
+  exhausted:
+    'Если лимит действует и исчерпан, новые запросы к ИИ приостанавливаются до обновления лимита. Остаток смотрите в настройках в разделе «Использование».',
+  api: `Для API нужен ключ моделей. Токены ${LIMITS.free.models} бесплатны, у других моделей свои цены.`,
+};
+
 type Limit = keyof (typeof LIMITS)[PlanId];
 
 const limitRow = (id: Limit, label: string): CatalogRow<PlanId> => ({

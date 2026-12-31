@@ -470,7 +470,6 @@ impl ImapConnectionRepository for PgImapConnections {
         struct Candidate {
             id: Uuid,
             link_id: Uuid,
-            provider_email: String,
             sync_generation: i64,
             grant_generation: i64,
             verification_id: Uuid,
@@ -516,7 +515,7 @@ impl ImapConnectionRepository for PgImapConnections {
             .await
             .map_err(failure)?;
         let grant = sqlx::query_as::<_,Candidate>(r#"
-            SELECT g.id,g.link_id,g.provider_email,g.sync_generation,g.grant_generation,g.verification_id,g.completion_digest,a.reconnect_link_id
+            SELECT g.id,g.link_id,g.sync_generation,g.grant_generation,g.verification_id,g.completion_digest,a.reconnect_link_id
             FROM yandex_mail_oauth_grants g
             JOIN yandex_mail_oauth_attempts a ON a.id=g.attempt_id AND a.id=g.id AND a.owner_uuid=g.owner_uuid AND a.owner_user_id=g.owner_user_id
                 AND a.candidate_link_id=g.link_id AND a.candidate_sync_generation=g.sync_generation AND a.candidate_grant_generation=g.grant_generation

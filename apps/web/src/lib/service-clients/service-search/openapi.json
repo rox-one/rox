@@ -100,6 +100,65 @@
         }
       }
     },
+    "/search/blocks": {
+      "post": {
+        "tags": ["search::blocks"],
+        "summary": "Query the blocks with tags or fields across every document the caller can\nread. Blocks of documents the caller cannot read, or that are in the\ntrash, are never returned.",
+        "operationId": "search_blocks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockQueryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/search/email/correspondents": {
       "post": {
         "tags": ["search::email_correspondents"],
@@ -372,6 +431,196 @@
         "type": "string",
         "description": "A kind of attachment a thread's messages carry, by MIME type.",
         "enum": ["pdf", "image", "document"]
+      },
+      "BlockFieldCondition": {
+        "type": "object",
+        "description": "A condition on one field of a block.",
+        "required": ["name", "op", "values"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The field's name."
+          },
+          "op": {
+            "$ref": "#/components/schemas/BlockFieldOp",
+            "description": "How the field's value compares."
+          },
+          "orDerived": {
+            "type": "boolean",
+            "description": "Whether a relation or rollup with this name matches whatever it stores.\nIts shown value depends on other blocks, so the caller compares it.\nOnly `any_of` reads this."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values it compares with."
+          }
+        }
+      },
+      "BlockFieldOp": {
+        "type": "string",
+        "description": "How a field condition compares.",
+        "enum": ["any_of", "none_of"]
+      },
+      "BlockFieldValue": {
+        "type": "object",
+        "description": "A field of a block.",
+        "required": ["name", "type", "value"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The field's name."
+          },
+          "type": {
+            "type": "string",
+            "description": "The field's type: `text`, `number`, `date`, `checkbox`,\n`location`, `relation` or `rollup`. A relation repeats, once per block\nit names."
+          },
+          "value": {
+            "type": "string",
+            "description": "The field's value; empty when unset."
+          }
+        }
+      },
+      "BlockQueryCursor": {
+        "type": "object",
+        "description": "A block's place in the fixed order pages are read in.",
+        "required": ["documentId", "nodeId"],
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "description": "The block's document."
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "The block's node id."
+          }
+        }
+      },
+      "BlockQueryItem": {
+        "type": "object",
+        "description": "A block a query matched.",
+        "required": [
+          "documentId",
+          "documentName",
+          "nodeId",
+          "kind",
+          "text",
+          "tags",
+          "fields"
+        ],
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "description": "The document that holds the block."
+          },
+          "documentName": {
+            "type": "string",
+            "description": "The document's name."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockFieldValue"
+            },
+            "description": "The block's fields."
+          },
+          "kind": {
+            "type": "string",
+            "description": "The editor node type of the block."
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "The block's node id inside the document."
+          },
+          "projectId": {
+            "type": ["string", "null"],
+            "description": "The folder the document is in, if any."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The block's tags."
+          },
+          "text": {
+            "type": "string",
+            "description": "The block's text."
+          }
+        }
+      },
+      "BlockQueryRequest": {
+        "type": "object",
+        "description": "A query over blocks.",
+        "properties": {
+          "after": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BlockQueryCursor",
+                "description": "To read every match page by page: the `nextAfter` of the previous page,\nor empty ids for the first one. The blocks then come in a fixed order."
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockFieldCondition"
+            },
+            "description": "Conditions its fields must all meet."
+          },
+          "limit": {
+            "type": ["integer", "null"],
+            "description": "How many blocks to return, 1 to 100; 100 when left out.",
+            "minimum": 0
+          },
+          "projectIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only blocks of documents in these folders (and their subfolders)."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tags a block must all carry."
+          },
+          "text": {
+            "type": ["string", "null"],
+            "description": "Words its text must contain."
+          }
+        }
+      },
+      "BlockQueryResponse": {
+        "type": "object",
+        "description": "The blocks a query matched.",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockQueryItem"
+            },
+            "description": "The matching blocks the caller can read, most recently indexed first\nunless the request has a cursor."
+          },
+          "nextAfter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BlockQueryCursor",
+                "description": "Where the next page starts, when the request has a cursor and there may\nbe one. A page can hold fewer blocks than asked for and still not be\nthe last."
+              }
+            ]
+          }
+        }
       },
       "CalendarEventFilters": {
         "type": "object",
@@ -1921,6 +2170,60 @@
         "description": "The document sub type enum represents all values of document sub types.\nThese values should match the `document_sub_type_value` table in roxdb.\n\nWire, database, and `Display` spellings are all `snake_case` so a\nmulti-word variant serializes identically in every system.",
         "enum": ["task", "snippet", "skill", "initiative_description"]
       },
+      "EmailCorrespondentOperator": {
+        "type": "string",
+        "description": "Which correspondent operator is being completed in Mail search.",
+        "enum": ["from", "to"]
+      },
+      "EmailCorrespondentSuggestion": {
+        "type": "object",
+        "description": "One correspondent matched in the caller's mail.",
+        "required": ["email"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Lowercased email address."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "Display name when known and distinct from the address."
+          }
+        }
+      },
+      "EmailCorrespondentSuggestionsRequest": {
+        "type": "object",
+        "description": "Autocomplete request for correspondents in the caller's indexed mail.",
+        "required": ["operator", "query"],
+        "properties": {
+          "limit": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "Maximum correspondents to return (clamped to `1..=20`, defaults to `10`).",
+            "minimum": 0
+          },
+          "operator": {
+            "$ref": "#/components/schemas/EmailCorrespondentOperator",
+            "description": "Which operator is being completed (`from` or `to`)."
+          },
+          "query": {
+            "type": "string",
+            "description": "The partial address or display name typed after the operator."
+          }
+        }
+      },
+      "EmailCorrespondentSuggestionsResponse": {
+        "type": "object",
+        "description": "Ranked correspondents matching a `from:` or `to:` prefix in Mail search.",
+        "required": ["results"],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmailCorrespondentSuggestion"
+            }
+          }
+        }
+      },
       "EmailFilters": {
         "type": "object",
         "description": "The email filters used to filter down what emails you search over.",
@@ -2525,6 +2828,7 @@
           "md",
           "spreadsheet",
           "canvas",
+          "artifact",
           "coffee",
           "cson",
           "iced",
@@ -2948,8 +3252,7 @@
           "ovf",
           "iso",
           "img",
-          "swf",
-          "artifact"
+          "swf"
         ]
       },
       "ForeignEntityFilters": {
@@ -4987,6 +5290,36 @@
           }
         }
       },
+      "SoupSelectedOption": {
+        "type": "object",
+        "description": "A selected option as a Soup item shows it: enough to draw it without the\ndefinition's option list.",
+        "required": ["id", "display_order"],
+        "properties": {
+          "color": {
+            "type": ["string", "null"],
+            "description": "The option's own color; absent uses its group's."
+          },
+          "display_order": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Ordering within the definition's options."
+          },
+          "group": {
+            "type": ["string", "null"],
+            "description": "The option's group; for Status, its category."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The option's id."
+          },
+          "source_option_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The option this catalog copy was made from."
+          }
+        }
+      },
       "TagFilterMode": {
         "type": "string",
         "description": "How multiple `tag_option_ids` combine when filtering.",
@@ -5249,90 +5582,6 @@
             ]
           }
         ]
-      },
-      "EmailCorrespondentOperator": {
-        "type": "string",
-        "description": "Which correspondent operator is being completed in Mail search.",
-        "enum": ["from", "to"]
-      },
-      "EmailCorrespondentSuggestion": {
-        "type": "object",
-        "description": "One correspondent matched in the caller's mail.",
-        "required": ["email"],
-        "properties": {
-          "email": {
-            "type": "string",
-            "description": "Lowercased email address."
-          },
-          "name": {
-            "type": ["string", "null"],
-            "description": "Display name when known and distinct from the address."
-          }
-        }
-      },
-      "EmailCorrespondentSuggestionsRequest": {
-        "type": "object",
-        "description": "Autocomplete request for correspondents in the caller's indexed mail.",
-        "required": ["operator", "query"],
-        "properties": {
-          "limit": {
-            "type": ["integer", "null"],
-            "format": "int32",
-            "description": "Maximum correspondents to return (clamped to `1..=20`, defaults to `10`).",
-            "minimum": 0
-          },
-          "operator": {
-            "$ref": "#/components/schemas/EmailCorrespondentOperator",
-            "description": "Which operator is being completed (`from` or `to`)."
-          },
-          "query": {
-            "type": "string",
-            "description": "The partial address or display name typed after the operator."
-          }
-        }
-      },
-      "EmailCorrespondentSuggestionsResponse": {
-        "type": "object",
-        "description": "Ranked correspondents matching a `from:` or `to:` prefix in Mail search.",
-        "required": ["results"],
-        "properties": {
-          "results": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EmailCorrespondentSuggestion"
-            }
-          }
-        }
-      },
-      "SoupSelectedOption": {
-        "type": "object",
-        "description": "A selected option as a Soup item shows it: enough to draw it without the\ndefinition's option list.",
-        "required": ["id", "display_order"],
-        "properties": {
-          "color": {
-            "type": ["string", "null"],
-            "description": "The option's own color; absent uses its group's."
-          },
-          "display_order": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Ordering within the definition's options."
-          },
-          "group": {
-            "type": ["string", "null"],
-            "description": "The option's group; for Status, its category."
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The option's id."
-          },
-          "source_option_id": {
-            "type": ["string", "null"],
-            "format": "uuid",
-            "description": "The option this catalog copy was made from."
-          }
-        }
       }
     }
   },

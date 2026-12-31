@@ -246,9 +246,6 @@ export const sendMessageHandler = async (
   } as sendMessageHandlerResponse;
 };
 
-/**
- * @summary Who on the caller's team is online, and when the others were last seen.
- */
 export type getTeamPresenceResponse200 = {
   data: TeamPresence;
   status: 200;
@@ -282,6 +279,9 @@ export const getGetTeamPresenceUrl = () => {
   return `/team/presence`;
 };
 
+/**
+ * @summary Who on the caller's team is online, and when the others were last seen.
+ */
 export const getTeamPresence = async (
   options?: RequestInit
 ): Promise<getTeamPresenceResponse> => {

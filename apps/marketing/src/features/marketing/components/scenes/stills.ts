@@ -20,17 +20,25 @@ export function showStill(host: HTMLElement) {
 /** A scene may grow while it plays but never pulls the page up again. The kept
     height belongs to one width only. */
 export function keepHeight(host: HTMLElement) {
-  let width = host.offsetWidth;
+  let width: number | undefined;
   let kept = 0;
-  const resized = new ResizeObserver(() => {
-    if (host.offsetWidth !== width) {
-      width = host.offsetWidth;
-      kept = 0;
-      host.style.minHeight = '';
-      return;
+  const resized = new ResizeObserver(([entry]) => {
+    // Use the browser's batched measurements. Reading offsetWidth after each
+    // min-height write otherwise forces layout across the entire catalogue.
+    const box = entry.borderBoxSize?.[0];
+    const nextWidth = box?.inlineSize ?? entry.contentRect.width;
+    const height = box?.blockSize ?? entry.contentRect.height;
+    if (nextWidth !== width) {
+      width = nextWidth;
+      if (kept && height <= kept) {
+        // Drop the previous width's floor before measuring a shorter scene.
+        kept = 0;
+        host.style.minHeight = '';
+        return;
+      }
     }
-    if (host.offsetHeight <= kept) return;
-    kept = host.offsetHeight;
+    if (height <= kept) return;
+    kept = height;
     host.style.minHeight = `${kept}px`;
   });
   resized.observe(host);

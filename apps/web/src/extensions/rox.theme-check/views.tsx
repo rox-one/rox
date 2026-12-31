@@ -3,6 +3,7 @@
 // WCAG AA/AAA contrast auditing, an interactive SDK UI component showcase, and
 // a reversible live token preview editor powered by `ColorPicker`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -626,7 +627,8 @@ export function SettingsPage(props: ComponentProps) {
                 (o) => o.value === threshold.value()
               )}
               onChange={(opt: SelectOption<string> | null) => {
-                if (opt) void threshold.set(opt.value);
+                if (opt)
+                  fireAndForget(threshold.set(opt.value), 'rox.theme-check');
               }}
               aria-label={props.host.ui.t('setting_threshold_label')}
             >
@@ -647,13 +649,17 @@ export function SettingsPage(props: ComponentProps) {
             size="md"
             checked={applyToApp.value()}
             label={props.host.ui.t('setting_apply-preview-to-app_label')}
-            onChange={(checked: boolean) => void applyToApp.set(checked)}
+            onChange={(checked: boolean) =>
+              fireAndForget(applyToApp.set(checked), 'rox.theme-check')
+            }
           />
           <ToggleSwitch
             size="md"
             checked={includeLarge.value()}
             label={props.host.ui.t('setting_include-large-text_label')}
-            onChange={(checked: boolean) => void includeLarge.set(checked)}
+            onChange={(checked: boolean) =>
+              fireAndForget(includeLarge.set(checked), 'rox.theme-check')
+            }
           />
         </Card.Body>
       </Card>

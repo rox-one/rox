@@ -1,11 +1,11 @@
 import { UNKNOWN_CACHE_GENERATION } from '@graphql-cache/generation-mirror';
-import { Telemetry } from '@rox-one/observability';
 import { trace } from '@opentelemetry/api';
 import {
   BasicTracerProvider,
   InMemorySpanExporter,
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base';
+import { Telemetry } from '@rox-one/observability';
 import {
   createClient,
   type Exchange,

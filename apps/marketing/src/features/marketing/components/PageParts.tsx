@@ -8,13 +8,7 @@ import {
   Show,
 } from 'solid-js';
 import type { Tone } from '../core/tones';
-import {
-  giveWay,
-  pullToPointer,
-  riseIntoView,
-  unfoldDetails,
-  washOnPress,
-} from '../motion/behaviours';
+import { riseIntoView, unfoldDetails, washOnPress } from '../motion/behaviours';
 import { loadSpring, onEngine } from '../motion/engines';
 import { followPointer } from '../primitives/followPointer';
 import { revealWords, stopAll } from '../primitives/motion';
@@ -35,18 +29,7 @@ export function Page(props: ParentProps<{ class?: string; tone?: Tone }>) {
     onCleanup(stopAll(washOnPress(page), ...headings));
   });
   onEngine(loadSpring, (engine) => {
-    const stops = [
-      riseIntoView(page, engine),
-      unfoldDetails(page, engine),
-      pullToPointer(page, engine),
-      giveWay(
-        {
-          hero: page.querySelector<HTMLElement>('.rx-hero-text'),
-          stage: page.querySelector<HTMLElement>('.rx-stage'),
-        },
-        engine
-      ),
-    ];
+    const stops = [riseIntoView(page, engine), unfoldDetails(page, engine)];
     return () => {
       for (const stop of stops) stop();
     };

@@ -86,7 +86,7 @@ function letter(stub: StubLetter) {
     reminderReturnedAt: null,
     participants: [
       {
-        contactId: null,
+        contactId: '01a2f000-0000-7000-8000-000000000002',
         linkId: LINK_ID,
         name: stub.sender,
         email: 'sender@example.com',

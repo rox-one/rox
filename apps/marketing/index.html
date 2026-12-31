@@ -26,6 +26,21 @@
         document.querySelector('meta[name="theme-color"]').content = light ? '#fafaf8' : '#0c0d0e';
       })();
     </script>
+    <script>
+      // Opt-in experiment traffic only. Decide before the first paint.
+      (function () {
+        if (location.pathname !== '/') return;
+        try {
+          var arm = sessionStorage.getItem('rox.headline.v1');
+          if (arm !== 'team' && arm !== 'proof') {
+            if (new URLSearchParams(location.search).get('headline') !== 'test') return;
+            arm = Math.random() < 0.5 ? 'team' : 'proof';
+            sessionStorage.setItem('rox.headline.v1', arm);
+          }
+          document.documentElement.dataset.roxHeadline = arm;
+        } catch (error) { /* Keep the original headline. */ }
+      })();
+    </script>
     <!-- The light page color for the first paint, before the stylesheet that
          defines the palette arrives. <html> paints var(--b0). The light palette
          is the default, so it is also what a reader without scripts gets. -->

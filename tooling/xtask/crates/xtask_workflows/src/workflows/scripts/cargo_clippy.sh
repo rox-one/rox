@@ -2,7 +2,8 @@ set -euo pipefail
 
 # Mirrors run_tests.sh package selection so clippy only lints the crates this
 # PR can actually affect. `all` keeps the historical workspace invocation,
-# including sync_service's special-cased feature set.
+# including sync_service's special-cased feature set. Collect diagnostics from
+# independent packages in one pass. Cargo still exits nonzero on any error.
 
 packages="${RUST_PACKAGES:-}"
 
@@ -18,7 +19,7 @@ clippy_soup_core() {
 }
 
 if [ -z "$packages" ] || [ "$packages" = "all" ]; then
-  cargo clippy --workspace --all-features --exclude sync_service
+  cargo clippy --workspace --all-features --exclude sync_service --keep-going
   clippy_sync_service
   clippy_soup_core
   exit 0
@@ -44,7 +45,7 @@ for p in $packages; do
 done
 
 if [ "${#pkg_args[@]}" -gt 0 ]; then
-  cargo clippy --all-features "${pkg_args[@]}"
+  cargo clippy --all-features --keep-going "${pkg_args[@]}"
 fi
 
 if [ "$sync" = true ]; then

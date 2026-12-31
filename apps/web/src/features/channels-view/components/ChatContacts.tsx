@@ -1,4 +1,4 @@
-import { useViewShell, ViewSidebar } from '@app/components/view-shell';
+import { useViewShell } from '@app/components/view-shell';
 import type { ContactEntry } from '@app/features/contacts/core/contact-entries';
 import { ContactsPane } from '@app/features/contacts/views/contacts-pane';
 import { pendingDirectMessageRecipient } from '@channel/primitives/pending-direct-messages';
@@ -11,12 +11,14 @@ import {
   openDirectMessage,
   useOpenDirectMessage,
 } from '@core/util/open-direct-message';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, type JSX } from 'solid-js';
 import { useChannelsView } from '../channels-view-context';
-import { ChatListHeading, ChatListTop } from './ChatListSwitch';
 
 /** Contacts in the place of Chat's conversation list. */
-export function ChatContacts() {
+export function ChatContacts(props: {
+  header?: JSX.Element;
+  top: JSX.Element;
+}) {
   const { mobileLayout, selectedChannel, setSelectedChannel } =
     useChannelsView();
   const shell = useViewShell();
@@ -66,13 +68,9 @@ export function ChatContacts() {
 
   return (
     <div class="flex size-full min-h-0 flex-col bg-panel">
-      <Show when={!isTouchDevice()}>
-        <ViewSidebar.Header>
-          <ChatListHeading />
-        </ViewSidebar.Header>
-      </Show>
+      {props.header}
       <ContactsPane
-        top={<ChatListTop withSwitch={isTouchDevice()} />}
+        top={props.top}
         activeUserId={activeUserId()}
         onOpen={(contact, event) =>
           fireAndForget(openContact(contact, event), 'channels-view.contact')

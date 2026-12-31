@@ -1,3 +1,4 @@
+import { trainingRequested } from '@app/lib/analytics/demoJourney';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createEffect, on } from 'solid-js';
 import { GoogleAccountsStep } from '../components/google-accounts-step';
@@ -36,6 +37,7 @@ export function EmailStep(props: {
     on(
       () => {
         if (
+          trainingRequested() ||
           props.mode !== 'work' ||
           inboxes.accounts().t !== 'ready' ||
           inboxes.primary() !== undefined ||

@@ -7,7 +7,7 @@ function agent(id: string, name: string): Agent {
       id,
       name,
       handle: name.toLowerCase(),
-      kind: 'user',
+      kind: 'owned',
       has_agent: true,
       created_at: '2026-12-01T00:00:00Z',
       updated_at: '2026-12-01T00:00:00Z',
@@ -17,7 +17,7 @@ function agent(id: string, name: string): Agent {
     harness: 'claude',
     instructions: '',
     is_coding: false,
-    mcp: { type: 'all' },
+    mcp: { scope: 'owner_connections' },
   };
 }
 

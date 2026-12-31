@@ -79,19 +79,20 @@ Standalone marketing dev/preview servers hand `/app/*` navigation to
 `VITE_APP_BASE_URL` (`https://rox.one` by default); verify that signup leaves the local website instead of
 showing an empty header. Click both the hero and header signup links and confirm a document request to `/app/signup`, not only a client-side URL change. Touch phones load `/app/signup` too. Use an `apps/web` preview for local signup testing.
 
-For the homepage, verify one opening section on desktop and mobile: the Macro
-logo surrounded by the 12 decorative app logos from the production welcome
-constellation, the unified-workspace H1 and supporting H2, signup action, and
-backing/security badges. Check visible keyboard focus on signup, sidebar, and
-Learn about links; the decorative constellation is hidden from assistive technology.
-Scroll down and back with regular and reduced motion: there is no separate GitHub
-section, and the hero stays readable. Below it, check the centered slab headings,
-small Inter descriptions, and side rules across all five product chapters.
-The email illustration must reveal its draft and show the completed result
-with reduced motion; it sends no email. Check the page has no horizontal overflow
-and Home navigation preserves the sidebar.
-
-
+On the homepage, check that the heading is visible before hydration and the
+signup and download buttons stay still under the pointer. On desktop and
+mobile, switch between support, contract and meeting examples. Open a source,
+check that the original and the highlighted result are visible together,
+then press Escape to return focus to that source. Use the arrows, Home and End
+to navigate the steps with the keyboard.
+At 320, 360 and 390px, all five steps must fit without horizontal scrolling.
+Start a walkthrough and pause it. Check that choosing a step, focusing it,
+starting another example or leaving the viewport stops playback. With reduced
+motion, verify that the step controls change the contents of the current
+example while the example selector stays put. Check this on a product page too.
+In the mail example, open a task with one tap or from the keyboard, inspect
+its source message and return with Escape or the back button. Focus returns
+to the same row. The example never sends mail or creates a workspace task.
 
 ## Public website documentation
 
@@ -106,6 +107,14 @@ Only after an authorized website deploy should the redirect records
 in `apps/docs/docs.json` be published to Mintlify; check real old-host 308s then.
 
 ## Public website header and product pages
+
+On the homepage, inspect a fact, remove and restore chat in the meeting example,
+and approve and undo the unsent draft. Open T-41 from mail and the document.
+Check the same status, focus return and explicit reset. A copied demo link
+opens the selected step paused. Block the optional motion chunks separately.
+For the app handoff, test both /app/signup and /app/onboarding with a valid
+roxDemo. Skip the sample or open an isolated draft. Never count a sample as a
+confirmed task. See apps/marketing/README.md for experiment and event names.
 
 The header is the same on every website page: Product and Resources open menus with
 a mouse, a tap or the keyboard, and close on Escape, on a click outside, and when focus

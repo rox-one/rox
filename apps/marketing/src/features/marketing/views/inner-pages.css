@@ -349,3 +349,8 @@
     transform: none !important;
   }
 }
+
+/* Keep actionable content under the pointer and keyboard focus ring. */
+.rx-inner .rx-button:is(:hover, :active, :focus-visible) {
+  transform: none;
+}

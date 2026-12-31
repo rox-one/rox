@@ -124,7 +124,12 @@ async fn a_mailbox_not_yet_ready_has_no_address_to_revoke(pool: PgPool) {
     assert_eq!(revoked, None);
     assert_eq!(missing, None);
     assert_eq!(
-        repository.mailbox(&ada()).await.unwrap().unwrap().revoked_at,
+        repository
+            .mailbox(&ada())
+            .await
+            .unwrap()
+            .unwrap()
+            .revoked_at,
         None
     );
 }
@@ -268,7 +273,10 @@ async fn a_send_the_relay_puts_back_after_the_revoke_fails_and_later_mail_is_not
         at: received.parse().unwrap(),
         ..queue_entry(9, "2026-12-01T10:00:00Z").message
     };
-    for (id, received) in [("before", "2026-12-22T09:00:00Z"), ("after", "2026-12-22T11:00:00Z")] {
+    for (id, received) in [
+        ("before", "2026-12-22T09:00:00Z"),
+        ("after", "2026-12-22T11:00:00Z"),
+    ] {
         repository
             .index_message(&ada(), &provisioned().id, &inbound(id, received), None)
             .await
@@ -299,7 +307,10 @@ async fn a_send_the_relay_puts_back_after_the_revoke_fails_and_later_mail_is_not
         .map(|message| message.message_id.0)
         .collect();
     let after = repository
-        .indexed_message(&ada(), &agent_mailbox_core::models::ProviderMessageId("after".to_owned()))
+        .indexed_message(
+            &ada(),
+            &agent_mailbox_core::models::ProviderMessageId("after".to_owned()),
+        )
         .await
         .unwrap();
 

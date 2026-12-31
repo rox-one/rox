@@ -1,5 +1,6 @@
 // SolidJS views for `rox.thread-status-badges` using @rox-one/extension-sdk/ui.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -39,7 +40,7 @@ function StatusSettingToggle(props: {
       checked={setting.value()}
       label={t(`setting_${key}_label`)}
       onChange={(checked: boolean) => {
-        void setting.set(checked);
+        fireAndForget(setting.set(checked), 'rox.thread-status-badges');
       }}
     />
   );

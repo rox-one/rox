@@ -108,7 +108,7 @@ export function TemplateGallery(props: Props) {
           {(html) => (
             <iframe
               title={selected()?.name}
-              class="min-h-0 flex-1 border-0 bg-white"
+              class="min-h-0 flex-1 border-0 bg-panel"
               sandbox="allow-scripts"
               srcdoc={buildDeckSrcdoc(html, false)}
             />

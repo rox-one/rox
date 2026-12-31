@@ -1,5 +1,6 @@
 // SolidJS views for `rox.dream`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit, useHostTranslate } from '@rox-one/extension-sdk/ui';
 import { createResource, createSignal, For, type JSX, Show } from 'solid-js';
@@ -114,7 +115,7 @@ export function DreamPanel(props: ComponentProps): JSX.Element {
           disabled={state().status !== 'pending_review'}
           data-testid="dream-apply-button"
           onClick={() => {
-            void applyMerge();
+            fireAndForget(applyMerge(), 'rox.dream');
           }}
         >
           {t('action_apply')}
@@ -125,7 +126,7 @@ export function DreamPanel(props: ComponentProps): JSX.Element {
           disabled={state().status !== 'pending_review'}
           data-testid="dream-discard-button"
           onClick={() => {
-            void discardDryRun();
+            fireAndForget(discardDryRun(), 'rox.dream');
           }}
         >
           {t('action_discard')}
@@ -218,7 +219,7 @@ export function DreamPanel(props: ComponentProps): JSX.Element {
         cancelLabel={t('action_cancel')}
         tone="danger"
         onConfirm={() => {
-          void confirmRestore();
+          fireAndForget(confirmRestore(), 'rox.dream');
         }}
       />
     </Panel>

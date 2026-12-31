@@ -1,11 +1,8 @@
 import { t } from '@app/lib/i18n';
-import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { Button } from '@ui';
-import { getNormalizedKeyString } from '@ui/components/Hotkey';
-import { Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
+import { useHomeWidgetParts } from '../../context/home-widget-parts';
 import { HomeWidgetFrame } from '../HomeWidgetFrame';
-
-const SEND_SHORTCUT = 'cmd+enter';
 
 /** The composer that starts a chat with Rox. The draft belongs to its owner. */
 export function AskRoxWidget(props: {
@@ -13,6 +10,7 @@ export function AskRoxWidget(props: {
   onDraftChange: (draft: string) => void;
   onSubmit: (prompt: string) => void;
 }) {
+  const widgets = useHomeWidgetParts();
   const submit = (event: Event) => {
     event.preventDefault();
     const prompt = props.draft.trim();
@@ -34,16 +32,7 @@ export function AskRoxWidget(props: {
           class="min-h-24 flex-1 resize-none rounded-xl mercury:rounded-lg border border-edge-muted bg-input px-3 py-2 text-sm leading-normal text-ink placeholder:text-ink-placeholder outline-none focus-visible:border-edge-focus touch:text-base"
         />
         <div class="flex flex-wrap items-center justify-end gap-3">
-          <Show when={!isTouchDevice()}>
-            <span class="text-xs text-ink-muted">
-              {t('home.askKeys', {
-                keys: getNormalizedKeyString({
-                  shortcut: SEND_SHORTCUT,
-                  showPlus: true,
-                }),
-              })}
-            </span>
-          </Show>
+          <Dynamic component={widgets().AskKeys} />
           <Button
             type="submit"
             variant="primary"

@@ -2,6 +2,10 @@
 export default {
   navigation: 'Agents navigation',
   title: 'Agents',
+  highEffort: 'Think harder',
+  highEffortHint:
+    'Use high reasoning for this message only. Session settings stay the same.',
+  loadingArchives: 'Loading archives',
   searchConversations: 'Search conversations',
   searchAgentChats: 'Search agent chats',
   conversations: 'Conversations',

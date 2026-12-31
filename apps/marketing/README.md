@@ -38,12 +38,10 @@ in `src/features/marketing/motion/`:
   not load, looks complete; only what is still below the screen may be hidden
   before it moves in (`data-rise`). A drawing already on screen may start over
   at once, but never waits empty. Print shows everything finished.
-- A visitor who asked for reduced motion still gets a living page. Whatever stays
-  in its place plays for everyone: fades, colour, drawn lines, counters, the
-  running examples, hover. Only travel, parallax, tilt and zoom ask `isCalm()`
-  first, and each of them has a counterpart in place. Two small marks travel for
-  everyone: the pill of a row of choices and the lights on the threads of a page's
-  opening. Loops stop out of sight.
+- A visitor who asked for reduced motion can still select stories, steps and
+  examples manually. The tour and scene decks hide timed playback and drop
+  their springs and drawing effects. The home page and product pages share
+  one active player through `primitives/playback.ts`.
 - A page and a card take one of four colours with `data-tone` (`core/tones.ts`,
   `views/inner-pages.css`); use `--tone`, not a hue of your own.
 - `Page` in `components/PageParts.tsx` runs the shared behaviours for `.rx-card`,
@@ -77,8 +75,8 @@ that reason. Product pages render fresh after load and can read it freely.
 Use a pale blue selection highlight (#b8d5ff) with dark text (#101820) in both website entry styles. Keep public website text selectable with native browser behavior; restrict `user-select: none` to interactive controls that need it, never the page globally.
 
 The homepage (`src/features/marketing/views/HomePage.tsx`) is in Russian and has,
-in order: one headline with one action, the strip of statistics, the model
-cards (the free model and Rox Cyber), a card for every
+in order: a heading, signup and available downloads, a linked example, the statistics strip, the model
+cards (Free plan limits and Rox Cyber API pricing), a card for every
 module, how the records link to each other, the code sample, and the
 closing action. The modules, their
 order, names and texts are in `core/modules.ts`; the widths of the cards in
@@ -89,22 +87,43 @@ source. Something planned but not available is shown with a «Скоро» label
 link.
 
 The strip (`components/home/StatsStrip.tsx`) reads stats.rox.one in the browser
-and displays the figures without an inline disclaimer note. Without an answer it
-keeps its height and shows words. `components/home/ModelCards.tsx` shows the
-free model and Rox Cyber. The free model is named on those cards only, and the
-70%+ saving once, in the heading of the agents card in `core/modules.ts`: do not
-repeat either in the headline, the scenes or the closing. `LinkedObjects.tsx` holds the stories about linked records:
-every step names what is done by hand without the link and what happens with it.
+and shows a live indicator only for fresh live responses. After two misses it
+shows the age of the last success. Estimates remain labelled as estimates.
+`components/home/ModelCards.tsx` distinguishes human messages, agent consumption
+and Rox Cyber API pricing. Do not promise cost savings without reproducible measurements. `LinkedObjects.tsx` opens on the proposed result of a
+fictional case. Inspecting a source highlights the excerpt directly in the
+result and opens the original alongside it or below on a phone. Escape returns
+focus to the source button. The step list is one keyboard stop. Arrow keys
+move through it, and Home and End go to the first step and the result.
 
-A scene is a list of steps driven by `createScene`: it plays only while in view,
-waits while a pointer or focus is on it. A card of the home page has several scenes
-(`components/scenes/stories/`, titles in `scene-ids.ts`): `SceneDeck` shows them one after
-another in a random order, with a dot for each. A card has the room of its tallest scene
-from the start (`.rs-host[data-scene]` in `scenes.css`, measure it at 390, 820, 1080 and
-1280px) and never gets lower while it plays, so no scene moves the page below it. After three rounds a scene
-that is alone in its card stops on its resting step by itself, while small loops such as a caret go on; there is no switch for movement and no caption that explains it.
+A scene opens on its resting step. `SceneDeck` lets a visitor pick a named example,
+step through its checkpoints, replay or explicitly reset local edits. The product page uses
+the same controls for one scene. Playback pauses on interaction with a scene,
+when it leaves the viewport or when the tab becomes hidden. Only the play button
+resumes it. Reduced motion leaves every manual step available. Use `checkpoints` to group typing frames into meaningful changes.
+The card reserves room for its tallest example in
+`.rs-host[data-scene]` in `scenes.css`. Check it at 390, 820, 1080 and 1280px.
 Boards with lanes use `createKanban`: cards are dragged with a mouse or a finger,
 pressed, or moved with the arrows, and a finger can still scroll the page.
+
+The finder and manual actions link to `?demo=task-mail&step=6` and other
+stable slugs. Autoplay never creates history entries. T-41 is scoped to a page,
+shared by mail, task and document. Updates stay in memory. The top example
+lets readers inspect an underlined fact or source, exclude chat, compare the
+two payment periods, and review an unsent draft. No demo sends a message.
+
+The opt-in `/?headline=test` campaign assigns a tab to team or proof at random
+before paint. Compare unique exposed users who inspect a source or confirm
+a non-sample task, grouped by assigned arm. Exclude default traffic. PostHog
+events are `rox_demo_` plus `headline_seen`, `case_selected`, `source_opened`,
+`revision_requested`, `draft_approved`, `continue`, `signed_in` and `first_task`.
+The new custom fields contain only case and arm. Use a 24-hour window and
+the existing analytics identity. A blocked store, a new tab or a changed device
+can interrupt attribution. There is no generated cross-device identifier.
+The website passes `roxDemo` (support, contract, meeting) and optional
+`roxHeadline` (team, proof) through login, signup or onboarding. The app validates
+these before redirects. After onboarding visitors can skip or open the
+isolated training draft. A user must explicitly submit it to create anything.
 
 Every part of a scene tells about itself: put `ref={hint(...)}` from
 `components/scenes/hint.tsx` on it, with what the app shows there. A person has a
@@ -116,14 +135,34 @@ is not a stop of its own: the hint of the button tells the same.
 Hints are not in the prerendered HTML. Do not use `title` in a scene.
 
 The pointer gets one answer per kind of thing: a row is tinted (`--rx-card`), a
-floating card gains `--rx-shadow`, a button changes its color and rises by 1px,
+floating card gains `--rx-shadow`, a button changes color in place,
 an icon grows a little. Change these for all of them, not for one page.
 
-`SceneHost` and `SceneDeck` put that resting step into the prerendered page and loads the
-scenes' code shortly before the first one is reached (`stills.ts` carries the picture over
-when a page is drawn again after loading), so a new scene must draw
-the same resting step on the server and in the browser. Register it in
-`components/scenes/index.ts` under its module id.
+`SceneHost` and `SceneDeck` render the resting step into the page. The browser
+keeps that picture through hydration and starts a scene when it enters the
+scroll viewport or its heading receives keyboard focus. The finder and direct
+links can open a scene immediately.
+Register each new scene in its section under `components/scenes/catalog/` and
+map its module ID in `load-scene.ts`. The server and browser must agree on
+the resting step. Keep hint positioning out of the first scene's imports.
+
+To check a cold opening, use a fresh 390 × 844 browser context with reduced
+motion. Center the Mail scene after hydration and measure until its controls
+work. Count JavaScript bytes and requests from navigation through the first
+tap, then scroll through all cards and count again. The homepage browser check
+logs the scroll-to-ready time, enforces a 134 KB gzip budget through the first
+tap and verifies that Mail leaves its neighbors unmounted. It also checks that
+keyboard hints work if the positioning module fails to load. Compare timings
+across multiple fresh contexts on the same machine.
+
+Keep a copy of the original production build outside the checkout. After
+building the candidate in `apps/marketing/dist`, run
+`bun scripts/compareMail.ts /path/to/original/dist` from `apps/marketing`.
+It alternates visit order for 24 pairs in Chromium, taps from step 2 to 3
+and reports median and p90 ready times, peak requests and peak gzip bytes
+including scripts outside the bundle. The command fails on a slower median
+or a budget overrun. Pass an even pair count as the second argument to
+repeat a noisy result with more samples.
 
 `SiteHeader` and `SiteFooter` are the same on every page. Their links, titles and
 icons live in `core/site-links.ts`; change a menu there and nowhere else. Below
@@ -137,7 +176,7 @@ be installed; the header has none. Page actions use `.rx-button`.
 The header is a bar of glass that floats over the page (`site-header.css`). One pill
 slides to the item under the pointer, else to the open menu or the current page. The
 line at its lower edge shows how far the page is read. `SiteLogo` is the word alone in the
-header and the footer; the moving icon belongs to the opening of the home page.
+header and the footer; the home page uses the still app icon above its heading.
 `BackToTop` appears in the lower right corner after the first screen.
 
 The four tones of the cards are `--rx-tile-*` in `styles/site-tokens.css`, the bright
@@ -146,11 +185,10 @@ the rest in `.rx-quiet` grey.
 
 Movement in code uses anime.js and Motion through `primitives/motion.ts` only. It loads
 them after the first paint, so a page must read and work without them, and every helper
-returns a function that stops it. Small movement in its place (the mark, a scene's
-steps inside its panel, a drawn line, a fade, a press) plays for every visitor. Large movement (flying in,
-tilting, following the pointer) stops with reduced motion: check `isCalm` in code, or
-use `prefers-reduced-motion: no-preference` in CSS. What the home page adds is in
-`components/home/animateHome.ts`.
+returns a function that stops it. The home page uses Motion for the selection
+background and anime.js for the remaining time and the link between steps in
+`components/home/animateHome.ts`. Keep the heading visible and the action buttons
+stationary. The tour timer is independent of animation callbacks.
 
 ### Product pages
 
@@ -313,18 +351,11 @@ rebuild the site. The page reads the version and the kind of file from the name
 (`readInstallerFile`): a `.dmg` and a `.zip` get their own first step. The releases are
 pre-releases, so `releases/latest` does not find them.
 
-The homepage button names the visitor's computer («Скачать для Mac с Apple Silicon»)
-and opens this page, which starts the file: only here are the warning and the steps.
-Browsers do not reliably say which processor a Mac has, so a line under the button
-sends Intel Macs to the browser. The first screen offers a Mac or Windows visitor the
-file for that system and the browser as the second button; every other device gets the browser. The prerendered
-HTML offers every file. Below, each published system has a card with its requirements,
-the file and how to open it, since neither app is signed; the rest are «Скоро». The
-warning about computers with Macro repeats the release page: drop or change it here
-when the release no longer says it. An iPad's Mac user agent is told apart by its touch
-screen, and a phone or tablet sees no file for a computer. The buttons send
-`desktop_download_clicked` and link to `/download/mac` and `/download/windows`.
-Check the links, keyboard navigation, and desktop and mobile layouts.
+The homepage sends desktop visitors to the download chooser. Always show
+requirements, the warning for existing installations and the web option before
+an explicit installer click. OS detection cannot establish the CPU architecture.
+A phone or tablet gets the web app and a copyable link for a computer.
+Only installer links use the static download redirects.
 
 Before the first prerender build, install Chromium with
 `bunx playwright install chromium --only-shell` (add `--with-deps` on Linux CI).

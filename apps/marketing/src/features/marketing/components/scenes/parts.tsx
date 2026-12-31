@@ -5,8 +5,8 @@ import { AgentMark, PEOPLE, type Person } from './people';
 export { AgentMark, PEOPLE, type Person };
 
 const PERSON_ACTIONS: readonly Action[] = [
-  { icon: 'chat', title: 'Написать', done: 'Чат открыт' },
-  { icon: 'call', title: 'Позвонить', done: 'Вызов идёт' },
+  { icon: 'chat', title: 'Написать' },
+  { icon: 'call', title: 'Позвонить' },
 ];
 
 /** A person's face. The hint says whether they are here and what they do, and

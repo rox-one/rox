@@ -10,6 +10,7 @@ import {
 } from '@app/features/settings/rox-account/public-profile';
 import { isSafeProfileUrl } from '@app/features/settings/rox-account/types';
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { openExternalUrl } from '@core/util/url';
 import OpenOutsideIcon from '@icon/system/regular/arrow-square-out.svg';
 import CodeIcon from '@icon/system/regular/code.svg';
@@ -321,7 +322,7 @@ export function PublishedPageView(props: PublishedPageViewProps) {
       }
     };
 
-    void run();
+    fireAndForget(run(), 'published-page');
   });
 
   return (

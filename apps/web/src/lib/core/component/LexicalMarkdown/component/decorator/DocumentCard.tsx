@@ -843,7 +843,14 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                       offset={1}
                       class="min-h-0 w-full flex-1 overflow-hidden rounded-lg"
                     >
-                      <Suspense>
+                      <Suspense
+                        fallback={
+                          <Skeleton.List
+                            label={t('documentLoading.preview')}
+                            count={3}
+                          />
+                        }
+                      >
                         <LexicalInteractiveBoundary>
                           <BlockViewPreview
                             documentId={props.documentId}

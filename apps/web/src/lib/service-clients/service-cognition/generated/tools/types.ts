@@ -20403,6 +20403,12 @@ export interface SymbolReferences {
    * Requested symbols no index or reference names.
    */
   unknown: string[];
+  /**
+   * Closest known symbol names for entries in `unknown`, when any match.
+   */
+  suggestions?: {
+    [k: string]: string[];
+  };
 }
 /**
  * One symbol's reference.

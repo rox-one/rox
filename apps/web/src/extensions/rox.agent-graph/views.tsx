@@ -3,6 +3,7 @@
 // project areas persisted in host.storage, and settings page.
 // Zero raw HTML controls; every user-visible string comes from `host.ui.t(...)`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, Host } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -151,18 +152,21 @@ function GraphCanvas(props: {
     | undefined;
 
   createEffect(() => {
-    void (async () => {
-      const [loadedPrefs, loadedAreas] = await Promise.all([
-        loadViewPreferences(props.host),
-        loadProjectAreas(props.host),
-      ]);
-      if (props.host.context.signal.aborted) return;
-      setPrefs(loadedPrefs);
-      setAreas(loadedAreas);
-      const map = new Map<string, boolean>();
-      for (const id of loadedPrefs.collapsedIds) map.set(id, true);
-      setOverrides(map);
-    })();
+    fireAndForget(
+      (async () => {
+        const [loadedPrefs, loadedAreas] = await Promise.all([
+          loadViewPreferences(props.host),
+          loadProjectAreas(props.host),
+        ]);
+        if (props.host.context.signal.aborted) return;
+        setPrefs(loadedPrefs);
+        setAreas(loadedAreas);
+        const map = new Map<string, boolean>();
+        for (const id of loadedPrefs.collapsedIds) map.set(id, true);
+        setOverrides(map);
+      })(),
+      'rox.agent-graph'
+    );
   });
 
   const disposePerm = props.host.permissions.onChange(() => {
@@ -455,7 +459,7 @@ function GraphCanvas(props: {
             variant={prefs().activeOnly ? 'accent' : 'outline'}
             aria-label={t('aria_toggle_active')}
             onClick={() => {
-              void toggleActiveOnly();
+              fireAndForget(toggleActiveOnly(), 'rox.agent-graph');
             }}
           >
             {prefs().activeOnly ? t('ui_filter_active') : t('ui_filter_all')}
@@ -465,7 +469,7 @@ function GraphCanvas(props: {
             variant="outline"
             aria-label={t('aria_toggle_color')}
             onClick={() => {
-              void toggleColorBy();
+              fireAndForget(toggleColorBy(), 'rox.agent-graph');
             }}
           >
             {prefs().colorBy === 'type'
@@ -608,7 +612,7 @@ function GraphCanvas(props: {
                       size="xs"
                       variant="primary"
                       onClick={() => {
-                        void saveAreaForm();
+                        fireAndForget(saveAreaForm(), 'rox.agent-graph');
                       }}
                     >
                       {t('areas_save')}
@@ -969,7 +973,10 @@ function GraphCanvas(props: {
                               onChange={(
                                 opt: { id: string; name: string } | null
                               ) => {
-                                void assignNodeToArea(node().id, opt?.id ?? '');
+                                fireAndForget(
+                                  assignNodeToArea(node().id, opt?.id ?? ''),
+                                  'rox.agent-graph'
+                                );
                               }}
                             >
                               <Select.Trigger class="h-7 text-xs">
@@ -996,7 +1003,10 @@ function GraphCanvas(props: {
                           data-testid="agent-graph-open-source"
                           aria-label={t('aria_open_source')}
                           onClick={() => {
-                            void handleOpenSource(node());
+                            fireAndForget(
+                              handleOpenSource(node()),
+                              'rox.agent-graph'
+                            );
                           }}
                         >
                           {t('action_open_source')}
@@ -1031,7 +1041,7 @@ function GraphCanvas(props: {
           confirmLabel={t('areas_delete')}
           cancelLabel={t('areas_cancel')}
           onConfirm={() => {
-            void confirmDeleteArea();
+            fireAndForget(confirmDeleteArea(), 'rox.agent-graph');
           }}
         />
       </Show>
@@ -1096,11 +1106,14 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
               aria-label={t('setting_window-hours_label')}
               value={String(windowHours.value())}
               onChange={(event: Event) => {
-                void updateNumberSetting(
-                  windowHours.set,
-                  (event.currentTarget as HTMLInputElement).value,
-                  1,
-                  168
+                fireAndForget(
+                  updateNumberSetting(
+                    windowHours.set,
+                    (event.currentTarget as HTMLInputElement).value,
+                    1,
+                    168
+                  ),
+                  'rox.agent-graph'
                 );
               }}
             />
@@ -1121,11 +1134,14 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
               aria-label={t('setting_max-sessions_label')}
               value={String(maxSessions.value())}
               onChange={(event: Event) => {
-                void updateNumberSetting(
-                  maxSessions.set,
-                  (event.currentTarget as HTMLInputElement).value,
-                  1,
-                  100
+                fireAndForget(
+                  updateNumberSetting(
+                    maxSessions.set,
+                    (event.currentTarget as HTMLInputElement).value,
+                    1,
+                    100
+                  ),
+                  'rox.agent-graph'
                 );
               }}
             />
@@ -1146,11 +1162,14 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
               aria-label={t('setting_turns-per-session_label')}
               value={String(turnsPerSession.value())}
               onChange={(event: Event) => {
-                void updateNumberSetting(
-                  turnsPerSession.set,
-                  (event.currentTarget as HTMLInputElement).value,
-                  1,
-                  20
+                fireAndForget(
+                  updateNumberSetting(
+                    turnsPerSession.set,
+                    (event.currentTarget as HTMLInputElement).value,
+                    1,
+                    20
+                  ),
+                  'rox.agent-graph'
                 );
               }}
             />
@@ -1168,9 +1187,12 @@ export function SettingsPage(props: ComponentProps): JSX.Element {
               size="xs"
               value={colorBy.value()}
               onChange={(value: string) => {
-                void colorBy.set(value).then(() => {
-                  toast.success(t('toast_settings_saved'));
-                });
+                fireAndForget(
+                  colorBy.set(value).then(() => {
+                    toast.success(t('toast_settings_saved'));
+                  }),
+                  'rox.agent-graph'
+                );
               }}
               options={[
                 { value: 'type', label: t('setting_color-by_type') },

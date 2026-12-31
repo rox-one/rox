@@ -6,12 +6,12 @@ use uuid::Uuid;
 
 use crate::expectations::MailExpectation;
 use crate::models::{
-    AddressDependents, AgentMailbox, AgentMailboxError, CancelQueued,
-    CreateMailbox, DueSend, IndexCursor, IndexedMessage, MailMessage, MailboxAddress,
-    MailboxWalk, MessageList, MessagePage, OutgoingMessage, ProviderMailbox, ProviderMailboxId,
-    ProviderMessageId, ProvisionAttempt, ProvisionFailure, ProvisionedMailbox, QueueEntry,
-    QueueSend, ReceivedMail, ReplyMessage, SendCaps, SendFailure, SendLimits, SendRecord,
-    RevokedAddress, SendReservation, SentMessage, UnpublishedMail, WakeArrival,
+    AddressDependents, AgentMailbox, AgentMailboxError, CancelQueued, CreateMailbox, DueSend,
+    IndexCursor, IndexedMessage, MailMessage, MailboxAddress, MailboxWalk, MessageList,
+    MessagePage, OutgoingMessage, ProviderMailbox, ProviderMailboxId, ProviderMessageId,
+    ProvisionAttempt, ProvisionFailure, ProvisionedMailbox, QueueEntry, QueueSend, ReceivedMail,
+    ReplyMessage, RevokedAddress, SendCaps, SendFailure, SendLimits, SendRecord, SendReservation,
+    SentMessage, UnpublishedMail, WakeArrival,
 };
 use crate::snapshots::{MailSnapshot, MailSnapshotId, StoredSnapshot};
 

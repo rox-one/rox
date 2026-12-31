@@ -45,7 +45,7 @@ let
           module
           sources
           {
-            macro.box.macrod = self'.packages.macro-box-macrod;
+            macro.box.macrod = self'.packages.macro-box-roxd;
             macro.box.harnessd.package = self'.packages.macro-box-harnessd;
             macro.box.agent.guest.package = self'.packages.macro-box-teammate-guest;
           }
@@ -173,7 +173,7 @@ in
             # Never written, so enrollment fails with its reason.
             macro.box.enrollFrom = lib.mkDefault "file:/run/macro/enrollment.json";
           };
-          macrod = self'.packages.macro-box-macrod;
+          macrod = self'.packages.macro-box-roxd;
           harnessd = self'.packages.macro-box-harnessd;
           teammateGuest = self'.packages.macro-box-teammate-guest;
           runtime = self'.packages.macro-agent-runtime;
@@ -187,7 +187,7 @@ in
             ];
             macro.box.enrollFrom = lib.mkDefault "file:/run/macro/enrollment.json";
           };
-          macrod = self'.packages.macro-box-macrod;
+          macrod = self'.packages.macro-box-roxd;
           harnessd = self'.packages.macro-box-harnessd;
           teammateGuest = self'.packages.macro-box-teammate-guest;
         };
@@ -200,7 +200,7 @@ in
             ];
             macro.box.enrollFrom = lib.mkDefault "file:/run/macro/enrollment.json";
           };
-          macrod = self'.packages.macro-box-macrod;
+          macrod = self'.packages.macro-box-roxd;
           harnessd = self'.packages.macro-box-harnessd;
           teammateGuest = self'.packages.macro-box-teammate-guest;
           homeManager = inputs.home-manager;
@@ -214,7 +214,7 @@ in
             ];
             macro.box.enrollFrom = lib.mkDefault "file:/run/macro/enrollment.json";
           };
-          macrod = self'.packages.macro-box-macrod;
+          macrod = self'.packages.macro-box-roxd;
           harnessd = self'.packages.macro-box-harnessd;
           teammateGuest = self'.packages.macro-box-teammate-guest;
         };
@@ -226,7 +226,7 @@ in
               testSources
             ];
           };
-          macrod = self'.packages.macro-box-macrod;
+          macrod = self'.packages.macro-box-roxd;
           harnessd = self'.packages.macro-box-harnessd;
           teammateGuest = self'.packages.macro-box-teammate-guest;
         };

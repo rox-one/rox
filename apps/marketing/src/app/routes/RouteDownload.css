@@ -96,8 +96,10 @@
   margin: 0 0 6px;
   font-weight: 450;
 }
-.rx-opening p {
-  color: var(--rx-muted);
+.rx-installers h3 + p + p {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.5;
 }
 .rx-opening ol {
   display: grid;

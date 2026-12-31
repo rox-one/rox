@@ -903,7 +903,8 @@ impl AgentMailboxRepository for FakeRepository {
         mailbox.revoked_at = Some(now);
         let mut failed = Vec::new();
         for stored in &mut state.indexed {
-            if stored.owner == agent.as_ref() && stored.message.send_state == Some(SendState::Queued)
+            if stored.owner == agent.as_ref()
+                && stored.message.send_state == Some(SendState::Queued)
             {
                 stored.message.send_state = Some(SendState::Failed);
                 stored.message.send_at = None;
@@ -1699,10 +1700,7 @@ fn a_display_name_is_shown_only_when_it_is_safe() {
     );
     assert_eq!(display_name("Macro Support"), None);
     assert_eq!(display_name("Rox Support"), None);
-    assert_eq!(
-        display_name("Roxanne Lee"),
-        Some("Roxanne Lee".to_owned())
-    );
+    assert_eq!(display_name("Roxanne Lee"), Some("Roxanne Lee".to_owned()));
     assert_eq!(display_name("Ada-Admin"), None);
     assert_eq!(
         display_name("Ada-Lovelace"),

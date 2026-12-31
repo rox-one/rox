@@ -3,6 +3,7 @@
   position: relative;
   box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px 28px;
   min-height: 54px;
@@ -38,16 +39,6 @@
   margin-right: -12px;
   border-radius: 999px;
   background: var(--rx-good);
-  animation: rx-stats-beat 2.6s ease-out infinite;
-}
-@keyframes rx-stats-beat {
-  from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--rx-good) 50%, transparent);
-  }
-  70%,
-  to {
-    box-shadow: 0 0 0 8px transparent;
-  }
 }
 .rx-stats-words {
   color: var(--rx-muted);
@@ -89,7 +80,6 @@
 }
 @media (max-width: 1023px) {
   .rx-stats {
-    flex-wrap: wrap;
     gap: 6px 20px;
     min-height: 84px;
     padding: 14px 18px;

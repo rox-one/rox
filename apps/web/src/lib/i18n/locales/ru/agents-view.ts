@@ -1,6 +1,10 @@
 export default {
   navigation: 'Навигация по агентам',
   title: 'Агенты',
+  highEffort: 'Глубже',
+  highEffortHint:
+    'Усиленное рассуждение только для этого сообщения. Настройки диалога не меняются.',
+  loadingArchives: 'Загружаем архивы',
   searchConversations: 'Поиск диалогов',
   searchAgentChats: 'Поиск по чатам агентов',
   conversations: 'Диалоги',

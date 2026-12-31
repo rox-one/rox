@@ -84,7 +84,7 @@ export function WidgetControls(props: {
     <div class="mb-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-edge bg-panel px-2 py-1.5">
       <Show when={props.draggable}>
         <DragIcon
-          class="size-4 shrink-0 cursor-grab text-ink-muted touch:hidden"
+          class="size-4 shrink-0 cursor-grab text-ink-muted"
           aria-hidden="true"
         />
       </Show>

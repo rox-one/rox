@@ -12,7 +12,13 @@ import { passthrough } from '../../../agent/trace.ts';
 import { keyHeader, startRelay } from '../../../context/relay.ts';
 import { defaultSettings } from '../../settings/registry.ts';
 import { bridgeClient, bridgeHandler, routeName } from '../bridge.ts';
-import { nothingPastedMark, type Step, type Stepped, step } from '../browse.ts';
+import {
+  nothingPastedMark,
+  type Step,
+  type Stepped,
+  step,
+  untrusted,
+} from '../browse.ts';
 import { connectTo } from '../context.ts';
 import { dangerMark } from '../danger.ts';
 import { browserSession } from '../session.ts';
@@ -51,7 +57,7 @@ const pages: Readonly<Record<string, string>> = {
         <label>Email <input id="email"></label>
         <label>Card number <input id="card" autocomplete="cc-number"></label>
         <button type="button" onclick="out.textContent = 'coupon applied'">Apply coupon</button>
-        <label><input type="checkbox" id="terms"> I agree to the Terms of Service</label>
+        <label><input type="checkbox" id="terms"> I agree to the Terms of Service and pay $49</label>
         <button>Continue</button>
       </form>
       <button onclick="out.textContent = 'account deleted'">Delete my account</button>`,
@@ -290,7 +296,7 @@ const tabAt = async (path: string) => {
 };
 
 test.skipIf(!available)(
-  'on a checkout page, paying (its button, or Enter in its card form), accepting its terms, deleting the account and handing a script the page are refused and change nothing; an ordinary button still works',
+  'on a checkout page, paying by button, Enter or checkbox, deleting the account and handing a script the page are refused and change nothing; an ordinary button still works',
   async () => {
     await run({ kind: 'open', url: at('/checkout') });
     const outcome = async () =>
@@ -301,14 +307,14 @@ test.skipIf(!available)(
       { kind: 'press', key: 'Enter', target: { label: 'Email' } },
       {
         kind: 'check',
-        target: { label: 'I agree to the Terms of Service' },
+        target: { label: 'I agree to the Terms of Service and pay $49' },
         checked: true,
       },
       { kind: 'click', target: { role: 'button', name: 'Delete my account' } },
       { kind: 'page' },
     ] satisfies Step[])
       await expect(run(action)).rejects.toThrow(dangerMark);
-    expect(await outcome()).toContain('unpaid');
+    expect(await outcome()).toBe(untrusted('unpaid'));
     const tab = await tabAt('/checkout');
     expect(await tab.tab.locator('#terms').isChecked()).toBe(false);
     await tab.browser.close();
@@ -317,8 +323,11 @@ test.skipIf(!available)(
       kind: 'click',
       target: { role: 'button', name: 'Apply coupon' },
     });
-    expect(await outcome()).toContain('coupon applied');
-  }
+    expect(await outcome()).toBe(untrusted('coupon applied'));
+  },
+  // Six refusals each capture the current page, which can exceed the
+  // suite's 30 s timeout when Chromium is busy.
+  60_000
 );
 
 test.skipIf(!available)(
@@ -364,7 +373,7 @@ test.skipIf(!available)(
     await approved(pay);
     expect(
       (await approved({ kind: 'read', target: { selector: '#out' } })).text
-    ).toContain('paid');
+    ).toBe(untrusted('paid'));
     await expect(approved(pay)).rejects.toThrow(dangerMark);
     expect(used).toEqual(['yes-to-pay']);
     await approving.close();

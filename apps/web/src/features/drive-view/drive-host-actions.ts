@@ -16,6 +16,7 @@ import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
+import { isMobile } from '@core/mobile/isMobile';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
@@ -122,6 +123,8 @@ export function createDriveHostActions(options: {
   return {
     userId: useUserId(),
 
+    // The guide reader is available on tablets and desktops.
+    canReadAsBook: () => !isMobile(),
     canOpenNewSplit: () =>
       !isTouchDevice() && !!globalSplitManager()?.canAppendSplit(),
 

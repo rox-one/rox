@@ -179,13 +179,6 @@ impl GenericEventDispatcher {
             .register(Arc::new(AgentTracesEventHandler { otlp_exporter }))
     }
 
-    /// Overrides the per-handler execution timeout.
-    #[must_use]
-    pub(crate) fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.timeout = timeout;
-        self
-    }
-
     /// Registers one event handler.
     #[must_use]
     pub(crate) fn register(mut self, handler: Arc<dyn ExtensionEventHandler>) -> Self {
@@ -391,22 +384,6 @@ async fn release_event_delivery(
             "failed to release failed extension event dedup row"
         );
     }
-}
-
-/// Deletes processed dedup records older than `retain_days`.
-pub(crate) async fn cleanup_old_event_deliveries(
-    pool: &PgPool,
-    retain_days: i64,
-) -> Result<u64, sqlx::Error> {
-    let clamped = retain_days.clamp(1, 365);
-    let result = sqlx::query(
-        "DELETE FROM extension_event_deliveries
-         WHERE processed_at < now() - ($1::bigint * interval '1 day')",
-    )
-    .bind(clamped)
-    .execute(pool)
-    .await?;
-    Ok(result.rows_affected())
 }
 
 /// Maps one [`AgentSessionLifecycleEvent`] to one or more `(manifest_event_name, payload)` pairs.
@@ -741,16 +718,6 @@ pub(crate) async fn record_activity_board_event(
         }
     }
     Ok(false)
-}
-
-/// Loads persisted `rox.activity-board` state hydrated into a [`BoardEngine`].
-pub(crate) async fn load_hydrated_board_engine(
-    pool: &PgPool,
-    profile_id: Uuid,
-    user_id: &str,
-) -> Result<BoardEngine, sqlx::Error> {
-    let (state, _) = load_activity_board_state(pool, profile_id, user_id).await?;
-    Ok(state.hydrate_engine())
 }
 
 struct PersistedActivityBoardHost {
@@ -1256,7 +1223,6 @@ pub(crate) async fn has_live_capability_grant(
 pub(crate) struct ConfiguredTracesHost {
     pub(crate) pool: PgPool,
     pub(crate) profile_id: Uuid,
-    pub(crate) install_id: Uuid,
     pub(crate) user_id: String,
     pub(crate) settings: Value,
     pub(crate) network_connect_granted: bool,
@@ -1278,7 +1244,6 @@ impl ConfiguredTracesHost {
         Ok(Self {
             pool,
             profile_id,
-            install_id,
             user_id,
             settings,
             network_connect_granted,
@@ -1510,14 +1475,6 @@ impl ExtensionEventHandler for AgentTracesEventHandler {
 // Recurring background task scheduler
 // ---------------------------------------------------------------------------
 
-/// One declared recurring background task to sync into `extension_background_tasks`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct BackgroundTaskSpec {
-    pub(crate) package_id: String,
-    pub(crate) contribution_id: String,
-    pub(crate) every_seconds: i32,
-}
-
 /// One claimed due task row executed by [`BackgroundTaskHandler`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct DueBackgroundTask {
@@ -1532,10 +1489,6 @@ pub(crate) struct DueBackgroundTask {
 /// Server-side handler for a declared `backgroundTask` contribution.
 #[async_trait::async_trait]
 pub(crate) trait BackgroundTaskHandler: Send + Sync {
-    /// Owning package id.
-    fn package_id(&self) -> &str;
-    /// Contribution id inside the package manifest.
-    fn contribution_id(&self) -> &str;
     /// Runs one scheduled iteration.
     async fn run(&self, pool: &PgPool, task: &DueBackgroundTask) -> Result<(), String>;
 }
@@ -1545,43 +1498,6 @@ pub(crate) trait BackgroundTaskHandler: Send + Sync {
 pub(crate) fn compute_next_run_at(now: DateTime<Utc>, every_seconds: i32) -> DateTime<Utc> {
     let clamped = every_seconds.clamp(MIN_TASK_INTERVAL_SECONDS, MAX_TASK_INTERVAL_SECONDS);
     now + TimeDelta::seconds(i64::from(clamped))
-}
-
-/// Registers declared background tasks for all live installs matching `specs`.
-pub(crate) async fn sync_background_tasks(
-    pool: &PgPool,
-    specs: &[BackgroundTaskSpec],
-) -> Result<u64, sqlx::Error> {
-    let mut synced = 0_u64;
-    for spec in specs {
-        let interval = spec
-            .every_seconds
-            .clamp(MIN_TASK_INTERVAL_SECONDS, MAX_TASK_INTERVAL_SECONDS);
-        let result = sqlx::query(
-            "INSERT INTO extension_background_tasks
-                 (install_id, contribution_id, package_id, profile_id, user_id, every_seconds, next_run_at)
-             SELECT i.id, $2, i.package_id, i.profile_id, COALESCE(p.user_id, i.created_by), $3, now()
-             FROM extension_installs i
-             JOIN extension_profiles p ON p.id = i.profile_id
-             WHERE i.package_id = $1
-               AND i.removed_at IS NULL
-               AND p.deleted_at IS NULL
-               AND COALESCE(p.user_id, i.created_by) IS NOT NULL
-             ON CONFLICT (install_id, contribution_id)
-             DO UPDATE SET
-                 package_id = EXCLUDED.package_id,
-                 profile_id = EXCLUDED.profile_id,
-                 user_id = EXCLUDED.user_id,
-                 every_seconds = EXCLUDED.every_seconds",
-        )
-        .bind(&spec.package_id)
-        .bind(&spec.contribution_id)
-        .bind(interval)
-        .execute(pool)
-        .await?;
-        synced = synced.saturating_add(result.rows_affected());
-    }
-    Ok(synced)
 }
 
 /// Polls and runs due rows in `extension_background_tasks`.
@@ -1608,40 +1524,6 @@ impl BackgroundTaskScheduler {
             task_timeout: DEFAULT_TASK_TIMEOUT,
             lock_duration: DEFAULT_TASK_LOCK_DURATION,
         }
-    }
-
-    /// Overrides the polling interval.
-    #[must_use]
-    pub(crate) fn with_poll_interval(mut self, interval: Duration) -> Self {
-        self.poll_interval = interval;
-        self
-    }
-
-    /// Overrides the per-task execution timeout.
-    #[must_use]
-    pub(crate) fn with_task_timeout(mut self, timeout: Duration) -> Self {
-        self.task_timeout = timeout;
-        self
-    }
-
-    /// Overrides the row lock lease duration.
-    #[must_use]
-    pub(crate) fn with_lock_duration(mut self, lock_duration: Duration) -> Self {
-        self.lock_duration = lock_duration;
-        self
-    }
-
-    /// Registers a handler keyed by `(package_id, contribution_id)`.
-    #[must_use]
-    pub(crate) fn register(mut self, handler: Arc<dyn BackgroundTaskHandler>) -> Self {
-        self.handlers.insert(
-            (
-                handler.package_id().to_owned(),
-                handler.contribution_id().to_owned(),
-            ),
-            handler,
-        );
-        self
     }
 
     /// Claims up to 20 due rows with `FOR UPDATE SKIP LOCKED` and executes them.
@@ -1827,13 +1709,6 @@ impl BeforeToolCallAdvisorRegistry {
             model_callback,
             timeout: MAX_ADVISOR_TIMEOUT,
         }
-    }
-
-    /// Overrides the advisor timeout ceiling (clamped to <= 500 ms).
-    #[must_use]
-    pub(crate) fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.timeout = timeout.min(MAX_ADVISOR_TIMEOUT);
-        self
     }
 
     /// Wraps this registry as a [`ToolGate`](extensions::compose::tool_gate::ToolGate) advisor source.
@@ -2389,7 +2264,6 @@ mod tests {
         let host = ConfiguredTracesHost {
             pool,
             profile_id: Uuid::from_u128(1),
-            install_id: Uuid::from_u128(2),
             user_id: "user-1".to_owned(),
             settings: json!({ "auto-export": true, "otlp-endpoint": "https://otlp.example" }),
             network_connect_granted: false,

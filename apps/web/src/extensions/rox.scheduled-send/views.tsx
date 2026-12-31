@@ -1,5 +1,6 @@
 // SolidJS views for `rox.scheduled-send` using @rox-one/extension-sdk/ui.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -35,7 +36,7 @@ interface PendingAction {
 export function ScheduleSendMenuSlot(props: SlotProps<'composer-send-menu'>) {
   const t = useHostTranslate(props.host);
   const handleOpen = () => {
-    void props.host.ui.open('queue-panel');
+    fireAndForget(props.host.ui.open('queue-panel'), 'rox.scheduled-send');
   };
   return (
     <Button
@@ -79,7 +80,7 @@ export function ScheduledQueuePanel(props: ComponentProps) {
   };
 
   createEffect(() => {
-    void hydrate();
+    fireAndForget(hydrate(), 'rox.scheduled-send');
   });
 
   const persist = async (next: ScheduledMessage[]) => {
@@ -241,7 +242,7 @@ export function ScheduledQueuePanel(props: ComponentProps) {
                 size="xs"
                 variant="primary"
                 onClick={() => {
-                  void handleSubmit();
+                  fireAndForget(handleSubmit(), 'rox.scheduled-send');
                 }}
               >
                 {editingId() ? t('action_save_edit') : t('action_schedule')}
@@ -351,7 +352,7 @@ export function ScheduledQueuePanel(props: ComponentProps) {
           }
           cancelLabel={t('action_keep')}
           onConfirm={() => {
-            void handleConfirmedAction();
+            fireAndForget(handleConfirmedAction(), 'rox.scheduled-send');
           }}
         />
       </Panel.Body>

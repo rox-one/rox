@@ -111,6 +111,7 @@ import {
 import { useUserId } from '@core/context/user';
 import { TOKENS } from '@core/hotkey/tokens';
 import { isMobile } from '@core/mobile/isMobile';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { createMethodRegistration } from '@core/orchestrator';
 import { blockHotkeyScopeSignal } from '@core/signal/blockElement';
 import { blockHandleSignal } from '@core/signal/load';
@@ -472,7 +473,15 @@ export function NewChannelBlockAdapter(props: BlockChannelProps) {
     return <PendingDirectMessageBlock pendingId={blockId} />;
   }
   return (
-    <SupportConversationBlock channelId={blockId}>
+    <SupportConversationBlock
+      channelId={blockId}
+      showRole={!isTouchDevice()}
+      header={(title) => (
+        <SplitHeaderLeft>
+          <HeaderIsland class="shrink">{title}</HeaderIsland>
+        </SplitHeaderLeft>
+      )}
+    >
       <ChannelBlockAdapter {...props} />
     </SupportConversationBlock>
   );

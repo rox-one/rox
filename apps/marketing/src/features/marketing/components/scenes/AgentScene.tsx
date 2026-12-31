@@ -106,7 +106,7 @@ export function AgentScene() {
             ],
           }))}
         >
-          <RoxAppIcon size={76} />
+          <RoxAppIcon still size={76} />
           <p>
             <b>Агент Rox</b>
           </p>

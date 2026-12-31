@@ -2,6 +2,7 @@ import { useConnectCalendar } from '@app/features/calendar/hooks/use-connect-cal
 import { useConnectInbox } from '@app/features/settings/Email';
 import { toast } from '@core/component/Toast/Toast';
 import { connectFailureMessage } from '@core/connectors/connect-failure';
+import { fireAndForget } from '@core/util/fireAndForget';
 import {
   appConnectorKey,
   connectConnector,
@@ -119,7 +120,9 @@ export function AgentSetupConnections(props: {
                           size="sm"
                           aria-label={`${setupCopy().connectService} ${provider.label}`}
                           disabled={busy() !== undefined}
-                          onClick={() => void connect(provider)}
+                          onClick={() =>
+                            fireAndForget(connect(provider), 'home')
+                          }
                         >
                           {setupCopy().connectService}
                         </Button>

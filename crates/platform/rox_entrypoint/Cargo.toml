@@ -27,6 +27,7 @@ tracing-subscriber = { workspace = true }
 tracing-tree = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../workspace_hack" }
 rox_env_var = { workspace = true }
+rox_user_id = { workspace = true }
 
 [dev-dependencies]
 opentelemetry_sdk = { workspace = true, features = ["testing"] }

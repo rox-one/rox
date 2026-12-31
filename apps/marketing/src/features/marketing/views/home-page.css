@@ -1,14 +1,19 @@
 /* The home page only; what it shares with the product pages is in page.css. */
-/* Generous, calm opening with clear Inter Light hierarchy. */
 .rx-home .rx-hero {
-  gap: 18px;
-  padding-block: clamp(32px, 4.2vw, 56px) clamp(24px, 2.8vw, 36px);
+  gap: 16px;
+  padding-block: clamp(22px, 3vw, 40px) clamp(24px, 2.6vw, 36px);
 }
 .rx-home .rx-hero h1 {
-  font-size: clamp(2.15rem, 1.15rem + 2.75vw, 3.75rem);
+  font-size: clamp(1.65rem, 7.45vw, 3.5rem);
+}
+.rx-home .rx-hero h1 span {
+  display: block;
+  color: color-mix(in srgb, var(--rx-ink) 72%, var(--rx-muted));
 }
 .rx-home .rx-hero > p {
-  max-width: 620px;
+  max-width: 600px;
+  text-wrap: balance;
+  line-height: 1.45;
 }
 .rx-home-actions {
   display: flex;
@@ -17,21 +22,44 @@
   gap: 10px;
   padding-top: 4px;
 }
-@media (hover: hover) and (pointer: fine) {
-  .rx-home-actions {
-    align-content: start;
+.rx-home .rx-button {
+  transform: none;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+@media (max-width: 479px) {
+  .rx-home .rx-hero {
+    gap: 12px;
+  }
+  .rx-home .rx-hero-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .rx-home-actions .rx-button-big {
+    padding-inline: 14px;
+    font-size: 14px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .rx-home-actions {
-    animation: rx-settle 900ms var(--rx-spring) backwards 120ms;
+
+/* Keep the result and its sources together on laptop-height screens. */
+@media (min-width: 768px) and (max-height: 850px) {
+  .rx-home .rx-hero {
+    gap: 12px;
+    padding-block: 16px 22px;
   }
-  @supports (animation-timeline: view()) {
-    :is(.rx-linked, .rx-point, .rx-model, .rx-dev, .rx-code) {
-      animation: rx-rise linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 40%;
-    }
+  .rx-home .rx-hero-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .rx-home .rx-hero h1 {
+    font-size: clamp(2.5rem, 5.8vh, 3rem);
+  }
+  .rx-home .rx-hero > p {
+    font-size: 17px;
+  }
+}
+@media (max-width: 374px) {
+  .rx-home-actions .rx-button-big {
+    padding-inline: 10px;
   }
 }
 
@@ -115,197 +143,6 @@
   font-weight: 300;
   line-height: 22px;
 }
-.rx-linked {
-  box-sizing: border-box;
-  display: grid;
-  grid-column: 1 / -1;
-  gap: 24px;
-  min-width: 0;
-  padding: 26px;
-  border: 1px solid var(--rx-line);
-  border-radius: 22px;
-  background: var(--rx-card);
-}
-.rx-linked-stories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.rx-linked-stories button {
-  height: 38px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--rx-muted);
-  font: 350 14.5px/20px var(--rx-font);
-  cursor: pointer;
-  transition:
-    background-color 220ms ease,
-    color 220ms ease;
-}
-.rx-linked-stories button:hover {
-  color: var(--rx-ink);
-}
-.rx-linked-stories button[aria-pressed="true"] {
-  background: var(--rx-raised);
-  box-shadow: var(--rx-float);
-  color: var(--rx-ink);
-}
-.rx-linked-chain {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 26px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rx-linked-chain li {
-  position: relative;
-}
-/* The link to the next object fills once the work has gone over it. */
-.rx-linked-chain li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: calc(50% - 1px);
-  left: 100%;
-  width: 26px;
-  height: 2px;
-  background: linear-gradient(var(--rx-vivid) 0 0) no-repeat 0 0 / 0% 100%,
-    color-mix(in srgb, var(--rx-mark) 34%, transparent);
-  transition: background-size 420ms ease;
-}
-.rx-linked-chain li[data-state="past"]::after {
-  background-size: 100% 100%;
-}
-.rx-linked-item {
-  position: relative;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: 74px;
-  padding: 0 16px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--rx-raised) 58%, transparent);
-  color: var(--rx-ink);
-  font: 400 15px/20px var(--rx-font);
-  letter-spacing: -0.01em;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 320ms ease,
-    box-shadow 320ms ease,
-    transform 640ms var(--rx-spring);
-}
-.rx-linked-item > span {
-  min-width: 0;
-}
-.rx-linked-item small {
-  display: block;
-}
-.rx-linked-item svg {
-  flex: none;
-  color: var(--linked-tone);
-}
-:is(.rx-linked-chain li, .rx-linked-change)[data-tone="mail"] {
-  --linked-tone: var(--rx-mail);
-}
-:is(.rx-linked-chain li, .rx-linked-change)[data-tone="task"] {
-  --linked-tone: var(--rx-task);
-}
-:is(.rx-linked-chain li, .rx-linked-change)[data-tone="call"] {
-  --linked-tone: var(--rx-call);
-}
-:is(.rx-linked-chain li, .rx-linked-change)[data-tone="doc"] {
-  --linked-tone: var(--rx-doc);
-}
-.rx-linked-item:hover,
-li[data-state="past"] .rx-linked-item {
-  background: var(--rx-raised);
-}
-li[data-state="now"] .rx-linked-item {
-  background: var(--rx-raised);
-  box-shadow:
-    0 0 0 1.5px var(--linked-tone),
-    0 18px 34px -16px color-mix(in srgb, var(--linked-tone) 55%, transparent);
-  transform: translateY(-4px);
-}
-.rx-linked-time {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background: var(--linked-tone);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-}
-li[data-state="now"] .rx-linked-time {
-  animation: rx-linked-time 4600ms linear forwards;
-}
-.rx-linked:is([data-playing="false"], :has(:focus-visible)) .rx-linked-time {
-  animation-play-state: paused;
-}
-@media (hover: hover) {
-  .rx-linked:hover .rx-linked-time {
-    animation-play-state: paused;
-  }
-}
-@keyframes rx-linked-time {
-  to {
-    transform: scaleX(1);
-  }
-}
-.rx-linked-change {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 12px;
-}
-.rx-linked-change p {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-  min-height: 118px;
-  box-sizing: border-box;
-  padding: 20px 22px;
-  border-radius: 20px;
-}
-.rx-linked-change span {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  font-size: 17px;
-  line-height: 24px;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
-}
-.rx-linked-change svg {
-  margin-top: 4px;
-}
-.rx-linked-before {
-  background: color-mix(in srgb, var(--rx-raised) 40%, transparent);
-  color: var(--rx-muted);
-}
-.rx-linked-after {
-  background: var(--rx-raised);
-  box-shadow: var(--rx-float);
-}
-.rx-page .rx-linked-after span {
-  font-size: clamp(18px, 1.7vw, 22px);
-  line-height: 1.32;
-}
-.rx-linked-after svg {
-  color: var(--linked-tone);
-}
-
 /* ---- Developers ---- */
 .rx-dev {
   box-sizing: border-box;
@@ -407,43 +244,6 @@ li[data-state="now"] .rx-linked-time {
   color: var(--rx-muted);
 }
 
-/* Below this width the chain keeps its icons; the name stands under it. */
-.rx-linked-now {
-  display: none;
-}
-@media (max-width: 1159px) {
-  .rx-linked {
-    gap: 22px;
-  }
-  .rx-linked-chain {
-    container-type: inline-size;
-    grid-template-columns: repeat(5, 54px);
-    justify-content: space-between;
-    gap: 0;
-  }
-  .rx-linked-chain li:not(:last-child)::after {
-    width: calc((100cqw - 270px) / 4);
-  }
-  .rx-linked-item {
-    justify-content: center;
-    height: 54px;
-    padding: 0;
-    background: var(--rx-raised);
-  }
-  .rx-linked-item > span {
-    display: none;
-  }
-  .rx-linked-now {
-    display: block;
-    font-size: 19px;
-    font-weight: 300;
-    line-height: 24px;
-    letter-spacing: -0.02em;
-  }
-  .rx-linked-now small {
-    display: block;
-  }
-}
 @media (max-width: 1023px) {
   :is(.rx-dev, .rx-code) {
     grid-column: 1 / -1;
@@ -451,25 +251,26 @@ li[data-state="now"] .rx-linked-time {
   .rx-points {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rx-linked-change {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 767px) {
-  :is(.rx-linked, .rx-point, .rx-dev, .rx-code) {
+  :is(.rx-point, .rx-dev, .rx-code) {
     border-radius: 20px;
-  }
-  .rx-linked {
-    gap: 20px;
-    padding: 20px;
-  }
-  .rx-linked-stories button {
-    height: 36px;
-    padding: 0 13px;
-    font-size: 14px;
   }
   .rx-code-samples pre {
     padding: 20px;
     font-size: 13px;
   }
+}
+
+.rx-home .rx-hero h1 strong {
+  font: inherit;
+}
+.rx-proof-heading,
+[data-rox-headline="proof"] .rx-team-heading {
+  display: none;
+}
+[data-rox-headline="proof"] .rx-proof-heading {
+  display: block;
+  text-wrap: balance;
+  font-size: 0.85em;
 }

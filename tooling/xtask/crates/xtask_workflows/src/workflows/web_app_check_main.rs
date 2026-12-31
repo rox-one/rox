@@ -294,7 +294,7 @@ pub(crate) fn typecheck_job(main: bool) -> Job {
                 .run("bun run build")
                 .working_directory(xtask_paths::repo_dir!("packages/sdk")),
         )
-        .add_step(typecheck_in_parallel())
+        .add_step(typecheck_step(main))
         .add_step(run_captcha_vision_lab_gate())
         .add_step(steps::teardown_nix())
 }
@@ -402,19 +402,14 @@ const PACKAGE_TYPECHECKS: [(&str, &str, &str); 14] = [
     ),
 ];
 
-/// Maximum number of [`PACKAGE_TYPECHECKS`] that run at once alongside the
-/// single sequential [`HEAVY_TYPECHECKS`] lane on the 32 GiB Mid runner.
-const MAX_PARALLEL_PACKAGE_TYPECHECKS: usize = 4;
-
-/// Runs [`HEAVY_TYPECHECKS`] sequentially in one lane (with `GOMEMLIMIT=16GiB`)
-/// while running [`PACKAGE_TYPECHECKS`] in a bounded worker pool. Each check's
-/// output is printed as its own group once all finish, every failure is
-/// annotated by name, and the step fails if any check does.
-fn typecheck_in_parallel() -> Step<Run> {
+/// Keep the existing parallel pool on the main train. On the smaller PR
+/// runner, the TypeScript graph needs the machine to itself. Run packages
+/// afterwards, preserving every command, exit status and error annotation.
+fn typecheck_step(main: bool) -> Step<Run> {
     Step::new("Run checks").run(typecheck_script(
         &HEAVY_TYPECHECKS,
         &PACKAGE_TYPECHECKS,
-        MAX_PARALLEL_PACKAGE_TYPECHECKS,
+        if main { 4 } else { 1 },
     ))
 }
 
@@ -444,19 +439,20 @@ fn typecheck_script(
         .map(|slot| slot.to_string())
         .collect::<Vec<_>>()
         .join(" ");
+    if max_parallel > 1 {
+        script.push_str("heavy_pid=\"\"\n");
+    }
     script.push_str(&format!(
         indoc::indoc! {r#"
-            heavy_pid=""
             if [ "${{#heavy_names[@]}}" -gt 0 ]; then
               (
-                export GOMEMLIMIT=16GiB
+                {heap}
                 for index in "${{!heavy_names[@]}}"; do
                   status=0
                   ( cd "${{heavy_dirs[$index]}}" && eval "${{heavy_cmds[$index]}}" ) > "$logs/heavy-$index.log" 2>&1 || status=$?
                   printf '%s\n' "$status" > "$logs/heavy-$index.status"
                 done
-              ) &
-              heavy_pid="$!"
+              ){launch}
             fi
             fifo="$logs/slots"
             rm -f "$fifo"
@@ -483,14 +479,60 @@ fn typecheck_script(
             }}
         "#},
         slots = slots,
+        heap = if max_parallel == 1 {
+            "export GOMEMLIMIT=5GiB GOMAXPROCS=2"
+        } else {
+            "export GOMEMLIMIT=16GiB"
+        },
+        launch = if max_parallel == 1 {
+            ""
+        } else {
+            " &\n  heavy_pid=\"$!\""
+        },
     ));
+    if max_parallel == 1 {
+        // Hosted Ubuntu can resolve "chromium" to a snap launcher without
+        // a working browser. Keep Chrome's sandbox and the real CDP tests.
+        script.push_str(indoc::indoc! {r#"
+            if chrome=$(command -v google-chrome) && [ -x "$chrome" ]; then
+              browser_bin=$(mktemp -d "$RUNNER_TEMP/chrome.XXXXXXXX") || exit 1
+              ln -s "$chrome" "$browser_bin/chromium" || exit 1
+              export PATH="$browser_bin:$PATH"
+            fi
+        "#});
+    }
+    // Bun in the dev shell cannot connect to Chrome over CDP. Run these
+    // suites with the image's Bun, keeping lockfile checks on the shell's Bun.
+    let agent_tests = max_parallel == 1
+        && package_checks
+            .iter()
+            .any(|(_, dir, _)| matches!(*dir, "packages/teammate" | "packages/muppet"));
+    if agent_tests {
+        script.push_str(indoc::indoc! {r#"
+            agent_bun=$(nix build --no-link --print-out-paths .#macro-agent-runtime.agentBun) || exit 1
+            test -x "$agent_bun/bin/bun" || exit 1
+        "#});
+    }
     for (name, directory, command) in package_checks {
-        script.push_str(&format!("check '{name}' '{directory}' '{command}'\n"));
+        // Nested `bun run` resolves Bun again from the workspace. Invoke the
+        // image binary directly for the browser suites. Leave type checking
+        // and the standalone lockfile on the development shell's Bun.
+        let check_command = match *directory {
+            "packages/teammate" if agent_tests => {
+                r#"bun run typecheck && "$agent_bun/bin/bun" test --timeout 30000 && ../../tooling/scripts/starter-agent-lock.sh --check"#
+            }
+            "packages/muppet" if agent_tests => r#"bun run typecheck && "$agent_bun/bin/bun" test"#,
+            _ => command,
+        };
+        script.push_str(&format!("check '{name}' '{directory}' '{check_command}'\n"));
+    }
+    script.push_str("failed=0\n");
+    if max_parallel == 1 {
+        script.push_str("if [ \"${#heavy_names[@]}\" -gt 0 ]; then\n");
+    } else {
+        script.push_str("if [ -n \"$heavy_pid\" ]; then\n  wait \"$heavy_pid\" || true\n");
     }
     script.push_str(indoc::indoc! {r#"
-        failed=0
-        if [ -n "$heavy_pid" ]; then
-          wait "$heavy_pid" || true
           for index in "${!heavy_names[@]}"; do
             status=$(cat "$logs/heavy-$index.status" 2>/dev/null || true)
             status="${status:-1}"
@@ -529,7 +571,7 @@ fn typecheck_script(
 /// on one target dir builds the binaries once. The SDK regeneration reuses the
 /// specs `gen-api` just wrote rather than rerunning it.
 pub(crate) fn generated_code_job(main: bool) -> Job {
-    Job::default()
+    let job = Job::default()
         .name("Generated Code Check")
         .timeout_minutes(25u32)
         // Its own volume, so the `target` directory it keeps is the one its
@@ -581,8 +623,39 @@ pub(crate) fn generated_code_job(main: bool) -> Job {
         ))
         // Last: its `cargo run -p` builds resolve features per package, so
         // running them earlier would make the steps above recompile.
-        .add_step(check_specta_types())
-        .add_step(steps::show_sccache_stats())
+        .add_step(check_specta_types());
+    // A large generated diff can exceed the Actions log limit. Preserve just
+    // the API output, including new schemas, without staging anything in CI.
+    let job = if main {
+        job
+    } else {
+        job.add_step(
+            Step::new("Collect generated client changes")
+                .run(indoc::indoc! {r#"
+                    set -euo pipefail
+                    index_dir=$(mktemp -d)
+                    trap 'rm -rf "$index_dir"' EXIT
+                    export GIT_INDEX_FILE="$index_dir/index"
+                    git read-tree HEAD
+                    git add -A -- 'apps/web/src/lib/service-clients/*/openapi.json' 'apps/web/src/lib/service-clients/*/generated/*' packages/sdk/generated packages/sdk/specs
+                    if ! git diff --cached --quiet; then
+                      git diff --cached --stat | tail -n 25
+                      git diff --cached --binary > generated-api.patch
+                    fi
+                "#})
+                .if_condition(failure()),
+        )
+        .add_step(
+            steps::upload_artifact(
+                "generated-api-diff",
+                xtask_paths::runtime_path!("generated-api.patch"),
+            )
+            .add_with(("if-no-files-found", "ignore"))
+            .add_with(("retention-days", 3))
+            .if_condition(failure()),
+        )
+    };
+    job.add_step(steps::show_sccache_stats())
         .add_step(steps::teardown_nix())
         .add_step(steps::seal_cargo_target())
 }

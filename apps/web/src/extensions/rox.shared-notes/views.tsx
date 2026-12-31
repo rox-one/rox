@@ -1,5 +1,6 @@
 // SolidJS views for `rox.shared-notes` built on `@rox-one/extension-sdk/ui`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ChatCardProps, ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -381,7 +382,12 @@ export function ProposalsPanel(props: ComponentProps) {
                               disabled={isBusy()}
                               data-action="reject"
                               data-testid={`proposal-reject-${item.id}`}
-                              onClick={() => void handleResolve(item, 'reject')}
+                              onClick={() =>
+                                fireAndForget(
+                                  handleResolve(item, 'reject'),
+                                  'rox.shared-notes'
+                                )
+                              }
                             >
                               {t('ui_reject')}
                             </Button>
@@ -392,7 +398,12 @@ export function ProposalsPanel(props: ComponentProps) {
                               loading={isBusy()}
                               data-action="accept"
                               data-testid={`proposal-accept-${item.id}`}
-                              onClick={() => void handleResolve(item, 'accept')}
+                              onClick={() =>
+                                fireAndForget(
+                                  handleResolve(item, 'accept'),
+                                  'rox.shared-notes'
+                                )
+                              }
                             >
                               {t('ui_accept')}
                             </Button>
@@ -405,7 +416,12 @@ export function ProposalsPanel(props: ComponentProps) {
                               loading={isBusy()}
                               data-action="undo"
                               data-testid={`proposal-undo-${item.id}`}
-                              onClick={() => void handleResolve(item, 'undo')}
+                              onClick={() =>
+                                fireAndForget(
+                                  handleResolve(item, 'undo'),
+                                  'rox.shared-notes'
+                                )
+                              }
                             >
                               {t('ui_undo')}
                             </Button>
@@ -418,7 +434,12 @@ export function ProposalsPanel(props: ComponentProps) {
                               loading={isBusy()}
                               data-action="redo"
                               data-testid={`proposal-redo-${item.id}`}
-                              onClick={() => void handleResolve(item, 'redo')}
+                              onClick={() =>
+                                fireAndForget(
+                                  handleResolve(item, 'redo'),
+                                  'rox.shared-notes'
+                                )
+                              }
                             >
                               {t('ui_redo')}
                             </Button>
@@ -507,9 +528,9 @@ export function ProposalsPanel(props: ComponentProps) {
                             loading={savingBlockId() === block.id}
                             data-testid={`note-propose-${block.id}`}
                             onClick={() =>
-                              void handleCreateProposal(
-                                block.id,
-                                block.revision
+                              fireAndForget(
+                                handleCreateProposal(block.id, block.revision),
+                                'rox.shared-notes'
                               )
                             }
                           >
@@ -521,7 +542,12 @@ export function ProposalsPanel(props: ComponentProps) {
                             size="sm"
                             loading={savingBlockId() === block.id}
                             data-testid={`note-save-${block.id}`}
-                            onClick={() => void handleSaveBlock(block.id)}
+                            onClick={() =>
+                              fireAndForget(
+                                handleSaveBlock(block.id),
+                                'rox.shared-notes'
+                              )
+                            }
                           >
                             {t('ui_save_block')}
                           </Button>
@@ -669,7 +695,9 @@ export function NoteCard(props: ChatCardProps<NoteCardPayload>) {
                     size="sm"
                     disabled={busy()}
                     data-action="reject"
-                    onClick={() => void handleAction('reject')}
+                    onClick={() =>
+                      fireAndForget(handleAction('reject'), 'rox.shared-notes')
+                    }
                   >
                     {t('ui_reject')}
                   </Button>
@@ -679,7 +707,9 @@ export function NoteCard(props: ChatCardProps<NoteCardPayload>) {
                     size="sm"
                     loading={busy()}
                     data-action="accept"
-                    onClick={() => void handleAction('accept')}
+                    onClick={() =>
+                      fireAndForget(handleAction('accept'), 'rox.shared-notes')
+                    }
                   >
                     {t('ui_accept')}
                   </Button>
@@ -691,7 +721,9 @@ export function NoteCard(props: ChatCardProps<NoteCardPayload>) {
                     size="sm"
                     loading={busy()}
                     data-action="undo"
-                    onClick={() => void handleAction('undo')}
+                    onClick={() =>
+                      fireAndForget(handleAction('undo'), 'rox.shared-notes')
+                    }
                   >
                     {t('ui_undo')}
                   </Button>
@@ -703,7 +735,9 @@ export function NoteCard(props: ChatCardProps<NoteCardPayload>) {
                     size="sm"
                     loading={busy()}
                     data-action="redo"
-                    onClick={() => void handleAction('redo')}
+                    onClick={() =>
+                      fireAndForget(handleAction('redo'), 'rox.shared-notes')
+                    }
                   >
                     {t('ui_redo')}
                   </Button>
@@ -762,7 +796,7 @@ export function SettingsPage(props: ComponentProps) {
               label={t('setting_agent-edits-require-review_label')}
               checked={requireReview.value()}
               onChange={(checked: boolean) => {
-                void requireReview.set(checked);
+                fireAndForget(requireReview.set(checked), 'rox.shared-notes');
               }}
             />
             <div class="flex items-end gap-2">
@@ -781,7 +815,10 @@ export function SettingsPage(props: ComponentProps) {
                 variant="secondary"
                 size="sm"
                 onClick={() =>
-                  void saveNumber(delayDraft(), 200, 5000, delayMs.set)
+                  fireAndForget(
+                    saveNumber(delayDraft(), 200, 5000, delayMs.set),
+                    'rox.shared-notes'
+                  )
                 }
               >
                 {t('ui_save_block')}
@@ -803,7 +840,10 @@ export function SettingsPage(props: ComponentProps) {
                 variant="secondary"
                 size="sm"
                 onClick={() =>
-                  void saveNumber(maxBytesDraft(), 1024, 1048576, maxBytes.set)
+                  fireAndForget(
+                    saveNumber(maxBytesDraft(), 1024, 1048576, maxBytes.set),
+                    'rox.shared-notes'
+                  )
                 }
               >
                 {t('ui_save_block')}

@@ -174,7 +174,10 @@ where
         client_version,
         accepts: runtime_accepts(&headers),
     };
-    span.record("agent.runtime.accepts_leases", metadata.accepts.executor.leases);
+    span.record(
+        "agent.runtime.accepts_leases",
+        metadata.accepts.executor.leases,
+    );
     let adapt_socket = state.adapt_socket;
     ws.on_upgrade(move |socket| {
         async move {

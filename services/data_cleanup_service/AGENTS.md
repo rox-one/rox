@@ -22,8 +22,8 @@ Lambdas instead (`services/deleted_item_poller_service` and the others in the
 
 - A preview's sessions are read-only in Postgres (`outbound/session.rs`), so a job's `due`
   must not write.
-- Logs go to stderr without `rox_entrypoint`, which writes to stdout; no trace is exported.
-  Nothing hashes emails in these logs, so an error must not quote a user id.
+- `rox_entrypoint::init_cli_stderr` keeps stdout for the report and exports no traces.
+  Keep user ids out of errors even though the log writer hashes email addresses.
 - Reports list ids and dates only. Never add names, emails, or content.
 - An item is checked again under a row lock right before it is erased: it may have been
   restored since it was listed. Queued documents carry `trashed_before` for the same check

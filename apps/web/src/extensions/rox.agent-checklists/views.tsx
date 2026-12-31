@@ -1,5 +1,6 @@
 // SolidJS views for `rox.agent-checklists` using @rox-one/extension-sdk/ui.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -46,7 +47,7 @@ export function ChecklistsPanel(props: ComponentProps) {
   };
 
   createEffect(() => {
-    void hydrate(scopeId());
+    fireAndForget(hydrate(scopeId()), 'rox.agent-checklists');
   });
 
   const persist = async (next: ChecklistItem[]) => {
@@ -65,15 +66,24 @@ export function ChecklistsPanel(props: ComponentProps) {
     }
     setErrorNote('');
     setDraftLabel('');
-    void persist(addChecklistItem(items(), label, Date.now()));
+    fireAndForget(
+      persist(addChecklistItem(items(), label, Date.now())),
+      'rox.agent-checklists'
+    );
   };
 
   const handleToggle = (id: string) => {
-    void persist(toggleChecklistItem(items(), id, Date.now()));
+    fireAndForget(
+      persist(toggleChecklistItem(items(), id, Date.now())),
+      'rox.agent-checklists'
+    );
   };
 
   const handleRemove = (id: string) => {
-    void persist(removeChecklistItem(items(), id));
+    fireAndForget(
+      persist(removeChecklistItem(items(), id)),
+      'rox.agent-checklists'
+    );
   };
 
   return (
@@ -178,11 +188,14 @@ export function ChecklistFooterSlot(props: SlotProps<'chat-message-footer'>) {
 
   createEffect(() => {
     const id = props.props.sessionId;
-    void loadChecklist(props.host, id).then((loaded) => {
-      if (!props.host.context.signal.aborted) {
-        setItems(loaded);
-      }
-    });
+    fireAndForget(
+      loadChecklist(props.host, id).then((loaded) => {
+        if (!props.host.context.signal.aborted) {
+          setItems(loaded);
+        }
+      }),
+      'rox.agent-checklists'
+    );
   });
 
   const stats = createMemo(() => computeChecklistStats(items()));

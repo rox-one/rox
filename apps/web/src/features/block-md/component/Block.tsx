@@ -229,6 +229,7 @@ export default function MarkdownBlockAdapter(props: BlockMarkdownProps) {
                   when={kind === 'document'}
                   fallback={
                     <MarkdownDocumentContent
+                      allowTabLinks={!isTouchDevice()}
                       hotkeyScope={blockHotkeyScopeSignal.get()}
                       autoFocus={canAutofocus && !navigatedFromJK()}
                       account={data()?.account}
@@ -255,6 +256,7 @@ export default function MarkdownBlockAdapter(props: BlockMarkdownProps) {
                     }}
                     builtin={() => (
                       <MarkdownDocumentContent
+                        allowTabLinks={!isTouchDevice()}
                         hotkeyScope={blockHotkeyScopeSignal.get()}
                         autoFocus={canAutofocus && !navigatedFromJK()}
                         account={data()?.account}

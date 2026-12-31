@@ -87,6 +87,8 @@
       assetFilter =
         path: _type:
         builtins.match ".*\\.(md|html|txt|json|jsonl|canvas|sql|sh|ttf|xml|graphql|mjs|proto|lua|schema)$" path != null
+        # The local service launcher embeds this queue bootstrap in roxd.
+        || pkgs.lib.hasSuffix "/crates/ai/local_services/outbound/src/queues.py" (toString path)
         # The engine embeds its verified mail-provider catalog.
         || pkgs.lib.hasSuffix "/crates/email/imap_engine/catalog/providers.toml" (toString path);
       # `crates/ai/routines/routine_program` embeds its catalog programs with `include_str!`.

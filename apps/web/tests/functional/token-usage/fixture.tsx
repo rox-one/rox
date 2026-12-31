@@ -51,6 +51,7 @@ const OVERVIEW: OverviewSnapshot = {
   storage: {
     quotaBytes: 1_000_000_000_000,
     usedPersonalBytes: 12_000_000_000,
+    pilotPoolNote: false,
     teamUsedFromMyShareBytes: 0,
     freeBytes: 988_000_000_000,
   },

@@ -12,7 +12,7 @@ import { driveDestination } from './drive-route-navigation';
 export function DriveLocationMenu(
   props: ParentProps<{ location: DriveLocation }>
 ) {
-  const { state, sidebar } = useDriveView();
+  const { state, sidebar, actions } = useDriveView();
 
   const panel = useSplitPanelOrThrow();
 
@@ -53,7 +53,12 @@ export function DriveLocationMenu(
       onOpenFullscreen={openFullscreen}
       additionalActions={
         <Show when={folder()}>
-          {(folder) => <DriveFolderActions folder={folder()} />}
+          {(folder) => (
+            <DriveFolderActions
+              folder={folder()}
+              allowBook={actions.canReadAsBook()}
+            />
+          )}
         </Show>
       }
     >

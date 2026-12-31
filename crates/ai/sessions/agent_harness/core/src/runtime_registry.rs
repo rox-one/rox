@@ -404,7 +404,12 @@ where
             return Err(ExecutorChannelError::ChannelStale);
         }
 
-        if !entry.metadata.accepts.executor.supports_payload(&request.payload) {
+        if !entry
+            .metadata
+            .accepts
+            .executor
+            .supports_payload(&request.payload)
+        {
             return Err(ExecutorChannelError::CapabilityUnavailable);
         }
 
@@ -483,7 +488,12 @@ where
             return Err(ExecutorChannelError::ChannelStale);
         }
 
-        if !entry.metadata.accepts.executor.supports_payload(&request.payload) {
+        if !entry
+            .metadata
+            .accepts
+            .executor
+            .supports_payload(&request.payload)
+        {
             return Err(ExecutorChannelError::CapabilityUnavailable);
         }
 
@@ -1330,7 +1340,10 @@ mod executor_bridge_tests {
             tokio::task::yield_now().await;
         }
         registry.attach_accepting(HarnessId::TEST_A, transport2, accepts);
-        let err = waiter.await.expect("task completes").expect_err("displaced");
+        let err = waiter
+            .await
+            .expect("task completes")
+            .expect_err("displaced");
         assert_eq!(err, ExecutorChannelError::TransportClosed);
         assert_eq!(registry.pending_executor_count(), 0);
         assert!(registry.pending_request_owners.is_empty());

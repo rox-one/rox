@@ -3245,6 +3245,103 @@
         }
       }
     },
+    "/link/yandex": {
+      "post": {
+        "tags": ["link::yandex"],
+        "operationId": "init_yandex_link",
+        "parameters": [
+          {
+            "name": "original_url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reconnect_link_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitYandexLinkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/login/apple": {
       "post": {
         "tags": ["login::apple"],
@@ -13439,7 +13536,7 @@
       "EmailConnectionProviders": {
         "type": "object",
         "description": "What the provider selector offers the requesting user.",
-        "required": ["gmail", "imap", "outlook"],
+        "required": ["gmail", "yandex", "imap", "outlook"],
         "properties": {
           "gmail": {
             "type": "boolean"
@@ -13455,6 +13552,10 @@
           "outlook_admin_consent_url": {
             "type": ["string", "null"],
             "description": "Where a Microsoft 365 administrator approves Macro for their whole\ndirectory. Present when Outlook is configured and the request named an\n`original_url` for the administrator's browser to return to."
+          },
+          "yandex": {
+            "type": "boolean",
+            "description": "Whether a configured and fully wired Yandex OAuth mailbox can be enrolled."
           }
         }
       },
@@ -15175,6 +15276,19 @@
             "type": "string",
             "format": "uuid",
             "description": "The link ID for tracking the OAuth flow."
+          }
+        }
+      },
+      "InitYandexLinkResponse": {
+        "type": "object",
+        "required": ["authorization_url", "link_id"],
+        "properties": {
+          "authorization_url": {
+            "type": "string"
+          },
+          "link_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

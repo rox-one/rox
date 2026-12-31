@@ -4,7 +4,7 @@ import { useInlinePreviewLayout } from '@app/components/view-shell/use-inline-pr
 import { calendarSearch } from '@app/features/calendar-view/calendar-url';
 import { ViewTour } from '@app/features/tours/ViewTour';
 import { AdditiveSlot } from '@app/lib/extension-host/views/extension-slot';
-import { interfaceLanguage } from '@app/lib/i18n';
+import { interfaceLanguage, t } from '@app/lib/i18n';
 import { createSearchParams, SplitRouter } from '@app/lib/split-router';
 import { TraceFlow } from '@app/observability/flow';
 import { homeCalendarRoute } from '@app/routes/routes';
@@ -21,7 +21,7 @@ import {
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { ListEntityMetadataQueryProvider } from '@entity';
-import { Skeleton } from '@ui';
+import { Dialog, Skeleton } from '@ui';
 import { onMount, Show, Suspense } from 'solid-js';
 import { HomeChatStart } from './components/HomeChatStart';
 import { HomeList } from './components/HomeList';
@@ -31,6 +31,7 @@ import { HomeReturnBreadcrumb } from './components/HomeReturnBreadcrumb';
 import { HomeSetupPromotion } from './components/HomeSetupPromotion';
 import { HomeTabs } from './components/HomeTabs';
 import { HomeViewLayout } from './components/HomeViewLayout';
+import { HomeWidgetPartsProvider } from './context/home-widget-parts';
 import { type AgentSetup, createAgentSetup } from './create-agent-setup';
 import { HomeDashboard } from './home-dashboard';
 import {
@@ -40,6 +41,8 @@ import {
 } from './home-view-context';
 import { homeTour } from './tour';
 import type { HomeViewStateOptions } from './types';
+import { homeWidgets } from './views/home-widgets';
+import { mobileHomeWidgets } from './views/mobile/home-widgets';
 
 const AgentSetupDialog = lazyNamed(
   () => import('./components/AgentSetupDialog'),
@@ -193,7 +196,23 @@ function HomeViewRoot() {
           </SplitPanel.Body>
         </SplitPanel.Root>
         <Show when={setup.open()}>
-          <Suspense>
+          <Suspense
+            fallback={
+              <Dialog
+                open
+                onOpenChange={(open) => !open && setup.show(false)}
+                class="w-144 max-w-[calc(100vw-16px)] motion-reduce:animate-none"
+                aria-label={t('common.loading')}
+                visibleScrim
+              >
+                <Skeleton.Pane
+                  class="rounded-xl bg-panel"
+                  count={4}
+                  label={t('common.loading')}
+                />
+              </Dialog>
+            }
+          >
             <AgentSetupDialog setup={setup} />
           </Suspense>
         </Show>
@@ -361,7 +380,11 @@ export function HomeView(props: HomeViewProps) {
           when={isFeatureEnabled(enableRoxOverhaulHomeBento)}
           fallback={<HomeViewRoot />}
         >
-          <HomeDashboard />
+          <HomeWidgetPartsProvider
+            value={() => (isTouchDevice() ? mobileHomeWidgets : homeWidgets)}
+          >
+            <HomeDashboard />
+          </HomeWidgetPartsProvider>
         </Show>
       </HomeViewProvider>
     </Suspense>

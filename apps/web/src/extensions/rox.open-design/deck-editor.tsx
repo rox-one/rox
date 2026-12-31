@@ -1,6 +1,7 @@
 // The Open Design deck editor: the deck in a sandboxed frame with the Open
 // Design edit bridge, saved back to the document under its version.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { DocumentProviderProps } from '@rox-one/extension-sdk';
 import {
   createEffect,
@@ -146,7 +147,7 @@ export function DeckEditor(props: DocumentProviderProps) {
 
   const reload = () => {
     setStatus('idle');
-    void refetch();
+    fireAndForget(refetch(), 'rox.open-design');
   };
 
   const exportHtml = () => {
@@ -203,7 +204,7 @@ export function DeckEditor(props: DocumentProviderProps) {
               status() === 'saving' ||
               loaded.loading
             }
-            onClick={() => void save()}
+            onClick={() => fireAndForget(save(), 'rox.open-design')}
           >
             {t('action_save')}
           </button>
@@ -223,7 +224,7 @@ export function DeckEditor(props: DocumentProviderProps) {
           // cannot reach the Rox session, storage or this page.
           <iframe
             ref={frame}
-            class="min-h-0 flex-1 border-0 bg-white"
+            class="min-h-0 flex-1 border-0 bg-panel"
             title={props.name}
             sandbox="allow-scripts"
             srcdoc={doc.html}

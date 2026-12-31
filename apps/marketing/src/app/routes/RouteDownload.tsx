@@ -1,5 +1,8 @@
-import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
-import { InstallerNeeds } from '../../features/marketing/components/DownloadButton';
+import { For, type JSX, Show } from 'solid-js';
+import {
+  CopyForDesktop,
+  useMobile,
+} from '../../features/marketing/components/DownloadButton';
 import {
   Page,
   PageEnd,
@@ -17,8 +20,6 @@ import {
   PHONE_STORE_URLS,
   type PhonePlatform,
   publishedInstallers,
-  takeAskedInstaller,
-  visitorInstaller,
 } from '../../features/marketing/core/desktopDownloads';
 import type { Tone } from '../../features/marketing/core/tones';
 import { analytics } from '../utils/utilAnalytic';
@@ -118,15 +119,7 @@ const labelled = (platforms: readonly DesktopPlatform[]) =>
 export function RouteDownload() {
   const installers = publishedInstallers();
   const systems = labelled(installers);
-  const asked = takeAskedInstaller();
-  const [started, setStarted] = createSignal(false);
-  onMount(() => {
-    if (!asked) return;
-    setStarted(true);
-    trackDownload(asked);
-    // The site answers with a file, so the page stays open.
-    window.location.assign(DESKTOP_DOWNLOAD_URLS[asked]);
-  });
+  const mobile = useMobile();
   setPageSeo({
     title: systems
       ? 'Скачать Rox'
@@ -153,13 +146,22 @@ export function RouteDownload() {
       >
         <PageHero
           icon={<RoxAppIcon size={64} />}
-          heading="Скачайте Rox"
-          lead={`Приложение для ${systems}. На любом другом устройстве Rox работает в браузере.`}
+          heading={mobile() ? 'Rox в браузере' : 'Скачайте Rox'}
+          lead={
+            mobile()
+              ? 'Откройте Rox здесь или скопируйте ссылку, чтобы скачать приложение на компьютере.'
+              : `Приложение для ${systems}. На любом другом устройстве Rox работает в браузере.`
+          }
         >
-          <HeroDownloads installers={installers} started={started()} />
+          <OpenInBrowser>Открыть в браузере</OpenInBrowser>
+          <Show when={mobile()}>
+            <CopyForDesktop />
+          </Show>
         </PageHero>
-        <OlderAppWarning />
-        <Installers installers={installers} />
+        <Show when={!mobile()}>
+          <OlderAppWarning />
+          <Installers installers={installers} />
+        </Show>
       </Show>
       <PlannedApps installers={installers} />
       <div class="rx-section rx-devices">
@@ -169,46 +171,6 @@ export function RouteDownload() {
       </div>
       <PageEnd />
     </Page>
-  );
-}
-
-/**
- * The file for the visitor's own computer, with the browser as the other way.
- * The page as it is built offers every file; once it knows the visitor, a
- * device without a file of its own gets only the browser.
- */
-function HeroDownloads(props: {
-  installers: readonly DesktopPlatform[];
-  /** The homepage button has already started the file. */
-  started: boolean;
-}) {
-  const [offered, setOffered] = createSignal(props.installers);
-  onMount(() => {
-    const visitor = visitorInstaller(props.installers);
-    setOffered(visitor ? [visitor] : []);
-  });
-  return (
-    <>
-      <For each={offered()}>
-        {(platform) => (
-          <InstallerLink platform={platform} big>
-            Скачать для {DESKTOP_PLATFORM_DETAILS[platform].visitor}
-          </InstallerLink>
-        )}
-      </For>
-      <OpenInBrowser line={offered().length > 0}>
-        Открыть в браузере
-      </OpenInBrowser>
-      <Show when={offered().length === 1}>
-        <InstallerNeeds platform={offered()[0]!} />
-      </Show>
-      {/* Here before its text, so a screen reader announces it. */}
-      <small class="rx-needs" role="status">
-        <Show when={props.started}>
-          Загрузка началась. Если файла нет, нажмите кнопку ещё раз.
-        </Show>
-      </small>
-    </>
   );
 }
 
@@ -248,6 +210,7 @@ function Installers(props: { installers: readonly DesktopPlatform[] }) {
                 <Drawing of={platform} />
                 <h3>{label}</h3>
                 <Show when={requirement}>{(req) => <p>{req()}</p>}</Show>
+                <Show when={opening}>{(info) => <p>{info().why}</p>}</Show>
                 <div class="rx-installer-file rx-computer-only">
                   <InstallerLink platform={platform}>
                     Скачать {file.kind}
@@ -264,7 +227,6 @@ function Installers(props: { installers: readonly DesktopPlatform[] }) {
                   {(opening) => (
                     <div class="rx-opening rx-computer-only">
                       <h4>Как открыть</h4>
-                      <p>{opening().why}</p>
                       <ol>
                         <For each={opening().steps(file)}>
                           {(step) => <li>{step}</li>}
@@ -334,14 +296,9 @@ function PlannedApps(props: { installers: readonly DesktopPlatform[] }) {
   );
 }
 
-function OpenInBrowser(props: { line?: boolean; children: JSX.Element }) {
+function OpenInBrowser(props: { children: JSX.Element }) {
   return (
-    <a
-      class="rx-button rx-button-big"
-      classList={{ 'rx-button-line': props.line }}
-      href="/app"
-      target="_self"
-    >
+    <a class="rx-button rx-button-big" href="/app" target="_self">
       {props.children}
     </a>
   );
@@ -356,13 +313,11 @@ const trackDownload = (platform: DesktopPlatform) =>
 /** A tracked link to an installer. */
 function InstallerLink(props: {
   platform: DesktopPlatform;
-  big?: boolean;
   children: JSX.Element;
 }) {
   return (
     <a
       class="rx-button rx-computer-only"
-      classList={{ 'rx-button-big': props.big }}
       href={DESKTOP_DOWNLOAD_URLS[props.platform]}
       // A full request, so the site redirects it to the file.
       target="_self"

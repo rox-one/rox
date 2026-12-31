@@ -5,7 +5,11 @@ import { macroLightTheme } from '@app/features/theme/themes/rox-light';
 import { applyTheme } from '@app/features/theme/utils/themeUtils';
 import { AnalyticsContextProvider } from '@app/lib/analytics/analytics-context';
 import { PosthogProvider } from '@app/lib/analytics/posthog';
-import { type InterfaceLanguage, setInterfaceLanguage } from '@app/lib/i18n';
+import {
+  DEFAULT_LANGUAGE,
+  isLanguage,
+  setInterfaceLanguage,
+} from '@app/lib/i18n';
 import {
   createMemoryHistory,
   createMemoryPaneStore,
@@ -25,7 +29,9 @@ import {
 import type {
   SplitContent,
   SplitHandle,
+  SplitId,
   SplitManager,
+  SplitState,
 } from '@components/app/split-layout/layoutManager';
 import { ChannelDirectoryProvider } from '@core/context/channels';
 import { UserContextProvider } from '@core/context/user';
@@ -49,10 +55,27 @@ const [content, setContent] = createSignal<SplitContent>({
   type: 'component',
   id: 'home',
 });
-const split: Partial<SplitHandle> = { id: 'fixture', content };
+const id = 'fixture' as SplitId;
+const split: Partial<SplitHandle> = { id, content };
+// Navigation changes the selected destination while the fixture stays mounted.
+const state: SplitState = {
+  id,
+  get content() {
+    return content();
+  },
+  mount: {
+    kind: 'component',
+    name: 'home',
+    element: () => null,
+    meta: {},
+    updateMeta: () => {},
+  },
+  referredFrom: null,
+  lastNavigationSource: null,
+};
 const manager: Partial<SplitManager> = {
   activeSplit: () => split as SplitHandle,
-  splits: () => [split as SplitHandle],
+  splits: () => [state],
   returnFocus: () => {},
   preloadContent: () => {},
   openWithSplit: (next) => {
@@ -102,7 +125,8 @@ function NavigationFixture() {
   );
 }
 
-setInterfaceLanguage((params.get('lang') ?? 'ru') as InterfaceLanguage);
+const language = params.get('lang');
+setInterfaceLanguage(isLanguage(language) ? language : DEFAULT_LANGUAGE);
 applyTheme(
   params.get('theme') === 'dark' ? macroDarkTheme.id : macroLightTheme.id
 );

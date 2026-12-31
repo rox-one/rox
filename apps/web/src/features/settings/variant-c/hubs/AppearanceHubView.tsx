@@ -8,7 +8,6 @@ import {
   enableRoxOverhaulSectionQuickBar,
   isFeatureEnabled,
 } from '@core/constant/featureFlags';
-import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { themes } from '@theme/signals/themeSignals';
 import { Match, Show, Switch } from 'solid-js';
 import { NextMeetingCountdownSetting } from '../../../calendar/components/next-meeting-countdown-setting';
@@ -26,6 +25,7 @@ import { getVisibleSubTabs } from '../hub-config';
 import { SettingsHubTabs } from '../SettingsHubTabs';
 
 type AppearanceHubViewProps = {
+  showShortcuts: boolean;
   subTab: string;
   onSubTabChange: (subTab: string) => void;
 };
@@ -34,7 +34,7 @@ type AppearanceHubViewProps = {
 export function AppearanceHubView(props: AppearanceHubViewProps) {
   const gates = useNavItemGates(useSidebarPrefsOrFallback().prefs);
   const tabs = () =>
-    getVisibleSubTabs('appearance', { isTouch: isTouchDevice() });
+    getVisibleSubTabs('appearance', { isTouch: !props.showShortcuts });
 
   return (
     <div class="flex h-full min-h-0 flex-col bg-panel">
@@ -89,7 +89,7 @@ export function AppearanceHubView(props: AppearanceHubViewProps) {
               >
                 <LanguageSettings />
               </SettingsPage>
-              <Show when={!isTouchDevice()}>
+              <Show when={props.showShortcuts}>
                 <Shortcuts />
               </Show>
             </SettingsScrollStack>

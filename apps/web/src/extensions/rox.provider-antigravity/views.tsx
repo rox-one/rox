@@ -1,5 +1,6 @@
 // SolidJS UI contributions for `rox.provider-antigravity`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -214,7 +215,11 @@ export function AntigravityPanel(props: ComponentProps): JSX.Element {
                 aria-label={props.host.ui.t('setting_model_label')}
                 data-testid="antigravity-model-select"
                 onChange={(opt: ModelOption | null) => {
-                  if (opt) void modelSetting.set(opt.value);
+                  if (opt)
+                    fireAndForget(
+                      modelSetting.set(opt.value),
+                      'rox.provider-antigravity'
+                    );
                 }}
               >
                 <Select.Trigger>
@@ -245,7 +250,11 @@ export function AntigravityPanel(props: ComponentProps): JSX.Element {
                 aria-label={props.host.ui.t('setting_reasoning_label')}
                 data-testid="antigravity-reasoning-select"
                 onChange={(opt: ReasoningSelectOption | null) => {
-                  if (opt) void reasoningSetting.set(opt.value);
+                  if (opt)
+                    fireAndForget(
+                      reasoningSetting.set(opt.value),
+                      'rox.provider-antigravity'
+                    );
                 }}
               >
                 <Select.Trigger>
@@ -331,7 +340,9 @@ export function AntigravityPanel(props: ComponentProps): JSX.Element {
                     size="xs"
                     disabled={actionBusy()}
                     data-testid="antigravity-compact-btn"
-                    onClick={() => void handleCompact()}
+                    onClick={() =>
+                      fireAndForget(handleCompact(), 'rox.provider-antigravity')
+                    }
                   >
                     {props.host.ui.t('action_compact')}
                   </Button>
@@ -340,7 +351,9 @@ export function AntigravityPanel(props: ComponentProps): JSX.Element {
                     size="xs"
                     disabled={actionBusy()}
                     data-testid="antigravity-fork-btn"
-                    onClick={() => void handleFork()}
+                    onClick={() =>
+                      fireAndForget(handleFork(), 'rox.provider-antigravity')
+                    }
                   >
                     {props.host.ui.t('action_fork')}
                   </Button>

@@ -1,5 +1,6 @@
 // SolidJS views for `rox.agent-calendar` using @rox-one/extension-sdk/ui.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -34,7 +35,7 @@ export function AgentCalendarPanel(props: ComponentProps) {
   };
 
   createEffect(() => {
-    void hydrate();
+    fireAndForget(hydrate(), 'rox.agent-calendar');
   });
 
   const hasPermission = createMemo(() =>

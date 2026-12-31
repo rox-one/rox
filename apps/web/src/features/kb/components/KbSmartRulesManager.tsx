@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import TrashIcon from '@icon/system/regular/trash.svg';
 import { Badge, Button, Input, OptionSelect } from '@ui';
 import { Skeleton } from '@ui/components/Skeleton';
@@ -279,7 +280,7 @@ export function KbSmartRulesManager(props: KbSmartRulesManagerProps) {
                     disabled={props.isMutating}
                     data-testid={`kb-run-smart-rule-${rule.id}`}
                     onClick={() => {
-                      void props.onRunRule(rule.id);
+                      fireAndForget(props.onRunRule(rule.id), 'kb');
                     }}
                   >
                     {t('kb.actionRunSmartRule')}
@@ -291,7 +292,10 @@ export function KbSmartRulesManager(props: KbSmartRulesManagerProps) {
                     disabled={props.isMutating}
                     data-testid={`kb-toggle-smart-rule-${rule.id}`}
                     onClick={() => {
-                      void props.onToggleRule(rule.id, !rule.enabled);
+                      fireAndForget(
+                        props.onToggleRule(rule.id, !rule.enabled),
+                        'kb'
+                      );
                     }}
                   >
                     {rule.enabled
@@ -306,7 +310,7 @@ export function KbSmartRulesManager(props: KbSmartRulesManagerProps) {
                     disabled={props.isMutating}
                     data-testid={`kb-delete-smart-rule-${rule.id}`}
                     onClick={() => {
-                      void props.onDeleteRule(rule.id);
+                      fireAndForget(props.onDeleteRule(rule.id), 'kb');
                     }}
                   >
                     <TrashIcon class="size-3.5" />
@@ -338,7 +342,7 @@ export function KbSmartRulesManager(props: KbSmartRulesManagerProps) {
       <form
         class="flex flex-col gap-2.5 border-t border-edge-muted pt-3"
         onSubmit={(e) => {
-          void handleSubmit(e);
+          fireAndForget(handleSubmit(e), 'kb');
         }}
       >
         <h3 class="text-xs font-semibold text-ink">

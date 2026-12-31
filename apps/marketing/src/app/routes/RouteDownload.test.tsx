@@ -7,10 +7,7 @@ import {
   within,
 } from '@solidjs/testing-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  ANDROID_PLAY_STORE_URL,
-  askForInstaller,
-} from '../../features/marketing/core/desktopDownloads';
+import { ANDROID_PLAY_STORE_URL } from '../../features/marketing/core/desktopDownloads';
 import { analytics } from '../utils/utilAnalytic';
 import { RouteDownload } from './RouteDownload';
 
@@ -78,23 +75,23 @@ describe('RouteDownload', () => {
     expect(screen.queryByText(/раньше была программа/)).toBeNull();
   });
 
-  it.each([
-    [MAC, 'Скачать для Mac с Apple Silicon', '/download/mac'],
-    [WINDOWS, 'Скачать для Windows', '/download/windows'],
-  ])('leads with the file for the visitor: %s', (userAgent, text, href) => {
-    visitWith(userAgent);
-    expect(heroLinks()).toEqual([
-      [text, href],
-      ['Открыть в браузере', '/app'],
-    ]);
+  it.each([MAC, WINDOWS, LINUX, IPHONE])(
+    'leads with the browser on %s',
+    (userAgent) => {
+      visitWith(userAgent);
+      expect(heroLinks()).toEqual([['Открыть в браузере', '/app']]);
+    }
+  );
+
+  it('offers a desktop handoff instead of installer files on a phone', () => {
+    visitWith(IPHONE);
+    expect(
+      screen.getByRole('button', { name: 'Скопировать ссылку для компьютера' })
+    ).toBeTruthy();
+    expect(document.querySelector('a[href^="/download/"]')).toBeNull();
   });
 
-  it.each([LINUX, IPHONE])('leads with the browser on %s', (userAgent) => {
-    visitWith(userAgent);
-    expect(heroLinks()).toEqual([['Открыть в браузере', '/app']]);
-  });
-
-  it('gives every published file a card, whoever visits', () => {
+  it('gives every published file a card on desktop', () => {
     visitWith(LINUX);
     const files = section('Приложения для компьютера');
     expect(
@@ -142,31 +139,47 @@ describe('RouteDownload', () => {
 
   it('leaves installer clicks to the browser, not the router', () => {
     visitWith(MAC);
-    // The router cancels the clicks it handles; the site serves these paths.
-    expect(
-      fireEvent.click(
-        screen.getByRole('link', { name: 'Скачать для Mac с Apple Silicon' })
-      )
-    ).toBe(true);
+    const link = screen.getByRole('link', { name: /Скачать .* для Mac/ });
+    expect(link.getAttribute('target')).toBe('_self');
+    // Check routing after the delegated click handlers but before jsdom tries to navigate.
+    let handled = false;
+    window.addEventListener(
+      'click',
+      (event) => {
+        handled = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true }
+    );
+    fireEvent.click(link);
+    expect(handled).toBe(false);
   });
 
-  it('starts the file asked for on the homepage, once', () => {
+  it('puts compatibility and signature warnings before links without starting a download', () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign });
-    askForInstaller('macos');
     visitWith(MAC);
-    expect(assign).toHaveBeenCalledExactlyOnceWith('/download/mac');
-    expect(screen.getByRole('status').textContent).toMatch(/Загрузка началась/);
-    expect(analytics.trackPosthog).toHaveBeenCalledOnce();
+    const link = screen.getByRole('link', { name: /Скачать .* для Mac/ });
+    for (const warning of [
+      /раньше была программа/,
+      /Только Mac с Apple Silicon/,
+      /без подписи Apple/,
+    ]) {
+      expect(
+        screen.getByText(warning).compareDocumentPosition(link) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+    expect(screen.getByText(/На ARM откройте/)).toBeTruthy();
     cleanup();
     visitWith(MAC);
-    expect(assign).toHaveBeenCalledOnce();
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(assign).not.toHaveBeenCalled();
+    expect(analytics.trackPosthog).not.toHaveBeenCalled();
   });
 
   it('records which installer was clicked', () => {
     visitWith(WINDOWS);
-    const link = screen.getByRole('link', { name: 'Скачать для Windows' });
+    const link = screen.getByRole('link', { name: 'Скачать exe для Windows' });
     // jsdom cannot follow the installer link.
     link.addEventListener('click', (event) => event.preventDefault());
     fireEvent.click(link);

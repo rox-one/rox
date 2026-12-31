@@ -1,7 +1,17 @@
-import UserPlus from '@icon/system/regular/user-plus.svg';
 import GmailLogo from '@assets/icons/logo-gmail.svg';
-import { createSignal, For, Show } from 'solid-js';
+import UserPlus from '@icon/system/regular/user-plus.svg';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  type ParentProps,
+  Show,
+} from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
+import { createTaskLink, TaskPanel } from './ContractPanel';
+import { CONTRACT_MAIL } from './contract';
 import { createScene } from './createScene';
 import { hint } from './hint';
 import {
@@ -17,8 +27,9 @@ import {
 /** Two mailboxes of one's own and one that the whole team answers from. */
 type Box = 'work' | 'personal' | 'team';
 type Owner = Person | 'agent';
+type Task = { title: string; who: Person; due: string };
 
-const MAILS: readonly {
+type Mail = {
   id: string;
   box: Box;
   from: string;
@@ -32,20 +43,14 @@ const MAILS: readonly {
   unread?: boolean;
   /** Who answers it; only letters of the team's box have somebody. */
   owner?: Owner;
+  /** Some letters have a prepared example instead of the usual defaults. */
+  task?: Task;
   /** Too old for the list of all mailboxes, seen in its own one. */
   older?: true;
-}[] = [
-  {
-    id: 'edits',
-    box: 'work',
-    from: 'Марк',
-    title: 'Правки к договору',
-    text: 'отметил два пункта, посмотрите',
-    body: 'Посмотрел договор. Поправил срок оплаты в пункте 4 и подпись на последней странице. Остальное подходит, можно отправлять.',
-    time: '9:58',
-    at: '13 января, 9:58',
-    unread: true,
-  },
+};
+
+const MAILS: readonly Mail[] = [
+  CONTRACT_MAIL,
   {
     id: 'price',
     box: 'team',
@@ -84,6 +89,11 @@ const MAILS: readonly {
     box: 'personal',
     from: 'Лена',
     title: 'Счёт за декабрь',
+    task: {
+      title: 'Оплатить счёт за декабрь',
+      who: 'anna',
+      due: 'До пятницы',
+    },
     text: 'оплата до пятницы',
     body: 'Отправляю счёт за декабрь. Оплатить нужно до пятницы, реквизиты прежние.',
     time: '9:10',
@@ -223,15 +233,28 @@ const TEAM: readonly Owner[] = ['anna', 'mark', 'lena', 'oleg', 'agent'];
 const nameOf = (owner: Owner) =>
   owner === 'agent' ? 'Агент' : PEOPLE[owner].name;
 
+/** Keep the folding grid in place for its first transition. Build its contents
+ * only on first use, then retain them for closing and for subsequent visits. */
+function MailFold(props: ParentProps<{ open: boolean }>) {
+  const visited = createMemo<boolean>((seen) => seen || props.open, false);
+  return (
+    <Fold open={props.open}>
+      <Show when={visited()}>{props.children}</Show>
+    </Fold>
+  );
+}
+
 /** Own and shared mailboxes in one list; letters of the team have a person. */
 export function MailScene() {
   const scene = createScene({ steps: STEPS.length, rest: 1, interval: 2000 });
   const [tasks, setTasks] = createSignal<readonly string[]>([]);
+  const link = createTaskLink();
+  createEffect(on(scene.step, link.dismiss, { defer: true }));
   const [given, setGiven] = createSignal<Readonly<Record<string, Owner>>>({});
   const [asked, setAsked] = createSignal<string>();
   const now = () => STEPS[scene.step()] ?? STEPS[1]!;
   const filter = () => now().filter;
-  const ownerOf = (mail: (typeof MAILS)[number]) =>
+  const ownerOf = (mail: Mail) =>
     given()[mail.id] ??
     mail.owner ??
     (mail.id === FREE && now().given ? 'lena' : undefined);
@@ -240,7 +263,11 @@ export function MailScene() {
   const hold = () => scene.go(scene.step());
 
   return (
-    <div class="rs-panel rs-mail" ref={scene.ref}>
+    <div
+      class="rs-panel rs-mail"
+      ref={scene.ref}
+      data-task-open={Boolean(link.detail())}
+    >
       <Pills
         label="Почтовый ящик"
         options={FILTERS}
@@ -255,7 +282,7 @@ export function MailScene() {
           );
         }}
       />
-      <Fold open={filter() !== 'all' && filter() !== 'personal'}>
+      <MailFold open={filter() !== 'all' && filter() !== 'personal'}>
         <p class="rs-mail-box">
           <span
             class="rs-text"
@@ -286,21 +313,32 @@ export function MailScene() {
             </span>
           </Show>
         </p>
-      </Fold>
+      </MailFold>
       <ul>
         <For each={MAILS}>
           {(mail, index) => {
             const open = () =>
               (filter() === mail.box || (filter() === 'all' && !mail.older)) &&
               (index() > 0 || scene.step() > 0);
-            const done = () => tasks().includes(mail.id);
+            const linked = () =>
+              mail === CONTRACT_MAIL
+                ? link.contract.linked()
+                : tasks().includes(mail.id);
+            const action = () => {
+              if (mail.box === 'team') return;
+              if (linked()) return 'linked';
+              const first = filter() === 'personal' ? 'bill' : 'edits';
+              return mail.id === first ? 'primary' : 'secondary';
+            };
             const owner = () => ownerOf(mail);
+            let ownerButton: HTMLButtonElement | undefined;
             return (
-              <li>
-                <Fold open={open()}>
+              <li inert={!open()}>
+                <MailFold open={open()}>
                   <div
                     class="rs-mail-row"
                     data-unread={mail.unread}
+                    data-action={action()}
                     ref={hint(() => ({
                       icon: 'mail',
                       title: mail.title,
@@ -348,25 +386,21 @@ export function MailScene() {
                         <button
                           type="button"
                           class="rs-mini"
-                          data-done={done()}
-                          onClick={() => {
-                            hold();
-                            setTasks((list) =>
-                              list.includes(mail.id)
-                                ? list.filter((id) => id !== mail.id)
-                                : [...list, mail.id]
-                            );
+                          onClick={(event) => {
+                            setAsked(undefined);
+                            if (mail !== CONTRACT_MAIL && !linked())
+                              setTasks((list) => [...list, mail.id]);
+                            link.open(event.currentTarget, false, mail);
                           }}
-                          aria-pressed={done()}
                           ref={hint(() =>
-                            done()
-                              ? 'Задача связана с письмом'
+                            linked()
+                              ? 'Открыть связанную задачу'
                               : 'Завести задачу из письма'
                           )}
-                          aria-label={`${done() ? 'Задача создана' : 'В задачу'}: письмо «${mail.title}»`}
+                          aria-label={`${linked() ? 'Открыть задачу' : 'В задачу'}: письмо «${mail.title}»`}
                         >
                           <SiteIcon name="task" size={13} />
-                          {done() ? 'Задача создана' : 'В задачу'}
+                          {linked() ? 'Открыть задачу' : 'В задачу'}
                         </button>
                       }
                     >
@@ -386,11 +420,14 @@ export function MailScene() {
                           else hold();
                           setAsked(close ? undefined : mail.id);
                         }}
-                        ref={hint(() =>
-                          owner()
-                            ? `Отвечает ${nameOf(owner()!)}. Нажмите, чтобы передать другому`
-                            : 'Назначить, кто ответит'
-                        )}
+                        ref={(button) => {
+                          ownerButton = button;
+                          hint(() =>
+                            owner()
+                              ? `Отвечает ${nameOf(owner()!)}. Нажмите, чтобы передать другому`
+                              : 'Назначить, кто ответит'
+                          )(button);
+                        }}
                       >
                         <Show
                           when={owner()}
@@ -433,8 +470,8 @@ export function MailScene() {
                     </Show>
                   </div>
                   <Show when={mail.box === 'team'}>
-                    <Fold open={open() && isPicking(mail.id)}>
-                      <fieldset class="rs-pick">
+                    <MailFold open={open() && isPicking(mail.id)}>
+                      <fieldset class="rs-pick" inert={!isPicking(mail.id)}>
                         <legend class="rx-sr-only">
                           Кто ответит на письмо «{mail.title}»
                         </legend>
@@ -443,7 +480,11 @@ export function MailScene() {
                             <button
                               type="button"
                               aria-pressed={owner() === who}
-                              onClick={() => {
+                              onClick={(event) => {
+                                if (
+                                  event.currentTarget === document.activeElement
+                                )
+                                  ownerButton?.focus({ preventScroll: true });
                                 hold();
                                 setGiven((all) => ({ ...all, [mail.id]: who }));
                                 setAsked(undefined);
@@ -455,9 +496,9 @@ export function MailScene() {
                           )}
                         </For>
                       </fieldset>
-                    </Fold>
+                    </MailFold>
                   </Show>
-                </Fold>
+                </MailFold>
               </li>
             );
           }}
@@ -468,6 +509,7 @@ export function MailScene() {
         Свой адрес <b>имя@rox.one</b> и ящики Gmail. Outlook, Яндекс и Proton
         <span class="rx-soon">Скоро</span>
       </p>
+      <TaskPanel link={link} back="К письмам" />
     </div>
   );
 }

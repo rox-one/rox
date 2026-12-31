@@ -1,4 +1,5 @@
 // SolidJS UI contributions for `rox.references`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -232,7 +233,7 @@ export function ReferencesPanel(props: ComponentProps): JSX.Element {
                 size="sm"
                 variant="primary"
                 onClick={() => {
-                  void handleAdd();
+                  fireAndForget(handleAdd(), 'rox.references');
                 }}
                 data-testid="references-btn-add"
               >
@@ -321,7 +322,10 @@ export function ReferencesPanel(props: ComponentProps): JSX.Element {
                       size="xs"
                       variant={item.pinned ? 'secondary' : 'ghost'}
                       onClick={() => {
-                        void handleTogglePin(item.id);
+                        fireAndForget(
+                          handleTogglePin(item.id),
+                          'rox.references'
+                        );
                       }}
                       data-testid={`reference-pin-btn-${item.id}`}
                     >
@@ -439,7 +443,10 @@ export function ReferencesInspector(
           size="xs"
           variant="ghost"
           onClick={() => {
-            void props.host.ui.open('references-panel', props.props.target);
+            fireAndForget(
+              props.host.ui.open('references-panel', props.props.target),
+              'rox.references'
+            );
           }}
         >
           {props.host.ui.t('ui_action_open_board')}

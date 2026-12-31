@@ -1,4 +1,5 @@
 /** Settings page: interactive delegation preset editor persisted in host.storage. */
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -202,7 +203,7 @@ export function PresetsPage(props: ComponentProps): JSX.Element {
             checked={advanceSetting.value()}
             label={t('setting_advance_status_label')}
             onChange={(checked: boolean) => {
-              void advanceSetting.set(checked);
+              fireAndForget(advanceSetting.set(checked), 'rox.team-tasks');
             }}
           />
         </Card>
@@ -253,7 +254,7 @@ export function PresetsPage(props: ComponentProps): JSX.Element {
                 variant="primary"
                 loading={saving()}
                 onClick={() => {
-                  void handleSave();
+                  fireAndForget(handleSave(), 'rox.team-tasks');
                 }}
               >
                 {t('action_save_preset')}
@@ -307,7 +308,10 @@ export function PresetsPage(props: ComponentProps): JSX.Element {
                         variant="ghost"
                         disabled={saving()}
                         onClick={() => {
-                          void handleMakeDefault(index());
+                          fireAndForget(
+                            handleMakeDefault(index()),
+                            'rox.team-tasks'
+                          );
                         }}
                       >
                         {t('action_make_default')}
@@ -352,7 +356,7 @@ export function PresetsPage(props: ComponentProps): JSX.Element {
           confirmLabel={t('action_delete_preset')}
           cancelLabel={t('action_cancel')}
           onConfirm={() => {
-            void handleConfirmDelete();
+            fireAndForget(handleConfirmDelete(), 'rox.team-tasks');
           }}
         />
       </Panel.Body>

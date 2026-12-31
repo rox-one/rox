@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   DocumentFileWrite,
   DocumentProviderProps,
@@ -97,12 +98,15 @@ describe('Open Design deck editor', () => {
     const post = vi
       .spyOn(frame.contentWindow as Window, 'postMessage')
       .mockImplementation(() => {
-        void commitText(view, 'Typed');
-        void fromFrame(view, {
-          type: 'od-edit-text-session',
-          id: h1Id,
-          active: false,
-        });
+        fireAndForget(commitText(view, 'Typed'), 'rox.open-design');
+        fireAndForget(
+          fromFrame(view, {
+            type: 'od-edit-text-session',
+            id: h1Id,
+            active: false,
+          }),
+          'rox.open-design'
+        );
       });
     fireEvent.click(view.getByText('action_save'));
     await view.findByText('status_saved');

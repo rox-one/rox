@@ -274,7 +274,7 @@ test('text is wrapped as untrusted and cut at the limit', async () => {
   expect(shown.viewed).toMatchObject({ kind: 'text', truncated: true });
   const text = shown.viewed.kind === 'text' ? shown.viewed.text : '';
   expect(text).toStartWith('<untrusted_attachment>');
-  expect(text.split('x').length - 1).toBe(textLimit);
+  expect(text).toEndWith(`\n${'x'.repeat(textLimit)}\n</untrusted_attachment>`);
 });
 
 test('what is too large or unsupported is a reason, not content', async () => {

@@ -45,6 +45,7 @@ import { useCurrentTeamQuery } from '@queries/team/teams';
 import type { SoupInitialInput } from '@service-storage/graphql/generated/graphql';
 import { Tabs } from '@ui';
 import { createMemo, mapArray, Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 import { match, P } from 'ts-pattern';
 import { conversationState } from '../agents-view/core/conversation-state';
 import { HomeBentoView } from './bento/HomeBentoView';
@@ -56,10 +57,6 @@ import {
 import type { HomeListItem, HomeListState, HomeWidgetId } from './bento/types';
 import { AskRoxWidget } from './bento/widgets/AskRoxWidget';
 import {
-  ShortcutsWidget,
-  VideoLessonsWidget,
-} from './bento/widgets/LearningWidgets';
-import {
   type HomeIndicator,
   type RoxdMachine,
   StatusWidget,
@@ -70,6 +67,7 @@ import {
   useHomeSurface,
   useWidgetState,
 } from './context/home-surface-context';
+import { useHomeWidgetParts } from './context/home-widget-parts';
 import { byUrgency } from './core/session-standing';
 import { byPresence } from './core/team-online';
 import { homeLedgerParts } from './home-ledger-parts';
@@ -596,6 +594,7 @@ function TeamOnlineWidget() {
 }
 
 function HomeWidget(props: { id: HomeWidgetId }) {
+  const widgets = useHomeWidgetParts();
   const navigation = useHomeNavigation();
   const section = (viewId: string, label = t('home.open')) => ({
     label,
@@ -612,8 +611,8 @@ function HomeWidget(props: { id: HomeWidgetId }) {
     .with('mail-assistant', () => <ConnectedMailAssistantWidget />)
     .with('session-review', () => <ConnectedSessionReviewWidget />)
     .with('team-online', () => <TeamOnlineWidget />)
-    .with('shortcuts', () => <ShortcutsWidget />)
-    .with('video-lessons', () => <VideoLessonsWidget />)
+    .with('shortcuts', () => <Dynamic component={widgets().Shortcuts} />)
+    .with('video-lessons', () => <Dynamic component={widgets().VideoLessons} />)
     .with('recent-sessions', (id) => (
       <RecentWidget
         id={id}

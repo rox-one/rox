@@ -453,24 +453,22 @@ jobs:
           heavy_check 'Check Types' 'apps/web' 'bun run type-check'
           heavy_check 'Check Floating Promises' '.' 'bun run lint:oxlint --quiet'
           heavy_check 'Check Functional Test Types' 'apps/web' 'bun run type-check:functional'
-          heavy_pid=""
           if [ "${#heavy_names[@]}" -gt 0 ]; then
             (
-              export GOMEMLIMIT=16GiB
+              export GOMEMLIMIT=5GiB GOMAXPROCS=2
               for index in "${!heavy_names[@]}"; do
                 status=0
                 ( cd "${heavy_dirs[$index]}" && eval "${heavy_cmds[$index]}" ) > "$logs/heavy-$index.log" 2>&1 || status=$?
                 printf '%s\n' "$status" > "$logs/heavy-$index.status"
               done
-            ) &
-            heavy_pid="$!"
+            )
           fi
           fifo="$logs/slots"
           rm -f "$fifo"
           mkfifo "$fifo"
           exec 3<>"$fifo"
           rm -f "$fifo"
-          for _ in 1 2 3 4; do
+          for _ in 1; do
             printf '\n' >&3
           done
           names=()
@@ -488,9 +486,16 @@ jobs:
             ) &
             pids+=("$!")
           }
-          check 'Check Teammate' 'packages/teammate' 'bun run check && ../../tooling/scripts/starter-agent-lock.sh --check'
+          if chrome=$(command -v google-chrome) && [ -x "$chrome" ]; then
+            browser_bin=$(mktemp -d "$RUNNER_TEMP/chrome.XXXXXXXX") || exit 1
+            ln -s "$chrome" "$browser_bin/chromium" || exit 1
+            export PATH="$browser_bin:$PATH"
+          fi
+          agent_bun=$(nix build --no-link --print-out-paths .#macro-agent-runtime.agentBun) || exit 1
+          test -x "$agent_bun/bin/bun" || exit 1
+          check 'Check Teammate' 'packages/teammate' 'bun run typecheck && "$agent_bun/bin/bun" test --timeout 30000 && ../../tooling/scripts/starter-agent-lock.sh --check'
           check 'Check Starter Agent' 'packages/starter-agent' 'bun run check'
-          check 'Check Agent Runtime' 'packages/muppet' 'bun run typecheck && bun run test'
+          check 'Check Agent Runtime' 'packages/muppet' 'bun run typecheck && "$agent_bun/bin/bun" test'
           check 'Boot Lexical Service Bundle' 'services/lexical_service' 'bun run smoke:bundle'
           check 'Check Collaboration Package Types' 'packages/collaboration' 'bun run type-check'
           check 'Check Observability Package' 'packages/observability' 'bun run type-check && bun run test'
@@ -503,8 +508,7 @@ jobs:
           check 'Check SDK MCP Tools' 'packages/sdk-mcp' 'bun run type-check && bun run test'
           check 'Check MCP ChatGPT Worker' 'services/mcp_chatgpt_service' 'bun run type-check && bun run test'
           failed=0
-          if [ -n "$heavy_pid" ]; then
-            wait "$heavy_pid" || true
+          if [ "${#heavy_names[@]}" -gt 0 ]; then
             for index in "${!heavy_names[@]}"; do
               status=$(cat "$logs/heavy-$index.status" 2>/dev/null || true)
               status="${status:-1}"
@@ -673,6 +677,27 @@ jobs:
         env:
           SPECTA_BIN_DIR: ${{ github.workspace }}/target/debug
         working-directory: apps/web
+      - name: Collect generated client changes
+        if: failure()
+        run: |
+          set -euo pipefail
+          index_dir=$(mktemp -d)
+          trap 'rm -rf "$index_dir"' EXIT
+          export GIT_INDEX_FILE="$index_dir/index"
+          git read-tree HEAD
+          git add -A -- 'apps/web/src/lib/service-clients/*/openapi.json' 'apps/web/src/lib/service-clients/*/generated/*' packages/sdk/generated packages/sdk/specs
+          if ! git diff --cached --quiet; then
+            git diff --cached --stat | tail -n 25
+            git diff --cached --binary > generated-api.patch
+          fi
+      - name: Upload generated-api-diff artifact
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: generated-api.patch
+          name: generated-api-diff
+          if-no-files-found: ignore
+          retention-days: '3'
       - name: show sccache stats
         if: always()
         run: sccache --show-stats || true

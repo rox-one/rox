@@ -1,5 +1,6 @@
 import { usePending } from '@app/observability/flow';
 import { getDisplayName, getShownEmail, tryRoxId } from '@core/user';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import { useTeamConsumptionQuery } from '@queries/team/consumption';
 import { createSignal } from 'solid-js';
@@ -75,7 +76,8 @@ export function TeamConsumption(props: { teamId: string }) {
         const before = period();
         setNow(new Date());
         // A new day is a new period, which reads by itself.
-        if (before.to === period().to) query.refetch();
+        if (before.to === period().to)
+          fireAndForget(query.refetch(), 'team-consumption');
       }}
       identityOf={identityOf}
     />

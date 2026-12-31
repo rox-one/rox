@@ -623,6 +623,27 @@ fn typecheck_runs_its_checks_together_and_fails_on_any() {
         "{log}"
     );
 
+    // On the PR runner a failed heavy check must still leave room for the
+    // remaining checks. The heavy lane must finish before a package starts.
+    let (passed, log, err) = run(
+        &[(
+            "Types",
+            "apps/web",
+            r#"test "$GOMEMLIMIT" = 5GiB && test "$GOMAXPROCS" = 2 && touch "$RUNNER_TEMP/types-done"; exit 7"#,
+        )],
+        &[(
+            "Package",
+            ".",
+            r#"test -f "$RUNNER_TEMP/types-done" && echo package-ok"#,
+        )],
+        1,
+    );
+    assert!(!passed, "stdout:\n{log}\nstderr:\n{err}");
+    assert!(
+        log.contains("Types failed with exit code 7") && log.contains("package-ok"),
+        "{log}"
+    );
+
     // With max_parallel=1, package checks also serialize cleanly and fd 3 is
     // closed inside child commands.
     let (passed, log, err) = run(
@@ -643,6 +664,19 @@ fn typecheck_runs_its_checks_together_and_fails_on_any() {
     );
     assert!(passed, "stdout:\n{log}\nstderr:\n{err}");
     assert!(log.contains("first") && log.contains("second"), "{log}");
+}
+
+#[test]
+fn agent_browser_checks_use_the_image_bun_without_changing_the_lockfile_writer() {
+    let script = typecheck_script(&[], &PACKAGE_TYPECHECKS, 1);
+    assert!(script.contains(".#macro-agent-runtime.agentBun"));
+    assert!(script.contains(
+        r#"'packages/teammate' 'bun run typecheck && "$agent_bun/bin/bun" test --timeout 30000 && ../../tooling/scripts/starter-agent-lock.sh --check'"#
+    ));
+    assert!(
+        script.contains(r#"'packages/muppet' 'bun run typecheck && "$agent_bun/bin/bun" test'"#)
+    );
+    assert!(!typecheck_script(&[], &PACKAGE_TYPECHECKS, 4).contains("agent_bun"));
 }
 
 #[test]
@@ -732,12 +766,12 @@ fn every_former_typecheck_step_still_runs() {
         (
             "Check Agent Runtime",
             "packages/muppet",
-            "bun run typecheck && bun run test",
+            r#"bun run typecheck && "$agent_bun/bin/bun" test"#,
         ),
         (
             "Check Teammate",
             "packages/teammate",
-            "bun run check && ../../tooling/scripts/starter-agent-lock.sh --check",
+            r#"bun run typecheck && "$agent_bun/bin/bun" test --timeout 30000 && ../../tooling/scripts/starter-agent-lock.sh --check"#,
         ),
         (
             "Check Starter Agent",
@@ -755,8 +789,8 @@ fn every_former_typecheck_step_still_runs() {
         );
     }
     assert!(
-        typescript.contains("export GOMEMLIMIT=16GiB"),
-        "heavy lane caps Go heap growth on the 32 GiB runner: {typescript}"
+        typescript.contains("export GOMEMLIMIT=5GiB GOMAXPROCS=2"),
+        "bound the heap and concurrency on pull requests: {typescript}"
     );
 }
 

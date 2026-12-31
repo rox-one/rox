@@ -31,6 +31,7 @@ import {
 } from '@core/component/file-display-copy';
 import { blockNameToDefaultFile } from '@core/constant/allBlocks';
 import { ENABLE_MARKDOWN_SIDE_PANEL } from '@core/constant/featureFlags';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { createMethodRegistration } from '@core/orchestrator';
 import type { DocumentEntity } from '@entity';
 import { DocumentNotificationReadMarker } from '@notifications';
@@ -209,6 +210,7 @@ function MarkdownDetailContent(props: {
               documentId={props.documentId}
             />
             <MarkdownDocumentContent
+              allowTabLinks={!isTouchDevice()}
               hotkeyScope={panel.splitHotkeyScope}
               account={props.data.account}
               doInitialSync={props.data.doInitialSync}

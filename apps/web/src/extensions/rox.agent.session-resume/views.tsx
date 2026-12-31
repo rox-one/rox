@@ -1,5 +1,6 @@
 // SolidJS UI contributions for `rox.agent.session-resume`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ChatCardProps, ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -432,7 +433,12 @@ export function RecoveryPanel(props: ComponentProps) {
             size="xs"
             disabled={busy()}
             data-testid="resume-queue-toggle-btn"
-            onClick={() => void updateControl({ paused: !control().paused })}
+            onClick={() =>
+              fireAndForget(
+                updateControl({ paused: !control().paused }),
+                'rox.agent.session-resume'
+              )
+            }
           >
             {control().paused
               ? props.host.ui.t('ui_resume_queue')
@@ -442,7 +448,9 @@ export function RecoveryPanel(props: ComponentProps) {
             variant="ghost"
             size="xs"
             disabled={busy()}
-            onClick={() => void refetchMarkers()}
+            onClick={() =>
+              fireAndForget(refetchMarkers(), 'rox.agent.session-resume')
+            }
           >
             {props.host.ui.t('ui_refresh')}
           </Button>
@@ -557,9 +565,13 @@ export function RecoveryPanel(props: ComponentProps) {
                           size="xs"
                           disabled={busy()}
                           onClick={() =>
-                            void runAction(
-                              () => confirmResume(props.host, [item.sessionId]),
-                              'ui_resume_confirmed'
+                            fireAndForget(
+                              runAction(
+                                () =>
+                                  confirmResume(props.host, [item.sessionId]),
+                                'ui_resume_confirmed'
+                              ),
+                              'rox.agent.session-resume'
                             )
                           }
                         >
@@ -579,9 +591,13 @@ export function RecoveryPanel(props: ComponentProps) {
                           size="xs"
                           disabled={busy()}
                           onClick={() =>
-                            void runAction(
-                              () => retryNowMarker(props.host, item.sessionId),
-                              'ui_item_retried'
+                            fireAndForget(
+                              runAction(
+                                () =>
+                                  retryNowMarker(props.host, item.sessionId),
+                                'ui_item_retried'
+                              ),
+                              'rox.agent.session-resume'
                             )
                           }
                         >
@@ -600,10 +616,16 @@ export function RecoveryPanel(props: ComponentProps) {
                           size="xs"
                           disabled={busy()}
                           onClick={() =>
-                            void runAction(
-                              () =>
-                                pauseSessionMarker(props.host, item.sessionId),
-                              'ui_item_paused'
+                            fireAndForget(
+                              runAction(
+                                () =>
+                                  pauseSessionMarker(
+                                    props.host,
+                                    item.sessionId
+                                  ),
+                                'ui_item_paused'
+                              ),
+                              'rox.agent.session-resume'
                             )
                           }
                         >
@@ -621,10 +643,16 @@ export function RecoveryPanel(props: ComponentProps) {
                           size="xs"
                           disabled={busy()}
                           onClick={() =>
-                            void runAction(
-                              () =>
-                                cancelSessionMarker(props.host, item.sessionId),
-                              'ui_item_cancelled'
+                            fireAndForget(
+                              runAction(
+                                () =>
+                                  cancelSessionMarker(
+                                    props.host,
+                                    item.sessionId
+                                  ),
+                                'ui_item_cancelled'
+                              ),
+                              'rox.agent.session-resume'
                             )
                           }
                         >
@@ -656,7 +684,10 @@ export function RecoveryPanel(props: ComponentProps) {
             onChange={(vals: number[]) => {
               const sec = vals[0];
               if (sec !== undefined) {
-                void updateControl({ baseBackoffMs: sec * 1000 });
+                fireAndForget(
+                  updateControl({ baseBackoffMs: sec * 1000 }),
+                  'rox.agent.session-resume'
+                );
               }
             }}
           >
@@ -682,7 +713,10 @@ export function RecoveryPanel(props: ComponentProps) {
             onChange={(vals: number[]) => {
               const sec = vals[0];
               if (sec !== undefined) {
-                void updateControl({ maxBackoffMs: sec * 1000 });
+                fireAndForget(
+                  updateControl({ maxBackoffMs: sec * 1000 }),
+                  'rox.agent.session-resume'
+                );
               }
             }}
           >
@@ -753,7 +787,11 @@ export function SettingsPage(props: ComponentProps) {
               optionTextValue="label"
               value={policyOptions().find((o) => o.value === policy.value())}
               onChange={(opt: SelectOption<string> | null) => {
-                if (opt) void policy.set(opt.value);
+                if (opt)
+                  fireAndForget(
+                    policy.set(opt.value),
+                    'rox.agent.session-resume'
+                  );
               }}
               aria-label={props.host.ui.t('setting_policy_label')}
             >
@@ -783,7 +821,11 @@ export function SettingsPage(props: ComponentProps) {
                 (o) => o.value === repeatPolicy.value()
               )}
               onChange={(opt: SelectOption<string> | null) => {
-                if (opt) void repeatPolicy.set(opt.value);
+                if (opt)
+                  fireAndForget(
+                    repeatPolicy.set(opt.value),
+                    'rox.agent.session-resume'
+                  );
               }}
               aria-label={props.host.ui.t('setting_repeat-policy_label')}
             >
@@ -808,7 +850,11 @@ export function SettingsPage(props: ComponentProps) {
             value={[Math.max(1, Math.min(4, concurrency.value()))]}
             onChange={(vals: number[]) => {
               const next = vals[0];
-              if (next !== undefined) void concurrency.set(next);
+              if (next !== undefined)
+                fireAndForget(
+                  concurrency.set(next),
+                  'rox.agent.session-resume'
+                );
             }}
           >
             <div class="flex items-center justify-between text-xs text-ink-muted">
@@ -832,7 +878,11 @@ export function SettingsPage(props: ComponentProps) {
             value={[Math.max(1, Math.min(50, selectionLimit.value()))]}
             onChange={(vals: number[]) => {
               const next = vals[0];
-              if (next !== undefined) void selectionLimit.set(next);
+              if (next !== undefined)
+                fireAndForget(
+                  selectionLimit.set(next),
+                  'rox.agent.session-resume'
+                );
             }}
           >
             <div class="flex items-center justify-between text-xs text-ink-muted">

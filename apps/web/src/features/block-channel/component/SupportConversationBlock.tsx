@@ -3,13 +3,13 @@ import {
   SupportConversation,
   SupportConversationTitle,
 } from '@app/features/support-desk/views/support-conversation';
-import { HeaderIsland } from '@components/app/split-layout/components/HeaderIsland';
-import { SplitHeaderLeft } from '@components/app/split-layout/components/SplitHeader';
 import { type JSX, Show } from 'solid-js';
 
 /** A support channel its viewer answers as support, opened as a block. */
 export function SupportConversationBlock(props: {
   channelId: string;
+  showRole: boolean;
+  header: (title: JSX.Element) => JSX.Element;
   children: JSX.Element;
 }) {
   const channel = useOperatorChannel(() => props.channelId);
@@ -18,11 +18,12 @@ export function SupportConversationBlock(props: {
       <Show when={channel()}>
         {(current) => (
           <>
-            <SplitHeaderLeft>
-              <HeaderIsland class="shrink">
-                <SupportConversationTitle channel={current()} />
-              </HeaderIsland>
-            </SplitHeaderLeft>
+            {props.header(
+              <SupportConversationTitle
+                channel={current()}
+                showRole={props.showRole}
+              />
+            )}
             <SupportConversation channel={current()} />
           </>
         )}

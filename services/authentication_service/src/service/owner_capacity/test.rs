@@ -49,6 +49,7 @@ fn pool_calls_separate_people_from_provider_attempts() {
     let row = minute(10, 0, DemandClass::Subscriber, 80, 100, 0);
     assert_eq!(row.pool_calls(), 100);
     assert_eq!(row.people_ops(), 80);
+    assert_eq!(row.concurrency(), (50, false));
 }
 
 /// Capacity-denied demand is counted separately from served attempts.
@@ -57,6 +58,7 @@ fn denied_before_send_is_separate_demand() {
     let row = minute(10, 0, DemandClass::Free, 40, 55, 7);
     assert_eq!(row.pool_calls(), 62);
     assert_eq!(row.people_ops(), 47);
+    assert_eq!(row.concurrency(), (31, false));
 }
 
 #[test]

@@ -1,4 +1,5 @@
 // SolidJS settings and live typography preview for `rox.fonts`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Card,
@@ -114,7 +115,7 @@ export function SettingsPage(props: ComponentProps) {
                 (o) => o.value === fontFamily.value()
               )}
               onChange={(opt: SelectOption<FontFamilyKey> | null) => {
-                if (opt) void fontFamily.set(opt.value);
+                if (opt) fireAndForget(fontFamily.set(opt.value), 'rox.fonts');
               }}
               aria-label={props.host.ui.t('setting_font-family_label')}
             >
@@ -144,7 +145,7 @@ export function SettingsPage(props: ComponentProps) {
               optionTextValue="label"
               value={monoOptions().find((o) => o.value === monoFamily.value())}
               onChange={(opt: SelectOption<MonoFamilyKey> | null) => {
-                if (opt) void monoFamily.set(opt.value);
+                if (opt) fireAndForget(monoFamily.set(opt.value), 'rox.fonts');
               }}
               aria-label={props.host.ui.t('setting_mono-family_label')}
             >
@@ -172,7 +173,8 @@ export function SettingsPage(props: ComponentProps) {
             aria-label={props.host.ui.t('setting_font-size-px_label')}
             onChange={(values: number[]) => {
               const next = values[0];
-              if (next !== undefined) void fontSizePx.set(next);
+              if (next !== undefined)
+                fireAndForget(fontSizePx.set(next), 'rox.fonts');
             }}
           >
             <div class="flex items-center justify-between text-xs text-ink-muted">
@@ -197,7 +199,8 @@ export function SettingsPage(props: ComponentProps) {
             aria-label={props.host.ui.t('setting_line-height_label')}
             onChange={(values: number[]) => {
               const next = values[0];
-              if (next !== undefined) void lineHeight.set(next);
+              if (next !== undefined)
+                fireAndForget(lineHeight.set(next), 'rox.fonts');
             }}
           >
             <div class="flex items-center justify-between text-xs text-ink-muted">

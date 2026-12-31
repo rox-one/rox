@@ -183,11 +183,8 @@ pub fn normalize_staff_principal(input: &str) -> Option<String> {
 
 static GLOBAL_STAFF_REGISTRY: OnceLock<RwLock<StaffRegistry>> = OnceLock::new();
 
-fn init_from_env() -> StaffRegistry {
+fn parse_staff_ids(raw: &str) -> StaffRegistry {
     let mut registry = StaffRegistry::new();
-    let Ok(raw) = std::env::var("ROX_STAFF_USER_IDS") else {
-        return registry;
-    };
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return registry;
@@ -203,9 +200,15 @@ fn init_from_env() -> StaffRegistry {
     registry
 }
 
-/// Returns the process-wide managed staff registry.
+/// Seeds the initial exact grants during server startup. A previously
+/// initialized registry (including a database refresh) always wins.
+pub fn initialize_staff_registry(raw: &str) {
+    GLOBAL_STAFF_REGISTRY.get_or_init(|| RwLock::new(parse_staff_ids(raw)));
+}
+
+/// Returns the process-wide registry. Clients and unconfigured servers start empty.
 pub fn global_staff_registry() -> &'static RwLock<StaffRegistry> {
-    GLOBAL_STAFF_REGISTRY.get_or_init(|| RwLock::new(init_from_env()))
+    GLOBAL_STAFF_REGISTRY.get_or_init(RwLock::default)
 }
 
 /// Checks whether an exact user id is registered as staff in the process-wide managed registry.
@@ -266,6 +269,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn staff_bootstrap_accepts_only_exact_entries_in_lists_and_csv() {
+        for raw in [
+            r#"["Admin@Example.org", "macro|staff@example.org", "*"]"#,
+            "Admin@Example.org, macro|staff@example.org, *",
+        ] {
+            let registry = parse_staff_ids(raw);
+            assert!(registry.is_staff_user("macro|admin@example.org"));
+            assert!(registry.is_staff_user("macro|staff@example.org"));
+            assert!(!registry.is_staff_user("macro|admin+alias@example.org"));
+            assert!(!registry.is_staff_user("macro|other@example.org"));
+        }
+        assert!(parse_staff_ids("").active_user_ids().is_empty());
+    }
+
+    #[test]
     fn rox_domain_alone_never_grants_staff() {
         let registry = StaffRegistry::new();
         assert!(!registry.is_staff_user("macro|anyone@rox.one"));
@@ -286,6 +304,16 @@ mod tests {
 
         registry.revoke_user_id("macro|operator@rox.one");
         assert!(!registry.is_staff_user("macro|operator@rox.one"));
+    }
+
+    #[test]
+    fn a_late_bootstrap_cannot_add_grants_to_an_initialized_registry() {
+        let active = "macro|current-staff@example.invalid";
+        let stale = "macro|stale-bootstrap@example.invalid";
+        let _guard = ScopedStaffGrant::grant(active);
+        initialize_staff_registry(stale);
+        assert!(is_registered_staff(active));
+        assert!(!is_registered_staff(stale));
     }
 
     #[test]

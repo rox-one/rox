@@ -1,4 +1,5 @@
 /** Side panel on a task: start linked session, live status, open beside, unlink. */
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   ComponentProps,
   ObjectRef,
@@ -99,7 +100,8 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
     on(
       () => isStarting(taskId()),
       (now, before) => {
-        if (before && !now) void runsState.refetch();
+        if (before && !now)
+          fireAndForget(runsState.refetch(), 'rox.team-tasks');
       }
     )
   );
@@ -183,7 +185,7 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
           size="xs"
           variant="outline"
           onClick={() => {
-            void runsState.refetch();
+            fireAndForget(runsState.refetch(), 'rox.team-tasks');
           }}
         >
           {t('action_refresh')}
@@ -223,7 +225,7 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
             variant="primary"
             loading={isStarting(taskId())}
             onClick={() => {
-              void startLinkedSession();
+              fireAndForget(startLinkedSession(), 'rox.team-tasks');
             }}
           >
             {t('action_delegate_task')}
@@ -306,7 +308,7 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
                         size="xs"
                         variant="outline"
                         onClick={() => {
-                          void openBeside(run);
+                          fireAndForget(openBeside(run), 'rox.team-tasks');
                         }}
                       >
                         {t('action_open_result_beside')}
@@ -316,7 +318,7 @@ export function TaskRunsPanel(props: ComponentProps): JSX.Element {
                         variant="danger-ghost"
                         loading={pendingDetachId() === run.ref.id}
                         onClick={() => {
-                          void detach(run);
+                          fireAndForget(detach(run), 'rox.team-tasks');
                         }}
                       >
                         {t('action_detach')}

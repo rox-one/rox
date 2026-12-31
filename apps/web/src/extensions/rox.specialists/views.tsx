@@ -1,5 +1,6 @@
 // Clean-room SolidJS views for `rox.specialists` built on `@rox-one/extension-sdk/ui`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -85,7 +86,7 @@ export function SpecialistsRail(props: ComponentProps) {
   );
   onCleanup(
     subscribeSpecialistsRefresh(() => {
-      void refetch();
+      fireAndForget(refetch(), 'rox.specialists');
     })
   );
 
@@ -343,7 +344,12 @@ export function SpecialistsRail(props: ComponentProps) {
                           variant="ghost"
                           size="sm"
                           data-testid={`specialist-assign-${sp.id}`}
-                          onClick={() => void handleAssignSession(sp.id)}
+                          onClick={() =>
+                            fireAndForget(
+                              handleAssignSession(sp.id),
+                              'rox.specialists'
+                            )
+                          }
                         >
                           {t('ui_assign_here')}
                         </Button>
@@ -530,7 +536,12 @@ export function SpecialistsRail(props: ComponentProps) {
                         variant="secondary"
                         size="sm"
                         data-testid="specialist-link-project-btn"
-                        onClick={() => void handleLinkProject(sp().id)}
+                        onClick={() =>
+                          fireAndForget(
+                            handleLinkProject(sp().id),
+                            'rox.specialists'
+                          )
+                        }
                       >
                         {t('ui_link_project')}
                       </Button>
@@ -546,7 +557,9 @@ export function SpecialistsRail(props: ComponentProps) {
                     size="sm"
                     loading={saving()}
                     data-testid="specialist-save-btn"
-                    onClick={() => void handleSaveSelected()}
+                    onClick={() =>
+                      fireAndForget(handleSaveSelected(), 'rox.specialists')
+                    }
                   >
                     {t('ui_save')}
                   </Button>
@@ -602,7 +615,7 @@ export function SpecialistsRail(props: ComponentProps) {
               variant="primary"
               loading={saving()}
               data-testid="specialist-create-submit"
-              onClick={() => void handleCreate()}
+              onClick={() => fireAndForget(handleCreate(), 'rox.specialists')}
             >
               {t('ui_save')}
             </Button>
@@ -622,7 +635,9 @@ export function SpecialistsRail(props: ComponentProps) {
         })}
         confirmLabel={t('ui_delete')}
         cancelLabel={t('ui_cancel')}
-        onConfirm={() => void handleConfirmDelete()}
+        onConfirm={() =>
+          fireAndForget(handleConfirmDelete(), 'rox.specialists')
+        }
       />
     </Panel>
   );
@@ -639,7 +654,7 @@ export function SpecialistHeaderBadge(props: SlotProps<'thread-header-row'>) {
   onCleanup(
     subscribeSpecialistsRefresh((sessionId) => {
       if (!sessionId || sessionId === props.props.conversationId) {
-        void refetch();
+        fireAndForget(refetch(), 'rox.specialists');
       }
     })
   );
@@ -659,7 +674,12 @@ export function SpecialistHeaderBadge(props: SlotProps<'thread-header-row'>) {
           variant="ghost"
           size="xs"
           data-testid="specialist-header-badge"
-          onClick={() => void props.host.ui.open('specialists-rail')}
+          onClick={() =>
+            fireAndForget(
+              props.host.ui.open('specialists-rail'),
+              'rox.specialists'
+            )
+          }
         >
           <Badge variant="violet" size="xs">
             {sp().name}
@@ -732,7 +752,10 @@ export function SettingsPage(props: ComponentProps) {
                 variant="secondary"
                 size="sm"
                 onClick={() =>
-                  void saveNumber(completeDraft(), 0, 365, autoCompleteDays.set)
+                  fireAndForget(
+                    saveNumber(completeDraft(), 0, 365, autoCompleteDays.set),
+                    'rox.specialists'
+                  )
                 }
               >
                 {t('ui_save')}
@@ -743,7 +766,10 @@ export function SettingsPage(props: ComponentProps) {
               label={t('setting_auto-archive-enabled_label')}
               checked={autoArchiveEnabled.value()}
               onChange={(checked: boolean) => {
-                void autoArchiveEnabled.set(checked);
+                fireAndForget(
+                  autoArchiveEnabled.set(checked),
+                  'rox.specialists'
+                );
               }}
             />
             <div class="flex items-end gap-2">
@@ -762,7 +788,10 @@ export function SettingsPage(props: ComponentProps) {
                 variant="secondary"
                 size="sm"
                 onClick={() =>
-                  void saveNumber(archiveDraft(), 1, 365, autoArchiveDays.set)
+                  fireAndForget(
+                    saveNumber(archiveDraft(), 1, 365, autoArchiveDays.set),
+                    'rox.specialists'
+                  )
                 }
               >
                 {t('ui_save')}

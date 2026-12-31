@@ -398,6 +398,31 @@ fn otel_trace_filter_invalid_value_falls_back_to_info() {
 }
 
 #[test]
+fn cli_logs_are_plain_and_respect_the_command_filter_unless_overridden() {
+    let _dispatch = one_dispatcher_at_a_time();
+    for (rust_log, override_active) in [
+        (None, false),
+        (Some("command=notalevel"), false),
+        (Some("warn,dependency=debug"), true),
+    ] {
+        let logs = SharedWriter::default();
+        let subscriber = cli_subscriber(rust_log, "warn,command=info", logs.clone());
+        tracing::subscriber::with_default(subscriber, || {
+            tracing::info!(target: "command", "command progress");
+            tracing::debug!(target: "dependency", "dependency details");
+            tracing::warn!(target: "dependency", "retry for test@example.org");
+        });
+
+        let output = logs.contents();
+        assert_eq!(output.contains("command progress"), !override_active);
+        assert_eq!(output.contains("dependency details"), override_active);
+        assert!(output.contains("retry for"));
+        assert!(!output.contains("test@example.org"));
+        assert!(!output.contains('\x1b'));
+    }
+}
+
+#[test]
 fn absent_rust_log_still_logs_info() {
     let _dispatch = one_dispatcher_at_a_time();
     // A builder with no default directive and an empty value parses to zero

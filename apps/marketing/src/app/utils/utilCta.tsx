@@ -124,13 +124,17 @@ export const handleSignupLinkClick = (
 };
 
 /** Shared primary-CTA click handler: tracks the click, then routes to ctaHref(). */
-export const handleCtaClick = (event: MouseEvent, buttonName: string): void => {
+export const handleCtaClick = (
+  event: MouseEvent,
+  buttonName: string,
+  href = ctaHref()
+): void => {
   event.preventDefault();
   analytics.track('app_redirect', {
     page_location: window.location.href,
     button_name: buttonName,
   });
-  const href = ctaHref();
+
   if (leaveInAppBrowser(href)) return;
   // The ad parameters ride along here too: the app stores the ad click from
   // them even when this page's pixel was blocked and set no cookie.

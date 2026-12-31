@@ -1,4 +1,5 @@
 // SolidJS views for `rox.conversation-groups` (B08).
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SettingValue } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -189,13 +190,13 @@ export function GroupsRail(props: ComponentProps) {
   }
 
   onMount(() => {
-    void refreshAll();
+    fireAndForget(refreshAll(), 'rox.conversation-groups');
   });
 
   onCleanup(
     subscribeGroupsRefresh(() => {
       setSettingsVersion((v) => v + 1);
-      void refreshAll();
+      fireAndForget(refreshAll(), 'rox.conversation-groups');
     })
   );
 
@@ -340,7 +341,7 @@ export function GroupsRail(props: ComponentProps) {
       setConfirmOpen(true);
       return;
     }
-    void runBulkReply();
+    fireAndForget(runBulkReply(), 'rox.conversation-groups');
   }
 
   return (
@@ -399,7 +400,7 @@ export function GroupsRail(props: ComponentProps) {
             variant="secondary"
             size="sm"
             onClick={() => {
-              void handleCreateGroup();
+              fireAndForget(handleCreateGroup(), 'rox.conversation-groups');
             }}
           >
             {props.host.ui.t('ui_create_group')}
@@ -459,10 +460,16 @@ export function GroupsRail(props: ComponentProps) {
                   onDrop={(e: DragEvent) => {
                     if (customGroupId()) {
                       e.preventDefault();
-                      void handleGroupDrop(customGroupId() ?? null);
+                      fireAndForget(
+                        handleGroupDrop(customGroupId() ?? null),
+                        'rox.conversation-groups'
+                      );
                     } else if (section.id === 'custom:ungrouped') {
                       e.preventDefault();
-                      void handleGroupDrop(null);
+                      fireAndForget(
+                        handleGroupDrop(null),
+                        'rox.conversation-groups'
+                      );
                     }
                   }}
                 >
@@ -490,7 +497,11 @@ export function GroupsRail(props: ComponentProps) {
                             size="xs"
                             onClick={() => {
                               const gid = customGroupId();
-                              if (gid) void handleSaveRename(gid);
+                              if (gid)
+                                fireAndForget(
+                                  handleSaveRename(gid),
+                                  'rox.conversation-groups'
+                                );
                             }}
                           >
                             {props.host.ui.t('ui_save')}
@@ -550,7 +561,10 @@ export function GroupsRail(props: ComponentProps) {
                         variant="ghost"
                         size="xs"
                         onClick={() => {
-                          void handleToggleCollapse(section.id);
+                          fireAndForget(
+                            handleToggleCollapse(section.id),
+                            'rox.conversation-groups'
+                          );
                         }}
                       >
                         {section.collapsed
@@ -594,7 +608,10 @@ export function GroupsRail(props: ComponentProps) {
                                 onDrop={(e: DragEvent) => {
                                   e.preventDefault();
                                   e.stopPropagation();
-                                  void handleReorderDrop(conv.id);
+                                  fireAndForget(
+                                    handleReorderDrop(conv.id),
+                                    'rox.conversation-groups'
+                                  );
                                 }}
                               >
                                 <div class="flex min-w-0 items-center gap-2">
@@ -625,7 +642,10 @@ export function GroupsRail(props: ComponentProps) {
                                       variant="ghost"
                                       size="xs"
                                       onClick={() => {
-                                        void handleMoveRelative(conv.id, -1);
+                                        fireAndForget(
+                                          handleMoveRelative(conv.id, -1),
+                                          'rox.conversation-groups'
+                                        );
                                       }}
                                     >
                                       {props.host.ui.t('ui_move_up')}
@@ -635,7 +655,10 @@ export function GroupsRail(props: ComponentProps) {
                                       variant="ghost"
                                       size="xs"
                                       onClick={() => {
-                                        void handleMoveRelative(conv.id, 1);
+                                        fireAndForget(
+                                          handleMoveRelative(conv.id, 1),
+                                          'rox.conversation-groups'
+                                        );
                                       }}
                                     >
                                       {props.host.ui.t('ui_move_down')}
@@ -649,14 +672,17 @@ export function GroupsRail(props: ComponentProps) {
                                       value={selectedOption()}
                                       onChange={(next: GroupOption | null) => {
                                         if (!next) return;
-                                        void persistState(
-                                          assignConversationToGroup(
-                                            state(),
-                                            next.id === UNGROUPED_OPTION_ID
-                                              ? null
-                                              : next.id,
-                                            conv.id
-                                          )
+                                        fireAndForget(
+                                          persistState(
+                                            assignConversationToGroup(
+                                              state(),
+                                              next.id === UNGROUPED_OPTION_ID
+                                                ? null
+                                                : next.id,
+                                              conv.id
+                                            )
+                                          ),
+                                          'rox.conversation-groups'
                                         );
                                       }}
                                     >
@@ -796,7 +822,7 @@ export function GroupsRail(props: ComponentProps) {
         cancelLabel={props.host.ui.t('ui_cancel')}
         pending={sendingBulk()}
         onConfirm={() => {
-          void runBulkReply();
+          fireAndForget(runBulkReply(), 'rox.conversation-groups');
         }}
       />
 
@@ -813,7 +839,7 @@ export function GroupsRail(props: ComponentProps) {
         confirmLabel={props.host.ui.t('ui_delete_group')}
         cancelLabel={props.host.ui.t('ui_cancel')}
         onConfirm={() => {
-          void handleConfirmDeleteGroup();
+          fireAndForget(handleConfirmDeleteGroup(), 'rox.conversation-groups');
         }}
       />
     </nav>
@@ -908,7 +934,10 @@ export function SettingsPage(props: ComponentProps) {
                 },
               ]}
               onChange={(value: SortMode) => {
-                void updateSetting('sort-mode', value);
+                fireAndForget(
+                  updateSetting('sort-mode', value),
+                  'rox.conversation-groups'
+                );
               }}
             />
           </div>
@@ -942,7 +971,10 @@ export function SettingsPage(props: ComponentProps) {
                 },
               ]}
               onChange={(value: GroupByMode) => {
-                void updateSetting('group-by', value);
+                fireAndForget(
+                  updateSetting('group-by', value),
+                  'rox.conversation-groups'
+                );
               }}
             />
           </div>
@@ -953,7 +985,10 @@ export function SettingsPage(props: ComponentProps) {
             disabled={saving()}
             label={props.host.ui.t('setting_confirm-bulk_label')}
             onChange={(checked: boolean) => {
-              void updateSetting('confirm-bulk', checked);
+              fireAndForget(
+                updateSetting('confirm-bulk', checked),
+                'rox.conversation-groups'
+              );
             }}
           />
 

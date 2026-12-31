@@ -1,6 +1,7 @@
 // SolidJS views for `rox.external-taskboard` (B19): interactive Kanban
 // drag-and-drop board, label/assignee filters, list view, and issue detail drawer.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit, useHostTranslate } from '@rox-one/extension-sdk/ui';
 import {
@@ -340,7 +341,10 @@ export function ExternalBoardPanel(props: ComponentProps): JSX.Element {
                     toLane: string;
                   }) => {
                     if (drop.kind === 'card' && drop.fromLane !== drop.toLane) {
-                      void handleMove(drop.id, drop.toLane);
+                      fireAndForget(
+                        handleMove(drop.id, drop.toLane),
+                        'rox.external-taskboard'
+                      );
                     }
                   }}
                 >
@@ -468,7 +472,10 @@ export function ExternalBoardPanel(props: ComponentProps): JSX.Element {
                           opt: { value: StatusCategory; label: string } | null
                         ) => {
                           if (!opt) return;
-                          void handleMove(item().externalId, opt.value);
+                          fireAndForget(
+                            handleMove(item().externalId, opt.value),
+                            'rox.external-taskboard'
+                          );
                         }}
                       >
                         <Select.Trigger aria-label={t('detail_status')}>

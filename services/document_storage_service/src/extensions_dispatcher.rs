@@ -933,15 +933,6 @@ enum OpenDesignTool {
     CreateDeck,
 }
 
-impl OpenDesignTool {
-    fn id(self) -> &'static str {
-        match self {
-            Self::ChooseTemplate => open_design::TOOL_CHOOSE_TEMPLATE,
-            Self::CreateDeck => open_design::TOOL_CREATE_DECK,
-        }
-    }
-}
-
 #[async_trait::async_trait]
 impl PackageToolHandler for OpenDesignTool {
     async fn call(&self, call: HandlerCall<'_>) -> Result<PackageToolResult, ErrorCode> {

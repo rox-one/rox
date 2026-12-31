@@ -1,5 +1,6 @@
 // SolidJS views for `rox.openspec-review` built strictly on `@rox-one/extension-sdk/ui`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -418,7 +419,10 @@ export function OpenspecPanel(props: ComponentProps) {
                                 disabled={isBusy()}
                                 data-testid={`openspec-action-${action}-${item.id}`}
                                 onClick={() =>
-                                  void handleTransition(item, action)
+                                  fireAndForget(
+                                    handleTransition(item, action),
+                                    'rox.openspec-review'
+                                  )
                                 }
                               >
                                 {t(`ui_action_${action}`)}
@@ -442,7 +446,9 @@ export function OpenspecPanel(props: ComponentProps) {
                   variant="secondary"
                   size="sm"
                   data-testid="openspec-copy-export"
-                  onClick={() => void handleCopyExport()}
+                  onClick={() =>
+                    fireAndForget(handleCopyExport(), 'rox.openspec-review')
+                  }
                 >
                   {t('ui_action_copy_export')}
                 </Button>

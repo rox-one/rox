@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 import solidPlugin from 'vite-plugin-solid';
 import solidSvg from 'vite-plugin-solid-svg';
 import tsconfigPaths from 'vite-tsconfig-paths';
+import { sandboxedFrameBundleForTests } from '../../../scripts/sandboxed-frame-bundle';
 import { fakeFlagPig } from '../../flagpig-fake';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
@@ -18,6 +19,7 @@ export default defineConfig({
   cacheDir: `${directory}/.vite`,
   plugins: [
     fakeFlagPig(),
+    sandboxedFrameBundleForTests(),
     solidPlugin(),
     solidSvg({ defaultAsComponent: true }),
     tsconfigPaths({ projects: [`${webDirectory}/tsconfig.json`] }),

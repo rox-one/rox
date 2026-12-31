@@ -1,6 +1,13 @@
-import { cleanup, render, screen, within } from '@solidjs/testing-library';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanComparison } from '../../../setup/components/PlanComparison';
+import { selectDemo } from '../../core/demoJourney';
 import {
   type CatalogPlan,
   PLAN_CATALOG,
@@ -11,11 +18,16 @@ import {
 } from '../../core/plan-catalog';
 import { PlanCards, PlanMatrix } from './PlanCatalogViews';
 
-const open = vi.hoisted(() => ({ billing: true }));
+const open = vi.hoisted(() => ({
+  billing: true,
+  installers: [],
+  phoneApps: [],
+}));
 vi.mock('../../core/availability', () => ({ OPEN: open }));
 
 afterEach(() => {
   cleanup();
+  selectDemo(undefined);
   open.billing = true;
 });
 
@@ -90,7 +102,19 @@ describe('plan views', () => {
   it('offer only the free plan until the app takes payments', () => {
     open.billing = false;
     render(() => <PlanCards catalog={PLAN_CATALOG} />);
-    expect(card('free').getByRole('link')).toBeTruthy();
+    selectDemo('contract');
+    expect(card('free').getByRole('link').getAttribute('href')).toBe(
+      '/app/signup?roxDemo=contract'
+    );
+    const preview =
+      document.querySelector<HTMLDetailsElement>('.rx-preview-plans')!;
+    expect(preview.open).toBe(false);
+    expect(preview.querySelector('[data-plan="free"]')).toBeNull();
+    expect(preview.querySelector('.rx-switch')).toBeTruthy();
+    expect(preview.querySelector('.rx-button')).toBeNull();
+    fireEvent.click(preview.querySelector('summary')!);
+    expect(preview.open).toBe(true);
+    expect(screen.getByText(/Обычные сообщения между людьми/)).toBeTruthy();
     for (const id of ['pro', 'business', 'max'] as const) {
       expect(card(id).queryByRole('link')).toBeNull();
       expect(card(id).getByText('Скоро')).toBeTruthy();

@@ -1,4 +1,5 @@
 // SolidJS settings view for `rox.css-snippets`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -65,7 +66,7 @@ export function SettingsPage(props: ComponentProps) {
     const trimmed = raw.trim();
     if (trimmed.length === 0) {
       setInvalidCustom(false);
-      void customRadius.set('');
+      fireAndForget(customRadius.set(''), 'rox.css-snippets');
       return;
     }
     if (!isSafeSnippetValue(trimmed)) {
@@ -73,7 +74,7 @@ export function SettingsPage(props: ComponentProps) {
       return;
     }
     setInvalidCustom(false);
-    void customRadius.set(trimmed);
+    fireAndForget(customRadius.set(trimmed), 'rox.css-snippets');
   };
 
   const activeTokens = () =>
@@ -117,7 +118,7 @@ export function SettingsPage(props: ComponentProps) {
                         checked={state.get()}
                         label={props.host.ui.t(snippet.labelKey)}
                         onChange={(checked: boolean) => {
-                          void state.set(checked);
+                          fireAndForget(state.set(checked), 'rox.css-snippets');
                         }}
                       />
                       <Badge variant="outline" size="xs">

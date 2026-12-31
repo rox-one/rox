@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from 'solid-js';
 import { SiteIcon } from '../../SiteIcon';
+import { CONTRACT_MAIL } from '../contract';
 import { hint } from '../hint';
 import { Avatar, Fold, PEOPLE, type Person, Tick } from '../parts';
 import {
@@ -21,8 +22,8 @@ import {
 /** One phrase becomes a letter; the person sends it. */
 export function DraftStory() {
   return (
-    <Story icon="mail" title="Ответ «Северу»" note="черновик" beats={4}>
-      {(at) => (
+    <Story icon="mail" title="Ответ «Северу»" note="демо" beats={4} rest={3}>
+      {(at, _beat, go) => (
         <>
           <Line
             icon="mail"
@@ -43,11 +44,12 @@ export function DraftStory() {
           <div class="rs-actions">
             <Press
               on={at(4)}
-              text="Отправить"
-              done="Отправлено"
-              about="Письмо уходит, только когда вы нажмёте"
+              text={at(4) ? 'Вернуть в черновики' : 'Одобрить'}
+              onPress={() => go(at(4) ? 3 : 4)}
             />
-            <small>Черновик составил ИИ, отправляете вы</small>
+            <small role="status">
+              {at(4) ? 'Одобрено' : 'Черновик ИИ'} · письмо не отправлено
+            </small>
           </div>
         </>
       )}
@@ -58,7 +60,7 @@ export function DraftStory() {
 /** Letters of people on one side, everything else on the other. */
 export function FocusStory() {
   const letters = [
-    ['Марк', 'Правки к договору', true],
+    [CONTRACT_MAIL.from, CONTRACT_MAIL.title, true],
     ['Рассылка', 'Скидки недели', false],
     ['Север', 'Сколько стоит внедрение?', true],
     ['Магазин', 'Ваш чек', false],
@@ -298,8 +300,8 @@ export function PollStory() {
 /** A guest opens a link, writes a name and is in the call. */
 export function GuestStory() {
   return (
-    <Story icon="call" title="Показ для клиента" note="по ссылке" beats={5}>
-      {(at) => (
+    <Story icon="call" title="Показ для клиента" note="демо" beats={5} rest={2}>
+      {(at, _beat, go) => (
         <div class="rs-two">
           <div class="rs-card-quiet">
             <p class="rs-side-title">
@@ -310,11 +312,14 @@ export function GuestStory() {
               <Typed on={at(1)} text="Ирина Павлова" />
             </p>
             <Press
-              on={at(3)}
-              text="Войти"
-              done="Вы в звонке"
-              about="Гостю нужен только браузер"
+              on={at(4)}
+              text={at(4) ? 'Выйти' : 'Войти'}
+              onPress={() => go(at(4) ? 2 : 5)}
             />
+            <small role="status">
+              {at(4) ? 'Ирина в демо-звонке' : 'Пример звонка'} · без камеры и
+              микрофона
+            </small>
           </div>
           <div class="rs-guests">
             <For each={['anna', 'mark'] as const}>
@@ -328,6 +333,7 @@ export function GuestStory() {
             <span
               data-tone="orange"
               data-on={at(4)}
+              aria-hidden={!at(4)}
               ref={hint({ title: 'Ирина', note: 'Гость, вошла по ссылке' })}
             >
               <i class="rs-avatar" data-tone="orange">

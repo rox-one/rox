@@ -179,8 +179,9 @@
   transform-origin: 0 50%;
   transition: transform 900ms var(--rx-ease);
 }
-.rs-press {
+.rs-panel button.rs-press {
   width: fit-content;
+  min-height: 40px;
   padding: 5px 13px;
   border-radius: 999px;
   background: var(--rx-button);
@@ -190,7 +191,7 @@
     background-color 260ms ease,
     color 260ms ease;
 }
-.rs-press[data-on="true"] {
+.rs-panel button.rs-press[data-on="true"] {
   background: color-mix(in srgb, var(--rx-good) 16%, var(--rx-raised));
   color: var(--rx-task);
 }

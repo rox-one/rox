@@ -1,4 +1,7 @@
+import { createEffect, on } from 'solid-js';
 import { SiteIcon } from '../SiteIcon';
+import { createTaskLink, TaskPanel } from './ContractPanel';
+import { CONTRACT_MAIL } from './contract';
 import { createScene } from './createScene';
 import { hint } from './hint';
 import { AgentAvatar, Avatar, PEOPLE } from './parts';
@@ -13,10 +16,17 @@ export function DocumentScene() {
     steps: TYPED.length + PAUSE,
     rest: TYPED.length,
     interval: 70,
+    checkpoints: [0, TYPED.indexOf(','), TYPED.length],
   });
+  const link = createTaskLink();
+  createEffect(on(scene.step, link.dismiss, { defer: true }));
   const written = () => TYPED.slice(0, scene.step());
   return (
-    <div class="rs-panel rs-doc" ref={scene.ref}>
+    <div
+      class="rs-panel rs-doc"
+      ref={scene.ref}
+      data-contract-open={!!link.detail()}
+    >
       <p class="rs-head">
         <span
           class="rs-title rs-text"
@@ -67,35 +77,33 @@ export function DocumentScene() {
           note: 'Изменил абзац сегодня в 10:15',
         })}
       >
-        Правки ведёт{' '}
+        Задача{' '}
         <button
           type="button"
           class="rs-mention"
-          ref={hint({
+          onClick={(event) => link.open(event.currentTarget)}
+          ref={hint(() => ({
             icon: 'task',
-            title: 'Согласовать правки',
-            note: 'Задача T-41',
+            title: CONTRACT_MAIL.task.title,
+            note: `Задача ${CONTRACT_MAIL.task.id}`,
             rows: [
-              ['Статус', 'В работе'],
-              ['Исполнитель', 'Марк'],
-              ['Срок', 'сегодня'],
+              ['Статус', link.contract.status()],
+              ['Исполнитель', CONTRACT_MAIL.from],
+              ['Срок', CONTRACT_MAIL.task.due],
             ],
-          })}
+          }))}
         >
           <SiteIcon name="task" size={12} />
-          Согласовать правки
-        </button>
-        , детали в{' '}
-        <span
-          class="rs-text"
-          ref={hint({
-            icon: 'mail',
-            title: 'Правки к договору',
-            note: 'Письмо от Марка, сегодня в 9:58',
-          })}
+          Согласовать правки · {link.contract.status()}
+        </button>{' '}
+        из{' '}
+        <button
+          type="button"
+          class="rs-mention"
+          onClick={(event) => link.open(event.currentTarget, true)}
         >
-          письме от Марка
-        </span>
+          письма от Марка
+        </button>
         .
       </p>
       <ul class="rs-doc-list">
@@ -146,6 +154,7 @@ export function DocumentScene() {
         <Avatar person="mark" doing="просматривает документ" />
         <span>Лучше до четверга, чтобы успеть проверить.</span>
       </p>
+      <TaskPanel link={link} back="К документу" />
     </div>
   );
 }

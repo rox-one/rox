@@ -1,4 +1,5 @@
 // SolidJS UI contributions for `rox.animation`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -347,7 +348,10 @@ export function SceneDirectiveView(
           size="xs"
           variant="outline"
           onClick={() => {
-            void props.host.ui.open('animation-studio');
+            fireAndForget(
+              props.host.ui.open('animation-studio'),
+              'rox.animation'
+            );
           }}
         >
           {props.host.ui.t('ui_directive_open_studio')}

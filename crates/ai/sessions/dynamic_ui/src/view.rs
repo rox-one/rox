@@ -479,10 +479,7 @@ pub enum Widget {
         options: Vec<ControlOption>,
     },
     /// A boolean switch bound to a key in `View.state`.
-    Toggle {
-        bind: String,
-        label: String,
-    },
+    Toggle { bind: String, label: String },
     /// A numeric range slider bound to a key in `View.state`.
     Slider {
         bind: String,

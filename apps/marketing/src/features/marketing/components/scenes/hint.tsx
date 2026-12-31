@@ -1,10 +1,8 @@
-import Check from '@icon/system/regular/check.svg';
 import { createSignal, For, type JSX, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import type { SiteIconName } from '../../core/site-links';
 import { SiteIcon } from '../SiteIcon';
 import { AgentMark, PEOPLE, type Person } from './people';
-import './hint.css';
 
 export type Hint = {
   title: string;
@@ -24,10 +22,8 @@ export type Hint = {
   actions?: readonly Action[];
 };
 export type Action = {
-  icon: SiteIconName;
+  icon: 'chat' | 'call';
   title: string;
-  /** What the button says once it was pressed. */
-  done: string;
 };
 type Source = string | Hint | (() => string | Hint);
 
@@ -58,6 +54,7 @@ const nearest = (target: EventTarget | null) => {
 
 const [anchor, setAnchor] = createSignal<Element>();
 let card: HTMLDivElement | undefined;
+let stopFollowing: (() => void) | undefined;
 let shownBy: 'mouse' | 'tap' | 'focus' = 'mouse';
 let timer = 0;
 let closedAt = Number.NEGATIVE_INFINITY;
@@ -71,18 +68,46 @@ export const isHinted = (scene: Element) => {
   return element !== undefined && scene.contains(element);
 };
 
-function ActionButton(props: { action: Action }) {
-  const [done, setDone] = createSignal(false);
+/** The card only previews a conversation. No permissions or external calls. */
+function ContactPreview(props: { actions: readonly Action[]; name: string }) {
+  const [mode, setMode] = createSignal<Action['icon']>();
   return (
-    <button type="button" aria-pressed={done()} onClick={() => setDone(true)}>
-      <Show
-        when={done()}
-        fallback={<SiteIcon name={props.action.icon} size={13} />}
-      >
-        <Check width="13" height="13" aria-hidden="true" />
-      </Show>
-      {done() ? props.action.done : props.action.title}
-    </button>
+    <>
+      <div class="rs-hint-actions">
+        <For each={props.actions}>
+          {(action) => (
+            <button
+              type="button"
+              aria-pressed={mode() === action.icon}
+              onClick={() =>
+                setMode((current) =>
+                  current === action.icon ? undefined : action.icon
+                )
+              }
+            >
+              <SiteIcon name={action.icon} size={13} />
+              {action.title}
+            </button>
+          )}
+        </For>
+      </div>
+      <div role="status">
+        <Show when={mode() === 'chat'}>
+          <p>
+            <b>Демо чата</b>
+            {props.name} · Когда обсудим задачу?
+          </p>
+          <p>Вы · Сегодня после обеда</p>
+          <small>Пример переписки без отправки</small>
+        </Show>
+        <Show when={mode() === 'call'}>
+          <p>
+            <b>Демо звонка</b>Участники · Вы и {props.name}
+          </p>
+          <small>Камера и микрофон выключены. Вызов не выполняется.</small>
+        </Show>
+      </div>
+    </>
   );
 }
 
@@ -132,11 +157,7 @@ function HintCard(props: { hint: Hint }) {
       </Show>
       <Show when={props.hint.actions}>
         {(actions) => (
-          <div class="rs-hint-actions">
-            <For each={actions()}>
-              {(action) => <ActionButton action={action} />}
-            </For>
-          </div>
+          <ContactPreview name={props.hint.title} actions={actions()} />
         )}
       </Show>
     </>
@@ -144,9 +165,8 @@ function HintCard(props: { hint: Hint }) {
 }
 
 /** Above the element, or below it where there is no room, always on screen. */
-function place(element: Element) {
+function place(box: DOMRect) {
   if (!card) return;
-  const box = element.getBoundingClientRect();
   const { offsetWidth: width, offsetHeight: height } = card;
   const middle = box.left + box.width / 2 - width / 2;
   const x = Math.max(
@@ -171,6 +191,8 @@ function hide() {
   window.clearTimeout(timer);
   const element = anchor();
   if (!element) return;
+  stopFollowing?.();
+  stopFollowing = undefined;
   if (card?.contains(document.activeElement))
     (element as HTMLElement).focus({ preventScroll: true });
   element.removeAttribute('aria-describedby');
@@ -210,15 +232,60 @@ function show(element: Element, by: typeof shownBy) {
   element.setAttribute('aria-describedby', card.id);
   card.setAttribute('role', firstButton() ? 'group' : 'tooltip');
   card.showPopover?.();
-  place(element);
-  // Scenes move their parts, so an open card keeps up with its element.
+  let previous = element.getBoundingClientRect();
+  place(previous);
+
+  // Scroll, resize and layout shifts wake the card. Follow a moving part
+  // frame by frame only until it comes to rest.
+  let frame = 0;
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(follow);
+  };
   const follow = () => {
+    frame = 0;
     if (anchor() !== element) return;
     if (!element.isConnected || !isVisible(element)) return hide();
-    place(element);
-    requestAnimationFrame(follow);
+    const box = element.getBoundingClientRect();
+    if (
+      box.bottom <= 0 ||
+      box.top >= window.innerHeight ||
+      box.right <= 0 ||
+      box.left >= document.documentElement.clientWidth
+    )
+      return hide();
+    place(box);
+    if (
+      box.left !== previous.left ||
+      box.top !== previous.top ||
+      box.width !== previous.width ||
+      box.height !== previous.height
+    )
+      schedule();
+    previous = box;
   };
-  requestAnimationFrame(follow);
+  // The first placement above is synchronous. Track scroll and resize even
+  // while the optional layout-shift observer loads or if it can't be fetched.
+  const listeners = new AbortController();
+  const signal = listeners.signal;
+  window.addEventListener('scroll', schedule, { capture: true, signal });
+  window.addEventListener('resize', schedule, { signal });
+  let stop: (() => void) | undefined;
+  const watchLayout = async (panel: HTMLDivElement) => {
+    try {
+      const { autoUpdate } = await import('@floating-ui/dom');
+      if (signal.aborted) return;
+      stop = autoUpdate(element, panel, schedule);
+      listeners.abort();
+    } catch {
+      // The native listeners remain active until the hint closes.
+    }
+  };
+  void watchLayout(card);
+  stopFollowing = () => {
+    listeners.abort();
+    stop?.();
+    cancelAnimationFrame(frame);
+  };
 }
 
 const isVisible = (element: Element) =>
@@ -294,7 +361,8 @@ function listen() {
     if (inCard(event.target)) return;
     const element = nearest(event.target);
     const isLabel = element?.closest(CONTROL) && !read(element)?.note;
-    if (!element || isLabel || element === anchor()) hide();
+    if (!element || isLabel || element === anchor() || !isVisible(element))
+      hide();
     else show(element, 'tap');
   });
   document.addEventListener('focusin', (event) => {

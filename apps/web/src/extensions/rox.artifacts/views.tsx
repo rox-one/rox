@@ -1,5 +1,6 @@
 // SolidJS views for `rox.artifacts` using @rox-one/extension-sdk/ui.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -53,7 +54,7 @@ export function ArtifactsPanel(props: ComponentProps) {
   };
 
   createEffect(() => {
-    void hydrate();
+    fireAndForget(hydrate(), 'rox.artifacts');
   });
 
   const visibleItems = createMemo(() =>
@@ -166,7 +167,7 @@ export function ArtifactsPanel(props: ComponentProps) {
                 size="xs"
                 variant="primary"
                 onClick={() => {
-                  void handlePublish();
+                  fireAndForget(handlePublish(), 'rox.artifacts');
                 }}
               >
                 {t('action_publish')}
@@ -281,12 +282,15 @@ export function ArtifactsMetaSlot(props: SlotProps<'chat-message-meta'>) {
       setCount(0);
       return;
     }
-    void loadArtifacts(props.host).then((all) => {
-      if (!props.host.context.signal.aborted) {
-        const matched = all.filter((item) => item.scopeId === scope).length;
-        setCount(matched);
-      }
-    });
+    fireAndForget(
+      loadArtifacts(props.host).then((all) => {
+        if (!props.host.context.signal.aborted) {
+          const matched = all.filter((item) => item.scopeId === scope).length;
+          setCount(matched);
+        }
+      }),
+      'rox.artifacts'
+    );
   });
 
   return (

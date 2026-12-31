@@ -5,6 +5,7 @@
 
 import { MarkdownTextarea } from '@core/component/LexicalMarkdown/component/core/MarkdownTextarea';
 import { editorStateAsMarkdown } from '@core/component/LexicalMarkdown/utils';
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { DocumentProviderProps } from '@rox-one/extension-sdk';
 import { Button } from '@rox-one/extension-sdk/ui';
 import type { LexicalEditor } from 'lexical';
@@ -82,7 +83,7 @@ export function MarkdownEditor(props: DocumentProviderProps) {
 
   const reload = () => {
     setStatus('idle');
-    void refetch();
+    fireAndForget(refetch(), 'rox.markdown');
   };
 
   return (
@@ -116,7 +117,7 @@ export function MarkdownEditor(props: DocumentProviderProps) {
             variant="primary"
             size="sm"
             disabled={!dirty() || status() === 'saving' || loaded.loading}
-            onClick={() => void save()}
+            onClick={() => fireAndForget(save(), 'rox.markdown')}
           >
             {t('action_save')}
           </Button>

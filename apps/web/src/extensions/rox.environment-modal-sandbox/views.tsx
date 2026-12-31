@@ -1,5 +1,6 @@
 // SolidJS UI contributions for `rox.environment-modal-sandbox`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -177,7 +178,9 @@ export function ModalPanel(props: ComponentProps): JSX.Element {
                 size="xs"
                 disabled={newLabel().trim().length === 0}
                 data-testid="modal-create-btn"
-                onClick={() => void handleCreate()}
+                onClick={() =>
+                  fireAndForget(handleCreate(), 'rox.environment-modal-sandbox')
+                }
               >
                 {props.host.ui.t('action_create')}
               </Button>
@@ -233,7 +236,12 @@ export function ModalPanel(props: ComponentProps): JSX.Element {
                       size="xs"
                       disabled={!draftRefValid()}
                       data-testid="modal-save-ref-btn"
-                      onClick={() => void handleSaveSecretRef()}
+                      onClick={() =>
+                        fireAndForget(
+                          handleSaveSecretRef(),
+                          'rox.environment-modal-sandbox'
+                        )
+                      }
                     >
                       {props.host.ui.t('action_save_ref')}
                     </Button>
@@ -255,7 +263,12 @@ export function ModalPanel(props: ComponentProps): JSX.Element {
                     data-testid="modal-image-input"
                     onInput={(
                       e: InputEvent & { currentTarget: HTMLInputElement }
-                    ) => void imageSetting.set(e.currentTarget.value)}
+                    ) =>
+                      fireAndForget(
+                        imageSetting.set(e.currentTarget.value),
+                        'rox.environment-modal-sandbox'
+                      )
+                    }
                   />
                 </div>
               </Card.Body>
@@ -303,7 +316,10 @@ export function ModalPanel(props: ComponentProps): JSX.Element {
                           size="xs"
                           data-testid={`modal-start-${box.sandboxId}`}
                           onClick={() =>
-                            void handleLifecycle(box.sandboxId, 'start')
+                            fireAndForget(
+                              handleLifecycle(box.sandboxId, 'start'),
+                              'rox.environment-modal-sandbox'
+                            )
                           }
                         >
                           {props.host.ui.t('action_start')}
@@ -313,7 +329,10 @@ export function ModalPanel(props: ComponentProps): JSX.Element {
                           size="xs"
                           data-testid={`modal-stop-${box.sandboxId}`}
                           onClick={() =>
-                            void handleLifecycle(box.sandboxId, 'stop')
+                            fireAndForget(
+                              handleLifecycle(box.sandboxId, 'stop'),
+                              'rox.environment-modal-sandbox'
+                            )
                           }
                         >
                           {props.host.ui.t('action_stop')}
@@ -323,7 +342,10 @@ export function ModalPanel(props: ComponentProps): JSX.Element {
                           size="xs"
                           data-testid={`modal-snapshot-${box.sandboxId}`}
                           onClick={() =>
-                            void handleLifecycle(box.sandboxId, 'snapshot')
+                            fireAndForget(
+                              handleLifecycle(box.sandboxId, 'snapshot'),
+                              'rox.environment-modal-sandbox'
+                            )
                           }
                         >
                           {props.host.ui.t('action_snapshot')}
@@ -354,10 +376,13 @@ export function ModalPanel(props: ComponentProps): JSX.Element {
                                   size="xs"
                                   data-testid={`modal-restore-${snap.snapshotId}`}
                                   onClick={() =>
-                                    void handleLifecycle(
-                                      box.sandboxId,
-                                      'restore',
-                                      snap.snapshotId
+                                    fireAndForget(
+                                      handleLifecycle(
+                                        box.sandboxId,
+                                        'restore',
+                                        snap.snapshotId
+                                      ),
+                                      'rox.environment-modal-sandbox'
                                     )
                                   }
                                 >
@@ -389,7 +414,10 @@ export function ModalPanel(props: ComponentProps): JSX.Element {
           confirmLabel={props.host.ui.t('action_destroy')}
           cancelLabel={props.host.ui.t('action_cancel')}
           onConfirm={() => {
-            void handleConfirmDestroy();
+            fireAndForget(
+              handleConfirmDestroy(),
+              'rox.environment-modal-sandbox'
+            );
           }}
         />
       </Panel.Body>

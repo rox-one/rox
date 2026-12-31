@@ -1,5 +1,6 @@
 // SolidJS UI contributions for `rox.provider-freehand`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -157,7 +158,9 @@ export function FreehandPanel(props: ComponentProps): JSX.Element {
                 variant="secondary"
                 size="xs"
                 data-testid="freehand-probe-btn"
-                onClick={() => void handleProbe()}
+                onClick={() =>
+                  fireAndForget(handleProbe(), 'rox.provider-freehand')
+                }
               >
                 {props.host.ui.t('action_probe')}
               </Button>
@@ -165,7 +168,9 @@ export function FreehandPanel(props: ComponentProps): JSX.Element {
                 variant="outline"
                 size="xs"
                 data-testid="freehand-pause-btn"
-                onClick={() => void handleTogglePause()}
+                onClick={() =>
+                  fireAndForget(handleTogglePause(), 'rox.provider-freehand')
+                }
               >
                 {isPaused()
                   ? props.host.ui.t('action_resume')
@@ -175,7 +180,9 @@ export function FreehandPanel(props: ComponentProps): JSX.Element {
                 variant="danger-ghost"
                 size="xs"
                 data-testid="freehand-cancel-btn"
-                onClick={() => void handleCancel()}
+                onClick={() =>
+                  fireAndForget(handleCancel(), 'rox.provider-freehand')
+                }
               >
                 {props.host.ui.t('action_cancel')}
               </Button>
@@ -191,7 +198,12 @@ export function FreehandPanel(props: ComponentProps): JSX.Element {
                 data-testid="freehand-protocol-input"
                 onInput={(
                   e: InputEvent & { currentTarget: HTMLInputElement }
-                ) => void protocolSetting.set(e.currentTarget.value)}
+                ) =>
+                  fireAndForget(
+                    protocolSetting.set(e.currentTarget.value),
+                    'rox.provider-freehand'
+                  )
+                }
               />
               <Show when={!protocolValid()}>
                 <p role="alert" class="text-xs text-failure-ink">
@@ -214,7 +226,11 @@ export function FreehandPanel(props: ComponentProps): JSX.Element {
               aria-label={props.host.ui.t('setting_stream_limit_label')}
               onChange={(vals: number[]) => {
                 const next = vals[0];
-                if (next !== undefined) void bufferSetting.set(next);
+                if (next !== undefined)
+                  fireAndForget(
+                    bufferSetting.set(next),
+                    'rox.provider-freehand'
+                  );
               }}
             >
               <div class="flex items-center justify-between text-xs text-ink-muted">

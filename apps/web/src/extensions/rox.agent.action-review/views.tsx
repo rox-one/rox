@@ -1,5 +1,6 @@
 // SolidJS UI contributions for `rox.agent.action-review`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type {
   ChatCardProps,
   ComponentProps,
@@ -749,7 +750,8 @@ export function SettingsPage(props: ComponentProps) {
               optionTextValue="label"
               value={modeOptions().find((o) => o.value === mode.value())}
               onChange={(opt: SelectOption<string> | null) => {
-                if (opt) void mode.set(opt.value);
+                if (opt)
+                  fireAndForget(mode.set(opt.value), 'rox.agent.action-review');
               }}
               aria-label={props.host.ui.t('setting_mode_label')}
             >
@@ -777,7 +779,11 @@ export function SettingsPage(props: ComponentProps) {
               optionTextValue="label"
               value={scopeOptions().find((o) => o.value === scope.value())}
               onChange={(opt: SelectOption<string> | null) => {
-                if (opt) void scope.set(opt.value);
+                if (opt)
+                  fireAndForget(
+                    scope.set(opt.value),
+                    'rox.agent.action-review'
+                  );
               }}
               aria-label={props.host.ui.t('setting_reviewed-tools_label')}
             >
@@ -799,7 +805,9 @@ export function SettingsPage(props: ComponentProps) {
             size="md"
             checked={failClosed.value()}
             label={props.host.ui.t('setting_fail-closed_label')}
-            onChange={(checked: boolean) => void failClosed.set(checked)}
+            onChange={(checked: boolean) =>
+              fireAndForget(failClosed.set(checked), 'rox.agent.action-review')
+            }
           />
         </Card.Body>
       </Card>

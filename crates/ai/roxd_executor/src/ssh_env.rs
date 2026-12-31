@@ -681,7 +681,12 @@ mod openssh_tests {
         let mut backend =
             OpenSshBackend::new(OpenSshConfig::new(std::path::PathBuf::from("/dev/null")));
         let err = backend
-            .exec_remote("missing", "/tmp", &["echo".to_owned(), "hi".to_owned()], 5000)
+            .exec_remote(
+                "missing",
+                "/tmp",
+                &["echo".to_owned(), "hi".to_owned()],
+                5000,
+            )
             .expect_err("unconnected exec must refuse");
         assert_eq!(err.0, ExecutorErrorCode::HostUnavailable);
     }

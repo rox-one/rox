@@ -261,3 +261,83 @@
     margin-left: 26px;
   }
 }
+
+.rx-cost-option {
+  min-width: 0;
+  align-self: start;
+  border-radius: 18px;
+  background: var(--rx-card);
+}
+.rx-subscription {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr;
+  gap: 8px 12px;
+  padding: 12px;
+  color: var(--rx-muted);
+  font-size: 13px;
+}
+.rx-subscription label {
+  min-width: 0;
+}
+.rx-subscription input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  margin-top: 4px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--rx-line-strong);
+  background: var(--rx-raised);
+  color: var(--rx-ink);
+  font-size: 16px;
+}
+.rx-subscription label:has([type="checkbox"]),
+.rx-subscription small {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.rx-subscription label:has([type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  color: var(--rx-ink);
+  cursor: pointer;
+}
+.rx-subscription input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--tone);
+}
+.rx-subscription input:focus-visible {
+  outline: 2px solid var(--rx-accent);
+  outline-offset: 2px;
+}
+.rx-pro-costs {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--rx-line);
+  padding-top: 14px;
+}
+.rx-pro-costs p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rx-costs aside {
+  overflow-wrap: anywhere;
+}
+.rx-costs aside > p,
+.rx-pro-costs p {
+  flex-wrap: wrap;
+}
+@media (max-width: 529px) {
+  .rx-costs fieldset > div {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rx-cost-bars i {
+    transition: width 220ms ease;
+  }
+}

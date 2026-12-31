@@ -2,10 +2,10 @@
 # source but an enrollment marker, the computer is already enrolled and
 # `roxd enroll` decides.
 enrolled() {
-  [ -s "$MACRO_ENROLLED_MARKER" ]
+  [ -s "$ROX_ENROLLED_MARKER" ]
 }
 
-case "${MACRO_ENROLL_FROM:-}" in
+case "${ROX_ENROLL_FROM:-}" in
   mmds)
     token=$(curl --silent --show-error --max-time 2 --request PUT \
       --header 'X-metadata-token-ttl-seconds: 60' http://169.254.169.254/latest/api/token) || {
@@ -27,7 +27,7 @@ case "${MACRO_ENROLL_FROM:-}" in
     fi
     ;;
   file:*)
-    path="${MACRO_ENROLL_FROM#file:}"
+    path="${ROX_ENROLL_FROM#file:}"
     if [ ! -s "$path" ]; then
       if enrolled; then exit 0; fi
       echo "macrod-enroll: enrollment file $path is missing or empty; bind-mount the Enrollment JSON there (docker run -v <file>:$path:ro)" >&2
@@ -35,7 +35,7 @@ case "${MACRO_ENROLL_FROM:-}" in
     fi
     ;;
   *)
-    echo "macrod-enroll: MACRO_ENROLL_FROM='${MACRO_ENROLL_FROM:-}' (macro.box.enrollFrom) is not 'mmds' or 'file:<path>'" >&2
+    echo "macrod-enroll: ROX_ENROLL_FROM='${ROX_ENROLL_FROM:-}' (macro.box.enrollFrom) is not 'mmds' or 'file:<path>'" >&2
     exit 1
     ;;
 esac

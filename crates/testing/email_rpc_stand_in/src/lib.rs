@@ -11,9 +11,9 @@ mod test;
 use std::path::PathBuf;
 
 use email_service_rpc::api::{
-    AddressDependents, AddressRevocation, DraftAheadOutcome, ExistingMailbox, InboxWindow, IndexCursor, IndexPage, IndexedMessage,
-    MailCommand, MailOutcome, MessageList, MessagePage, OverseenMessage,
-    RecentInboxMessagesResponse, RecentMailFolder, RecentRead, RoxUserIdStr,
+    AddressDependents, AddressRevocation, DraftAheadOutcome, ExistingMailbox, InboxWindow,
+    IndexCursor, IndexPage, IndexedMessage, MailCommand, MailOutcome, MessageList, MessagePage,
+    OverseenMessage, RecentInboxMessagesResponse, RecentMailFolder, RecentRead, RoxUserIdStr,
 };
 use email_service_rpc::client::EmailRpcClient;
 use email_service_rpc::{

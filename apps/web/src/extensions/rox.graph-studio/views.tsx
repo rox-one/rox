@@ -1,5 +1,6 @@
 // SolidJS views for `rox.graph-studio`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit, useHostTranslate } from '@rox-one/extension-sdk/ui';
 import {
@@ -212,7 +213,7 @@ export function StudioPanel(props: ComponentProps): JSX.Element {
           disabled={!validation().valid}
           data-testid="graph-run-button"
           onClick={() => {
-            void handleRun();
+            fireAndForget(handleRun(), 'rox.graph-studio');
           }}
         >
           {t('action_run')}
@@ -337,7 +338,10 @@ export function StudioPanel(props: ComponentProps): JSX.Element {
                       size="sm"
                       variant="secondary"
                       onClick={() => {
-                        void persistGraph(separateDuplicates(graphState()));
+                        fireAndForget(
+                          persistGraph(separateDuplicates(graphState())),
+                          'rox.graph-studio'
+                        );
                       }}
                     >
                       {t('repair_duplicates')}
@@ -352,7 +356,10 @@ export function StudioPanel(props: ComponentProps): JSX.Element {
                           setConfirmRemoval(true);
                           return;
                         }
-                        void persistGraph(removeDanglingEdges(graphState()));
+                        fireAndForget(
+                          persistGraph(removeDanglingEdges(graphState())),
+                          'rox.graph-studio'
+                        );
                       }}
                     >
                       {confirmRemoval()
@@ -466,7 +473,7 @@ export function StudioPanel(props: ComponentProps): JSX.Element {
                   variant="secondary"
                   data-testid="graph-add-node"
                   onClick={() => {
-                    void handleAddNode();
+                    fireAndForget(handleAddNode(), 'rox.graph-studio');
                   }}
                 >
                   {t('action_add_node')}
@@ -509,7 +516,7 @@ export function StudioPanel(props: ComponentProps): JSX.Element {
                   variant="secondary"
                   data-testid="graph-add-edge"
                   onClick={() => {
-                    void handleAddEdge();
+                    fireAndForget(handleAddEdge(), 'rox.graph-studio');
                   }}
                 >
                   {t('action_add_edge')}
@@ -540,10 +547,13 @@ export function StudioPanel(props: ComponentProps): JSX.Element {
                         size="xs"
                         variant="secondary"
                         onClick={() => {
-                          void persistGraph({
-                            ...graphState(),
-                            entryNodeId: node.id,
-                          });
+                          fireAndForget(
+                            persistGraph({
+                              ...graphState(),
+                              entryNodeId: node.id,
+                            }),
+                            'rox.graph-studio'
+                          );
                         }}
                       >
                         {t('make_entry')}
@@ -558,7 +568,10 @@ export function StudioPanel(props: ComponentProps): JSX.Element {
                         .length > 1
                     }
                     onClick={() => {
-                      void handleRemoveNode(node.id);
+                      fireAndForget(
+                        handleRemoveNode(node.id),
+                        'rox.graph-studio'
+                      );
                     }}
                   >
                     {t('action_remove_node')}

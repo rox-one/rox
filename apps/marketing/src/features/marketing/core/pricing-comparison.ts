@@ -160,21 +160,49 @@ export const DEFAULT_COMPARISON_TOOLS = [
   'hubspot',
 ];
 
+export type Subscription = {
+  seats?: number;
+  monthlyCents?: number;
+  keep?: boolean;
+};
+
+export type Subscriptions = Partial<Record<string, Subscription>>;
+
+export function seatCount(team: number, subscription?: Subscription) {
+  return Math.min(team, Math.max(1, Math.trunc(subscription?.seats ?? team)));
+}
+
+export function annualSubscription(
+  tool: ComparisonTool,
+  team: number,
+  subscription?: Subscription
+) {
+  return (
+    (subscription?.monthlyCents ?? tool.plan.monthlyCents) *
+    seatCount(team, subscription) *
+    12
+  );
+}
+
 export function summarizeComparison(
   selected: readonly string[],
-  seats: number
+  seats: number,
+  subscriptions: Subscriptions = {}
 ) {
-  const monthlySeatCents = COMPARISON_TOOLS.reduce(
-    (total, tool) =>
-      total + (selected.includes(tool.id) ? tool.plan.monthlyCents : 0),
-    0
-  );
-  const toolsCents = monthlySeatCents * seats * 12;
+  let toolsCents = 0;
+  let retainedCents = 0;
+  for (const tool of COMPARISON_TOOLS) {
+    if (!selected.includes(tool.id)) continue;
+    const subscription = subscriptions[tool.id];
+    const annual = annualSubscription(tool, seats, subscription);
+    toolsCents += annual;
+    if (subscription?.keep) retainedCents += annual;
+  }
   const macroCents = macroAnnualCost(seats);
   return {
-    monthlySeatCents,
     toolsCents,
+    retainedCents,
     macroCents,
-    differenceCents: toolsCents - macroCents,
+    differenceCents: toolsCents - retainedCents - macroCents,
   };
 }

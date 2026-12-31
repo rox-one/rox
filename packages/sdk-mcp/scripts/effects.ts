@@ -450,7 +450,7 @@ const reviewedReads: [
   [
     'agents.coding',
     'agent.readSettings',
-    '7ecbb9b0dae22443a28f8577c9d4743e380f0244833cf3c028f5e88e851123fc',
+    'bbcc9e7c5d55e75f7c1831b4c600c9700c16c6e88d6378ffe43420f102ea3ea3',
   ],
   [
     'agents.conversationDefaults',
@@ -510,7 +510,7 @@ const reviewedReads: [
   [
     'crm.stages',
     'crm.readSettings',
-    '9c7d6080b7d2ec14f8146c9cd0aa018cd89a963d9c8f2a51fea795708c2aa593',
+    'a8797ce0cf2ef51a143fda68c9daafa9cae15c8160afc147c4e0c9f68cb210ee',
   ],
   [
     'databases.list',

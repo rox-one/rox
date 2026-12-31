@@ -36,19 +36,36 @@ function rpc(method: string, params: object, token?: string) {
 }
 
 function stubRoxFetch(
-  appFetch: (input: Request | string, init?: RequestInit) => Response | Promise<Response> = () => new Response(null, { status: 404 })
+  appFetch: (
+    input: Request | string,
+    init?: RequestInit
+  ) => Response | Promise<Response> = () => new Response(null, { status: 404 })
 ) {
-  vi.stubGlobal('fetch', async (input: Request | string, init?: RequestInit) => {
-    const url = new URL(typeof input === 'string' ? input : input.url);
-    if (url.hostname !== 'auth.test' || url.pathname !== '/chatgpt-mcp')
-      return appFetch(input, init);
-    const request = new Request(input, init);
-    const { method } = await request.json() as { method: string };
-    const result = method === 'tools/list'
-      ? { tools: [] }
-      : { messages: [{ role: 'user', content: { type: 'text', text: 'Call rox_onboarding_start and follow its next step.' } }] };
-    return Response.json({ jsonrpc: '2.0', id: 1, result });
-  });
+  vi.stubGlobal(
+    'fetch',
+    async (input: Request | string, init?: RequestInit) => {
+      const url = new URL(typeof input === 'string' ? input : input.url);
+      if (url.hostname !== 'auth.test' || url.pathname !== '/chatgpt-mcp')
+        return appFetch(input, init);
+      const request = new Request(input, init);
+      const { method } = (await request.json()) as { method: string };
+      const result =
+        method === 'tools/list'
+          ? { tools: [] }
+          : {
+              messages: [
+                {
+                  role: 'user',
+                  content: {
+                    type: 'text',
+                    text: 'Call rox_onboarding_start and follow its next step.',
+                  },
+                },
+              ],
+            };
+      return Response.json({ jsonrpc: '2.0', id: 1, result });
+    }
+  );
 }
 
 beforeEach(() => stubRoxFetch());
@@ -116,7 +133,9 @@ describe('createHandler', () => {
       expect.objectContaining({ name: 'rox-setup' }),
     ]);
 
-    const prompt = await handle(rpc('prompts/get', { name: 'rox-setup' }, 'user-token'));
+    const prompt = await handle(
+      rpc('prompts/get', { name: 'rox-setup' }, 'user-token')
+    );
     expect((await prompt.json()).result.messages).toEqual([
       expect.objectContaining({
         role: 'user',
@@ -182,19 +201,15 @@ describe('createHandler', () => {
       payload: { text: '# Synthetic document' },
       result: '# Synthetic document',
     },
-  ])('tools/call runs $op as the bearer token', async ({
-    op,
-    path,
-    payload,
-    result,
-  }) => {
-    const requests: {
-      method: string;
-      url: string;
-      authorization: string | null;
-    }[] = [];
-    stubRoxFetch(
-      async (input: Request | string, init?: RequestInit) => {
+  ])(
+    'tools/call runs $op as the bearer token',
+    async ({ op, path, payload, result }) => {
+      const requests: {
+        method: string;
+        url: string;
+        authorization: string | null;
+      }[] = [];
+      stubRoxFetch(async (input: Request | string, init?: RequestInit) => {
         const request = new Request(input, init);
         requests.push({
           method: request.method,
@@ -202,35 +217,35 @@ describe('createHandler', () => {
           authorization: request.headers.get('authorization'),
         });
         return Response.json(payload);
-      }
-    );
-    const handle = createHandler(parseConfig(BINDINGS));
+      });
+      const handle = createHandler(parseConfig(BINDINGS));
 
-    const response = await handle(
-      rpc(
-        'tools/call',
+      const response = await handle(
+        rpc(
+          'tools/call',
+          {
+            name: 'documents_read',
+            arguments: { op, document: 'doc-1' },
+          },
+          'user-token'
+        )
+      );
+      expect(response.status).toBe(200);
+      const body = await response.json();
+
+      expect(requests).toEqual([
         {
-          name: 'documents_read',
-          arguments: { op, document: 'doc-1' },
+          method: 'GET',
+          url: `https://storage.test${path}`,
+          authorization: 'Bearer user-token',
         },
-        'user-token'
-      )
-    );
-    expect(response.status).toBe(200);
-    const body = await response.json();
-
-    expect(requests).toEqual([
-      {
-        method: 'GET',
-        url: `https://storage.test${path}`,
-        authorization: 'Bearer user-token',
-      },
-    ]);
-    expect(body.result.structuredContent).toEqual({
-      result,
-      url: 'https://dev.rox.one/app/md/doc-1',
-    });
-  });
+      ]);
+      expect(body.result.structuredContent).toEqual({
+        result,
+        url: 'https://dev.rox.one/app/md/doc-1',
+      });
+    }
+  );
 
   describe('shadow policy', () => {
     function capture(grouping: string, mode?: string) {
@@ -252,12 +267,10 @@ describe('createHandler', () => {
 
     test('a reviewed entity call still runs once and returns the same result', async () => {
       const requests: string[] = [];
-      stubRoxFetch(
-        async (input: Request | string, init?: RequestInit) => {
-          requests.push(new Request(input, init).url);
-          return Response.json({ permission: 'view' });
-        }
-      );
+      stubRoxFetch(async (input: Request | string, init?: RequestInit) => {
+        requests.push(new Request(input, init).url);
+        return Response.json({ permission: 'view' });
+      });
       const regular = capture('entity');
       const shadow = capture('entity', 'shadow');
       const params = {
@@ -294,13 +307,11 @@ describe('createHandler', () => {
 
     test('a method call records only policy labels and preserves the server refusal', async () => {
       const requests: string[] = [];
-      stubRoxFetch(
-        async (input: Request | string, init?: RequestInit) => {
-          const request = new Request(input, init);
-          requests.push(request.method + ' ' + new URL(request.url).pathname);
-          return Response.json({ message: 'refused' }, { status: 403 });
-        }
-      );
+      stubRoxFetch(async (input: Request | string, init?: RequestInit) => {
+        const request = new Request(input, init);
+        requests.push(request.method + ' ' + new URL(request.url).pathname);
+        return Response.json({ message: 'refused' }, { status: 403 });
+      });
       const { handle, fields } = capture('method', 'shadow');
       const response = await handle(
         rpc(
@@ -368,12 +379,21 @@ describe('createHandler', () => {
         'mcp.outcome': 'ok',
       });
 
-      vi.stubGlobal('fetch', async (input: Request | string, init?: RequestInit) => {
-        const { method } = await new Request(input, init).json() as { method: string };
-        return method === 'tools/call'
-          ? new Response(null, { status: 401 })
-          : Response.json({ jsonrpc: '2.0', id: 1, result: { messages: [] } });
-      });
+      vi.stubGlobal(
+        'fetch',
+        async (input: Request | string, init?: RequestInit) => {
+          const { method } = (await new Request(input, init).json()) as {
+            method: string;
+          };
+          return method === 'tools/call'
+            ? new Response(null, { status: 401 })
+            : Response.json({
+                jsonrpc: '2.0',
+                id: 1,
+                result: { messages: [] },
+              });
+        }
+      );
       const signedOut = capture('entity', 'shadow');
       await signedOut.handle(call);
       expect(signedOut.fields['mcp.outcome']).toBe('forbidden');
@@ -418,26 +438,24 @@ describe('createHandler', () => {
     /** A Macro that answers as `viewer` and records each request. */
     function stubMacro(viewer: string, respond: (url: string) => unknown) {
       const seen: Seen[] = [];
-      stubRoxFetch(
-        async (input: Request | string, init?: RequestInit) => {
-          const request = new Request(input, init);
-          const text = await request.text();
-          seen.push({ url: request.url, body: text ? JSON.parse(text) : null });
-          if (request.url.endsWith('/user/me'))
-            return Response.json({ user_id: viewer });
-          if (request.url.endsWith('/user/get_names_with_email'))
-            return Response.json({
-              names: [
-                {
-                  id: 'macro|someone@example.com',
-                  first_name: 'Some',
-                  last_name: 'One',
-                },
-              ],
-            });
-          return Response.json(respond(request.url));
-        }
-      );
+      stubRoxFetch(async (input: Request | string, init?: RequestInit) => {
+        const request = new Request(input, init);
+        const text = await request.text();
+        seen.push({ url: request.url, body: text ? JSON.parse(text) : null });
+        if (request.url.endsWith('/user/me'))
+          return Response.json({ user_id: viewer });
+        if (request.url.endsWith('/user/get_names_with_email'))
+          return Response.json({
+            names: [
+              {
+                id: 'macro|someone@example.com',
+                first_name: 'Some',
+                last_name: 'One',
+              },
+            ],
+          });
+        return Response.json(respond(request.url));
+      });
       return seen;
     }
 
@@ -647,18 +665,15 @@ describe('MCP Events', () => {
   /** The public MCP server, answering every forwarded request with `answer`. */
   function stubPublicMcp(answer: () => Response) {
     const forwarded: Forwarded[] = [];
-    vi.stubGlobal(
-      'fetch',
-      async (input: Request | string, init?: RequestInit) => {
-        const request = new Request(input, init);
-        expect(request.url).toBe('https://auth.test/mcp');
-        forwarded.push({
-          headers: request.headers,
-          body: await request.json(),
-        });
-        return answer();
-      }
-    );
+    stubRoxFetch(async (input: Request | string, init?: RequestInit) => {
+      const request = new Request(input, init);
+      expect(request.url).toBe('https://auth.test/mcp');
+      forwarded.push({
+        headers: request.headers,
+        body: await request.json(),
+      });
+      return answer();
+    });
     return forwarded;
   }
 
@@ -697,11 +712,12 @@ describe('MCP Events', () => {
 
     expect((await response.json()).result.capabilities).toEqual({
       tools: {},
+      prompts: {},
       events: {},
     });
-    expect(forwarded.map(({ headers }) => headers.get('mcp-method'))).toEqual(
-      ['com.macro/chatgpt/events/list']
-    );
+    expect(forwarded.map(({ headers }) => headers.get('mcp-method'))).toEqual([
+      'com.macro/chatgpt/events/list',
+    ]);
   });
 
   test.each([
@@ -716,7 +732,7 @@ describe('MCP Events', () => {
     ],
     ['fails', () => new Response('unavailable', { status: 503 })],
     [
-      'answers outside ChatGPT\'s profile',
+      "answers outside ChatGPT's profile",
       () => Response.json({ jsonrpc: '2.0', id: 1, result: LISTED }),
     ],
   ])(
@@ -732,19 +748,22 @@ describe('MCP Events', () => {
       expect(response.status).toBe(200);
       expect((await response.json()).result.capabilities).toEqual({
         tools: {},
+        prompts: {},
       });
     }
   );
 
   test('initialize leaves the events capability out when the public MCP server does not answer in time', async () => {
     // The probe's deadline, already passed.
+    const originalTimeout = AbortSignal.timeout;
     const timeout = vi
       .spyOn(AbortSignal, 'timeout')
-      .mockImplementation(() => AbortSignal.abort());
-    vi.stubGlobal(
-      'fetch',
+      .mockImplementation((ms) =>
+        ms === 5_000 ? AbortSignal.abort() : originalTimeout(ms)
+      );
+    stubRoxFetch(
       (_input: Request | string, init?: RequestInit) =>
-        new Promise((_resolve, reject) => {
+        new Promise<Response>((_resolve, reject) => {
           const signal = init?.signal;
           if (signal?.aborted) reject(signal.reason);
           signal?.addEventListener('abort', () => reject(signal.reason));
@@ -757,11 +776,12 @@ describe('MCP Events', () => {
     expect(timeout).toHaveBeenCalledWith(5_000);
     expect((await response.json()).result.capabilities).toEqual({
       tools: {},
+      prompts: {},
     });
     timeout.mockRestore();
   });
 
-  test('an initialize too large to peek at makes no probe and offers tools only', async () => {
+  test('an initialize too large to peek at makes no probe and offers tools and prompts only', async () => {
     const forwarded = stubPublicMcp(() =>
       Response.json({
         jsonrpc: '2.0',
@@ -785,6 +805,7 @@ describe('MCP Events', () => {
     expect(forwarded).toHaveLength(0);
     expect((await response.json()).result.capabilities).toEqual({
       tools: {},
+      prompts: {},
     });
   });
 
@@ -1026,16 +1047,13 @@ describe('MCP Events', () => {
 
   test('a bearer Rox refuses while opening a person token is answered with a 401', async () => {
     const asked: string[] = [];
-    vi.stubGlobal(
-      'fetch',
-      async (input: Request | string, init?: RequestInit) => {
-        const request = new Request(input, init);
-        asked.push(new URL(request.url).pathname);
-        return new Response(JSON.stringify({ error: 'invalid_token' }), {
-          status: 401,
-        });
-      }
-    );
+    stubRoxFetch(async (input: Request | string, init?: RequestInit) => {
+      const request = new Request(input, init);
+      asked.push(new URL(request.url).pathname);
+      return new Response(JSON.stringify({ error: 'invalid_token' }), {
+        status: 401,
+      });
+    });
     const handle = createHandler(parseConfig(BINDINGS));
 
     const response = await handle(
@@ -1234,7 +1252,9 @@ describe('operation profiles', () => {
     const base = await revision([profile]);
     expect(base).toMatch(/^[0-9a-f]{12}$/);
     expect(
-      await revision([{ ...profile, approval: { channel, key: btoa('t'.repeat(32)) } }])
+      await revision([
+        { ...profile, approval: { channel, key: btoa('t'.repeat(32)) } },
+      ])
     ).toBe(base);
     expect(
       await revision([{ ...profile, operations: ['Document.delete'] }])
@@ -1303,31 +1323,29 @@ describe('operation profiles', () => {
     };
     let approved = false;
     let used = false;
-    stubRoxFetch(
-      async (input: Request | string, init?: RequestInit) => {
-        const request = new Request(input, init);
-        const path = new URL(request.url).pathname;
-        requests.push(request.method + ' ' + path);
-        if (path === route) {
-          cards.push(await request.json());
-          return Response.json({ ...state, status: 'open' }, { status: 201 });
-        }
-        if (path === route + '/' + requestId + '/use') {
-          if (!approved || used)
-            return Response.json(
-              { code: used ? 'already_used' : 'not_approved' },
-              { status: 409 }
-            );
-          used = true;
-          return Response.json({
-            ...state,
-            status: 'approved',
-            usedAt: '2029-12-31T23:59:00Z',
-          });
-        }
-        return Response.json({});
+    stubRoxFetch(async (input: Request | string, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const path = new URL(request.url).pathname;
+      requests.push(request.method + ' ' + path);
+      if (path === route) {
+        cards.push(await request.json());
+        return Response.json({ ...state, status: 'open' }, { status: 201 });
       }
-    );
+      if (path === route + '/' + requestId + '/use') {
+        if (!approved || used)
+          return Response.json(
+            { code: used ? 'already_used' : 'not_approved' },
+            { status: 409 }
+          );
+        used = true;
+        return Response.json({
+          ...state,
+          status: 'approved',
+          usedAt: '2029-12-31T23:59:00Z',
+        });
+      }
+      return Response.json({});
+    });
     const { call, fields } = setup(
       [profile, { ...profile, bearerHash: hash(other) }],
       'method'

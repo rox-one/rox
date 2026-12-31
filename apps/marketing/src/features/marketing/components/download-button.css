@@ -1,0 +1,21 @@
+.rx-copy-desktop {
+  display: grid;
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--rx-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.rx-copy-desktop button {
+  min-height: 44px;
+  color: var(--rx-ink);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  cursor: pointer;
+}
+.rx-copy-desktop span {
+  user-select: all;
+}

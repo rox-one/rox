@@ -5,6 +5,7 @@ import { storageServiceClient } from '@service-storage/client';
 import {
   keepPreviousData,
   type QueryClient,
+  queryOptions,
   useQuery,
   useQueryClient,
 } from '@tanstack/solid-query';
@@ -145,6 +146,21 @@ export async function fetchPlaces(client: QueryClient, ids: readonly string[]) {
   return { known, failed };
 }
 
+function relatedPlacesOptions(client: QueryClient, ids: readonly string[]) {
+  return queryOptions({
+    queryKey: ['block-md', 'related-places', ids],
+    queryFn: () => fetchPlaces(client, ids),
+    enabled: ids.length > 0,
+    // Adding a block must not blank the names already shown.
+    placeholderData: keepPreviousData,
+    staleTime: RELATED_REFRESH_MS,
+    // Places are kept, so this only checks access to their documents again
+    // and retries the lookups that failed.
+    refetchInterval: RELATED_REFRESH_MS,
+    refetchOnWindowFocus: true,
+  });
+}
+
 /**
  * Names the blocks a relation points at: a block of the open document by its
  * text, any other by its document. The names come from what this reader can
@@ -159,18 +175,7 @@ export function createBlockNames(source: {
     equals: (a, b) => a.join() === b.join(),
   });
   const client = useQueryClient();
-  const places = useQuery(() => ({
-    queryKey: ['block-md', 'related-places', ids()],
-    queryFn: async () => await fetchPlaces(client, ids()),
-    enabled: ids().length > 0,
-    // Adding a block must not blank the names already shown.
-    placeholderData: keepPreviousData,
-    staleTime: RELATED_REFRESH_MS,
-    // Places are kept, so this only checks access to their documents again
-    // and retries the lookups that failed.
-    refetchInterval: RELATED_REFRESH_MS,
-    refetchOnWindowFocus: true,
-  }));
+  const places = useQuery(() => relatedPlacesOptions(client, ids()));
   const texts = createMemo(
     () => new Map(source.outline().map((row) => [row.id, row.text]))
   );

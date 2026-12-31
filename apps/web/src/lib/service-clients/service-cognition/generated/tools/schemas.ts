@@ -1612,15 +1612,13 @@ export const ConfigureHomeWidgetsResponse = z.object({
           drafts: z.boolean().optional(),
           rows: z.number().int().gte(0).lte(255).optional(),
         }),
-        z
-          .any()
-          .default({
-            incoming: true,
-            needsReply: true,
-            brief: true,
-            drafts: true,
-            rows: 5,
-          })
+        z.any().default({
+          incoming: true,
+          needsReply: true,
+          brief: true,
+          drafts: true,
+          rows: 5,
+        })
       )
       .optional(),
     sessions: z
@@ -22988,15 +22986,13 @@ export const ReadHomeWidgetsResponse = z.object({
           drafts: z.boolean().optional(),
           rows: z.number().int().gte(0).lte(255).optional(),
         }),
-        z
-          .any()
-          .default({
-            incoming: true,
-            needsReply: true,
-            brief: true,
-            drafts: true,
-            rows: 5,
-          })
+        z.any().default({
+          incoming: true,
+          needsReply: true,
+          brief: true,
+          drafts: true,
+          rows: 5,
+        })
       )
       .optional(),
     sessions: z
@@ -27127,6 +27123,7 @@ export const SymbolReferences = z.object({
   references: z.array(z.object({ symbol: z.string(), reference: z.string() })),
   omitted: z.array(z.string()),
   unknown: z.array(z.string()),
+  suggestions: z.record(z.array(z.string())).optional(),
 });
 
 export const ChangePermissions = z

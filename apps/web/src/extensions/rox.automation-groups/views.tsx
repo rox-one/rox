@@ -1,5 +1,6 @@
 // SolidJS views for `rox.automation-groups` using @rox-one/extension-sdk/ui.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -51,7 +52,7 @@ export function AutomationGroupsPanel(props: ComponentProps) {
   };
 
   createEffect(() => {
-    void hydrate();
+    fireAndForget(hydrate(), 'rox.automation-groups');
   });
 
   const persist = async (next: AutomationGroup[]) => {
@@ -72,7 +73,10 @@ export function AutomationGroupsPanel(props: ComponentProps) {
     }
     setNewGroupName('');
     setFeedback(t('status_group_created', { name: clean }));
-    void persist(createGroup(groups(), clean, Date.now()));
+    fireAndForget(
+      persist(createGroup(groups(), clean, Date.now())),
+      'rox.automation-groups'
+    );
   };
 
   const handleCommitRename = (groupId: string) => {
@@ -84,21 +88,33 @@ export function AutomationGroupsPanel(props: ComponentProps) {
     setRenameTargetId(null);
     setRenameDraft('');
     setFeedback(t('status_group_renamed', { name: clean }));
-    void persist(renameGroup(groups(), groupId, clean));
+    fireAndForget(
+      persist(renameGroup(groups(), groupId, clean)),
+      'rox.automation-groups'
+    );
   };
 
   const handleMove = (itemId: string, targetGroupId: string) => {
-    void persist(moveAutomationItem(groups(), itemId, targetGroupId));
+    fireAndForget(
+      persist(moveAutomationItem(groups(), itemId, targetGroupId)),
+      'rox.automation-groups'
+    );
     setFeedback(t('status_item_moved'));
   };
 
   const handlePauseAll = (groupId: string) => {
-    void persist(setGroupState(groups(), groupId, 'paused'));
+    fireAndForget(
+      persist(setGroupState(groups(), groupId, 'paused')),
+      'rox.automation-groups'
+    );
     setFeedback(t('status_group_paused'));
   };
 
   const handleResumeAll = (groupId: string) => {
-    void persist(setGroupState(groups(), groupId, 'active'));
+    fireAndForget(
+      persist(setGroupState(groups(), groupId, 'active')),
+      'rox.automation-groups'
+    );
     setFeedback(t('status_group_resumed'));
   };
 
@@ -329,7 +345,7 @@ export function AutomationGroupsPanel(props: ComponentProps) {
           confirmLabel={t('action_confirm_run_all')}
           cancelLabel={t('action_cancel')}
           onConfirm={() => {
-            void handleConfirmRunAll();
+            fireAndForget(handleConfirmRunAll(), 'rox.automation-groups');
           }}
         />
       </Panel.Body>

@@ -1,4 +1,5 @@
 // Settings preview view for `rox.theme-liquid-glass`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -35,7 +36,7 @@ export function PreviewPage(props: ComponentProps) {
   const handleSelect = (next: string) => {
     const normalized = normalizeVariantId(next);
     setSelectedId(normalized);
-    void defaultVariant.set(normalized);
+    fireAndForget(defaultVariant.set(normalized), 'rox.theme-liquid-glass');
   };
 
   return (

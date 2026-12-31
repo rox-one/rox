@@ -24,16 +24,20 @@ pub fn decode_view(view: &Value) -> Result<View, String> {
             without_content(&error.into_inner().to_string())
         )
     })?;
-    if let Some(state) = &decoded.state {
-        if let Some(problem) = state_map_problem(state) {
-            return Err(problem);
-        }
+    if let Some(state) = &decoded.state
+        && let Some(problem) = state_map_problem(state)
+    {
+        return Err(problem);
     }
     let mut choices = 0;
     let mut nodes = 0;
-    if let Some(problem) =
-        widgets_problem(&decoded.widgets, "view.widgets", 1, &mut nodes, &mut choices)
-    {
+    if let Some(problem) = widgets_problem(
+        &decoded.widgets,
+        "view.widgets",
+        1,
+        &mut nodes,
+        &mut choices,
+    ) {
         return Err(problem);
     }
     if choices > 1 {
@@ -173,9 +177,13 @@ fn widgets_problem(
                 options,
                 ..
             } => choice_problem(choice_id, prompt, options, &at, choices).err(),
-            Widget::Container { children, .. } => {
-                widgets_problem(children, &format!("{at}.children"), depth + 1, nodes, choices)
-            }
+            Widget::Container { children, .. } => widgets_problem(
+                children,
+                &format!("{at}.children"),
+                depth + 1,
+                nodes,
+                choices,
+            ),
             Widget::List { source, .. } => match source {
                 ListSource::Items { entities } => {
                     entities.iter().enumerate().find_map(|(item, entity)| {
@@ -200,9 +208,7 @@ fn widgets_problem(
                 ..
             } => nonempty_bounded(label, MAX_LABEL_CHARS, &format!("{at}.label"))
                 .or_else(|| bounded_text(value, MAX_LABEL_CHARS, &format!("{at}.value")))
-                .or_else(|| {
-                    opt_bounded(delta.as_deref(), MAX_LABEL_CHARS, &format!("{at}.delta"))
-                })
+                .or_else(|| opt_bounded(delta.as_deref(), MAX_LABEL_CHARS, &format!("{at}.delta")))
                 .or_else(|| opt_bounded(note.as_deref(), MAX_TEXT_CHARS, &format!("{at}.note")))
                 .or_else(|| opt_state_key(bind.as_deref(), &format!("{at}.bind"))),
             Widget::Table {
@@ -233,14 +239,13 @@ fn widgets_problem(
                 let hi = max.map_or(100.0, |v| v.into_inner());
                 opt_bounded(label.as_deref(), MAX_LABEL_CHARS, &format!("{at}.label"))
                     .or_else(|| opt_bounded(unit.as_deref(), MAX_UNIT_CHARS, &format!("{at}.unit")))
-                    .or_else(|| {
-                        (hi <= lo).then(|| format!("{at}.max should be greater than min"))
-                    })
+                    .or_else(|| (hi <= lo).then(|| format!("{at}.max should be greater than min")))
                     .or_else(|| opt_state_key(bind.as_deref(), &format!("{at}.bind")))
             }
             Widget::Callout { title, body, .. } => {
-                opt_bounded(title.as_deref(), MAX_LABEL_CHARS, &format!("{at}.title"))
-                    .or_else(|| nonempty_bounded(body, MAX_STATE_STRING_CHARS, &format!("{at}.body")))
+                opt_bounded(title.as_deref(), MAX_LABEL_CHARS, &format!("{at}.title")).or_else(
+                    || nonempty_bounded(body, MAX_STATE_STRING_CHARS, &format!("{at}.body")),
+                )
             }
             Widget::Tabs {
                 title,
@@ -259,9 +264,17 @@ fn widgets_problem(
             ),
             Widget::Details {
                 summary, children, ..
-            } => nonempty_bounded(summary, MAX_LABEL_CHARS, &format!("{at}.summary")).or_else(
-                || widgets_problem(children, &format!("{at}.children"), depth + 1, nodes, choices),
-            ),
+            } => {
+                nonempty_bounded(summary, MAX_LABEL_CHARS, &format!("{at}.summary")).or_else(|| {
+                    widgets_problem(
+                        children,
+                        &format!("{at}.children"),
+                        depth + 1,
+                        nodes,
+                        choices,
+                    )
+                })
+            }
             Widget::Steps { title, items } => steps_problem(title.as_deref(), items, &at),
             Widget::Code {
                 code,
@@ -280,13 +293,9 @@ fn widgets_problem(
                 bounded_text(patch, MAX_DIFF_CHARS, &format!("{at}.patch"))
                     .or_else(|| opt_bounded(path.as_deref(), MAX_TEXT_CHARS, &format!("{at}.path")))
             }
-            Widget::KeyValue { title, entries } => {
-                kv_problem(title.as_deref(), entries, &at)
-            }
+            Widget::KeyValue { title, entries } => kv_problem(title.as_deref(), entries, &at),
             Widget::Badge { text, .. } => nonempty_bounded(text, 80, &format!("{at}.text")),
-            Widget::Divider { label } => {
-                opt_bounded(label.as_deref(), 120, &format!("{at}.label"))
-            }
+            Widget::Divider { label } => opt_bounded(label.as_deref(), 120, &format!("{at}.label")),
             Widget::Button { label, action, .. } => {
                 nonempty_bounded(label, MAX_LABEL_CHARS, &format!("{at}.label"))
                     .or_else(|| action.as_ref().and_then(|act| action_problem(act, &at)))
@@ -309,13 +318,7 @@ fn widgets_problem(
                 label,
                 placeholder,
                 options,
-            } => select_problem(
-                bind,
-                label.as_deref(),
-                placeholder.as_deref(),
-                options,
-                &at,
-            ),
+            } => select_problem(bind, label.as_deref(), placeholder.as_deref(), options, &at),
             Widget::Toggle { bind, label } => state_key_problem(bind, &format!("{at}.bind"))
                 .or_else(|| nonempty_bounded(label, MAX_LABEL_CHARS, &format!("{at}.label"))),
             Widget::Slider {
@@ -394,9 +397,11 @@ fn table_problem(
         ));
     }
     for (index, column) in columns.iter().enumerate() {
-        if let Some(problem) =
-            bounded_text(column, MAX_LABEL_CHARS, &format!("{place}.columns[{index}]"))
-        {
+        if let Some(problem) = bounded_text(
+            column,
+            MAX_LABEL_CHARS,
+            &format!("{place}.columns[{index}]"),
+        ) {
             return Some(problem);
         }
     }
@@ -464,12 +469,10 @@ fn tabs_problem(
             return Some(problem);
         }
     }
-    if let Some(active) = active {
-        if !seen.contains(active) {
-            return Some(format!(
-                "{place}.active should match one of the tab values"
-            ));
-        }
+    if let Some(active) = active
+        && !seen.contains(active)
+    {
+        return Some(format!("{place}.active should match one of the tab values"));
     }
     None
 }
@@ -483,13 +486,16 @@ fn steps_problem(title: Option<&str>, items: &[StepItem], place: &str) -> Option
     }
     for (index, item) in items.iter().enumerate() {
         let at = format!("{place}.items[{index}]");
-        if let Some(problem) = nonempty_bounded(&item.title, MAX_LABEL_CHARS, &format!("{at}.title"))
+        if let Some(problem) =
+            nonempty_bounded(&item.title, MAX_LABEL_CHARS, &format!("{at}.title"))
         {
             return Some(problem);
         }
-        if let Some(problem) =
-            opt_bounded(item.detail.as_deref(), MAX_TEXT_CHARS, &format!("{at}.detail"))
-        {
+        if let Some(problem) = opt_bounded(
+            item.detail.as_deref(),
+            MAX_TEXT_CHARS,
+            &format!("{at}.detail"),
+        ) {
             return Some(problem);
         }
     }
@@ -528,9 +534,11 @@ fn select_problem(
     if let Some(problem) = opt_bounded(label, MAX_LABEL_CHARS, &format!("{place}.label")) {
         return Some(problem);
     }
-    if let Some(problem) =
-        opt_bounded(placeholder, MAX_LABEL_CHARS, &format!("{place}.placeholder"))
-    {
+    if let Some(problem) = opt_bounded(
+        placeholder,
+        MAX_LABEL_CHARS,
+        &format!("{place}.placeholder"),
+    ) {
         return Some(problem);
     }
     if let Some(problem) = within(options.len(), 1, MAX_SELECT_OPTIONS, place, "options").err() {
@@ -547,8 +555,7 @@ fn select_problem(
         if !seen.insert(option.value.as_str()) {
             return Some(format!("{at}.value should differ from the other options"));
         }
-        if let Some(problem) =
-            bounded_text(&option.label, MAX_LABEL_CHARS, &format!("{at}.label"))
+        if let Some(problem) = bounded_text(&option.label, MAX_LABEL_CHARS, &format!("{at}.label"))
         {
             return Some(problem);
         }
@@ -586,10 +593,8 @@ fn segmented_bar_problem(
 fn action_problem(action: &ButtonAction, place: &str) -> Option<String> {
     let at = format!("{place}.action");
     match action {
-        ButtonAction::SetState { key, value } => {
-            state_key_problem(key, &format!("{at}.key"))
-                .or_else(|| state_value_problem(value, &format!("{at}.value")))
-        }
+        ButtonAction::SetState { key, value } => state_key_problem(key, &format!("{at}.key"))
+            .or_else(|| state_value_problem(value, &format!("{at}.value"))),
         ButtonAction::ResetState => None,
         ButtonAction::SubmitChoice { choice_id, values } => {
             if !regex_is_match!(r"^[a-z0-9][a-z0-9-]{0,63}$", choice_id) {
@@ -597,8 +602,7 @@ fn action_problem(action: &ButtonAction, place: &str) -> Option<String> {
                     "{at}.choiceId should be 1 to 64 lower-case letters, digits or \"-\""
                 ));
             }
-            if let Some(problem) =
-                within(values.len(), 1, MAX_CHOICE_OPTIONS, &at, "values").err()
+            if let Some(problem) = within(values.len(), 1, MAX_CHOICE_OPTIONS, &at, "values").err()
             {
                 return Some(problem);
             }
@@ -611,8 +615,9 @@ fn action_problem(action: &ButtonAction, place: &str) -> Option<String> {
             }
             None
         }
-        ButtonAction::OpenUrl { url } => (!is_safe_https_url(url))
-            .then(|| format!("{at}.url should be an https address")),
+        ButtonAction::OpenUrl { url } => {
+            (!is_safe_https_url(url)).then(|| format!("{at}.url should be an https address"))
+        }
     }
 }
 

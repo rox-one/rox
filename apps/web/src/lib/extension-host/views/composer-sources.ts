@@ -4,6 +4,7 @@
  * (past {@link COMPOSER_SOURCE_DEADLINE_MS}) or fails shows an error row with
  * a retry, and the host's own groups stay where they are.
  */
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComposerRole, ComposerSourceRow } from '@rox-one/extension-sdk';
 import { type Accessor, createEffect, createSignal, on } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
@@ -71,17 +72,20 @@ export function createComposerSourceGroups(input: {
     const token = (generation.get(key) ?? 0) + 1;
     generation.set(key, token);
     setGroups((group) => group.key === key, 'status', 'loading');
-    void queryComposerGroup(host, key, {
-      role: input.role,
-      query,
-      sessionId: input.sessionId?.(),
-    }).then((answer) => {
-      if (generation.get(key) !== token) return;
-      setGroups((group) => group.key === key, {
-        status: answer.status,
-        rows: answer.status === 'ready' ? answer.rows : [],
-      });
-    });
+    fireAndForget(
+      queryComposerGroup(host, key, {
+        role: input.role,
+        query,
+        sessionId: input.sessionId?.(),
+      }).then((answer) => {
+        if (generation.get(key) !== token) return;
+        setGroups((group) => group.key === key, {
+          status: answer.status,
+          rows: answer.status === 'ready' ? answer.rows : [],
+        });
+      }),
+      'composer-sources'
+    );
   };
 
   createEffect(

@@ -3761,24 +3761,23 @@ impl PublicProfileStore for InMemoryPublicProfileStore {
                 })
                 .map(|p| (p.id, p.created_at));
 
-            if let (Some((slug_id, _, _)), Some((page_id, _))) = (existing_by_slug, existing_page) {
-                if slug_id != page_id {
-                    return Err(PublicProfileError::VersionConflict {
-                        expected: 0,
-                        actual: 1,
-                    });
-                }
+            if let (Some((slug_id, _, _)), Some((page_id, _))) = (existing_by_slug, existing_page)
+                && slug_id != page_id
+            {
+                return Err(PublicProfileError::VersionConflict {
+                    expected: 0,
+                    actual: 1,
+                });
             }
-            if let Some((_, slug_entity_id, _)) = existing_by_slug {
-                if record.entity_id.is_some()
-                    && slug_entity_id.is_some()
-                    && slug_entity_id != record.entity_id
-                {
-                    return Err(PublicProfileError::VersionConflict {
-                        expected: 0,
-                        actual: 1,
-                    });
-                }
+            if let Some((_, slug_entity_id, _)) = existing_by_slug
+                && record.entity_id.is_some()
+                && slug_entity_id.is_some()
+                && slug_entity_id != record.entity_id
+            {
+                return Err(PublicProfileError::VersionConflict {
+                    expected: 0,
+                    actual: 1,
+                });
             }
 
             if let Some((existing_id, created_at)) = existing_page {

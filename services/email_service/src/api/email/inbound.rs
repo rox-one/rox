@@ -18,8 +18,11 @@
 //! - Verifies outbound sender ownership (`verify_outbound_sender`) so account A
 //!   can never send mail from account B's `@rox.one` address.
 
+#[cfg(test)]
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+#[cfg(test)]
+use std::sync::Mutex;
 
 use axum::{
     Json,
@@ -145,12 +148,14 @@ impl IntoResponse for InboundEmailError {
     }
 }
 
+#[cfg(test)]
 /// Deterministic in-memory directory & message store for inbound email delivery.
 #[derive(Default)]
 pub struct InMemoryInboundStore {
     state: Mutex<InMemoryInboundState>,
 }
 
+#[cfg(test)]
 #[derive(Default)]
 struct InMemoryInboundState {
     mailboxes_by_handle: HashMap<String, InboundMailboxRecord>,
@@ -163,6 +168,7 @@ struct InMemoryInboundState {
     sign_in_handles: HashSet<String>,
 }
 
+#[cfg(test)]
 impl InMemoryInboundStore {
     /// Creates an empty in-memory directory and message store.
     pub fn new() -> Self {
@@ -225,6 +231,7 @@ impl InMemoryInboundStore {
     }
 }
 
+#[cfg(test)]
 impl InboundMailboxLookup for InMemoryInboundStore {
     fn lookup_by_handle<'a>(
         &'a self,
@@ -289,6 +296,7 @@ impl InboundMailboxLookup for InMemoryInboundStore {
     }
 }
 
+#[cfg(test)]
 impl InboundMessageStore for InMemoryInboundStore {
     fn deliver_idempotent<'a>(
         &'a self,
@@ -771,6 +779,7 @@ pub(crate) async fn handler(
     Ok(Json(response))
 }
 
+#[cfg(test)]
 /// Computes the lowercase hex RFC 2104 HMAC-SHA256 signature over
 /// `"{timestamp_unix_secs}.{raw_body}"`.
 pub fn compute_inbound_signature(

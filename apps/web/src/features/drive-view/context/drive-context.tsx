@@ -12,6 +12,7 @@ import type { DriveListSource, DriveSidebarSource } from './drive-source';
 export type DriveHostActions = {
   userId: Accessor<string | undefined>;
   canOpenNewSplit: Accessor<boolean>;
+  canReadAsBook: Accessor<boolean>;
   openEntity: (
     entity: EntityData,
     event?: MouseEvent,

@@ -1,12 +1,4 @@
-import {
-  type Accessor,
-  createEffect,
-  For,
-  type JSX,
-  on,
-  type ParentProps,
-  Show,
-} from 'solid-js';
+import { type Accessor, For, type JSX, type ParentProps, Show } from 'solid-js';
 import type { SiteIconName } from '../../../core/site-links';
 import { SiteIcon } from '../../SiteIcon';
 import { createScene } from '../createScene';
@@ -32,13 +24,18 @@ export function Story(props: {
   /** Works in Rox later. */
   soon?: boolean;
   beats: number;
+  rest?: number;
   class?: string;
   foot?: JSX.Element;
-  children: (at: At, beat: Accessor<number>) => JSX.Element;
+  children: (
+    at: At,
+    beat: Accessor<number>,
+    go: (step: number) => void
+  ) => JSX.Element;
 }) {
   const scene = createScene({
     steps: props.beats + 1,
-    rest: props.beats,
+    rest: props.rest ?? props.beats,
     interval: 1200,
   });
   return (
@@ -56,7 +53,7 @@ export function Story(props: {
         </p>
       </Show>
       <div class="rs-story-body">
-        {props.children((beat) => scene.step() >= beat, scene.step)}
+        {props.children((beat) => scene.step() >= beat, scene.step, scene.go)}
       </div>
       {props.foot}
     </div>
@@ -203,37 +200,20 @@ export function Bar(props: { value: number; tone?: string }) {
   );
 }
 
-/** A button of the drawing that the story presses by itself. */
+/** A local action. Keyboard and pointer activation share the native click. */
 export function Press(props: {
   text: string;
-  done?: string;
   on: boolean;
-  about?: string;
+  onPress: (trigger: HTMLButtonElement) => void;
 }) {
-  let button!: HTMLSpanElement;
-  createEffect(
-    on(
-      () => props.on,
-      (pressed) => {
-        if (pressed)
-          button.animate?.(
-            { scale: [1, 0.92, 1] },
-            { duration: 320, easing: 'ease-out' }
-          );
-      },
-      { defer: true }
-    )
-  );
   return (
-    <span
+    <button
+      type="button"
       class="rs-press"
       data-on={props.on}
-      ref={(element) => {
-        button = element;
-        hint(() => props.about ?? props.text)(element);
-      }}
+      onClick={(event) => props.onPress(event.currentTarget)}
     >
-      {props.on ? (props.done ?? props.text) : props.text}
-    </span>
+      {props.text}
+    </button>
   );
 }

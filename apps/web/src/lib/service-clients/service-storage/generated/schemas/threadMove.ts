@@ -14,8 +14,10 @@ export interface ThreadMove {
    * @nullable
    */
   block_id?: string | null;
-  /** Document that now holds the marked text or block. The discussion's own
-document puts a detached discussion back on its text. */
+  /**
+   * Document that now holds the marked text or block. The discussion's own
+   * document puts a detached discussion back on its text.
+   */
   document_id: string;
   /**
    * Mark that covers the text there, for a discussion on text.

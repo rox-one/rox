@@ -15,6 +15,7 @@ import {
   syncKbLocalFolderDeltas,
   unregisterKbLocalFolder,
 } from '@app/lib/tauri/kb-local-index';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import { storageServiceClient } from '@service-storage/client';
 import { createSignal } from 'solid-js';
@@ -277,7 +278,10 @@ export function createKbLocalFolderSync(
       stopped = true;
       users -= 1;
       if (users === 0 && listening) {
-        void listening.then((stop) => stop());
+        fireAndForget(
+          listening.then((stop) => stop()),
+          'kb'
+        );
         listening = undefined;
       }
     };

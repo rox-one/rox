@@ -26,8 +26,7 @@ use crate::parsers::pdf::parse_pdf_pages;
 use crate::{
     parsers::{
         ai::parse_ai_text, blocks::index_block, fig::parse_fig_pages,
-        markdown::parse_markdown_legacy,
-        psd::parse_psd_text, text::decode_text,
+        markdown::parse_markdown_legacy, psd::parse_psd_text, text::decode_text,
     },
     process::document::document_info::{DocumentInfo, IndexableDocument, get_document_info},
     process::properties::to_indexed_properties,

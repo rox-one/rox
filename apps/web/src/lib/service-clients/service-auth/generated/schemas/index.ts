@@ -167,6 +167,8 @@ export * from './initGmailLinkParams.ts';
 export * from './initGmailLinkResponse.ts';
 export * from './initOutlookLinkParams.ts';
 export * from './initOutlookLinkResponse.ts';
+export * from './initYandexLinkParams.ts';
+export * from './initYandexLinkResponse.ts';
 export * from './inviteEntry.ts';
 export * from './inviteToTeamRequest.ts';
 export * from './joinTeamByInviteLinkResponse.ts';

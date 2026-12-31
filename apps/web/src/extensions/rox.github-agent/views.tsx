@@ -1,6 +1,7 @@
 // SolidJS views for `rox.github-agent` (B04): OAuth/connection readiness banner,
 // PR status & checks inspector, DiffView with line-range attach-to-agent action.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit, useHostTranslate } from '@rox-one/extension-sdk/ui';
 import {
@@ -197,7 +198,10 @@ export function GithubItemsPanel(props: ComponentProps): JSX.Element {
                 size="xs"
                 variant="secondary"
                 onClick={() => {
-                  void props.host.ui.open('settings');
+                  fireAndForget(
+                    props.host.ui.open('settings'),
+                    'rox.github-agent'
+                  );
                 }}
               >
                 {t('ui_open_settings')}

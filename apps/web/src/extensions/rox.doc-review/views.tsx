@@ -1,5 +1,6 @@
 // SolidJS views for `rox.doc-review` built strictly on `@rox-one/extension-sdk/ui`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -91,7 +92,12 @@ export function DocReviewAction(props: SlotProps<'pane-header-action'>) {
       variant="ghost"
       size="sm"
       data-testid="doc-review-pane-action"
-      onClick={() => void props.host.ui.open('doc-review-panel', target())}
+      onClick={() =>
+        fireAndForget(
+          props.host.ui.open('doc-review-panel', target()),
+          'rox.doc-review'
+        )
+      }
     >
       <span class="text-xs">{t('slot_doc_review_action')}</span>
       <Show when={openCount() > 0}>
@@ -440,7 +446,9 @@ export function DocReviewPanel(props: ComponentProps) {
                     size="sm"
                     disabled={busyId() === '__add__'}
                     data-testid="doc-review-add-btn"
-                    onClick={() => void handleAddComment()}
+                    onClick={() =>
+                      fireAndForget(handleAddComment(), 'rox.doc-review')
+                    }
                   >
                     {t('ui_action_add_comment')}
                   </Button>
@@ -539,7 +547,12 @@ export function DocReviewPanel(props: ComponentProps) {
                               size="sm"
                               disabled={isBusy()}
                               data-testid={`doc-review-reply-btn-${item.id}`}
-                              onClick={() => void handleReply(item)}
+                              onClick={() =>
+                                fireAndForget(
+                                  handleReply(item),
+                                  'rox.doc-review'
+                                )
+                              }
                             >
                               {t('ui_action_reply')}
                             </Button>
@@ -554,7 +567,12 @@ export function DocReviewPanel(props: ComponentProps) {
                             size="sm"
                             disabled={isBusy()}
                             data-testid={`doc-review-status-btn-${item.id}`}
-                            onClick={() => void handleToggleStatus(item)}
+                            onClick={() =>
+                              fireAndForget(
+                                handleToggleStatus(item),
+                                'rox.doc-review'
+                              )
+                            }
                           >
                             {item.status === 'open'
                               ? t('ui_action_resolve')
@@ -598,7 +616,9 @@ export function DocReviewPanel(props: ComponentProps) {
                     size="sm"
                     disabled={busyId() === '__import__'}
                     data-testid="doc-review-import-btn"
-                    onClick={() => void handleImport()}
+                    onClick={() =>
+                      fireAndForget(handleImport(), 'rox.doc-review')
+                    }
                   >
                     {t('ui_action_import')}
                   </Button>
@@ -643,7 +663,9 @@ export function DocReviewPanel(props: ComponentProps) {
                   variant="secondary"
                   size="sm"
                   data-testid="doc-review-copy-export"
-                  onClick={() => void handleCopyExport()}
+                  onClick={() =>
+                    fireAndForget(handleCopyExport(), 'rox.doc-review')
+                  }
                 >
                   {t('ui_action_copy_export')}
                 </Button>

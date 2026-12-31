@@ -304,6 +304,7 @@ function useMarkdownSnapshotIngest(
 }
 
 export type MarkdownDocumentContentProps = MarkdownSnapshotIngestOptions & {
+  allowTabLinks?: boolean;
   hotkeyScope?: string;
   autoFocus?: boolean;
   /** The folder this document is read in as a book, if any. */
@@ -553,6 +554,7 @@ export function MarkdownDocumentContent(props: MarkdownDocumentContentProps) {
               }}
             >
               <BlockOutline
+                allowTabLinks={props.allowTabLinks}
                 documentId={documentId}
                 split={split()}
                 toggleSplit={wide() ? () => setExpanded((v) => !v) : undefined}

@@ -2,7 +2,6 @@ import Check from '@icon/system/regular/check.svg';
 import Minus from '@icon/system/regular/minus.svg';
 import Plus from '@icon/system/regular/plus.svg';
 import { createSignal, For, Show } from 'solid-js';
-import { ctaHref, handleCtaClick } from '../../../../app/utils/utilCta';
 import { OPEN } from '../../core/availability';
 import { formatUsd } from '../../core/format-usd';
 import {
@@ -10,6 +9,7 @@ import {
   type BillingPeriod,
   type CatalogPlan,
   canPurchase,
+  FREE_AI,
   PLAN_UNAVAILABLE,
   type PlanCatalog,
   type PlanValue,
@@ -21,6 +21,7 @@ import type { Tone } from '../../core/tones';
 import { slideMark } from '../../motion/behaviours';
 import { loadAnime, loadSpring, onEngine } from '../../motion/engines';
 import { Roll } from '../../motion/Roll';
+import { SignupButton } from '../SignupButton';
 import './plans.css';
 
 const TONES: Record<string, Tone> = {
@@ -38,7 +39,6 @@ function AiShare(props: { share: number | undefined }) {
           <i
             classList={{
               full: index < (props.share ?? 0),
-              some: index === 0 && props.share === undefined,
             }}
           />
         )}
@@ -61,7 +61,6 @@ function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
           { draw: ['0 0', '0 1'], duration: 420, delay: stagger(80) },
           160
         );
-        // The free plan fills less than one bar.
         const bars = card.querySelectorAll('.rx-plan-ai .full');
         if (bars.length)
           time.add(
@@ -93,7 +92,7 @@ function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
   const note = () => {
     if (!available()) return PLAN_UNAVAILABLE;
     if (buyable()) return props.plan.note;
-    return canPurchase(props.plan) ? 'Оплата скоро откроется' : undefined;
+    return undefined;
   };
   return (
     <article
@@ -118,19 +117,18 @@ function PlanCard(props: { plan: CatalogPlan; period: BillingPeriod }) {
         </Show>
       </p>
       <Show when={canPurchase(props.plan) && !buyable()}>
-        <span class="rx-button rx-button-line rx-plan-soon">Скоро</span>
+        <span class="rx-plan-soon">Скоро</span>
       </Show>
       <Show when={buyable()}>
-        <a
-          class="rx-button"
-          classList={{ 'rx-button-line': props.plan.id !== 'pro' }}
-          href={ctaHref()}
-          onClick={(event) => handleCtaClick(event, props.plan.event)}
-        >
-          {props.plan.cta}
-        </a>
+        <SignupButton
+          event={props.plan.event}
+          label={props.plan.cta}
+          line={props.plan.id !== 'pro'}
+        />
       </Show>
-      <AiShare share={props.plan.aiShare} />
+      <Show when={props.plan.aiShare !== undefined}>
+        <AiShare share={props.plan.aiShare} />
+      </Show>
       <ul>
         <For each={props.plan.features}>
           {(feature) => (
@@ -184,17 +182,43 @@ function Periods(props: {
 export function PlanCards(props: { catalog: PlanCatalog }) {
   const [period, setPeriod] = createSignal<BillingPeriod>('year');
   const saving = () => annualSaving(props.catalog);
-  return (
+  const plans = () => (
     <>
       <Show when={saving()}>
         <Periods period={period()} saving={saving()} onChoose={setPeriod} />
       </Show>
       <div class="rx-plans">
-        <For each={props.catalog.plans}>
+        <For
+          each={props.catalog.plans.filter(
+            (plan) => OPEN.billing || plan.id !== 'free'
+          )}
+        >
           {(plan) => <PlanCard plan={plan} period={period()} />}
         </For>
       </div>
     </>
+  );
+  return (
+    <Show when={!OPEN.billing} fallback={plans()}>
+      <div class="rx-current-plan">
+        <Show when={props.catalog.plans.find((plan) => plan.id === 'free')}>
+          {(free) => <PlanCard plan={free()} period="month" />}
+        </Show>
+        <div class="rx-free-usage">
+          <h3>Как расходуется лимит ИИ</h3>
+          <p>{FREE_AI.usage}</p>
+          <p>{FREE_AI.exhausted}</p>
+          <p>{FREE_AI.api}</p>
+        </div>
+      </div>
+      <details class="rx-matrix rx-preview-plans">
+        <summary>
+          <span>Предварительные условия Pro, Business и Max</span>
+          <Plus width="16" height="16" aria-hidden="true" />
+        </summary>
+        {plans()}
+      </details>
+    </Show>
   );
 }
 
@@ -230,7 +254,11 @@ export function PlanMatrix(props: { catalog: PlanCatalog }) {
   return (
     <details class="rx-matrix">
       <summary>
-        <span>Сравнить тарифы подробно</span>
+        <span>
+          {OPEN.billing
+            ? 'Сравнить тарифы подробно'
+            : 'Сравнить Free с будущими тарифами'}
+        </span>
         <Plus width="16" height="16" aria-hidden="true" />
       </summary>
       {/* Scrolls sideways on phones; focusable so the keyboard can scroll it. */}

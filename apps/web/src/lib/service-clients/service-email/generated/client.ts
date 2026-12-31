@@ -131,6 +131,7 @@ import type {
   UpsertScheduledRequest,
   UpsertScheduledResponse,
   WakeArrivals,
+  YandexFinishRequest,
 } from './schemas';
 
 const getHeaders = (
@@ -4008,6 +4009,64 @@ export const createLabel = async (
   } as createLabelResponse;
 };
 
+export type refreshLabelsResponse202 = {
+  data: EmptyResponse;
+  status: 202;
+};
+
+export type refreshLabelsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type refreshLabelsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type refreshLabelsResponseSuccess = refreshLabelsResponse202 & {
+  headers: Headers;
+};
+export type refreshLabelsResponseError = (
+  | refreshLabelsResponse401
+  | refreshLabelsResponse500
+) & {
+  headers: Headers;
+};
+
+export type refreshLabelsResponse =
+  | refreshLabelsResponseSuccess
+  | refreshLabelsResponseError;
+
+export const getRefreshLabelsUrl = () => {
+  return `/email/labels/refresh`;
+};
+
+/**
+ * @summary Reads Gmail's label list again for each Gmail inbox the caller owns or is
+a delegate of, at most once per inbox per five minutes. Gmail reports
+neither a new label nor a rename, so without new mail they reach Macro only
+when someone looks at labels. The reads are queued and the response returns
+at once; changed labels arrive the way other label changes do.
+ */
+export const refreshLabels = async (
+  options?: RequestInit
+): Promise<refreshLabelsResponse> => {
+  const res = await fetch(getRefreshLabelsUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: refreshLabelsResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as refreshLabelsResponse;
+};
+
 export type deleteLabelResponse204 = {
   data: EmptyResponse;
   status: 204;
@@ -4448,6 +4507,82 @@ export const imapDiscover = async (
     status: res.status,
     headers: res.headers,
   } as imapDiscoverResponse;
+};
+
+export type imapYandexFinishResponse200 = {
+  data: ImapConnectResponse;
+  status: 200;
+};
+
+export type imapYandexFinishResponse400 = {
+  data: ImapConnectionErrorResponse;
+  status: 400;
+};
+
+export type imapYandexFinishResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type imapYandexFinishResponse402 = {
+  data: ImapConnectionErrorResponse;
+  status: 402;
+};
+
+export type imapYandexFinishResponse403 = {
+  data: ImapConnectionErrorResponse;
+  status: 403;
+};
+
+export type imapYandexFinishResponse409 = {
+  data: ImapConnectionErrorResponse;
+  status: 409;
+};
+
+export type imapYandexFinishResponse503 = {
+  data: ImapConnectionErrorResponse;
+  status: 503;
+};
+
+export type imapYandexFinishResponseSuccess = imapYandexFinishResponse200 & {
+  headers: Headers;
+};
+export type imapYandexFinishResponseError = (
+  | imapYandexFinishResponse400
+  | imapYandexFinishResponse401
+  | imapYandexFinishResponse402
+  | imapYandexFinishResponse403
+  | imapYandexFinishResponse409
+  | imapYandexFinishResponse503
+) & {
+  headers: Headers;
+};
+
+export type imapYandexFinishResponse =
+  | imapYandexFinishResponseSuccess
+  | imapYandexFinishResponseError;
+
+export const getImapYandexFinishUrl = () => {
+  return `/email/links/imap/yandex/finish`;
+};
+
+export const imapYandexFinish = async (
+  yandexFinishRequest: YandexFinishRequest,
+  options?: RequestInit
+): Promise<imapYandexFinishResponse> => {
+  const res = await fetch(getImapYandexFinishUrl(), {
+    ...options,
+    ...jsonRequestOptions('POST', yandexFinishRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: imapYandexFinishResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as imapYandexFinishResponse;
 };
 
 export type imapSuggestionResponse200 = {
@@ -5182,6 +5317,75 @@ export const getMessageEml = async (
     status: res.status,
     headers: res.headers,
   } as getMessageEmlResponse;
+};
+
+export type getRecentReadReceiptsResponse200 = {
+  data: RecentReadReceiptPage;
+  status: 200;
+};
+
+export type getRecentReadReceiptsResponse400 = {
+  data: void;
+  status: 400;
+};
+
+export type getRecentReadReceiptsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getRecentReadReceiptsResponseSuccess =
+  getRecentReadReceiptsResponse200 & {
+    headers: Headers;
+  };
+export type getRecentReadReceiptsResponseError = (
+  | getRecentReadReceiptsResponse400
+  | getRecentReadReceiptsResponse401
+) & {
+  headers: Headers;
+};
+
+export type getRecentReadReceiptsResponse =
+  | getRecentReadReceiptsResponseSuccess
+  | getRecentReadReceiptsResponseError;
+
+export const getGetRecentReadReceiptsUrl = (
+  params?: GetRecentReadReceiptsParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/email/read-receipts?${stringifiedParams}`
+    : `/email/read-receipts`;
+};
+
+export const getRecentReadReceipts = async (
+  params?: GetRecentReadReceiptsParams,
+  options?: RequestInit
+): Promise<getRecentReadReceiptsResponse> => {
+  const res = await fetch(getGetRecentReadReceiptsUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getRecentReadReceiptsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getRecentReadReceiptsResponse;
 };
 
 export type patchSettingsResponse200 = {
@@ -6395,208 +6599,6 @@ export const getThreadReadReceipts = async (
   } as getThreadReadReceiptsResponse;
 };
 
-export type healthHandlerResponse200 = {
-  data: EmptyResponse;
-  status: 200;
-};
-
-export type healthHandlerResponseSuccess = healthHandlerResponse200 & {
-  headers: Headers;
-};
-
-export type healthHandlerResponse = healthHandlerResponseSuccess;
-
-export const getHealthHandlerUrl = () => {
-  return `/health`;
-};
-
-/**
- * @summary Health check
- */
-export const healthHandler = async (
-  options?: RequestInit
-): Promise<healthHandlerResponse> => {
-  const res = await fetch(getHealthHandlerUrl(), {
-    ...options,
-    method: 'GET',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: healthHandlerResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as healthHandlerResponse;
-};
-
-export type getReadReceiptPixelResponse200 = {
-  data: Blob;
-  status: 200;
-};
-
-export type getReadReceiptPixelResponseSuccess =
-  getReadReceiptPixelResponse200 & {
-    headers: Headers;
-  };
-
-export type getReadReceiptPixelResponse = getReadReceiptPixelResponseSuccess;
-
-export const getGetReadReceiptPixelUrl = (token: string) => {
-  return `/opens/${token}`;
-};
-
-/**
- * @summary Every request gets the same uncacheable pixel so the response reveals nothing
-about the token, and each open reaches the server.
- */
-export const getReadReceiptPixel = async (
-  token: string,
-  options?: RequestInit
-): Promise<getReadReceiptPixelResponse> => {
-  const res = await fetch(getGetReadReceiptPixelUrl(token), {
-    ...options,
-    method: 'GET',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.blob();
-  const data: getReadReceiptPixelResponse['data'] =
-    body as getReadReceiptPixelResponse['data'];
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as getReadReceiptPixelResponse;
-};
-
-export type refreshLabelsResponse202 = {
-  data: EmptyResponse;
-  status: 202;
-};
-
-export type refreshLabelsResponse401 = {
-  data: ErrorResponse;
-  status: 401;
-};
-
-export type refreshLabelsResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type refreshLabelsResponseSuccess = refreshLabelsResponse202 & {
-  headers: Headers;
-};
-export type refreshLabelsResponseError = (
-  | refreshLabelsResponse401
-  | refreshLabelsResponse500
-) & {
-  headers: Headers;
-};
-
-export type refreshLabelsResponse =
-  | refreshLabelsResponseSuccess
-  | refreshLabelsResponseError;
-
-export const getRefreshLabelsUrl = () => {
-  return `/email/labels/refresh`;
-};
-
-/**
- * @summary Reads Gmail's label list again for each Gmail inbox the caller owns or is
-a delegate of, at most once per inbox per five minutes. Gmail reports
-neither a new label nor a rename, so without new mail they reach Macro only
-when someone looks at labels. The reads are queued and the response returns
-at once; changed labels arrive the way other label changes do.
- */
-export const refreshLabels = async (
-  options?: RequestInit
-): Promise<refreshLabelsResponse> => {
-  const res = await fetch(getRefreshLabelsUrl(), {
-    ...options,
-    method: 'POST',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: refreshLabelsResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as refreshLabelsResponse;
-};
-
-export type getRecentReadReceiptsResponse200 = {
-  data: RecentReadReceiptPage;
-  status: 200;
-};
-
-export type getRecentReadReceiptsResponse400 = {
-  data: void;
-  status: 400;
-};
-
-export type getRecentReadReceiptsResponse401 = {
-  data: void;
-  status: 401;
-};
-
-export type getRecentReadReceiptsResponseSuccess =
-  getRecentReadReceiptsResponse200 & {
-    headers: Headers;
-  };
-export type getRecentReadReceiptsResponseError = (
-  | getRecentReadReceiptsResponse400
-  | getRecentReadReceiptsResponse401
-) & {
-  headers: Headers;
-};
-
-export type getRecentReadReceiptsResponse =
-  | getRecentReadReceiptsResponseSuccess
-  | getRecentReadReceiptsResponseError;
-
-export const getGetRecentReadReceiptsUrl = (
-  params?: GetRecentReadReceiptsParams
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/email/read-receipts?${stringifiedParams}`
-    : `/email/read-receipts`;
-};
-
-export const getRecentReadReceipts = async (
-  params?: GetRecentReadReceiptsParams,
-  options?: RequestInit
-): Promise<getRecentReadReceiptsResponse> => {
-  const res = await fetch(getGetRecentReadReceiptsUrl(params), {
-    ...options,
-    method: 'GET',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: getRecentReadReceiptsResponse['data'] = body
-    ? JSON.parse(body)
-    : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as getRecentReadReceiptsResponse;
-};
-
 export type getMessageReadReceiptEventsResponse200 = {
   data: ReadReceiptEventPage;
   status: 200;
@@ -6736,4 +6738,79 @@ export const recordMessageReadReceipt = async (
     status: res.status,
     headers: res.headers,
   } as recordMessageReadReceiptResponse;
+};
+
+export type healthHandlerResponse200 = {
+  data: EmptyResponse;
+  status: 200;
+};
+
+export type healthHandlerResponseSuccess = healthHandlerResponse200 & {
+  headers: Headers;
+};
+
+export type healthHandlerResponse = healthHandlerResponseSuccess;
+
+export const getHealthHandlerUrl = () => {
+  return `/health`;
+};
+
+/**
+ * @summary Health check
+ */
+export const healthHandler = async (
+  options?: RequestInit
+): Promise<healthHandlerResponse> => {
+  const res = await fetch(getHealthHandlerUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: healthHandlerResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as healthHandlerResponse;
+};
+
+export type getReadReceiptPixelResponse200 = {
+  data: Blob;
+  status: 200;
+};
+
+export type getReadReceiptPixelResponseSuccess =
+  getReadReceiptPixelResponse200 & {
+    headers: Headers;
+  };
+
+export type getReadReceiptPixelResponse = getReadReceiptPixelResponseSuccess;
+
+export const getGetReadReceiptPixelUrl = (token: string) => {
+  return `/opens/${token}`;
+};
+
+/**
+ * @summary Every request gets the same uncacheable pixel so the response reveals nothing
+about the token, and each open reaches the server.
+ */
+export const getReadReceiptPixel = async (
+  token: string,
+  options?: RequestInit
+): Promise<getReadReceiptPixelResponse> => {
+  const res = await fetch(getGetReadReceiptPixelUrl(token), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.blob();
+  const data: getReadReceiptPixelResponse['data'] =
+    body as getReadReceiptPixelResponse['data'];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getReadReceiptPixelResponse;
 };

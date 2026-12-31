@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -38,7 +39,7 @@ export function FinderPaneActionSlot(
       variant="ghost"
       aria-label={props.host.ui.t('slot_finder_pane_action')}
       data-testid="finder-pane-action-button"
-      onClick={() => void handleClick()}
+      onClick={() => fireAndForget(handleClick(), 'rox.directory-finder')}
     >
       {props.host.ui.t('ui_reveal_button')}
     </Button>
@@ -141,7 +142,9 @@ export function DirectoryFinderSettingsPage(
             size="sm"
             variant="primary"
             data-testid="finder-check-button"
-            onClick={() => void handleValidateAndReveal()}
+            onClick={() =>
+              fireAndForget(handleValidateAndReveal(), 'rox.directory-finder')
+            }
           >
             {props.host.ui.t('ui_check_path')}
           </Button>
@@ -150,7 +153,9 @@ export function DirectoryFinderSettingsPage(
               size="sm"
               variant="outline"
               data-testid="finder-copy-button"
-              onClick={() => void handleCopyNormalized()}
+              onClick={() =>
+                fireAndForget(handleCopyNormalized(), 'rox.directory-finder')
+              }
             >
               {props.host.ui.t('ui_copy_path')}
             </Button>

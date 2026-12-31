@@ -1,4 +1,17 @@
 export default {
+  demoInvitation:
+    'Try this example with fictional data. You can edit the draft before saving. No mailbox is required.',
+  demoOpen: 'Open sample task',
+  demoSkip: 'Start fresh',
+  demoSupportTitle: 'Check invoice delivery',
+  demoSupportBody:
+    'Invoice 184 went to an old address. Verify the updated contact, draft a reply and ask a manager to review it. Do not send it.',
+  demoContractTitle: 'Review section 4.2',
+  demoContractBody:
+    'Compare versions 2 and 3. The payment period changes from five to ten business days, starting when the acceptance certificate is signed.',
+  demoMeetingTitle: 'Check the mobile website',
+  demoMeetingBody:
+    'Anna will check sign-up and the mobile menu by Wednesday at 18:00. Attach screenshots ahead of the Thursday meeting.',
   add: 'Add',
   back: 'Back',
   addProperty: 'Add property',

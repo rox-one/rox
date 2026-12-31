@@ -2,7 +2,6 @@ import { AdditiveSlot } from '@app/lib/extension-host/views/extension-slot';
 import { t } from '@app/lib/i18n';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useSettingsTabAvailable } from '@core/constant/settingsTabsConfig';
-import { isMobile } from '@core/mobile/isMobile';
 import KeyIcon from '@icon/system/regular/key.svg';
 import { Button } from '@ui';
 import { type JSX, Match, Show, Switch } from 'solid-js';
@@ -40,6 +39,7 @@ function WithAccountScope(props: { children: JSX.Element }) {
 }
 
 type AccountHubViewProps = {
+  allowApiKeys: boolean;
   subTab: string;
   onSubTabChange: (subTab: string) => void;
 };
@@ -49,8 +49,7 @@ export function AccountHubView(props: AccountHubViewProps) {
   const { openSettings } = useSettingsState();
   const isAvailable = useSettingsTabAvailable();
   const hasApps = () => isAvailable('Downloads') || isAvailable('Native App');
-  const tabs = () =>
-    getVisibleSubTabs('account', { isMobile: isMobile(), hasApps: hasApps() });
+  const tabs = () => getVisibleSubTabs('account', { hasApps: hasApps() });
 
   return (
     <div class="flex h-full min-h-0 flex-col bg-panel">
@@ -76,7 +75,7 @@ export function AccountHubView(props: AccountHubViewProps) {
                 <SecurityDevices />
               </WithAccountScope>
               <AccountManagers />
-              <Show when={!isMobile() && isAvailable('API Keys')}>
+              <Show when={props.allowApiKeys && isAvailable('API Keys')}>
                 <SettingsPage title={t('settingsNav.accountApiKeysTitle')}>
                   <SettingsSection>
                     <SettingsCard>

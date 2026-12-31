@@ -1,5 +1,6 @@
 // SolidJS views for `rox.factory`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit, useHostTranslate } from '@rox-one/extension-sdk/ui';
 import {
@@ -212,7 +213,10 @@ export function FactoryPanel(props: ComponentProps): JSX.Element {
                   toLane: string;
                 }) => {
                   if (drop.kind === 'card' && drop.fromLane !== drop.toLane) {
-                    void handleMove(drop.id, drop.toLane);
+                    fireAndForget(
+                      handleMove(drop.id, drop.toLane),
+                      'rox.factory'
+                    );
                   }
                 }}
               >

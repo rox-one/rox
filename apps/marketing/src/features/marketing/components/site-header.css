@@ -353,3 +353,17 @@ a.rx-menu-link:hover > svg {
     font-size: 13px;
   }
 }
+
+@keyframes rx-reading {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@supports (animation-timeline: --rox-page) {
+  #app-scroll-root {
+    scroll-timeline-name: --rox-page;
+  }
+  #app-scroll-root .rx-progress {
+    animation: rx-reading auto linear both;
+    animation-timeline: --rox-page;
+  }
+}

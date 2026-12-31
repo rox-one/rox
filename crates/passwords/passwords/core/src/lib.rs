@@ -9,6 +9,10 @@ pub mod ports;
 pub mod service;
 pub mod trace_context;
 
+/// Shared test adapters use the same async trait expansion as the vault ports.
+#[cfg(any(test, feature = "test-utils"))]
+pub use async_trait::async_trait;
+
 #[cfg(test)]
 extern crate self as passwords_core;
 

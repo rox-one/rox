@@ -3,6 +3,7 @@ import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { getDisplayName } from '@core/user/displayName';
 import { tryRoxId } from '@core/user/roxId';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { lazy } from '@core/util/lazy';
 import { formatDateAndTime } from '@entity';
 import ShareIcon from '@icon/share.svg';
 import ArrowUpRightIcon from '@icon/system/regular/arrow-up-right.svg';
@@ -17,7 +18,6 @@ import {
   createMemo,
   createSignal,
   type JSX,
-  lazy,
   Show,
   Suspense,
 } from 'solid-js';

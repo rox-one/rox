@@ -306,7 +306,7 @@ test.skipIf(!available)(
     const { answer, spans } = await solveOn();
     expect(answer.outcome).toBe('injected');
     expect(answer.next).toBe(
-      "The token is in the form, but the page hasn't reacted: submit the form, then check the page."
+      "The token is in the form, but the page hasn't reacted: submit the form, then check the page. If it still shows the check, or says the check wasn't answered, reload the page for a fresh check and call solveCaptcha again (2 more tries for this page)."
     );
     expect(
       sent(fixture, before).filter(
@@ -398,16 +398,26 @@ test.skipIf(!available)(
     await open(fixture, '/turnstile');
     answers = [{ outcome: 'unsolvable' }];
     const before = fixture.seen.length;
-    // The tab can be looked at, but not reached again to put the second attempt's token in.
+    // Fail only after the fixture has answered twice. Rejecting other
+    // callbacks by identity also breaks reads made during the first attempt.
+    const requests = () =>
+      sent(fixture, before).filter(
+        ({ path }) => path === '/brain/captcha/solve'
+      );
+    let lostTab = false;
     const { answer, spans } = await solveOn({
       withTab: <Value>(
         targetId: string,
         use: (page: Page) => Promise<Value>
-      ) =>
-        use === (findChallenge as unknown)
-          ? withTargetPage(endpoint, targetId, use)
-          : Promise.reject(new Error('the tab is out of reach')),
+      ) => {
+        if (requests().length < 2)
+          return withTargetPage(endpoint, targetId, use);
+        lostTab = true;
+        return Promise.reject(new Error('the tab is out of reach'));
+      },
     });
+    expect(requests()).toHaveLength(2);
+    expect(lostTab).toBe(true);
     expect(answer.outcome).toBe('unsolvable');
     expect(sent(fixture, before).at(-1)?.body).toEqual({
       observed: { outcome: 'unsolvable' },

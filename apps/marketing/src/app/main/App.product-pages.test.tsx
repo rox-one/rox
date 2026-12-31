@@ -6,19 +6,19 @@ import {
   waitFor,
   within,
 } from '@solidjs/testing-library';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  PART_GROUPS,
-  PRODUCT_PAGES,
-} from '../../features/marketing/core/product-pages';
-import { readFigures } from '../../features/marketing/components/home/StatsStrip';
-import { App } from './App';
 import { createRoot, createSignal } from 'solid-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFigures } from '../../features/marketing/components/home/StatsStrip';
 import {
   createKanban,
   moveCard,
 } from '../../features/marketing/components/scenes/createKanban';
 import { hint } from '../../features/marketing/components/scenes/hint';
+import {
+  PART_GROUPS,
+  PRODUCT_PAGES,
+} from '../../features/marketing/core/product-pages';
+import { App } from './App';
 
 vi.mock('../../lib/theme/utils/themeUtils', () => ({
   applyTheme: () => {},
@@ -52,6 +52,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -212,6 +213,10 @@ describe('createKanban', () => {
 describe('hint', () => {
   const setup = async () => {
     vi.useFakeTimers();
+    // jsdom has no layout. Give the hint anchor a visible box in a viewport.
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
+      1024
+    );
     const [note, setNote] = createSignal('В сети');
     const { container: host } = render(() => (
       <div class="rs-panel">
@@ -223,10 +228,15 @@ describe('hint', () => {
       </div>
     ));
     await Promise.resolve();
+    const person = host.querySelector('span')!;
+    const bounds = vi
+      .spyOn(person, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(120, 80, 20, 20));
     return {
+      bounds,
       setNote,
       panel: host.querySelector<HTMLElement>('.rs-panel')!,
-      person: host.querySelector('span')!,
+      person,
       message: host.querySelector('p')!,
       icon: host.querySelector('i')!,
     };
@@ -253,6 +263,17 @@ describe('hint', () => {
     setNote('Отошла');
     expect(shown(person)).toContain('Отошла');
     over(document.body);
+    expect(shown(person)).toBeUndefined();
+  });
+
+  it('hides a hint when the anchor leaves the viewport', async () => {
+    const { person, bounds } = await setup();
+    over(person);
+    vi.advanceTimersByTime(300);
+    expect(shown(person)).toContain('В сети');
+    bounds.mockReturnValue(new DOMRect(120, -30, 20, 20));
+    window.dispatchEvent(new Event('resize'));
+    vi.advanceTimersByTime(32);
     expect(shown(person)).toBeUndefined();
   });
 

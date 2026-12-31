@@ -672,7 +672,9 @@ mod executor_tests {
     #[tokio::test]
     async fn pending_handler_cleans_up_on_timeout_and_fail_all() {
         let handler = PendingExecutorHandler::default();
-        let rx = handler.register("req-timeout".to_owned()).expect("register");
+        let rx = handler
+            .register("req-timeout".to_owned())
+            .expect("register");
         assert_eq!(handler.pending_count(), 1);
         let err = handler
             .await_response("req-timeout", rx, Duration::from_millis(20))

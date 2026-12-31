@@ -1,0 +1,74 @@
+/* Keep the old scene mounted, including its input focus target on return. */
+.rs-panel[data-contract-open="true"] > :not(.rs-contract),
+.rs-panel .rs-contract [hidden] {
+  display: none;
+}
+.rs-contract {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rs-panel .rs-contract .rs-head {
+  margin-bottom: 10px;
+}
+.rs-contract .rs-mail-source {
+  margin-top: 10px;
+}
+.rs-panel .rs-contract-toggle,
+.rs-panel .rs-source-link,
+.rs-panel button.rs-object {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  width: fit-content;
+  min-height: 40px;
+  max-width: 100%;
+  padding-inline: 9px;
+  border-radius: 10px;
+  background-color: var(--rx-soft);
+  color: var(--rx-soft-ink);
+}
+.rs-panel .rs-contract-toggle {
+  flex-wrap: wrap;
+  padding-block: 5px;
+}
+.rs-panel .rs-contract-toggle[aria-checked="true"] {
+  color: var(--rx-task);
+}
+.rs-panel .rs-contract-toggle[aria-checked="true"] > .rs-square {
+  background: var(--rx-vivid);
+  box-shadow: none;
+}
+.rs-doc button.rs-mention {
+  min-height: 36px;
+  max-width: 100%;
+  margin-block: 2px;
+  white-space: normal;
+}
+.rs-card button.rs-object {
+  max-width: calc(100% - 28px);
+  white-space: normal;
+  text-align: left;
+}
+.rs-panel button.rs-object:hover,
+.rs-panel .rs-source-link:hover,
+.rs-panel .rs-contract-toggle:hover {
+  background-color: var(--rx-card-hover);
+  transform: none;
+}
+.rs-panel .rs-contract .rs-title,
+.rs-panel .rs-contract .rs-card-title {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+.rs-contract .rs-title > span,
+.rs-contract .rs-card-title > span,
+.rs-contract .rs-mail-source small > span {
+  border-radius: 4px;
+}
+@container (max-width: 320px) {
+  .rs-contract.rs-mail-task dl {
+    column-gap: 9px;
+  }
+}

@@ -1,6 +1,6 @@
 import { throwOnErr } from '@core/util/result';
-import { searchClient } from '@service-search/client';
-import { useQuery } from '@tanstack/solid-query';
+import { type BlockQueryRequest, searchClient } from '@service-search/client';
+import { queryOptions, useQuery } from '@tanstack/solid-query';
 import type { LexicalEditor } from 'lexical';
 import { type Accessor, createMemo } from 'solid-js';
 import { $projectRow } from './block-data';
@@ -30,6 +30,30 @@ import {
 const sameJson = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
+function workspaceBlocksOptions(request: BlockQueryRequest | undefined) {
+  return queryOptions({
+    queryKey: ['block-md', 'block-query', request],
+    queryFn: () => throwOnErr(() => searchClient.searchBlocks(request ?? {})),
+    enabled: !!request,
+    // Access can be revoked at any time; the service checks it on each read.
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
+}
+
+function relatedBlocksOptions(wanted: ReturnType<typeof rollupSources>) {
+  return queryOptions({
+    queryKey: ['block-md', 'related-blocks', wanted],
+    queryFn: ({ signal }) => fetchAllRelated(wanted, signal),
+    enabled: wanted.length > 0,
+    staleTime: 0,
+    // Neither a failing service nor too many blocks get better by asking on.
+    refetchInterval: ({ state }) =>
+      state.status === 'success' && state.data ? RELATED_REFRESH_MS : false,
+    refetchOnWindowFocus: true,
+  });
+}
+
 /** The rows a view shows: the open document's blocks, or a workspace query's,
  * with their relations named and their rollups calculated. */
 export function createViewRows(source: {
@@ -52,17 +76,7 @@ export function createViewRows(source: {
       ? blockQueryRequest(current)
       : undefined;
   });
-  const remote = useQuery(() => ({
-    queryKey: ['block-md', 'block-query', request()],
-    queryFn: async () =>
-      await throwOnErr(
-        async () => await searchClient.searchBlocks(request() ?? {})
-      ),
-    enabled: !!request(),
-    // Access can be revoked at any time; the service checks it on each read.
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-  }));
+  const remote = useQuery(() => workspaceBlocksOptions(request()));
   const stored = createMemo((): BlockViewRow[] => {
     if (!across()) return local();
     return remote.isSuccess ? blockQueryRows(remote.data.items) : [];
@@ -74,16 +88,7 @@ export function createViewRows(source: {
   // The service returns only blocks this reader can open, so a rollup never
   // includes a value they could not read. Read again while the view is open:
   // the blocks, and the reader's access to them, change in other documents.
-  const related = useQuery(() => ({
-    queryKey: ['block-md', 'related-blocks', wanted()],
-    queryFn: async ({ signal }) => await fetchAllRelated(wanted(), signal),
-    enabled: wanted().length > 0,
-    staleTime: 0,
-    // Neither a failing service nor too many blocks get better by asking on.
-    refetchInterval: ({ state }) =>
-      state.status === 'success' && state.data ? RELATED_REFRESH_MS : false,
-    refetchOnWindowFocus: true,
-  }));
+  const related = useQuery(() => relatedBlocksOptions(wanted()));
   // The open document's own blocks are read from the editor, so an edit shows
   // at once rather than when the search service has indexed it.
   const relatedTo = createMemo(() =>

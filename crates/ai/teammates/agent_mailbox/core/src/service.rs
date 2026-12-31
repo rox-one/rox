@@ -31,10 +31,10 @@ use crate::expectations::MailExpectation;
 use crate::models::{
     AddressDependents, AddressRevocation, AgentMailbox, AgentMailboxError, CreateMailbox,
     IndexCursor, IndexPage, IndexedMessage, InjectionRisk, LocalPart, MailMessage, MailboxSetup,
-    MailboxWalk, MessageDirection, MessageList, MessagePage, OutgoingMessage,
-    OverseenMailMessage, ProviderMailboxId, ProviderMessageId, ProvisionedMailbox, QueueEntry,
-    QueueSend, ReplyMessage, SendCaps, SendLimits, SendOutcome, SendRecord, SendReservation,
-    SendState, SentMessage, VendorMode, WakeArrivals, WalkOutcome, WalkRound, preview,
+    MailboxWalk, MessageDirection, MessageList, MessagePage, OutgoingMessage, OverseenMailMessage,
+    ProviderMailboxId, ProviderMessageId, ProvisionedMailbox, QueueEntry, QueueSend, ReplyMessage,
+    SendCaps, SendLimits, SendOutcome, SendRecord, SendReservation, SendState, SentMessage,
+    VendorMode, WakeArrivals, WalkOutcome, WalkRound, preview,
 };
 use crate::ports::{
     AgentDirectory, AgentMailboxRepository, MailChanges, MailProvider, ProviderError,
@@ -768,7 +768,9 @@ where
             .ok_or(AgentMailboxError::NotFound)?;
         // Only indexed mail is read here, and mail received after a revoke
         // is never indexed.
-        let read = self.confined_message(&provisioned.id, None, message).await?;
+        let read = self
+            .confined_message(&provisioned.id, None, message)
+            .await?;
         let body = read.text_body.unwrap_or_default();
         let filled = IndexedMessage {
             preview: preview(&body),

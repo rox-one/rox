@@ -1616,9 +1616,17 @@ async fn drive_turn(
     let toolset = match (personal_actions, action_id) {
         (Some(source), Some(action))
             if purpose == agent_inmem_core::engine::TurnPurpose::Conversation
-                && delivery == ReplyDelivery::Streamed && !delegating =>
+                && delivery == ReplyDelivery::Streamed
+                && !delegating =>
         {
-            source.for_turn(toolset, owner.clone(), session_id.as_uuid(), action.as_uuid()).await
+            source
+                .for_turn(
+                    toolset,
+                    owner.clone(),
+                    session_id.as_uuid(),
+                    action.as_uuid(),
+                )
+                .await
         }
         _ => toolset,
     };

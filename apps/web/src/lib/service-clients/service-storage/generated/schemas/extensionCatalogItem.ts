@@ -25,6 +25,12 @@ export interface ExtensionCatalogItem {
   installedVersion?: string | null;
   /** Newest release the index allows for this build. */
   latestVersion: string;
+  /**
+   * Manifest of the locally signed test bundle, which no app build contains. Absent for every
+   * other package: the app has their manifests.
+   * @nullable
+   */
+  manifest?: ExtensionCatalogItemManifest;
   /** i18n key of the display name. */
   nameKey: string;
   /** Package id, for example `rox.team-tasks`. */
@@ -42,10 +48,4 @@ export interface ExtensionCatalogItem {
   revoked: boolean;
   /** i18n key of the one-line summary. */
   summaryKey: string;
-  /**
-   * Manifest of the locally signed test bundle, which no app build contains. Absent for every
-   * other package: the app has their manifests.
-   * @nullable
-   */
-  manifest?: ExtensionCatalogItemManifest;
 }

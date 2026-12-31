@@ -1,5 +1,6 @@
 // SolidJS views for `rox.advisor`.
 
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import { getExtensionUiKit, useHostTranslate } from '@rox-one/extension-sdk/ui';
 import {
@@ -153,7 +154,10 @@ export function AdvisorPanel(props: ComponentProps): JSX.Element {
                       disabled={item.status === 'acked'}
                       data-testid={`advisor-ack-${item.id}`}
                       onClick={() => {
-                        void updateStatus(item.id, 'acked');
+                        fireAndForget(
+                          updateStatus(item.id, 'acked'),
+                          'rox.advisor'
+                        );
                       }}
                     >
                       {t('action_ack')}
@@ -164,7 +168,10 @@ export function AdvisorPanel(props: ComponentProps): JSX.Element {
                       disabled={item.status === 'dismissed'}
                       data-testid={`advisor-dismiss-${item.id}`}
                       onClick={() => {
-                        void updateStatus(item.id, 'dismissed');
+                        fireAndForget(
+                          updateStatus(item.id, 'dismissed'),
+                          'rox.advisor'
+                        );
                       }}
                     >
                       {t('action_dismiss')}

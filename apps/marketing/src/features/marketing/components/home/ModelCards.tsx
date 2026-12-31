@@ -1,4 +1,5 @@
 import { For, type JSX } from 'solid-js';
+import { FREE_AI } from '../../core/plan-catalog';
 import { API_GUIDE_PATH } from '../../core/site-links';
 import { SignupButton } from '../SignupButton';
 import './model-cards.css';
@@ -94,18 +95,18 @@ export function ModelCards() {
       <ModelCard
         id="free"
         glyphs="binary"
-        name="Бесплатная безлимитная модель"
-        badge="Включена сразу"
-        text="Полноценный ИИ для чатов, писем, документов, задач и агентов уже встроен в Rox. Настраивать ничего не нужно."
+        name={FREE_AI.model}
+        badge="Входит в Free"
+        text={FREE_AI.usage}
         price={
           <span>
-            <b>0 ₽</b>
-            <small>для каждого аккаунта, карта не нужна</small>
+            <b>$0</b>
+            <small>за тариф Free</small>
           </span>
         }
         facts={[
-          { name: 'Доступ', value: 'сразу после регистрации' },
-          { name: 'Где работает', value: 'чаты, агенты, задачи и документы' },
+          { name: 'Лимит', value: FREE_AI.exhausted },
+          { name: 'API', value: FREE_AI.api },
         ]}
       >
         <SignupButton event="models" />

@@ -27,8 +27,14 @@ import type {
   EmptyResponse,
   EntityAppearance,
   ExecutionRecordResponse,
+  FlowBinding,
+  FlowConflict,
+  FlowLayoutUpdate,
+  FlowOrder,
   GenerationOverview,
   GenerationStarted,
+  GetScheduledActionFlowParams,
+  GetScheduledActionTrialParams,
   GetScheduledActionUsageParams,
   Initiative,
   InitiativeChange,
@@ -66,12 +72,14 @@ import type {
   RunUsageRequest,
   ScheduledActionResponse,
   SetScheduledActionEnabled,
+  SetScheduledActionEnabledParams,
   ShareRoutineTemplate,
   SpawnSubRoutine,
   SponsorshipErrorBody,
   SponsorshipView,
   StartDraftJobRequest,
   StartSuggestionGenerationParams,
+  StopTrial,
   SuggestionChanged,
   SuggestionFeed,
   SuggestionReview,
@@ -79,7 +87,11 @@ import type {
   SuggestionWriteOutcome,
   SuggestOutcome,
   SuggestRequest,
+  TrialReceipt,
+  TrialRequest,
+  TrialView,
   UnusableKnob,
+  UpdateScheduledActionParams,
 } from './schemas';
 
 const getHeaders = (
@@ -1939,16 +1951,32 @@ export type updateScheduledActionResponse =
   | updateScheduledActionResponseSuccess
   | updateScheduledActionResponseError;
 
-export const getUpdateScheduledActionUrl = (id: string) => {
-  return `/scheduled-actions/${id}`;
+export const getUpdateScheduledActionUrl = (
+  id: string,
+  params?: UpdateScheduledActionParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/scheduled-actions/${id}?${stringifiedParams}`
+    : `/scheduled-actions/${id}`;
 };
 
 export const updateScheduledAction = async (
   id: string,
   actionConfigurationUpdate: ActionConfigurationUpdate,
+  params?: UpdateScheduledActionParams,
   options?: RequestInit
 ): Promise<updateScheduledActionResponse> => {
-  const res = await fetch(getUpdateScheduledActionUrl(id), {
+  const res = await fetch(getUpdateScheduledActionUrl(id, params), {
     ...options,
     ...jsonRequestOptions('PUT', actionConfigurationUpdate, options?.headers),
   });
@@ -2465,16 +2493,32 @@ export type setScheduledActionEnabledResponse =
   | setScheduledActionEnabledResponseSuccess
   | setScheduledActionEnabledResponseError;
 
-export const getSetScheduledActionEnabledUrl = (id: string) => {
-  return `/scheduled-actions/${id}/enabled`;
+export const getSetScheduledActionEnabledUrl = (
+  id: string,
+  params?: SetScheduledActionEnabledParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/scheduled-actions/${id}/enabled?${stringifiedParams}`
+    : `/scheduled-actions/${id}/enabled`;
 };
 
 export const setScheduledActionEnabled = async (
   id: string,
   setScheduledActionEnabledBody: SetScheduledActionEnabled,
+  params?: SetScheduledActionEnabledParams,
   options?: RequestInit
 ): Promise<setScheduledActionEnabledResponse> => {
-  const res = await fetch(getSetScheduledActionEnabledUrl(id), {
+  const res = await fetch(getSetScheduledActionEnabledUrl(id, params), {
     ...options,
     ...jsonRequestOptions(
       'PUT',
@@ -2600,6 +2644,234 @@ export const executeScheduledActionNow = async (
     status: res.status,
     headers: res.headers,
   } as executeScheduledActionNowResponse;
+};
+
+export type getScheduledActionFlowResponse200 = {
+  data: FlowBinding;
+  status: 200;
+};
+
+export type getScheduledActionFlowResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type getScheduledActionFlowResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getScheduledActionFlowResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type getScheduledActionFlowResponseSuccess =
+  getScheduledActionFlowResponse200 & {
+    headers: Headers;
+  };
+export type getScheduledActionFlowResponseError = (
+  | getScheduledActionFlowResponse400
+  | getScheduledActionFlowResponse401
+  | getScheduledActionFlowResponse404
+) & {
+  headers: Headers;
+};
+
+export type getScheduledActionFlowResponse =
+  | getScheduledActionFlowResponseSuccess
+  | getScheduledActionFlowResponseError;
+
+export const getGetScheduledActionFlowUrl = (
+  id: string,
+  params?: GetScheduledActionFlowParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/scheduled-actions/${id}/flow?${stringifiedParams}`
+    : `/scheduled-actions/${id}/flow`;
+};
+
+export const getScheduledActionFlow = async (
+  id: string,
+  params?: GetScheduledActionFlowParams,
+  options?: RequestInit
+): Promise<getScheduledActionFlowResponse> => {
+  const res = await fetch(getGetScheduledActionFlowUrl(id, params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getScheduledActionFlowResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getScheduledActionFlowResponse;
+};
+
+export type setScheduledActionFlowLayoutResponse200 = {
+  data: FlowBinding;
+  status: 200;
+};
+
+export type setScheduledActionFlowLayoutResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type setScheduledActionFlowLayoutResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type setScheduledActionFlowLayoutResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type setScheduledActionFlowLayoutResponse409 = {
+  data: FlowConflict;
+  status: 409;
+};
+
+export type setScheduledActionFlowLayoutResponseSuccess =
+  setScheduledActionFlowLayoutResponse200 & {
+    headers: Headers;
+  };
+export type setScheduledActionFlowLayoutResponseError = (
+  | setScheduledActionFlowLayoutResponse400
+  | setScheduledActionFlowLayoutResponse401
+  | setScheduledActionFlowLayoutResponse404
+  | setScheduledActionFlowLayoutResponse409
+) & {
+  headers: Headers;
+};
+
+export type setScheduledActionFlowLayoutResponse =
+  | setScheduledActionFlowLayoutResponseSuccess
+  | setScheduledActionFlowLayoutResponseError;
+
+export const getSetScheduledActionFlowLayoutUrl = (id: string) => {
+  return `/scheduled-actions/${id}/flow`;
+};
+
+export const setScheduledActionFlowLayout = async (
+  id: string,
+  flowLayoutUpdate: FlowLayoutUpdate,
+  options?: RequestInit
+): Promise<setScheduledActionFlowLayoutResponse> => {
+  const res = await fetch(getSetScheduledActionFlowLayoutUrl(id), {
+    ...options,
+    ...jsonRequestOptions('PUT', flowLayoutUpdate, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setScheduledActionFlowLayoutResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as setScheduledActionFlowLayoutResponse;
+};
+
+export type reorderScheduledActionFlowResponse200 = {
+  data: ScheduledActionResponse;
+  status: 200;
+};
+
+export type reorderScheduledActionFlowResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type reorderScheduledActionFlowResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type reorderScheduledActionFlowResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type reorderScheduledActionFlowResponse409 = {
+  data: FlowConflict;
+  status: 409;
+};
+
+export type reorderScheduledActionFlowResponseSuccess =
+  reorderScheduledActionFlowResponse200 & {
+    headers: Headers;
+  };
+export type reorderScheduledActionFlowResponseError = (
+  | reorderScheduledActionFlowResponse400
+  | reorderScheduledActionFlowResponse401
+  | reorderScheduledActionFlowResponse404
+  | reorderScheduledActionFlowResponse409
+) & {
+  headers: Headers;
+};
+
+export type reorderScheduledActionFlowResponse =
+  | reorderScheduledActionFlowResponseSuccess
+  | reorderScheduledActionFlowResponseError;
+
+export const getReorderScheduledActionFlowUrl = (id: string) => {
+  return `/scheduled-actions/${id}/flow/program`;
+};
+
+export const reorderScheduledActionFlow = async (
+  id: string,
+  flowOrder: FlowOrder,
+  options?: RequestInit
+): Promise<reorderScheduledActionFlowResponse> => {
+  const res = await fetch(getReorderScheduledActionFlowUrl(id), {
+    ...options,
+    ...jsonRequestOptions('PUT', flowOrder, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reorderScheduledActionFlowResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as reorderScheduledActionFlowResponse;
 };
 
 export type listScheduledActionHistoryResponse200 = {
@@ -3668,6 +3940,289 @@ export const activateScheduledActionTemplate = async (
     status: res.status,
     headers: res.headers,
   } as activateScheduledActionTemplateResponse;
+};
+
+export type getScheduledActionTrialResponse200 = {
+  data: null | TrialView;
+  status: 200;
+};
+
+export type getScheduledActionTrialResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type getScheduledActionTrialResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getScheduledActionTrialResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type getScheduledActionTrialResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type getScheduledActionTrialResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type getScheduledActionTrialResponseSuccess =
+  getScheduledActionTrialResponse200 & {
+    headers: Headers;
+  };
+export type getScheduledActionTrialResponseError = (
+  | getScheduledActionTrialResponse400
+  | getScheduledActionTrialResponse401
+  | getScheduledActionTrialResponse403
+  | getScheduledActionTrialResponse404
+  | getScheduledActionTrialResponse500
+) & {
+  headers: Headers;
+};
+
+export type getScheduledActionTrialResponse =
+  | getScheduledActionTrialResponseSuccess
+  | getScheduledActionTrialResponseError;
+
+export const getGetScheduledActionTrialUrl = (
+  id: string,
+  params?: GetScheduledActionTrialParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/scheduled-actions/${id}/trials?${stringifiedParams}`
+    : `/scheduled-actions/${id}/trials`;
+};
+
+/**
+ * @summary Inspect a specific preview, or the latest one (null when absent).
+ */
+export const getScheduledActionTrial = async (
+  id: string,
+  params?: GetScheduledActionTrialParams,
+  options?: RequestInit
+): Promise<getScheduledActionTrialResponse> => {
+  const res = await fetch(getGetScheduledActionTrialUrl(id, params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getScheduledActionTrialResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getScheduledActionTrialResponse;
+};
+
+export type startScheduledActionTrialResponse200 = {
+  data: TrialReceipt;
+  status: 200;
+};
+
+export type startScheduledActionTrialResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type startScheduledActionTrialResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type startScheduledActionTrialResponse402 = {
+  data: AiAdmissionErrorBody;
+  status: 402;
+};
+
+export type startScheduledActionTrialResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type startScheduledActionTrialResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type startScheduledActionTrialResponse409 = {
+  data: string;
+  status: 409;
+};
+
+export type startScheduledActionTrialResponse422 = {
+  data: RoutineAppsErrorBody;
+  status: 422;
+};
+
+export type startScheduledActionTrialResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type startScheduledActionTrialResponse503 = {
+  data: AiAdmissionErrorBody;
+  status: 503;
+};
+
+export type startScheduledActionTrialResponseSuccess =
+  startScheduledActionTrialResponse200 & {
+    headers: Headers;
+  };
+export type startScheduledActionTrialResponseError = (
+  | startScheduledActionTrialResponse400
+  | startScheduledActionTrialResponse401
+  | startScheduledActionTrialResponse402
+  | startScheduledActionTrialResponse403
+  | startScheduledActionTrialResponse404
+  | startScheduledActionTrialResponse409
+  | startScheduledActionTrialResponse422
+  | startScheduledActionTrialResponse500
+  | startScheduledActionTrialResponse503
+) & {
+  headers: Headers;
+};
+
+export type startScheduledActionTrialResponse =
+  | startScheduledActionTrialResponseSuccess
+  | startScheduledActionTrialResponseError;
+
+export const getStartScheduledActionTrialUrl = (id: string) => {
+  return `/scheduled-actions/${id}/trials`;
+};
+
+/**
+ * @summary Preview one saved revision. A retry with the same key returns the same run.
+ */
+export const startScheduledActionTrial = async (
+  id: string,
+  trialRequest: TrialRequest,
+  options?: RequestInit
+): Promise<startScheduledActionTrialResponse> => {
+  const res = await fetch(getStartScheduledActionTrialUrl(id), {
+    ...options,
+    ...jsonRequestOptions('POST', trialRequest, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: startScheduledActionTrialResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as startScheduledActionTrialResponse;
+};
+
+export type stopScheduledActionTrialResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type stopScheduledActionTrialResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type stopScheduledActionTrialResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type stopScheduledActionTrialResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type stopScheduledActionTrialResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type stopScheduledActionTrialResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type stopScheduledActionTrialResponseSuccess =
+  stopScheduledActionTrialResponse204 & {
+    headers: Headers;
+  };
+export type stopScheduledActionTrialResponseError = (
+  | stopScheduledActionTrialResponse400
+  | stopScheduledActionTrialResponse401
+  | stopScheduledActionTrialResponse403
+  | stopScheduledActionTrialResponse404
+  | stopScheduledActionTrialResponse500
+) & {
+  headers: Headers;
+};
+
+export type stopScheduledActionTrialResponse =
+  | stopScheduledActionTrialResponseSuccess
+  | stopScheduledActionTrialResponseError;
+
+export const getStopScheduledActionTrialUrl = (id: string) => {
+  return `/scheduled-actions/${id}/trials/stop`;
+};
+
+/**
+ * @summary Request cancellation of this preview. A completed run is left alone.
+ */
+export const stopScheduledActionTrial = async (
+  id: string,
+  stopTrial: StopTrial,
+  options?: RequestInit
+): Promise<stopScheduledActionTrialResponse> => {
+  const res = await fetch(getStopScheduledActionTrialUrl(id), {
+    ...options,
+    ...jsonRequestOptions('POST', stopTrial, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: stopScheduledActionTrialResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as stopScheduledActionTrialResponse;
 };
 
 export type listScheduledActionUnusableItemsResponse200 = {

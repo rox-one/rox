@@ -27,12 +27,14 @@ where
         match mailbox.provider {
             UserProvider::Gmail => self.gmail.list_labels(mailbox.key.link_id).await,
             UserProvider::Outlook => self.outlook.labels(access(mailbox)).await,
-            UserProvider::Imap | UserProvider::Rox => email_labels_outbound::PgLabelCatalog(&self.db)
-                .labels_by_link_id(mailbox.key.link_id)
-                .await
-                .map_err(|_| EmailApiError::Transient {
-                    message: "local label catalog unavailable".into(),
-                }),
+            UserProvider::Imap | UserProvider::Rox => {
+                email_labels_outbound::PgLabelCatalog(&self.db)
+                    .labels_by_link_id(mailbox.key.link_id)
+                    .await
+                    .map_err(|_| EmailApiError::Transient {
+                        message: "local label catalog unavailable".into(),
+                    })
+            }
         }
     }
     async fn create_label(

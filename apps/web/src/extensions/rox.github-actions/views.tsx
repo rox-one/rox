@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -136,7 +137,7 @@ export function ActionsPanel(props: ComponentProps) {
             size="xs"
             disabled={runsState.loading()}
             onClick={() => {
-              void runsState.reload();
+              fireAndForget(runsState.reload(), 'rox.github-actions');
             }}
           >
             {t('action_refresh')}
@@ -266,7 +267,10 @@ export function ActionsPanel(props: ComponentProps) {
                               size="xs"
                               disabled={busyId() === run.id}
                               onClick={() => {
-                                void handleRerun(run);
+                                fireAndForget(
+                                  handleRerun(run),
+                                  'rox.github-actions'
+                                );
                               }}
                             >
                               {t('action_rerun')}
@@ -310,7 +314,7 @@ export function ActionsPanel(props: ComponentProps) {
         tone="danger"
         pending={busyId() !== null}
         onConfirm={() => {
-          void handleConfirmCancel();
+          fireAndForget(handleConfirmCancel(), 'rox.github-actions');
         }}
       />
     </Panel>

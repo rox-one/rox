@@ -86,6 +86,17 @@ async function verifyPage(
       state: 'attached',
     });
     await expect(page.locator('h1'), route).toHaveCount(1);
+    if (device === 'computer' && ['/email', '/pricing'].includes(route)) {
+      const action = page.locator('.rx-inner a.rx-button:visible').first();
+      await action.scrollIntoViewIfNeeded();
+      const before = await action.boundingBox();
+      await action.hover();
+      await action.focus();
+      await expect(action).toBeFocused();
+      await expect(action).toHaveCSS('transform', 'none');
+      expect(await action.boundingBox()).toEqual(before);
+      await expect(page.locator('.rx-hero-text')).toHaveCSS('opacity', '1');
+    }
     if (heading) {
       const scene = page.locator(example);
       await scene.scrollIntoViewIfNeeded();
@@ -93,6 +104,15 @@ async function verifyPage(
         'data-live',
         'true'
       );
+      if (route === '/databases') {
+        const stage = page.locator('.rx-stage');
+        const view = scene.locator('[data-view]');
+        await expect(view).toHaveAttribute('data-view', 'table');
+        await stage.getByRole('button', { name: 'Предыдущий шаг' }).click();
+        await expect(view).toHaveAttribute('data-view', 'time');
+        await stage.getByRole('button', { name: 'Следующий шаг' }).click();
+        await expect(view).toHaveAttribute('data-view', 'table');
+      }
     }
     const overflow = await page
       .locator('#app-scroll-root')

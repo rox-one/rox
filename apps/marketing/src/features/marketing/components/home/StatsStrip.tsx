@@ -47,36 +47,60 @@ const short = new Intl.NumberFormat('ru', {
 export function StatsStrip() {
   let strip!: HTMLAnchorElement;
   const [figures, setFigures] = createSignal<Figures>();
+  const [age, setAge] = createSignal(0);
+  const stale = () => age() >= 2 * REFRESH_MS;
   onMount(() => {
-    const cancelled = new AbortController();
+    let lastSuccess: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending: AbortController | undefined;
+    let visible = false;
+    const rest = () => {
+      clearTimeout(timer);
+      pending?.abort();
+    };
     const load = async () => {
+      rest();
+      if (!visible || document.hidden) return;
+      if (lastSuccess !== undefined) setAge(Date.now() - lastSuccess);
+      const request = new AbortController();
+      pending = request;
+      // A stalled request counts as a missed refresh too.
+      timer = setTimeout(load, REFRESH_MS);
       try {
         const response = await fetch(
           `${STATS_URL}/api/v1/stats/overview?window=24h`,
-          { signal: cancelled.signal, credentials: 'omit' }
+          { signal: request.signal, credentials: 'omit', cache: 'no-store' }
         );
         if (!response.ok) return;
         const next = readFigures(await response.json());
-        if (next) setFigures(next);
+        if (!next || request.signal.aborted) return;
+        lastSuccess = Date.now();
+        setFigures(next);
+        setAge(0);
+        clearTimeout(timer);
+        timer = setTimeout(load, REFRESH_MS);
       } catch {
-        // The strip keeps what it shows; the page does not depend on it.
+        // Keep the last confirmed figures, with their original timestamp.
       }
     };
-    let timer: ReturnType<typeof setInterval> | undefined;
-    const rest = () => clearInterval(timer);
     const stop: Stop = whenSeen(
       strip,
       () => {
+        visible = true;
         void load();
-        rest();
-        timer = setInterval(load, REFRESH_MS);
       },
-      { leave: rest }
+      {
+        leave: () => {
+          visible = false;
+          rest();
+        },
+      }
     );
+    document.addEventListener('visibilitychange', load);
     onCleanup(() => {
+      document.removeEventListener('visibilitychange', load);
       stop();
       rest();
-      cancelled.abort();
     });
   });
   const items = (known: Figures) => [
@@ -92,7 +116,6 @@ export function StatsStrip() {
       target="_blank"
       rel="noopener noreferrer"
     >
-      <i class="rx-stats-dot" />
       <Show
         when={figures()}
         fallback={
@@ -102,13 +125,24 @@ export function StatsStrip() {
         }
       >
         {(known) => (
-          <For each={items(known())}>
-            {(item) => (
-              <span class="rx-stats-figure">
-                <b>{item.value}</b> {item.name}
-              </span>
-            )}
-          </For>
+          <>
+            <Show when={known().isModelled}>
+              <small>Расчётные данные</small>
+            </Show>
+            <Show when={stale()}>
+              <small>Обновлено {Math.floor(age() / 60_000)} мин назад</small>
+            </Show>
+            <Show when={!known().isModelled && !stale()}>
+              <i class="rx-stats-dot" aria-hidden="true" />
+            </Show>
+            <For each={items(known())}>
+              {(item) => (
+                <span class="rx-stats-figure">
+                  <b>{item.value}</b> {item.name}
+                </span>
+              )}
+            </For>
+          </>
         )}
       </Show>
       <span class="rx-stats-more">Статистика</span>

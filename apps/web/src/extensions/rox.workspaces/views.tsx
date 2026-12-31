@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -136,7 +137,7 @@ export function WorkspacesPanel(props: ComponentProps) {
             size="xs"
             disabled={reposState.loading() || busy()}
             onClick={() => {
-              void reposState.reload();
+              fireAndForget(reposState.reload(), 'rox.workspaces');
             }}
           >
             {t('action_refresh')}
@@ -219,7 +220,7 @@ export function WorkspacesPanel(props: ComponentProps) {
                     size="xs"
                     disabled={busy() || activeState.value() === repo.id}
                     onClick={() => {
-                      void handleSwitch(repo);
+                      fireAndForget(handleSwitch(repo), 'rox.workspaces');
                     }}
                   >
                     {t('action_switch')}
@@ -310,7 +311,7 @@ export function WorkspacesPanel(props: ComponentProps) {
               size="sm"
               disabled={!canLaunch() || fastForwardCount() === 0 || busy()}
               onClick={() => {
-                void handleApplySync();
+                fireAndForget(handleApplySync(), 'rox.workspaces');
               }}
             >
               {t('action_apply_sync')}

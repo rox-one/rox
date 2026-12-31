@@ -6,6 +6,13 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use ai_toolset::{RequestContext, ToolAnnotated, ToolKind, ToolSet};
+use model_user::UserContext;
+use rootcause::Report;
+use rox_authorization_core::models::{
+    InternalIdentityClaims, RoxAuthorizationError, ValidatedCredential,
+};
+use rox_authorization_core::ports::RoxAuthorizationService;
+use rox_authorization_inbound::RoxAuthorizationState;
 use rox_user_id::user_id::RoxUserIdStr;
 use serde_json::json;
 use uuid::Uuid;
@@ -1037,11 +1044,50 @@ fn an_envelope_carries_ids_only_and_round_trips() {
 
 const LINK_KEY: &str = "link-test-key";
 
+/// Supply both a valid personal session and a service key to the real internal guard.
+#[derive(Clone)]
+struct LinkAuthorization;
+
+impl RoxAuthorizationService for LinkAuthorization {
+    async fn authorize(&self, token: &str) -> Result<UserContext, Report<RoxAuthorizationError>> {
+        if token != "person" {
+            return Err(Report::new(RoxAuthorizationError::InvalidCredentials));
+        }
+        Ok(UserContext {
+            user_id: owner().to_string(),
+            fusion_user_id: "fixture".into(),
+            permissions: None,
+            organization_id: None,
+        })
+    }
+
+    async fn authorize_identity(
+        &self,
+        token: &str,
+    ) -> Result<ValidatedCredential, Report<RoxAuthorizationError>> {
+        self.authorize(token)
+            .await
+            .map(ValidatedCredential::session)
+    }
+
+    async fn authorize_internal(
+        &self,
+        provided_key: &str,
+        _: InternalIdentityClaims,
+    ) -> Result<Option<UserContext>, Report<RoxAuthorizationError>> {
+        if provided_key == LINK_KEY {
+            Ok(None)
+        } else {
+            Err(Report::new(RoxAuthorizationError::InvalidCredentials))
+        }
+    }
+}
+
 async fn serve_link(fake: &Fake) -> (String, tokio::task::JoinHandle<()>) {
-    use crate::inbound::agent_link::{AGENT_LINK_PREFIX, agent_link_router};
-    let router = axum::Router::new().nest(
-        AGENT_LINK_PREFIX,
+    use crate::inbound::agent_link::{agent_link_router, mount_agent_link};
+    let router = mount_agent_link(
         agent_link_router(fake.management(), fake.decision(), LINK_KEY),
+        RoxAuthorizationState::new(Arc::new(LinkAuthorization)),
     );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
@@ -1053,6 +1099,41 @@ async fn serve_link(fake: &Fake) -> (String, tokio::task::JoinHandle<()>) {
 
 fn link_client(url: &str, key: &str) -> Arc<crate::outbound::agent_link::AgentLinkClient> {
     Arc::new(crate::outbound::agent_link::AgentLinkClient::new(url, key))
+}
+
+#[tokio::test]
+async fn the_link_requires_an_internal_service_before_method_or_body_handling() {
+    use reqwest::StatusCode;
+
+    let (fake, _) = Fake::with_install(owner());
+    let (url, server) = serve_link(&fake).await;
+    let endpoint = format!("{url}/internal/extensions/agent/search");
+    let http = reqwest::Client::new();
+
+    // A method the link never handles still has to pass the outer guard.
+    for (request, expected) in [
+        (http.get(&endpoint), StatusCode::UNAUTHORIZED),
+        (
+            http.post(&endpoint).header("x-internal-auth-key", "wrong"),
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            http.post(&endpoint).bearer_auth("person"),
+            StatusCode::FORBIDDEN,
+        ),
+        (
+            http.get(&endpoint).header("x-internal-auth-key", LINK_KEY),
+            StatusCode::METHOD_NOT_ALLOWED,
+        ),
+        (
+            http.post(&endpoint).header("x-internal-auth-key", LINK_KEY),
+            StatusCode::BAD_REQUEST,
+        ),
+    ] {
+        assert_eq!(request.send().await.unwrap().status(), expected);
+    }
+    assert!(fake.0.lock().unwrap().callers.is_empty());
+    server.abort();
 }
 
 #[tokio::test]

@@ -59,7 +59,10 @@ async fn a_revoke_fails_the_queued_sends_and_a_repeat_changes_nothing() {
 
     assert_eq!(first.failed_sends, 1);
     assert_eq!(again.failed_sends, 0, "a repeat fails nothing");
-    assert_eq!(again.revoked_at, first.revoked_at, "a repeat keeps the first time");
+    assert_eq!(
+        again.revoked_at, first.revoked_at,
+        "a repeat keeps the first time"
+    );
     let unsent = service.repository.unsent();
     assert_eq!(unsent.len(), 1);
     assert_eq!(unsent[0].message.send_state, Some(SendState::Failed));
@@ -94,9 +97,7 @@ async fn a_revoked_address_sends_replies_and_expects_nothing() {
         .unwrap();
     service.revoke(&ada(), &admin()).await.unwrap();
 
-    let send = service
-        .send(&ada(), Uuid::from_u128(2), message())
-        .await;
+    let send = service.send(&ada(), Uuid::from_u128(2), message()).await;
     let reply = service
         .reply(
             &ada(),
@@ -108,11 +109,13 @@ async fn a_revoked_address_sends_replies_and_expects_nothing() {
         )
         .await;
     let expect = service
-        .expect(&ada(), "example.com", Utc::now() + chrono::Duration::minutes(5))
+        .expect(
+            &ada(),
+            "example.com",
+            Utc::now() + chrono::Duration::minutes(5),
+        )
         .await;
-    let retried = service
-        .send(&ada(), Uuid::from_u128(1), message())
-        .await;
+    let retried = service.send(&ada(), Uuid::from_u128(1), message()).await;
 
     assert!(matches!(send, Err(AgentMailboxError::AddressRevoked)));
     assert!(matches!(reply, Err(AgentMailboxError::AddressRevoked)));
@@ -151,7 +154,11 @@ async fn the_relay_fails_a_send_queued_before_the_revoke_it_finds_still_due() {
         service.repository.unsent()[0].failure,
         Some(SendFailure::AddressRevoked)
     );
-    assert_eq!(service.provider.lock().sends.len(), 10, "nothing more went out");
+    assert_eq!(
+        service.provider.lock().sends.len(),
+        10,
+        "nothing more went out"
+    );
 }
 
 #[tokio::test]
@@ -176,7 +183,10 @@ async fn mail_from_before_the_revoke_stays_readable_and_later_mail_is_never_show
     let indexed = service.indexed_messages(&ada(), None).await.unwrap();
 
     let ids = |list: &MessageList| -> Vec<String> {
-        list.messages.iter().map(|message| message.id.0.clone()).collect()
+        list.messages
+            .iter()
+            .map(|message| message.id.0.clone())
+            .collect()
     };
     assert_eq!(ids(&own), vec!["before"]);
     assert_eq!(ids(&overseen), vec!["before"]);
@@ -197,7 +207,11 @@ async fn mail_from_before_the_revoke_stays_readable_and_later_mail_is_never_show
 async fn the_dependents_list_the_unsent_sends_and_open_expectations() {
     let service = service();
     service
-        .expect(&ada(), "example.com", Utc::now() + chrono::Duration::minutes(5))
+        .expect(
+            &ada(),
+            "example.com",
+            Utc::now() + chrono::Duration::minutes(5),
+        )
         .await
         .unwrap();
     fill_the_hour(&service).await;

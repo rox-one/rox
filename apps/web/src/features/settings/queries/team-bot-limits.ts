@@ -5,7 +5,7 @@ import { createQueryKeys } from '@lukemorales/query-key-factory';
 import { queryClient } from '@queries/client';
 import type { SetTeamBotLimit } from '@service-auth/generated/schemas/setTeamBotLimit';
 import type { TeamBotLimits } from '@service-auth/generated/schemas/teamBotLimits';
-import { useMutation, useQuery } from '@tanstack/solid-query';
+import { queryOptions, useMutation, useQuery } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
 
 const keys = createQueryKeys('team-bot-limits', {
@@ -15,16 +15,20 @@ const keys = createQueryKeys('team-bot-limits', {
 
 const url = () => `${SERVER_HOSTS['auth-service']}/team/bot-limits`;
 
-/** What the viewer's team lets its people's bots spend in a day, for its
- *  owner and admins. */
-export function useTeamBotLimitsQuery(teamId: Accessor<string>) {
-  return useQuery(() => ({
-    queryKey: keys.of(teamId()).queryKey,
+function teamBotLimitsOptions(teamId: string) {
+  return queryOptions({
+    queryKey: keys.of(teamId).queryKey,
     queryFn: ({ signal }) =>
       throwOnErr(() =>
         fetchWithToken<TeamBotLimits>(url(), { method: 'GET', signal })
       ),
-  }));
+  });
+}
+
+/** What the viewer's team lets its people's bots spend in a day, for its
+ *  owner and admins. */
+export function useTeamBotLimitsQuery(teamId: Accessor<string>) {
+  return useQuery(() => teamBotLimitsOptions(teamId()));
 }
 
 /** Sets the limit of a member, or without one of the whole team. */

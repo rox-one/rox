@@ -1,19 +1,27 @@
 import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { debouncedDependent } from '@core/util/debounce';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode } from '@core/util/result';
-import { useInfiniteQuery, useQuery } from '@tanstack/solid-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/solid-query';
 import { Button } from '@ui';
+import { Skeleton } from '@ui/components/Skeleton';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import {
   archiveSearchQuery,
   createArchiveContinuation,
   getImportedArchive,
-  listImportedArchives,
   type ImportedArchiveMessage,
+  listImportedArchives,
 } from '../../core/imported-archives';
 
-const text = (ru: string, en: string) => (interfaceLanguage() === 'en' ? en : ru);
+const text = (ru: string, en: string) =>
+  interfaceLanguage() === 'en' ? en : ru;
 
 function sourceName(source: string) {
   switch (source.toLowerCase()) {
@@ -54,6 +62,30 @@ function ArchiveTime(props: { value: string; formatter: Intl.DateTimeFormat }) {
   );
 }
 
+function importedArchivesOptions(
+  ownerId: string | undefined,
+  search: string | undefined
+) {
+  return infiniteQueryOptions({
+    queryKey: ['imported-agent-archives', ownerId, search],
+    enabled: Boolean(ownerId) && search !== undefined,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      listImportedArchives(search ?? '', pageParam, signal),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    retry: false,
+  });
+}
+
+function importedArchiveOptions(ownerId: string | undefined, id: string) {
+  return queryOptions({
+    queryKey: ['imported-agent-archive', ownerId, id],
+    enabled: Boolean(ownerId),
+    queryFn: ({ signal }) => getImportedArchive(id, signal),
+    retry: false,
+  });
+}
+
 export function ImportedArchives(props: {
   view: 'live' | 'archived';
   search: string;
@@ -65,18 +97,9 @@ export function ImportedArchives(props: {
     archiveSearchQuery(props.view, props.search)
   );
   const search = debouncedDependent(requested, 250);
-  const query = useInfiniteQuery(() => {
-    const q = search();
-    return {
-      queryKey: ['imported-agent-archives', ownerId(), q],
-      enabled: Boolean(ownerId()) && q !== undefined,
-      initialPageParam: undefined as string | undefined,
-      queryFn: ({ pageParam, signal }) =>
-        listImportedArchives(q ?? '', pageParam, signal),
-      getNextPageParam: (page) => page.nextCursor ?? undefined,
-      retry: false,
-    };
-  });
+  const query = useInfiniteQuery(() =>
+    importedArchivesOptions(ownerId(), search())
+  );
   const pending = () => requested() !== search() || query.isPending;
   const items = createMemo(() =>
     pending() ? [] : (query.data?.pages.flatMap((page) => page.items) ?? [])
@@ -84,12 +107,22 @@ export function ImportedArchives(props: {
 
   return (
     <Show when={requested() !== undefined}>
-      <section class="flex flex-col gap-1" aria-label={text('Импортированные диалоги', 'Imported conversations')} aria-busy={pending() || query.isFetchingNextPage}>
+      <section
+        class="flex flex-col gap-1"
+        aria-label={text('Импортированные диалоги', 'Imported conversations')}
+        aria-busy={pending() || query.isFetchingNextPage}
+      >
         <h2 class="px-2 py-1.5 text-xs font-medium text-ink-muted">
           {text('Импортированные диалоги', 'Imported conversations')}
         </h2>
         <Show when={pending()}>
-          <p role="status" class="px-2 py-1 text-xs text-ink-muted">{text('Загружаем архив…', 'Loading archives…')}</p>
+          <Skeleton.Root
+            label={t('agentsView.loadingArchives')}
+            class="flex flex-col gap-2 px-2 py-1"
+          >
+            <Skeleton.Line size="sm" width="3/4" />
+            <Skeleton.Line size="xs" width="2/5" />
+          </Skeleton.Root>
         </Show>
         <For each={items()}>
           {(item) => (
@@ -100,7 +133,9 @@ export function ImportedArchives(props: {
             >
               <span class="block truncate text-sm text-ink">{item.title}</span>
               <span class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-ink-muted">
-                <span class="min-w-0 wrap-anywhere">{text('Архив', 'Archived')} · {sourceName(item.source)}</span>
+                <span class="min-w-0 wrap-anywhere">
+                  {text('Архив', 'Archived')} · {sourceName(item.source)}
+                </span>
                 <ArchiveTime value={item.updatedAt} formatter={formatDate()} />
               </span>
             </button>
@@ -108,17 +143,43 @@ export function ImportedArchives(props: {
         </For>
         <Show when={!pending() && !query.error && items().length === 0}>
           <p class="px-2 py-1.5 text-xs text-ink-muted">
-            {requested() ? text(`В импортированных диалогах ничего не найдено по запросу «${requested()}».`, `No imported conversations match “${requested()}”.`) : text('Импортированных диалогов пока нет.', 'No imported conversations yet.')}
+            {requested()
+              ? text(
+                  `В импортированных диалогах ничего не найдено по запросу «${requested()}».`,
+                  `No imported conversations match “${requested()}”.`
+                )
+              : text(
+                  'Импортированных диалогов пока нет.',
+                  'No imported conversations yet.'
+                )}
           </p>
         </Show>
         <Show when={!pending() && query.error}>
-          <p role="alert" class="px-2 text-xs text-ink-muted">{text('Не удалось загрузить архив.', 'Could not load archives.')}</p>
-          <Button size="sm" variant="ghost" onClick={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}>
+          <p role="alert" class="px-2 text-xs text-ink-muted">
+            {text('Не удалось загрузить архив.', 'Could not load archives.')}
+          </p>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              fireAndForget(
+                query.isFetchNextPageError
+                  ? query.fetchNextPage()
+                  : query.refetch(),
+                'agents-view'
+              )
+            }
+          >
             {t('agentWork.retryLoading')}
           </Button>
         </Show>
         <Show when={!pending() && !query.error && query.hasNextPage}>
-          <Button size="sm" variant="ghost" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={query.isFetchingNextPage}
+            onClick={() => fireAndForget(query.fetchNextPage(), 'agents-view')}
+          >
             {t('agentWork.loadMoreActivity')}
           </Button>
         </Show>
@@ -146,7 +207,10 @@ function ArchiveTranscript(props: {
   formatDate: Intl.DateTimeFormat;
 }) {
   return (
-    <ol class="divide-y divide-edge-muted" aria-label={text('Сообщения из архива', 'Archived messages')}>
+    <ol
+      class="divide-y divide-edge-muted"
+      aria-label={text('Сообщения из архива', 'Archived messages')}
+    >
       <For each={props.messages}>
         {(message) => (
           <li class="py-3">
@@ -154,11 +218,16 @@ function ArchiveTranscript(props: {
               <span class="font-medium">{messageRole(message.role)}</span>
               <Show when={message.createdAt}>
                 {(timestamp) => (
-                  <ArchiveTime value={timestamp()} formatter={props.formatDate} />
+                  <ArchiveTime
+                    value={timestamp()}
+                    formatter={props.formatDate}
+                  />
                 )}
               </Show>
             </div>
-            <p class="mt-1 wrap-anywhere whitespace-pre-wrap text-sm text-ink">{message.content}</p>
+            <p class="mt-1 wrap-anywhere whitespace-pre-wrap text-sm text-ink">
+              {message.content}
+            </p>
           </li>
         )}
       </For>
@@ -173,15 +242,7 @@ export function ImportedArchiveDetail(props: {
 }) {
   const ownerId = useUserId();
   const formatDate = createArchiveDateFormatter(true);
-  const query = useQuery(() => {
-    const id = props.id;
-    return {
-      queryKey: ['imported-agent-archive', ownerId(), id],
-      enabled: Boolean(ownerId()),
-      queryFn: ({ signal }) => getImportedArchive(id, signal),
-      retry: false,
-    };
-  });
+  const query = useQuery(() => importedArchiveOptions(ownerId(), props.id));
   const controller = new AbortController();
   onCleanup(() => controller.abort());
   const start = createArchiveContinuation(props.id, controller.signal);
@@ -216,18 +277,47 @@ export function ImportedArchiveDetail(props: {
           {text('К списку архивов', 'Back to archives')}
         </Button>
         <Show when={query.isPending}>
-          <p role="status" class="py-3 text-sm text-ink-muted">{text('Загружаем диалог…', 'Loading conversation…')}</p>
+          <Skeleton.Root
+            label={t('common.loadingConversation')}
+            class="flex flex-col gap-3 py-3"
+          >
+            <Skeleton.Line size="title" width="3/5" />
+            <Skeleton.Line size="sm" width="2/5" />
+            <Skeleton.Line width="full" />
+            <Skeleton.Line width="2/3" />
+          </Skeleton.Root>
         </Show>
         <Show when={query.error}>
           {(error) => (
             <div class="py-3 text-sm text-ink-muted">
-              <Show when={thrownResultErrorHasCode(error(), 'NOT_FOUND')} fallback={
-                <>
-                  <p role="alert">{text('Не удалось загрузить диалог.', 'Could not load the conversation.')}</p>
-                  <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>{t('agentWork.retryLoading')}</Button>
-                </>
-              }>
-                <p role="alert">{text('Архивный диалог недоступен.', 'This archived conversation is unavailable.')}</p>
+              <Show
+                when={thrownResultErrorHasCode(error(), 'NOT_FOUND')}
+                fallback={
+                  <>
+                    <p role="alert">
+                      {text(
+                        'Не удалось загрузить диалог.',
+                        'Could not load the conversation.'
+                      )}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        fireAndForget(query.refetch(), 'agents-view')
+                      }
+                    >
+                      {t('agentWork.retryLoading')}
+                    </Button>
+                  </>
+                }
+              >
+                <p role="alert">
+                  {text(
+                    'Архивный диалог недоступен.',
+                    'This archived conversation is unavailable.'
+                  )}
+                </p>
               </Show>
             </div>
           )}
@@ -236,38 +326,85 @@ export function ImportedArchiveDetail(props: {
           {(archive) => (
             <>
               <header class="my-3 flex flex-col items-start gap-2 border-b border-edge-muted pb-4">
-                <p class="text-xs font-medium text-ink-muted">{sourceName(archive().source)} · {text('Архив · только чтение', 'Archive · read only')}</p>
-                <h1 class="wrap-anywhere text-xl font-semibold text-ink">{archive().title}</h1>
+                <p class="text-xs font-medium text-ink-muted">
+                  {sourceName(archive().source)} ·{' '}
+                  {text('Архив · только чтение', 'Archive · read only')}
+                </p>
+                <h1 class="wrap-anywhere text-xl font-semibold text-ink">
+                  {archive().title}
+                </h1>
                 <dl class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
                   <div>
                     <dt class="inline">{text('Начат: ', 'Started: ')}</dt>
                     <dd class="inline">
-                      <ArchiveTime value={archive().createdAt} formatter={formatDate()} />
+                      <ArchiveTime
+                        value={archive().createdAt}
+                        formatter={formatDate()}
+                      />
                     </dd>
                   </div>
                   <div>
                     <dt class="inline">{text('Обновлён: ', 'Updated: ')}</dt>
                     <dd class="inline">
-                      <ArchiveTime value={archive().updatedAt} formatter={formatDate()} />
+                      <ArchiveTime
+                        value={archive().updatedAt}
+                        formatter={formatDate()}
+                      />
                     </dd>
                   </div>
                   <div>
-                    <dt class="inline">{text('Импортирован: ', 'Imported: ')}</dt>
+                    <dt class="inline">
+                      {text('Импортирован: ', 'Imported: ')}
+                    </dt>
                     <dd class="inline">
-                      <ArchiveTime value={archive().archivedAt} formatter={formatDate()} />
+                      <ArchiveTime
+                        value={archive().archivedAt}
+                        formatter={formatDate()}
+                      />
                     </dd>
                   </div>
                 </dl>
-                <p class="text-sm text-ink-muted">{text('Продолжение откроет новый диалог Rox со ссылкой на архив. Архив не изменится.', 'Continuing opens a new Rox conversation linked to this archive. The archive stays unchanged.')}</p>
-                <Button size="sm" disabled={starting()} onClick={() => void openContinuation()}>
-                  {starting() ? text('Открываем диалог…', 'Opening conversation…') : started() ? text('Открыть новый диалог', 'Open new conversation') : text('Продолжить в Rox', 'Continue in Rox')}
+                <p class="text-sm text-ink-muted">
+                  {text(
+                    'Продолжение откроет новый диалог Rox со ссылкой на архив. Архив не изменится.',
+                    'Continuing opens a new Rox conversation linked to this archive. The archive stays unchanged.'
+                  )}
+                </p>
+                <Button
+                  size="sm"
+                  loading={starting()}
+                  onClick={() =>
+                    fireAndForget(openContinuation(), 'agents-view')
+                  }
+                >
+                  {started()
+                    ? text('Открыть новый диалог', 'Open new conversation')
+                    : text('Продолжить в Rox', 'Continue in Rox')}
                 </Button>
                 <Show when={failed()}>
-                  <p role="alert" class="text-sm text-ink-muted">{text('Не удалось открыть диалог. Попробуйте ещё раз.', 'Could not open the conversation. Try again.')}</p>
+                  <p role="alert" class="text-sm text-ink-muted">
+                    {text(
+                      'Не удалось открыть диалог. Попробуйте ещё раз.',
+                      'Could not open the conversation. Try again.'
+                    )}
+                  </p>
                 </Show>
               </header>
-              <Show when={archive().messages.length > 0} fallback={<p class="text-sm text-ink-muted">{text('В архиве нет сообщений.', 'There are no messages in this archive.')}</p>}>
-                <ArchiveTranscript messages={archive().messages} formatDate={formatDate()} />
+              <Show
+                when={archive().messages.length > 0}
+                fallback={
+                  <p class="text-sm text-ink-muted">
+                    {text(
+                      'В архиве нет сообщений.',
+                      'There are no messages in this archive.'
+                    )}
+                  </p>
+                }
+              >
+                <ArchiveTranscript
+                  messages={archive().messages}
+                  formatDate={formatDate()}
+                />
               </Show>
             </>
           )}

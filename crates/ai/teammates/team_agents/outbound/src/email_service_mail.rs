@@ -3,8 +3,8 @@
 //! confirm. Never makes a mailbox.
 
 use email_service_rpc::api::{
-    AddressDependents, IndexCursor, IndexedMessage, InjectionRisk as RpcInjectionRisk, MailMessage, MailboxSetup,
-    MessageDirection, MessagePage, OverseenMessage, ProvisionFailure, SendState,
+    AddressDependents, IndexCursor, IndexedMessage, InjectionRisk as RpcInjectionRisk, MailMessage,
+    MailboxSetup, MessageDirection, MessagePage, OverseenMessage, ProvisionFailure, SendState,
 };
 use email_service_rpc::client::EmailRpcClient;
 use email_service_rpc::{AgentMailboxes, CallError, ErrorCode};
@@ -14,11 +14,12 @@ use rox_user_id::user_id::RoxUserIdStr;
 use team_agents_core::{
     models::TeamAgentError,
     oversight::{
-        AgentMailboxReader, InjectionRisk, MailList, MailPageRequest, TeamAgentDependentExpectation,
-        TeamAgentDependentRoutine, TeamAgentDependentSend, TeamAgentMail,
-        TeamAgentMailCursor, TeamAgentMailDirection, TeamAgentMailEntry, TeamAgentMailIndexPage,
-        TeamAgentMailSendState, TeamAgentMailbox, TeamAgentMailboxDependents, TeamAgentMailboxFailure,
-        TeamAgentMailboxRevocation, TeamAgentMailboxSetup,
+        AgentMailboxReader, InjectionRisk, MailList, MailPageRequest,
+        TeamAgentDependentExpectation, TeamAgentDependentRoutine, TeamAgentDependentSend,
+        TeamAgentMail, TeamAgentMailCursor, TeamAgentMailDirection, TeamAgentMailEntry,
+        TeamAgentMailIndexPage, TeamAgentMailSendState, TeamAgentMailbox,
+        TeamAgentMailboxDependents, TeamAgentMailboxFailure, TeamAgentMailboxRevocation,
+        TeamAgentMailboxSetup,
     },
 };
 
@@ -244,11 +245,7 @@ impl<Mailboxes: AgentMailboxes> AgentMailboxReader for EmailServiceMailReader<Ma
         Ok(dependents(found))
     }
 
-    #[tracing::instrument(
-        name = "agent_mailbox.revoke_request",
-        skip_all,
-        err
-    )]
+    #[tracing::instrument(name = "agent_mailbox.revoke_request", skip_all, err)]
     async fn revoke(
         &self,
         agent: &RoxUserIdStr<'_>,

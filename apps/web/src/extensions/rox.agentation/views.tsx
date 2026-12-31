@@ -1,4 +1,5 @@
 // SolidJS UI contributions for `rox.agentation`.
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { ComponentProps, SlotProps } from '@rox-one/extension-sdk';
 import {
   Badge,
@@ -101,7 +102,7 @@ export function AgentationOverlay(
           checked={watching()}
           aria-label={props.host.ui.t('ui_watch_mode_label')}
           onChange={(next: boolean) => {
-            void handleWatchToggle(next);
+            fireAndForget(handleWatchToggle(next), 'rox.agentation');
           }}
           data-testid="agentation-overlay-toggle"
         />
@@ -109,7 +110,10 @@ export function AgentationOverlay(
           size="xs"
           variant="ghost"
           onClick={() => {
-            void props.host.ui.open('agentation-panel');
+            fireAndForget(
+              props.host.ui.open('agentation-panel'),
+              'rox.agentation'
+            );
           }}
           data-testid="agentation-overlay-open"
         >
@@ -234,7 +238,7 @@ export function AgentationPanel(props: ComponentProps): JSX.Element {
           label={props.host.ui.t('ui_watch_mode_label')}
           aria-label={props.host.ui.t('ui_watch_mode_label')}
           onChange={(next: boolean) => {
-            void handleWatchToggle(next);
+            fireAndForget(handleWatchToggle(next), 'rox.agentation');
           }}
           data-testid="agentation-watch-toggle"
         />
@@ -324,7 +328,7 @@ export function AgentationPanel(props: ComponentProps): JSX.Element {
                 size="sm"
                 variant="primary"
                 onClick={() => {
-                  void handleAdd();
+                  fireAndForget(handleAdd(), 'rox.agentation');
                 }}
                 data-testid="agentation-btn-add"
               >
@@ -418,7 +422,7 @@ export function AgentationPanel(props: ComponentProps): JSX.Element {
                         size="xs"
                         variant="secondary"
                         onClick={() => {
-                          void handleReply(item.id);
+                          fireAndForget(handleReply(item.id), 'rox.agentation');
                         }}
                         data-testid={`agentation-reply-btn-${item.id}`}
                       >
@@ -432,7 +436,10 @@ export function AgentationPanel(props: ComponentProps): JSX.Element {
                       variant="outline"
                       disabled={item.status === 'acknowledged'}
                       onClick={() => {
-                        void handleStatusChange(item.id, 'acknowledged');
+                        fireAndForget(
+                          handleStatusChange(item.id, 'acknowledged'),
+                          'rox.agentation'
+                        );
                       }}
                       data-testid={`agentation-ack-${item.id}`}
                     >
@@ -443,7 +450,10 @@ export function AgentationPanel(props: ComponentProps): JSX.Element {
                       variant="primary"
                       disabled={item.status === 'resolved'}
                       onClick={() => {
-                        void handleStatusChange(item.id, 'resolved');
+                        fireAndForget(
+                          handleStatusChange(item.id, 'resolved'),
+                          'rox.agentation'
+                        );
                       }}
                       data-testid={`agentation-resolve-${item.id}`}
                     >
@@ -454,7 +464,10 @@ export function AgentationPanel(props: ComponentProps): JSX.Element {
                       variant="ghost"
                       disabled={item.status === 'dismissed'}
                       onClick={() => {
-                        void handleStatusChange(item.id, 'dismissed');
+                        fireAndForget(
+                          handleStatusChange(item.id, 'dismissed'),
+                          'rox.agentation'
+                        );
                       }}
                       data-testid={`agentation-dismiss-${item.id}`}
                     >
