@@ -22,7 +22,10 @@ import { CHANGELOG_PATH, DOCS_PATH } from '../../marketing/core/site-links';
 import { CopyPageButton } from '../components/CopyPageButton';
 import { DocsHome } from '../components/DocsHome';
 import { DocsSections } from '../components/DocsSections';
-import { documentationComponents } from '../components/DocumentationContent';
+import {
+  documentationComponents,
+  russianComponents,
+} from '../components/DocumentationContent';
 import { PageOutline } from '../components/PageOutline';
 import { ScrollToHash } from '../components/ScrollToHash';
 import { findPage, neighbors, sectionOf } from '../core/sections';
@@ -129,7 +132,9 @@ function Article(props: { page: DocPage }) {
             component={
               (original() ? originalComponents : components)[props.page.slug]
             }
-            components={documentationComponents}
+            components={
+              lang() === 'ru' ? russianComponents : documentationComponents
+            }
           />
           <ScrollToHash />
         </Suspense>
