@@ -1781,6 +1781,7 @@ fn create_egress_service<R: rate_limit_core::RateLimitService>(
         rate_limiter,
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     }
 }
 
@@ -2527,6 +2528,7 @@ async fn test_egress_ios_attempts_all_endpoints_even_if_some_fail() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     let user1 = test_user_id("alice@example.com");
@@ -2626,6 +2628,7 @@ async fn test_egress_removes_unavailable_push_endpoints() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     let message = QueueMessage::new_test(
@@ -2738,6 +2741,7 @@ async fn test_poll_email_digests_sends_email_for_ready_batch() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     fn digest_to_notif(batch: DigestBatch) -> Result<TestNotification, Report> {
@@ -2793,6 +2797,7 @@ async fn test_poll_email_digests_skips_when_all_notifications_ineligible() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     let digest_to_notif = |_batch: DigestBatch| -> Result<TestNotification, Report> {
@@ -2861,6 +2866,7 @@ async fn test_poll_email_digests_filters_ineligible_notifications_before_renderi
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     service.poll_email_digests(&digest_to_notif).await.unwrap();
@@ -3004,6 +3010,7 @@ async fn test_poll_and_deliver_deletes_rate_limited_message() {
         rate_limiter: exceeding_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     let results = service.poll_and_deliver().await;
@@ -3051,6 +3058,7 @@ async fn test_poll_and_deliver_times_out_slow_delivery() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     let results = service.poll_and_deliver().await;
@@ -3123,6 +3131,7 @@ async fn test_poll_and_deliver_deletes_message_when_all_ios_failures() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     let results = service.poll_and_deliver().await;
@@ -3224,6 +3233,7 @@ fn email_egress(refuse: bool, messages: Vec<RawQueueMessage>) -> EmailEgress {
         },
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     }
 }
 
@@ -3287,17 +3297,101 @@ async fn a_refused_email_stays_queued_and_counts_against_no_limit() {
         service.deferred(),
         [("refused".to_string(), Duration::from_secs(300))]
     );
-    // Neither limit counts an email that was not sent.
-    assert!(
-        service
-            .rate_limiter
-            .repo
-            .counts
-            .lock()
-            .unwrap()
-            .values()
-            .all(|count| *count == 0)
+    // Neither limit counts an email that was not sent; the day's count keeps the try.
+    let counts = service.rate_limiter.repo.counts.lock().unwrap();
+    assert_eq!(counts.len(), 3);
+    assert_eq!(counts.values().sum::<u64>(), 1);
+}
+
+#[tokio::test]
+async fn emails_over_the_daily_limit_wait_for_the_next_day_and_are_not_given_up() {
+    let mut messages: Vec<_> = ["first", "second", "third"]
+        .map(|handle| queued_email(handle, chrono::Duration::hours(1), None))
+        .into();
+    for message in &mut messages {
+        // Past the last retry of a refused email.
+        message.tries = 9;
+    }
+    let mut service = email_egress(false, messages);
+    service.email_policy.per_day = 2;
+
+    let results = service.poll_and_deliver().await;
+
+    assert_eq!(results.iter().filter(|r| r.is_ok()).count(), 2);
+    assert_eq!(service.tries(), 2);
+    assert_eq!(service.queue.deleted_handles().len(), 2);
+    let deferred = service.deferred();
+    assert_eq!(deferred.len(), 1);
+    assert!(deferred[0].1 > Duration::ZERO && deferred[0].1 <= Duration::from_hours(11));
+    // The email that waits gave its own limit's ticket back.
+    let counts = service.rate_limiter.repo.counts.lock().unwrap();
+    assert_eq!(counts.values().filter(|count| **count == 0).count(), 1);
+}
+
+#[tokio::test]
+async fn a_refused_try_uses_up_the_daily_limit() {
+    let mut service = email_egress(
+        true,
+        vec![
+            queued_email("first", chrono::Duration::hours(1), None),
+            queued_email("second", chrono::Duration::hours(1), None),
+        ],
     );
+    service.email_policy.per_day = 1;
+
+    service.poll_and_deliver().await;
+
+    assert_eq!(service.tries(), 1);
+    assert!(service.queue.deleted_handles().is_empty());
+    assert_eq!(service.deferred().len(), 2);
+}
+
+#[tokio::test]
+async fn security_notices_pass_the_daily_limit() {
+    let mut message = queued_email("notice", chrono::Duration::hours(1), None);
+    let NotificationChannel::Email(email) = message.body.into_inner() else {
+        unreachable!("queued_email makes an email");
+    };
+    message.body = QueueMessage::new_test(
+        crate::models::ACCOUNT_MANAGER_NOTICE_EVENT_TYPE.to_string(),
+        NotificationChannel::Email(email),
+    );
+    let mut service = email_egress(false, vec![message]);
+    service.email_policy.per_day = 0;
+
+    service.poll_and_deliver().await;
+
+    assert_eq!(service.tries(), 1);
+    assert_eq!(service.queue.deleted_handles(), ["notice"]);
+}
+
+#[tokio::test]
+async fn an_email_of_a_type_that_is_off_is_dropped_unsent() {
+    let mut service = email_egress(
+        false,
+        vec![queued_email("off", chrono::Duration::hours(1), None)],
+    );
+    service
+        .email_policy
+        .types_off
+        .insert("test_notification".to_string());
+
+    service.poll_and_deliver().await;
+
+    assert_eq!(service.tries(), 0);
+    assert_eq!(service.queue.deleted_handles(), ["off"]);
+    assert!(service.rate_limiter.repo.counts.lock().unwrap().is_empty());
+}
+
+#[test]
+fn an_email_over_the_limit_waits_until_the_utc_day_ends_or_the_queue_lets_go() {
+    let at = |time: &str| {
+        let now = format!("2026-12-31T{time}Z").parse().unwrap();
+        super::egress::wait_for_next_day(now)
+    };
+    assert_eq!(at("23:00:00"), Duration::from_mins(61));
+    assert_eq!(at("23:59:59"), Duration::from_secs(61));
+    assert_eq!(at("00:00:00"), Duration::from_hours(11));
 }
 
 #[tokio::test]
@@ -3354,6 +3448,7 @@ async fn an_email_cut_off_by_the_time_limit_can_be_tried_again() {
         },
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     assert!(service.poll_and_deliver().await[0].is_err());
@@ -3361,7 +3456,9 @@ async fn an_email_cut_off_by_the_time_limit_can_be_tried_again() {
     assert!(service.queue.deleted_handles().is_empty());
     assert_eq!(service.queue.deferred.lock().unwrap().len(), 1);
     let counts = service.rate_limiter.repo.counts.lock().unwrap();
-    assert_eq!(counts.values().collect::<Vec<_>>(), [&0, &0]);
+    // Only the day's count keeps the try.
+    assert_eq!(counts.len(), 3);
+    assert_eq!(counts.values().sum::<u64>(), 1);
 }
 
 #[test]
@@ -3733,6 +3830,7 @@ async fn test_poll_email_digests_skips_publish_when_user_disabled_type() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     fn digest_to_notif(batch: DigestBatch) -> Result<TestNotification, Report> {
@@ -3795,6 +3893,7 @@ async fn test_poll_email_digests_publishes_when_user_has_not_disabled_type() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
 
     fn digest_to_notif(batch: DigestBatch) -> Result<TestNotification, Report> {

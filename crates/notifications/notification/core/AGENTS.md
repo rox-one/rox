@@ -37,6 +37,10 @@ Notification models, ports and use-case policy: preferences, mute/snooze, fan-ou
 - `service/egress.rs` defers a failed email (`EMAIL_RETRY_DELAYS`) and returns its
   rate-limit tickets. It drops the email after the last try or past `EMAIL_MAX_AGE`.
   It asks for the recipient's opt-outs right before sending, as the email may have waited.
+  `EmailPolicy` caps tries per UTC day for everyone (over it an email waits for the next
+  day) and drops the types a deployment does not send.
+- `signing::restore_base_path`: unsubscribe links are signed over the public address, and
+  a proxy may cut the service's prefix off it.
 - `NotificationExtEmail::sender_limit` caps the mail one person causes across types.
 - `EmailContent.send_key` is one per queued email, for relays that refuse a repeat.
 

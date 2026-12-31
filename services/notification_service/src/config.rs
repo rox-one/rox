@@ -54,6 +54,10 @@ maybe_env_vars! {
     /// `starttls` (unset), `implicit`, or `none` for a local mail sink.
     #[derive(Debug, Clone)]
     pub(crate) struct SmtpTls;
+    /// Comma-separated notification types whose emails are not sent, such as
+    /// `colleague_joined_rox`. An unknown type fails startup.
+    #[derive(Debug, Clone)]
+    pub(crate) struct NotificationEmailsOff;
 }
 
 env_var!(
@@ -130,6 +134,11 @@ pub struct Config {
     pub(crate) smtp_username: SmtpUsername,
     pub(crate) smtp_password: SmtpPassword,
     pub(crate) smtp_tls: SmtpTls,
+
+    /// Most notification emails sent in one UTC day, to everyone together. The rest wait.
+    #[rox_config_default(50)]
+    pub(crate) notification_emails_per_day: u64,
+    pub(crate) notification_emails_off: NotificationEmailsOff,
 
     /// PostHog project key for per-user feature flags.
     pub(crate) posthog_api_key: PosthogApiKey,

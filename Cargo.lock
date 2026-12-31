@@ -21441,6 +21441,7 @@ dependencies = [
  "github_pull_requests_outbound",
  "hmac 0.12.1",
  "http-body-util",
+ "invite_email",
  "itertools 0.14.0",
  "last_online_tracker_core",
  "last_online_tracker_outbound",

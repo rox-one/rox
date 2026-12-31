@@ -115,6 +115,7 @@ async fn delivered_titles(
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        email_policy: crate::service::EmailPolicy::unlimited(),
     };
     for message in queue.get_published() {
         let message = serde_json::from_value(message).unwrap();
