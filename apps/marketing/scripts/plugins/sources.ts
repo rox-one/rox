@@ -4,6 +4,7 @@ import path from 'node:path';
 import { PANEL_ICON_FILES } from '../../../web/scripts/generate-extension-entries';
 import { appName } from '../../../web/src/features/extensions/core/bots';
 import type { CatalogSources } from './build';
+import { READY, TEXTS } from './display';
 
 const EXTENSIONS = path.resolve(import.meta.dirname, '../../../../extensions');
 const { resolve } = createRequire(import.meta.url);
@@ -44,4 +45,6 @@ export const readCatalogSources = (): CatalogSources => ({
     .map((file) => readJson(`locales/ru/${file}`)),
   botServices: readBotServices,
   icon: readIcon,
+  ready: READY,
+  texts: TEXTS,
 });

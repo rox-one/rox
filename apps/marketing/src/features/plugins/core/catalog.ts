@@ -114,6 +114,8 @@ export interface CatalogPackage {
   name: string;
   summary: string;
   description: string;
+  /** Does its job in the released app; the page marks the others «Скоро». */
+  ready: boolean;
   group: GroupId;
   /** Key of `Catalog.icons`. */
   icon: string;
@@ -131,7 +133,7 @@ export interface CatalogPackage {
 }
 
 export interface Catalog {
-  /** In the order of the page: by group, then by name. */
+  /** In the order of the page: by group, the ready ones first, by name. */
   packages: CatalogPackage[];
   /** SVG path data, 256 by 256. */
   icons: Record<string, string>;
@@ -150,6 +152,8 @@ export interface CatalogFilter {
   platform?: Platform;
   /** Only extensions that ask for no access. */
   free: boolean;
+  /** Only packages that work today. */
+  ready: boolean;
 }
 
 /** Package ID as a path segment. Hosting treats a dot as a file extension. */
@@ -175,6 +179,7 @@ export function parseFilter(search: string): CatalogFilter {
     type: known('type', Object.keys(PACKAGE_TYPES) as PackageType[]),
     platform: known('platform', Object.keys(PLATFORMS) as Platform[]),
     free: params.get('free') === '1',
+    ready: params.get('ready') === '1',
   };
 }
 
@@ -203,7 +208,8 @@ export function matchPackages(
       words.every((word) => text.includes(word)) &&
       (!filter.type || (item.group === 'bots') === (filter.type === 'bot')) &&
       (!filter.platform || item.platforms.includes(filter.platform)) &&
-      (!filter.free || (item.group !== 'bots' && !item.permissions.length))
+      (!filter.free || (item.group !== 'bots' && !item.permissions.length)) &&
+      (!filter.ready || item.ready)
     );
   });
 }
