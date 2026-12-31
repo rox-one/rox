@@ -626,7 +626,7 @@ impl<
     ) -> anyhow::Result<LocationResponseData> {
         let shas: Vec<String> = if let Some(version_id) = document_version_id {
             self.repo
-                .get_document_shas(version_id)
+                .get_document_shas(document_id, version_id)
                 .await
                 .map_err(Into::into)?
         } else {
