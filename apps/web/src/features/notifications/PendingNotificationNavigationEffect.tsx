@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { closeSheetsForNavigation } from '@components/app/mobile/close-on-navigation';
 import type {
@@ -6,11 +7,11 @@ import type {
 } from '@components/app/split-layout/layoutManager';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Telemetry } from '@rox-one/observability';
 import {
   type NotificationSource,
   openNotificationFromId,
 } from '@notifications';
+import { Telemetry } from '@rox-one/observability';
 import { type Accessor, createEffect, createSignal, onCleanup } from 'solid-js';
 import {
   finishNotificationNavigation,
@@ -156,7 +157,7 @@ export function usePendingNotificationNavigationEffect(
             });
           }
           finishNotificationNavigation(intent, 'failed');
-          toast.failure('Failed to open notification.');
+          toast.failure(t('notificationSnooze.openFailed'));
         }
       );
     fireAndForget(

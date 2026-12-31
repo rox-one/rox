@@ -8,10 +8,10 @@ import {
   addYears,
 } from 'date-fns';
 import { describe, expect, it } from 'vitest';
+import { formatDurationFromNow } from './dateLabels';
 import {
   applyDurationToDate,
   couldBeDurationString,
-  formatDuration,
   type ParsedDuration,
   parseDateFromDuration,
   parseDurationString,
@@ -353,32 +353,70 @@ describe('couldBeDurationString', () => {
   });
 });
 
-describe('formatDuration', () => {
+describe('formatDurationFromNow', () => {
   it('should format singular units correctly', () => {
-    expect(formatDuration({ value: 1, unit: 'h' })).toBe('1 hour');
-    expect(formatDuration({ value: 1, unit: 'd' })).toBe('1 day');
-    expect(formatDuration({ value: 1, unit: 'w' })).toBe('1 week');
-    expect(formatDuration({ value: 1, unit: 'm' })).toBe('1 month');
-    expect(formatDuration({ value: 1, unit: 'y' })).toBe('1 year');
-    expect(formatDuration({ value: 1, unit: 'min' })).toBe('1 minute');
-    expect(formatDuration({ value: 1, unit: 's' })).toBe('1 second');
-    expect(formatDuration({ value: 1, unit: 'ms' })).toBe('1 millisecond');
+    expect(formatDurationFromNow({ value: 1, unit: 'h' })).toBe(
+      '1 hour from now'
+    );
+    expect(formatDurationFromNow({ value: 1, unit: 'd' })).toBe(
+      '1 day from now'
+    );
+    expect(formatDurationFromNow({ value: 1, unit: 'w' })).toBe(
+      '1 week from now'
+    );
+    expect(formatDurationFromNow({ value: 1, unit: 'm' })).toBe(
+      '1 month from now'
+    );
+    expect(formatDurationFromNow({ value: 1, unit: 'y' })).toBe(
+      '1 year from now'
+    );
+    expect(formatDurationFromNow({ value: 1, unit: 'min' })).toBe(
+      '1 minute from now'
+    );
+    expect(formatDurationFromNow({ value: 1, unit: 's' })).toBe(
+      '1 second from now'
+    );
+    expect(formatDurationFromNow({ value: 1, unit: 'ms' })).toBe(
+      '1 millisecond from now'
+    );
   });
 
   it('should format plural units correctly', () => {
-    expect(formatDuration({ value: 2, unit: 'h' })).toBe('2 hours');
-    expect(formatDuration({ value: 3, unit: 'd' })).toBe('3 days');
-    expect(formatDuration({ value: 4, unit: 'w' })).toBe('4 weeks');
-    expect(formatDuration({ value: 5, unit: 'm' })).toBe('5 months');
-    expect(formatDuration({ value: 2, unit: 'y' })).toBe('2 years');
-    expect(formatDuration({ value: 30, unit: 'min' })).toBe('30 minutes');
-    expect(formatDuration({ value: 30, unit: 's' })).toBe('30 seconds');
-    expect(formatDuration({ value: 100, unit: 'ms' })).toBe('100 milliseconds');
+    expect(formatDurationFromNow({ value: 2, unit: 'h' })).toBe(
+      '2 hours from now'
+    );
+    expect(formatDurationFromNow({ value: 3, unit: 'd' })).toBe(
+      '3 days from now'
+    );
+    expect(formatDurationFromNow({ value: 4, unit: 'w' })).toBe(
+      '4 weeks from now'
+    );
+    expect(formatDurationFromNow({ value: 5, unit: 'm' })).toBe(
+      '5 months from now'
+    );
+    expect(formatDurationFromNow({ value: 2, unit: 'y' })).toBe(
+      '2 years from now'
+    );
+    expect(formatDurationFromNow({ value: 30, unit: 'min' })).toBe(
+      '30 minutes from now'
+    );
+    expect(formatDurationFromNow({ value: 30, unit: 's' })).toBe(
+      '30 seconds from now'
+    );
+    expect(formatDurationFromNow({ value: 100, unit: 'ms' })).toBe(
+      '100 milliseconds from now'
+    );
   });
 
   it('should handle decimal values', () => {
-    expect(formatDuration({ value: 1.5, unit: 'h' })).toBe('1.5 hours');
-    expect(formatDuration({ value: 0.5, unit: 'd' })).toBe('0.5 days');
-    expect(formatDuration({ value: 2.5, unit: 'w' })).toBe('2.5 weeks');
+    expect(formatDurationFromNow({ value: 1.5, unit: 'h' })).toBe(
+      '1.5 hours from now'
+    );
+    expect(formatDurationFromNow({ value: 0.5, unit: 'd' })).toBe(
+      '0.5 days from now'
+    );
+    expect(formatDurationFromNow({ value: 2.5, unit: 'w' })).toBe(
+      '2.5 weeks from now'
+    );
   });
 });

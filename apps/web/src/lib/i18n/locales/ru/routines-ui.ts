@@ -261,10 +261,10 @@ export default {
   unknown: 'Неизвестно',
   typeADateInstead: 'Ввести дату текстом',
   runOnceDate: 'Дата разового запуска',
-  tomorrow9amIn2Hours: 'tomorrow 9am, in 2 hours…',
+  tomorrow9amIn2Hours: 'завтра в 9, через 2 часа…',
   suggestedDates: 'Предложенные даты',
   tryTomorrow9amOrPickADate:
-    'Напишите по-английски, например «tomorrow 9am», или выберите дату.',
+    'Напишите, например, «завтра в 9» или выберите дату.',
   customDateAndTime: 'Другая дата и время…',
   runsOnceInZone: 'Один запуск, часовой пояс: {{zone}}',
   runOn: 'Запустить',
@@ -272,7 +272,7 @@ export default {
   describeSchedule: 'Описать расписание',
   understood: 'Распознано',
   tryEveryDayAt9amOrSet:
-    'Напишите по-английски, например «every day at 9am», или задайте ниже.',
+    'Напишите, например, «каждый день в 9» или задайте ниже.',
   repeat: 'Повтор',
   on: 'По дням',
   daysOfTheWeek: 'Дни недели',

@@ -1,8 +1,9 @@
+import { inEnglish, t } from '@app/lib/i18n';
 import { addDays, addWeeks, endOfDay, endOfWeek, nextDay } from 'date-fns';
 
 interface DatePreset {
   id: string;
-  label: string;
+  readonly label: string;
   shortLabel?: string;
   keywords: string[];
   getDate: (baseDate?: Date) => Date;
@@ -20,7 +21,9 @@ function getNextWeekday(weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6, baseDate: Date) {
 const DATE_PRESETS: DatePreset[] = [
   {
     id: 'today',
-    label: 'Today',
+    get label() {
+      return t('dateWords.today');
+    },
     shortLabel: 'Today',
     keywords: ['today', 'tod', 'end', 'end of day', 'eod'],
     getDate: (baseDate = new Date()) => endOfDay(baseDate),
@@ -28,7 +31,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'tomorrow',
-    label: 'Tomorrow',
+    get label() {
+      return t('dateWords.tomorrow');
+    },
     shortLabel: 'Tom',
     keywords: ['tomorrow', 'tmrw', 'tmr', 'tom', 'tomorow', 'tomoro', 'tmro'],
     getDate: (baseDate = new Date()) => addDays(endOfDay(baseDate), 1),
@@ -36,7 +41,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'yesterday',
-    label: 'Yesterday',
+    get label() {
+      return t('dateWords.yesterday');
+    },
     shortLabel: 'Yest',
     keywords: ['yesterday', 'yest', 'ystrdy', 'yday'],
     getDate: (baseDate = new Date()) => addDays(endOfDay(baseDate), -1),
@@ -44,7 +51,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'in-2-days',
-    label: 'In 2 days',
+    get label() {
+      return t('dateWords.inTwoDays');
+    },
     shortLabel: '2d',
     keywords: ['2 days', '2d', 'two days'],
     getDate: (baseDate = new Date()) => addDays(endOfDay(baseDate), 2),
@@ -52,7 +61,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'end-of-week',
-    label: 'End of week',
+    get label() {
+      return t('dateWords.endOfWeek');
+    },
     shortLabel: 'EOW',
     keywords: ['end of week', 'eow', 'weekend'],
     getDate: (baseDate = new Date()) =>
@@ -61,7 +72,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'in-1-week',
-    label: 'In 1 week',
+    get label() {
+      return t('dateWords.inOneWeek');
+    },
     shortLabel: '1w',
     keywords: ['1 week', '1w', 'one week', 'week', 'next week', 'nw'],
     getDate: (baseDate = new Date()) => addWeeks(baseDate, 1),
@@ -69,7 +82,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'in-2-weeks',
-    label: 'In 2 weeks',
+    get label() {
+      return t('dateWords.inTwoWeeks');
+    },
     shortLabel: '2w',
     keywords: ['2 weeks', '2w', 'two weeks', 'fortnight'],
     getDate: (baseDate = new Date()) => addWeeks(baseDate, 2),
@@ -77,7 +92,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'monday',
-    label: 'Monday',
+    get label() {
+      return t('dateWords.monday');
+    },
     shortLabel: 'Mon',
     keywords: ['monday', 'mon', 'mndy'],
     getDate: (baseDate = new Date()) => getNextWeekday(1, baseDate),
@@ -85,7 +102,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'tuesday',
-    label: 'Tuesday',
+    get label() {
+      return t('dateWords.tuesday');
+    },
     shortLabel: 'Tue',
     keywords: ['tuesday', 'tue', 'tues', 'tu'],
     getDate: (baseDate = new Date()) => getNextWeekday(2, baseDate),
@@ -93,7 +112,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'wednesday',
-    label: 'Wednesday',
+    get label() {
+      return t('dateWords.wednesday');
+    },
     shortLabel: 'Wed',
     keywords: ['wednesday', 'wed', 'weds', 'wednes'],
     getDate: (baseDate = new Date()) => getNextWeekday(3, baseDate),
@@ -101,7 +122,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'thursday',
-    label: 'Thursday',
+    get label() {
+      return t('dateWords.thursday');
+    },
     shortLabel: 'Thu',
     keywords: ['thursday', 'thu', 'thur', 'thurs'],
     getDate: (baseDate = new Date()) => getNextWeekday(4, baseDate),
@@ -109,7 +132,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'friday',
-    label: 'Friday',
+    get label() {
+      return t('dateWords.friday');
+    },
     shortLabel: 'Fri',
     keywords: ['friday', 'fri'],
     getDate: (baseDate = new Date()) => getNextWeekday(5, baseDate),
@@ -117,7 +142,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'saturday',
-    label: 'Saturday',
+    get label() {
+      return t('dateWords.saturday');
+    },
     shortLabel: 'Sat',
     keywords: ['saturday', 'sat'],
     getDate: (baseDate = new Date()) => getNextWeekday(6, baseDate),
@@ -125,7 +152,9 @@ const DATE_PRESETS: DatePreset[] = [
   },
   {
     id: 'sunday',
-    label: 'Sunday',
+    get label() {
+      return t('dateWords.sunday');
+    },
     shortLabel: 'Sun',
     keywords: ['sunday', 'sun'],
     getDate: (baseDate = new Date()) => getNextWeekday(0, baseDate),
@@ -135,15 +164,30 @@ const DATE_PRESETS: DatePreset[] = [
 
 export type { DatePreset };
 
-export function searchPresets(query: string): DatePreset[] {
+/** People type English dates in any interface language. */
+export function englishLabel(preset: DatePreset): string {
+  return inEnglish(() => preset.label);
+}
+
+/** `typed` is the query as written, when `query` is its English reading. */
+export function searchPresets(query: string, typed = query): DatePreset[] {
   const normalizedQuery = query.toLowerCase().trim();
+  const normalizedTyped = typed.toLowerCase().trim();
 
   if (!normalizedQuery) {
     return DATE_PRESETS.filter((p) => p.category !== 'weekday');
   }
 
   return DATE_PRESETS.filter((preset) => {
-    if (preset.label.toLowerCase().includes(normalizedQuery)) {
+    const labels = [preset.label, englishLabel(preset)].map((label) =>
+      label.toLowerCase()
+    );
+    if (
+      labels.some(
+        (label) =>
+          label.includes(normalizedQuery) || label.includes(normalizedTyped)
+      )
+    ) {
       return true;
     }
 

@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  formatMentionLabel,
-  formatRelativeDay,
-  parseMentionDate,
-} from './dateParser';
+import { formatMentionLabel, parseMentionDate } from './dateParser';
+import { formatRelativeDay } from './dateSearch/dateLabels';
 
 describe('parseMentionDate', () => {
   beforeEach(() => {

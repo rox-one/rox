@@ -2,8 +2,11 @@
  * Parse natural language date inputs like "today", "tomorrow", "next week", etc.
  */
 
-import { differenceInCalendarDays } from 'date-fns';
-import { formatDateWithContext } from './dateSearch/useDateSearch';
+import {
+  formatDate,
+  formatDateWithContext,
+  formatRelativeDay,
+} from './dateSearch/dateLabels';
 
 export type ParsedDate = {
   date: Date;
@@ -331,45 +334,6 @@ function parseDateString(input: string): ParsedDate | null {
   return null;
 }
 
-export function formatDate(date: Date): string {
-  // Check if it's today or tomorrow for special formatting
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  const dateOnly = new Date(date);
-  dateOnly.setHours(0, 0, 0, 0);
-
-  if (dateOnly.getTime() === today.getTime()) {
-    return 'Today';
-  } else if (dateOnly.getTime() === tomorrow.getTime()) {
-    return 'Tomorrow';
-  }
-
-  // Calculate if we should show the year
-  const oneMonthFromNow = new Date(today);
-  oneMonthFromNow.setMonth(oneMonthFromNow.getMonth() + 1);
-
-  const isPastDate = dateOnly.getTime() < today.getTime();
-  const isMoreThanOneMonthInFuture =
-    dateOnly.getTime() > oneMonthFromNow.getTime();
-  const shouldShowYear = isPastDate || isMoreThanOneMonthInFuture;
-
-  const options: Intl.DateTimeFormatOptions = {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  };
-
-  // Include year if date is in the past or more than one month in the future
-  if (shouldShowYear) {
-    options.year = 'numeric';
-  }
-
-  return date.toLocaleDateString('en-US', options);
-}
-
 /**
  * Read a date chip's `date`. A bare `YYYY-MM-DD` names a whole local day;
  * `new Date` would read it as UTC midnight, the previous day west of
@@ -408,46 +372,15 @@ export function formatMentionLabel(
 }
 
 /**
- * Day-relative label for dates near now — "Today", "Yesterday", "2 days ago",
- * "Tomorrow", "In 2 days" — falling back to `formatDate` beyond that window.
- * (Moved from the DateMention decorator so lists can share it.)
+ * The label to save with a date chip: the day, or the moment when a time was
+ * chosen. English whatever the author reads, because agents, exports and
+ * `formatMentionLabel` read it back.
  */
-export function formatRelativeDay(date: Date): string {
-  const diff = differenceInCalendarDays(date, new Date());
-  switch (diff) {
-    case -2:
-      return '2 days ago';
-    case -1:
-      return 'Yesterday';
-    case 0:
-      return 'Today';
-    case 1:
-      return 'Tomorrow';
-    case 2:
-      return 'In 2 days';
-    default:
-      return formatDate(date);
-  }
-}
-
-/**
- * Full date for a mention tooltip, with the time of day for dates near now.
- * (Moved from the DateMention decorator so spreadsheet chips can share it.)
- */
-export function formatTooltipDate(date: Date): string {
-  const diff = Math.abs(differenceInCalendarDays(date, new Date()));
-  const options: Intl.DateTimeFormatOptions = {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  };
-  if (diff <= 5) {
-    options.hour = 'numeric';
-    options.minute = '2-digit';
-    options.hour12 = true;
-  }
-  return date.toLocaleDateString('en-US', options);
+export function storedMentionLabel(date: Date, timed = false): string {
+  const english = { english: true };
+  return timed
+    ? formatDateWithContext(date, new Date(), true, english)
+    : formatRelativeDay(date, english);
 }
 
 function _getDateSuggestions(input: string): ParsedDate[] {

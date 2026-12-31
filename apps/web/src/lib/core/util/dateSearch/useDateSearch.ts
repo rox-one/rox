@@ -1,21 +1,15 @@
-import {
-  addDays,
-  addYears,
-  differenceInCalendarDays,
-  format,
-  getYear,
-  isValid,
-  parse,
-  setYear,
-} from 'date-fns';
+import { interfaceLanguage, t } from '@app/lib/i18n';
+import { addDays, addYears, getYear, isValid, parse, setYear } from 'date-fns';
 import { type Accessor, createMemo } from 'solid-js';
 import {
-  formatDuration,
-  parseDateFromDuration,
-  parseDurationString,
-} from './dateParser';
+  formatDateWithContext,
+  formatDurationFromNow,
+  formatParsedTime,
+} from './dateLabels';
+import { parseDateFromDuration, parseDurationString } from './dateParser';
 import { type ParsedTime, parseTime } from './parseTime';
-import { searchPresets } from './presets';
+import { englishLabel, searchPresets } from './presets';
+import { readRussianInput } from './russianInput';
 
 // Max number of presets to include
 const PRESET_COUNT = 5;
@@ -28,6 +22,8 @@ export interface DateOption {
   secondaryText?: string;
   date: Date;
   type: 'duration' | 'preset' | 'natural' | 'absolute';
+  /** A time of day was typed, so the date is a moment and not a whole day. */
+  timed?: boolean;
   score?: number;
 }
 
@@ -48,17 +44,9 @@ const possibleDateFormats = [
   'dd-MM-yyyy', // "15-01-2024"
 ];
 
-/**
- * Format a parsed time for display, e.g. "9 AM", "3:30 PM"
- */
-function formatParsedTime(time: ParsedTime): string {
-  const h = time.hours % 12 || 12;
-  const meridiem = time.hours >= 12 ? 'PM' : 'AM';
-  if (time.minutes === 0) {
-    return `${h} ${meridiem}`;
-  }
-  return `${h}:${time.minutes.toString().padStart(2, '0')} ${meridiem}`;
-}
+/** "15.01" and "15.01.2024". In English "5.12" is a number, not a date. */
+const DOTTED_DATE = /^\d{1,2}\.\d{2}(\.\d{4})?$/;
+const dottedDateFormats = ['d.MM', 'd.MM.yyyy'];
 
 /**
  * Apply a parsed time to a date, returning a new Date with the time set.
@@ -76,10 +64,12 @@ function parseNaturalDate(
   input: string,
   baseDate: Date = new Date()
 ): Date | null {
-  const trimmed = input.trim();
+  const trimmed = readRussianInput(input.trim());
   if (!trimmed) return null;
 
-  for (const formatStr of possibleDateFormats) {
+  const dotted = DOTTED_DATE.test(trimmed) && interfaceLanguage() !== 'en';
+  const formats = dotted ? dottedDateFormats : possibleDateFormats;
+  for (const formatStr of formats) {
     try {
       const parsed = parse(trimmed, formatStr, baseDate);
       if (isValid(parsed)) {
@@ -173,34 +163,41 @@ function parseNaturalDate(
 }
 
 /**
- * Score how well an option matches the query
+ * Score how well an option matches the query. `typed` is the query as written,
+ * which matches the label shown when `query` is its English reading.
  */
 function scoreMatch(
   option: DateOption,
   query: string,
-  keywords?: string[]
+  typed: string,
+  keywords: string[]
 ): number {
   const lowerQuery = query.toLowerCase();
   const lowerDisplay = option.displayText.toLowerCase();
 
-  if (lowerDisplay === lowerQuery) return 100;
-  if (lowerDisplay.startsWith(lowerQuery)) return 90;
-  if (lowerDisplay.includes(lowerQuery)) return 70;
+  const displayScore = (text: string) => {
+    if (lowerDisplay === text) return 100;
+    if (lowerDisplay.startsWith(text)) return 90;
+    return lowerDisplay.includes(text) ? 70 : 0;
+  };
+  const score = Math.max(
+    displayScore(lowerQuery),
+    displayScore(typed.toLowerCase())
+  );
+  if (score > 0) return score;
 
   // Keyword matches: exact, prefix while typing, or leading token ("tmrw 8")
-  if (keywords) {
-    const queryTokens = lowerQuery.split(/\s+/).filter(Boolean);
-    const queryMatchesKeyword = keywords.some((kw) => {
-      const lowerKw = kw.toLowerCase();
-      return (
-        lowerKw === lowerQuery ||
-        lowerKw.startsWith(lowerQuery) ||
-        lowerQuery.startsWith(`${lowerKw} `) ||
-        queryTokens.includes(lowerKw)
-      );
-    });
-    if (queryMatchesKeyword) return 85;
-  }
+  const queryTokens = lowerQuery.split(/\s+/).filter(Boolean);
+  const queryMatchesKeyword = keywords.some((kw) => {
+    const lowerKw = kw.toLowerCase();
+    return (
+      lowerKw === lowerQuery ||
+      lowerKw.startsWith(lowerQuery) ||
+      lowerQuery.startsWith(`${lowerKw} `) ||
+      queryTokens.includes(lowerKw)
+    );
+  });
+  if (queryMatchesKeyword) return 85;
 
   if (option.secondaryText) {
     const lowerSecondary = option.secondaryText.toLowerCase();
@@ -208,38 +205,6 @@ function scoreMatch(
   }
 
   return 0;
-}
-
-/**
- * Format a date for display with relative context
- */
-function formatDateWithContext(
-  date: Date,
-  baseDate: Date = new Date(),
-  showTime = true
-): string {
-  const now = new Date(baseDate);
-  const diffDays = differenceInCalendarDays(date, now);
-
-  if (diffDays === 0) {
-    return showTime ? `Today, ${format(date, 'h:mm a')}` : 'Today';
-  } else if (diffDays === 1) {
-    return showTime ? `Tomorrow, ${format(date, 'h:mm a')}` : 'Tomorrow';
-  } else if (diffDays === -1) {
-    return showTime ? `Yesterday, ${format(date, 'h:mm a')}` : 'Yesterday';
-  } else if (diffDays > 0 && diffDays <= 7) {
-    return showTime
-      ? format(date, "EEEE, MMM d 'at' h:mm a")
-      : format(date, 'EEEE, MMM d');
-  } else {
-    const sameYear = date.getFullYear() === now.getFullYear();
-    if (showTime) {
-      return sameYear
-        ? format(date, "MMM d 'at' h:mm a")
-        : format(date, "MMM d, yyyy 'at' h:mm a");
-    }
-    return sameYear ? format(date, 'MMM d') : format(date, 'MMM d, yyyy');
-  }
 }
 
 export function useDateSearch(params: {
@@ -252,7 +217,10 @@ export function useDateSearch(params: {
   const baseDate = params.baseDate || new Date();
 
   const dateOptions = createMemo(() => {
-    const query = params.query().trim();
+    const typed = params.query().trim();
+    // The parsers read English; what a person typed is shown back as typed.
+    const query = readRussianInput(typed);
+    const inRussian = query !== typed;
     const options: DateOption[] = [];
 
     if (!query) {
@@ -307,7 +275,14 @@ export function useDateSearch(params: {
         }
         options.push({
           id: `duration-${query}`,
-          displayText: `${query} (${formatDuration(parsedDuration)} from now)`,
+          // "через 3 дня" already says what the note would.
+          displayText:
+            inRussian && query.startsWith('in ')
+              ? typed
+              : t('dateWords.typedDuration', {
+                  typed,
+                  duration: formatDurationFromNow(parsedDuration),
+                }),
           secondaryText: formatDateWithContext(
             durationDate,
             baseDate,
@@ -315,6 +290,7 @@ export function useDateSearch(params: {
           ),
           date: durationDate,
           type: 'duration',
+          timed: parsedTime !== null,
           score: 100,
         });
       }
@@ -329,7 +305,7 @@ export function useDateSearch(params: {
       }
       options.push({
         id: `time-${query}`,
-        displayText: query,
+        displayText: typed,
         secondaryText: formatDateWithContext(
           todayWithTime,
           baseDate,
@@ -337,6 +313,7 @@ export function useDateSearch(params: {
         ),
         date: todayWithTime,
         type: 'natural',
+        timed: true,
         score: 98,
       });
     }
@@ -349,9 +326,13 @@ export function useDateSearch(params: {
       if (naturalTime) {
         naturalDate = applyTime(naturalDate, naturalTime);
       }
-      const displayText = parsedTime
-        ? `${naturalQuery} at ${formatParsedTime(parsedTime.time)}`
-        : query;
+      const displayText =
+        parsedTime && !inRussian
+          ? t('dateWords.dayAtTime', {
+              day: naturalQuery,
+              time: formatParsedTime(parsedTime.time),
+            })
+          : typed;
       options.push({
         id: `natural-${query}`,
         displayText,
@@ -362,13 +343,14 @@ export function useDateSearch(params: {
         ),
         date: naturalDate,
         type: 'natural',
+        timed: parsedTime !== null,
         score: 95,
       });
     }
 
     // Search presets using both the full query and the date-only part (time stripped)
     const presetQuery = parsedTime && dateQuery ? dateQuery : query;
-    const matchingPresets = searchPresets(presetQuery);
+    const matchingPresets = searchPresets(presetQuery, typed);
     const effectiveTime = parsedTime?.time ?? params.defaultTime;
     matchingPresets.forEach((preset) => {
       let date = preset.getDate(baseDate);
@@ -378,7 +360,10 @@ export function useDateSearch(params: {
       const option: DateOption = {
         id: `preset-${preset.id}`,
         displayText: parsedTime
-          ? `${preset.label} at ${formatParsedTime(parsedTime.time)}`
+          ? t('dateWords.dayAtTime', {
+              day: preset.label,
+              time: formatParsedTime(parsedTime.time),
+            })
           : preset.label,
         secondaryText: formatDateWithContext(
           date,
@@ -387,10 +372,14 @@ export function useDateSearch(params: {
         ),
         date,
         type: 'preset',
+        timed: parsedTime !== null,
         score: 0,
       };
 
-      option.score = scoreMatch(option, presetQuery, preset.keywords);
+      option.score = scoreMatch(option, presetQuery, typed, [
+        ...preset.keywords,
+        ...(interfaceLanguage() === 'en' ? [] : [englishLabel(preset)]),
+      ]);
 
       if (option.score > 0) {
         options.push(option);
@@ -410,4 +399,4 @@ export function useDateSearch(params: {
 }
 
 // Export helper functions for testing
-export { formatDateWithContext, parseNaturalDate, parseTime };
+export { parseNaturalDate };

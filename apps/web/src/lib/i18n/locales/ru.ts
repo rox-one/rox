@@ -71,6 +71,7 @@ import dailyBrief from './ru/daily-brief';
 import databaseAnswers from './ru/database-answers';
 import databaseEditor from './ru/database-editor';
 import databaseView from './ru/database-view';
+import dateWords from './ru/date-words';
 import desktopSignIn from './ru/desktop-sign-in';
 import deviceSignIn from './ru/device-sign-in';
 import dictation from './ru/dictation';
@@ -115,6 +116,7 @@ import modelPicker from './ru/model-picker';
 import myBots from './ru/my-bots';
 import nav from './ru/nav';
 import noteEditor from './ru/note-editor';
+import notificationSnooze from './ru/notification-snooze';
 import notificationText from './ru/notification-text';
 import notificationsInbox from './ru/notifications-inbox';
 import officeTools from './ru/office-tools';
@@ -209,6 +211,7 @@ import workspaceLayouts from './ru/workspace-layouts';
 export default {
   canvasEditor,
   databaseView,
+  dateWords,
   documentEditor,
   emailReminder,
   emailMessage,
@@ -216,6 +219,7 @@ export default {
   fileViewers,
   formEditor,
   noteEditor,
+  notificationSnooze,
   officeTools,
   presentationEditor,
   presentationShapes,

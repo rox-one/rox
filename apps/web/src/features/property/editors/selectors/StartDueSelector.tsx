@@ -141,12 +141,22 @@ function suggestionDetail(label: string, date: Date, now = new Date()) {
   const days = differenceInCalendarDays(date, now);
   if (days >= -1 && days <= 1) return undefined;
   const text = label.toLowerCase();
-  if (text.includes(format(date, 'MMM d').toLowerCase())) {
+  const names = (options: Intl.DateTimeFormatOptions) =>
+    text.includes(
+      date.toLocaleDateString(formatLocale(), options).toLowerCase()
+    );
+  if (
+    text.includes(format(date, 'MMM d').toLowerCase()) ||
+    names({ month: 'long', day: 'numeric' })
+  ) {
     return new Intl.DateTimeFormat(formatLocale(), { weekday: 'short' }).format(
       date
     );
   }
-  if (text.includes(format(date, 'EEEE').toLowerCase())) {
+  if (
+    text.includes(format(date, 'EEEE').toLowerCase()) ||
+    names({ weekday: 'long' })
+  ) {
     return new Intl.DateTimeFormat(formatLocale(), {
       month: 'short',
       day: 'numeric',

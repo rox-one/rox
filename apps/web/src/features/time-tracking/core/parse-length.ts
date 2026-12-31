@@ -1,3 +1,5 @@
+import { readRussianInput } from '@core/util/dateSearch/russianInput';
+
 /** The longest entry the server accepts, in minutes: 24 hours. */
 export const MAX_ENTRY_MINUTES = 24 * 60;
 
@@ -40,7 +42,7 @@ function understood(minutes: number): ParsedLength {
  * rounded to the nearest and at least one.
  */
 export function parseLength(input: string): ParsedLength {
-  const text = input.trim().toLowerCase();
+  const text = readRussianInput(input.trim()).toLowerCase();
   const both = HOURS_AND_MINUTES.exec(text);
   if (both) return understood(Number(both[1]) * 60 + Number(both[2]));
   const clock = CLOCK.exec(text);

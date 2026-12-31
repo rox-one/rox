@@ -11,11 +11,11 @@ import { MentionsMenu } from '@core/component/LexicalMarkdown/component/menu/Men
 import { getBlockNameFromEntity } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/utils/entityUtils';
 import { parseMacroAppUrl } from '@core/component/LexicalMarkdown/plugins/text-paste/textPastePlugin';
 import type { MentionItem } from '@core/component/LexicalMarkdown/utils/mentionsUtils';
+import { parseMentionDate } from '@core/util/dateParser';
 import {
   formatRelativeDay,
   formatTooltipDate,
-  parseMentionDate,
-} from '@core/util/dateParser';
+} from '@core/util/dateSearch/dateLabels';
 import ClockIcon from '@icon/system/regular/clock.svg';
 import {
   type CellDateMention,
