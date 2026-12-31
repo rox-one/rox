@@ -1,4 +1,5 @@
 import { AskMacroButton } from '@app/features/chat/ChatWithAgentButton';
+import { t } from '@app/lib/i18n';
 import { MobileBlockHeader } from '@components/app/mobile-header/mobile-block-header';
 import { MobileHeader } from '@components/app/mobile-header/mobile-header';
 import { SplitPermissionsBadge } from '@components/app/split-layout/components/SplitLabel';
@@ -17,7 +18,7 @@ export function MobilePdfHeader() {
   const entityKind = useBlockAliasedName();
   const permissions = useGetPermissions();
   const documentId = useBlockId();
-  const fileName = useBlockDocumentName('Unknown Filename');
+  const fileName = useBlockDocumentName(t('fileViewers.unknownFilename'));
   const { itemType, ops, actions } = usePdfHeaderTools();
   if (!itemType) return null;
 

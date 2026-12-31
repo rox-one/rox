@@ -7,6 +7,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
+import { englishInterface } from '../../english';
 import { Api } from './api';
 import { type History, readHistory } from './history';
 import {
@@ -16,13 +17,17 @@ import {
   readPeople,
   sessionFile,
 } from './people';
+import { stackUrl } from './stack';
 
 type Session = NonNullable<
   Exclude<BrowserContextOptions['storageState'], string>
 >;
 
+/** The person's saved session, in a browser that has picked English. */
 function session(key: PersonKey): Session {
-  return JSON.parse(readFileSync(sessionFile(key), 'utf8')) as Session;
+  const saved = JSON.parse(readFileSync(sessionFile(key), 'utf8')) as Session;
+  const { origins } = englishInterface(new URL(stackUrl()).origin);
+  return { ...saved, origins: [...saved.origins, ...origins] };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { isPlatform } from '@core/util/platform';
 import { downloadFile } from '@filesystem/download';
@@ -43,7 +44,7 @@ export async function downloadPdfDocument(
   if (!requireAuth(auth)) return;
 
   const proxy = auth.documentProxy;
-  if (!proxy) return toast.failure('Unable to download file');
+  if (!proxy) return toast.failure(t('fileViewers.pdfDownloadUnavailable'));
 
   const blob = await pdfBytes(proxy);
   const fileNameWithExtension = `${auth.fileName}.pdf`;
@@ -81,9 +82,9 @@ export async function downloadDocxDocument(
     const { saved } = await downloadFile(blob, fileNameWithExtension);
     // A browser shows its own download; the apps show nothing else.
     if (saved && isPlatform(['android', 'desktop']))
-      toast.success('File downloaded successfully');
+      toast.success(t('fileViewers.fileDownloaded'));
   } catch (error) {
     console.error('Download failed:', error);
-    toast.failure('Failed to download file');
+    toast.failure(t('fileViewers.pdfDownloadUnavailable'));
   }
 }

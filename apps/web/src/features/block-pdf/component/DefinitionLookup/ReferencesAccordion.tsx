@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Accordion } from '@kobalte/core/accordion';
 import { Scrollbars } from 'solid-custom-scrollbars';
 import { createMemo, createSignal, Index, Show } from 'solid-js';
@@ -41,8 +42,7 @@ export function ReferencesAccordion(props: IProps) {
   return (
     <>
       <DefinitionCount>
-        Found {references().length} reference
-        <Show when={references().length !== 1}>s</Show>
+        {t('fileViewers.referencesFound', { count: references().length })}
       </DefinitionCount>
       <Scrollbars
         autoHide
@@ -78,12 +78,20 @@ export function ReferencesAccordion(props: IProps) {
                       <AccordionText>
                         <Show
                           when={section()}
-                          fallback={<>On page {r().pageNum + 1}</>}
+                          fallback={
+                            <>
+                              {t('fileViewers.onPage', {
+                                number: String(r().pageNum + 1),
+                              })}
+                            </>
+                          }
                         >
                           {(section) => (
                             <>
-                              In {section().fullDescriptor} on page{' '}
-                              {r().pageNum + 1}
+                              {t('fileViewers.inSectionOnPage', {
+                                section: section().fullDescriptor,
+                                number: String(r().pageNum + 1),
+                              })}
                             </>
                           )}
                         </Show>

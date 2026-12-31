@@ -72,6 +72,7 @@ import databaseView from './en/database-view';
 import desktopSignIn from './en/desktop-sign-in';
 import deviceSignIn from './en/device-sign-in';
 import dictation from './en/dictation';
+import documentEditor from './en/document-editor';
 import documentLoading from './en/document-loading';
 import drive from './en/drive';
 import dynamicUiWidgets from './en/dynamic-ui-widgets';
@@ -192,6 +193,7 @@ import extWorkspaces from './en/extWorkspaces';
 import extXcode from './en/extXcode';
 import feed from './en/feed';
 import feedCategories from './en/feed-categories';
+import fileViewers from './en/file-viewers';
 import formEditor from './en/form-editor';
 import githubConnect from './en/github-connect';
 import home from './en/home';
@@ -307,9 +309,11 @@ import workspaceLayouts from './en/workspace-layouts';
 export default {
   canvasEditor,
   databaseView,
+  documentEditor,
   emailReminder,
   emailMessage,
   crmExtra,
+  fileViewers,
   formEditor,
   officeTools,
   presentationEditor,

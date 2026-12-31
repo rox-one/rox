@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { indentWithTab, toggleComment } from '@codemirror/commands';
 import {
   closeSearchPanel,
@@ -149,7 +150,7 @@ export function CodeMirror(props: CodeMirrorProps) {
   registerHotkey({
     hotkey: 'cmd+/',
     hotkeyToken: TOKENS.code.toggleComment,
-    description: 'Toggle comment',
+    description: () => t('officeTools.toggleComment'),
     scopeId: scope,
     keyDownHandler: () => {
       if (view) {
@@ -164,7 +165,7 @@ export function CodeMirror(props: CodeMirrorProps) {
   registerHotkey({
     hotkey: 'cmd+f',
     hotkeyToken: TOKENS.code.find,
-    description: 'Find in code',
+    description: () => t('officeTools.findInCode'),
     scopeId: scope,
     keyDownHandler: () => {
       if (!view) return false;
@@ -177,7 +178,7 @@ export function CodeMirror(props: CodeMirrorProps) {
   registerHotkey({
     hotkey: 'escape',
     hotkeyToken: TOKENS.code.escape,
-    description: 'Escape code editor',
+    description: () => t('officeTools.leaveCodeEditor'),
     scopeId: scope,
     keyDownHandler: () => {
       if (!view) return false;

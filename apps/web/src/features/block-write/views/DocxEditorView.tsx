@@ -261,7 +261,7 @@ export function DocxEditorView(props: DocxEditorViewProps) {
 
   const beginComment = () => {
     if (!comments.beginDraft())
-      props.onError?.(new Error('Select text to comment on.'));
+      props.onError?.(new Error(t('documentEditor.selectTextToComment')));
   };
 
   const onTextClick = (pos: Pos) => {
@@ -527,7 +527,7 @@ export function DocxEditorView(props: DocxEditorViewProps) {
       editor.run(ops);
       input?.focus();
     } else if (failed > 0) {
-      props.onError?.(new Error('That picture could not be inserted.'));
+      props.onError?.(new Error(t('officeTools.pictureNotInserted')));
     }
   };
 

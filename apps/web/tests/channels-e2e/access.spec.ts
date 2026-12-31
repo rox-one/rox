@@ -1,3 +1,4 @@
+import { englishInterface } from '../english';
 import { ChannelView, conversations } from './harness/channel';
 import {
   closeRecorded,
@@ -13,6 +14,7 @@ import {
   noAccess,
   sidebarRow,
 } from './harness/management';
+import { stackUrl } from './harness/stack';
 
 // If this fails, a teammate who is not in a private channel can read it,
 // or is left with no way to ask for it.
@@ -281,7 +283,7 @@ test('ACC-09 a signed-out person who opens a channel’s address is asked to log
   const context = await browser.newContext({
     baseURL,
     ignoreHTTPSErrors: true,
-    storageState: { cookies: [], origins: [] },
+    storageState: englishInterface(new URL(stackUrl()).origin),
     ...recorded(),
   });
   try {

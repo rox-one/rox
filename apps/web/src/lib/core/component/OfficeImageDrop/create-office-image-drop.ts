@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { internalDragExceedsThreshold } from '@core/directive/internalDragState';
 import { extractFileSystemEntries } from '@core/util/dataTransfer';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -158,7 +159,7 @@ export function createOfficeImageDrop(
             result.status === 'fulfilled' ? [result.value] : []
           );
           if (files.length === 0) {
-            options.onError?.('That picture could not be inserted.');
+            options.onError?.(t('officeTools.pictureNotInserted'));
             return;
           }
           await options.onInsertImages(files, point);
@@ -318,9 +319,9 @@ export function createOfficeImageDrop(
 
           if (files.length === 0) {
             if (directoryEntries.length > 0 || kind === 'non-image-file') {
-              options.onError?.('Only image files can be dropped here.');
+              options.onError?.(t('officeTools.onlyImages'));
             } else if (kind === 'external-html') {
-              options.onError?.('That picture could not be loaded.');
+              options.onError?.(t('officeTools.pictureNotLoaded'));
             }
             return;
           }
@@ -328,7 +329,7 @@ export function createOfficeImageDrop(
           const { images, skippedCount } = filterImageFiles(files);
           if (images.length === 0) {
             if (skippedCount > 0) {
-              options.onError?.('Only image files can be dropped here.');
+              options.onError?.(t('officeTools.onlyImages'));
             }
             return;
           }

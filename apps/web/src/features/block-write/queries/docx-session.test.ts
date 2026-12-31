@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { ThrownResultError } from '@core/util/result';
 import { noopChatter } from '@rox-one/collaboration/collab/chatter';
 import type { SnapshotStore } from '@rox-one/collaboration/collab/snapshot-store';
@@ -9,13 +10,15 @@ import { InMemoryWALStore } from '@rox-one/collaboration/collab/wal';
 import { LoroDoc } from 'loro-crdt';
 import { errAsync, okAsync } from 'neverthrow';
 import { createRoot } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DOCX_LORO_CONTAINERS } from '../core/docx-loro';
 import {
   createDocxSession,
   type DocxConnection,
   type DocxSessionState,
 } from './docx-session';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 class MemorySnapshots implements SnapshotStore<Uint8Array> {
   constructor(private value: Uint8Array | null = null) {}

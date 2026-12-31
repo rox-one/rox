@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ENABLE_PDF_TABS } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createCallback } from '@solid-primitives/rootless';
@@ -92,7 +93,9 @@ export function useUpdateCurrentTab() {
     if (!viewer) return;
 
     pdf.tabs.commands.updateCurrent({
-      label: `Page ${currentPageNumber()}`,
+      label: t('fileViewers.pageNumber', {
+        number: String(currentPageNumber()),
+      }),
       locationHash: viewer.getLocationHash() ?? undefined,
     });
   });
@@ -113,7 +116,9 @@ export function useCreateTab() {
 
     const newId = pdf.tabs.commands.create({
       locationHash: info?.locationHash ?? viewer.getLocationHash() ?? '',
-      label: info?.label ?? `Page ${currentPageNumber()}`,
+      label:
+        info?.label ??
+        t('fileViewers.pageNumber', { number: String(currentPageNumber()) }),
     });
     navigateToTab(newId);
   });

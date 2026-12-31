@@ -42,7 +42,7 @@ export function usePdfHeaderTools() {
   const blockName = useBlockName();
   const hasModificationData = useHasModificationData();
   const hasComments = useHasComments();
-  const fileName = useBlockDocumentName('Unknown Filename');
+  const fileName = useBlockDocumentName(t('fileViewers.unknownFilename'));
 
   const permissions = useGetPermissions();
   const openShare = useShareModal(() => ({

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useAiDataConsent } from '@core/context/user';
 import CloseIcon from '@icon/system/regular/x.svg';
 import { invalidateUserInfo } from '@queries/auth/user-info';
@@ -43,29 +44,27 @@ export function useAiDataConsentGate() {
               <div class="flex flex-row items-center gap-2">
                 <Dialog.CloseButton>
                   <Button
-                    aria-label="Close"
-                    tooltip="Close"
+                    aria-label={t('common.close')}
+                    tooltip={t('common.close')}
                     variant="ghost"
                     size="icon-sm"
                   >
                     <CloseIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
                   </Button>
                 </Dialog.CloseButton>
-                <Dialog.Title>AI Data Sharing</Dialog.Title>
+                <Dialog.Title>{t('fileViewers.aiDataTitle')}</Dialog.Title>
               </div>
             </div>
             <div class="p-3">
               <p class="text-ink-muted text-sm">
-                AI Chat sends your messages to Anthropic for processing and may
-                access your files in Rox to provide relevant responses. Your
-                data is not retained or used for training.
+                {t('fileViewers.aiDataText')}
               </p>
               <div class="flex justify-end mt-4 gap-2">
                 <Button variant="ghost" onClick={denyConsent}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
                 <Button variant="secondary" onClick={grantConsent}>
-                  Accept
+                  {t('fileViewers.aiDataAccept')}
                 </Button>
               </div>
             </div>

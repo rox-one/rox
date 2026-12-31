@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { BlockToolbar } from '@components/app/block-toolbar';
 import {
   SplitHeaderLeft,
@@ -20,7 +21,7 @@ import { usePdfHeaderTools } from './shared/pdf-header-parts';
  */
 export function PdfHeader() {
   const documentId = useBlockId();
-  const fileName = useBlockDocumentName('Unknown Filename');
+  const fileName = useBlockDocumentName(t('fileViewers.unknownFilename'));
   const { itemType, ops, openShare, copyLink, actions } = usePdfHeaderTools();
   if (!itemType) return null;
 

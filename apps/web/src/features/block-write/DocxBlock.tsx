@@ -78,7 +78,7 @@ export default function DocxBlock(props: { share?: string }) {
         a?.query === b?.query,
     }
   );
-  const name = useBlockDocumentName('Document');
+  const name = useBlockDocumentName(t('documentEditor.document'));
   const canEdit = useCanEdit();
   const canComment = useCanComment();
   const isOwner = useIsDocumentOwner();
@@ -104,7 +104,7 @@ export default function DocxBlock(props: { share?: string }) {
       : undefined;
   };
   const fileName = () => {
-    const base = name() || 'Document';
+    const base = name() || t('documentEditor.document');
     return /\.docx$/i.test(base) ? base : `${base}.docx`;
   };
   const parent = () => ({ type: 'document' as const, id: documentId });
@@ -114,7 +114,9 @@ export default function DocxBlock(props: { share?: string }) {
   const reportError = (error: unknown) => {
     console.error('DOCX editor error', error);
     toast.failure(
-      error instanceof Error ? error.message : 'Something went wrong'
+      error instanceof Error
+        ? error.message
+        : t('documentEditor.somethingWentWrong')
     );
   };
   const docxDownload = createDocxDownload({
@@ -192,7 +194,7 @@ export default function DocxBlock(props: { share?: string }) {
                       const current = state();
                       return current.t === 'error'
                         ? current.message
-                        : 'The document editor could not be loaded.';
+                        : t('documentEditor.couldNotLoad');
                     })()}
                   </div>
                 </Match>
@@ -240,7 +242,7 @@ export default function DocxBlock(props: { share?: string }) {
                               canWrite={canComment()}
                               canModerate={isOwner()}
                               link={{ type: 'write', id: documentId }}
-                              label="Discussion"
+                              label={t('common.discussion')}
                             />
                           </>
                         )}

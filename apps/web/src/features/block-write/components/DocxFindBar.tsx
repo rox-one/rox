@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { OfficeFindReplaceBar } from '@core/component/OfficeFindReplaceBar';
 import { Button } from '@ui/components/Button';
 
@@ -37,13 +38,18 @@ export type DocxFindBarProps = {
 export function DocxFindBar(props: DocxFindBarProps) {
   const status = () => {
     if (props.replaced !== undefined && props.count === 0)
-      return `Replaced ${props.replaced.toLocaleString()}`;
+      return t('officeTools.replaced', {
+        count: props.replaced.toLocaleString(formatLocale()),
+      });
     if (!props.query) return '';
-    if (!props.count) return 'No results';
-    const total = `${props.count.toLocaleString()}${props.truncated ? '+' : ''}`;
+    if (!props.count) return t('officeTools.noResults');
+    const total = `${props.count.toLocaleString(formatLocale())}${props.truncated ? '+' : ''}`;
     return props.current === undefined
       ? total
-      : `${(props.current + 1).toLocaleString()} of ${total}`;
+      : t('officeTools.matchOf', {
+          current: (props.current + 1).toLocaleString(formatLocale()),
+          count: total,
+        });
   };
 
   return (
@@ -65,12 +71,11 @@ export function DocxFindBar(props: DocxFindBarProps) {
       onReplace={props.onReplace}
       onReplaceAll={props.onReplaceAll}
       focusTrigger={props.focusRequest}
-      ariaLabel="Find in document"
-      findPlaceholder="Find in document"
-      findAriaLabel="Find in document"
-      replacePlaceholder="Replace with"
-      replaceAllButtonLabel="Replace all"
-      closeLabel="Close"
+      ariaLabel={t('officeTools.findInDocument')}
+      findPlaceholder={t('officeTools.findInDocument')}
+      findAriaLabel={t('officeTools.findInDocument')}
+      replaceAllButtonLabel={t('officeTools.replaceAll')}
+      closeLabel={t('common.close')}
       rootAttrs={{ 'data-docx-find': '' }}
       findInputAttrs={{ 'data-docx-find-query': '' }}
       statusAttrs={{ 'data-docx-find-status': '' }}
@@ -87,7 +92,7 @@ export function DocxFindBar(props: DocxFindBarProps) {
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => props.onToggleMatchCase()}
           >
-            Match case
+            {t('officeTools.matchCase')}
           </Button>
           <Button
             size="xs"
@@ -96,7 +101,7 @@ export function DocxFindBar(props: DocxFindBarProps) {
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => props.onToggleWholeWord()}
           >
-            Whole words only
+            {t('officeTools.wholeWords')}
           </Button>
         </>
       }
