@@ -38,8 +38,8 @@ Notification models, ports and use-case policy: preferences, mute/snooze, fan-ou
   rate-limit tickets. Only age (`EMAIL_MAX_AGE`) ends an email; the receive count, which
   also counts untried ones, picks the wait.
   It reads the recipient's opt-outs right before sending.
-  `EmailPolicy` caps tries per UTC day for everyone (over it an email waits for the next
-  day) and drops the types a deployment does not send.
+  `EmailPolicy` caps tries per UTC day (over it they wait for the next
+  day) and drops types that are off.
 - `signing::restore_base_path`: unsubscribe links are signed over the public address, and
   a proxy may cut the service's prefix off it.
 - `NotificationExtEmail::sender_limit` caps the mail one person causes across types.
