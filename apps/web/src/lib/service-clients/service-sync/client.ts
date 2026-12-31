@@ -134,7 +134,9 @@ export const syncServiceClient = {
     }
   },
   async exists(args: { documentId: string }) {
+    const token = await getPermissionToken('document', args.documentId);
     const res = await syncFetch(`/document/${args.documentId}/exists`, {
+      headers: { Authorization: `Bearer ${token}` },
       method: 'HEAD',
     });
 

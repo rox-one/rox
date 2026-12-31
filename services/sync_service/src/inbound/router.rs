@@ -122,28 +122,43 @@ async fn connect(State(state): State<RouterState>, access: SocketAccess) -> Hand
 #[cfg_attr(feature = "openapi", utoipa::path(
     get, path = "/document/{document_id}/exists", operation_id = "document_exists",
     tag = "sync_service", params(("document_id" = String, Path)),
-    responses((status = 200, description = "Document exists"), (status = 404, description = "Not found")),
+    security(("document_permission" = []), ("internal_key" = [])),
+    responses(
+        (status = 200, description = "Document exists"),
+        (status = 401),
+        (status = 404, description = "Not found"),
+    ),
 ))]
 #[worker::send]
 pub(crate) async fn exists(
     State(state): State<RouterState>,
-    Path(id): Path<String>,
+    access: ViewAccess,
 ) -> HandlerResult {
-    Ok(state.session.exists_handler(&id).await?.into())
+    Ok(state
+        .session
+        .exists_handler(&access.document_id)
+        .await?
+        .into())
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(
     get, path = "/document/{document_id}/peer/{peer_id}", operation_id = "document_peer",
     tag = "sync_service",
     params(("document_id" = String, Path), ("peer_id" = String, Path)),
-    responses((status = 200, body = PeerResponse)),
+    security(("document_permission" = []), ("internal_key" = [])),
+    responses((status = 200, body = PeerResponse), (status = 401)),
 ))]
 #[worker::send]
 pub(crate) async fn peer(
     State(state): State<RouterState>,
-    Path((id, peer)): Path<(String, String)>,
+    access: ViewAccess,
+    Path((_, peer)): Path<(String, String)>,
 ) -> HandlerResult {
-    Ok(state.session.peer_handler(&id, Some(&peer)).await?.into())
+    Ok(state
+        .session
+        .peer_handler(&access.document_id, Some(&peer))
+        .await?
+        .into())
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(

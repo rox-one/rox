@@ -15,14 +15,38 @@ it.skipIf(!process.env.SYNC_TEST_UNINITIALIZED_ROOMS)(
 	async () => {
 		const mf = await setupMiniflare();
 		const id = crypto.randomUUID();
+		const token = getTokenForDocument(id, "alice", "owner");
+		const otherToken = getTokenForDocument(
+			crypto.randomUUID(),
+			"alice",
+			"owner",
+		);
 		const peer = await connectToDocumentForTesting(mf, id, {
 			userId: "alice",
 			permissionLevel: "owner",
 		});
 		try {
-			const missing = await mf.dispatchFetch(
+			const unauthorizedMissing = await mf.dispatchFetch(
 				`http://localhost/document/${id}/exists`,
 				{ method: "HEAD" },
+			);
+			expect(unauthorizedMissing.status).toBe(401);
+			const crossDocument = await mf.dispatchFetch(
+				`http://localhost/document/${id}/exists`,
+				{
+					method: "HEAD",
+					headers: {
+						Authorization: `Bearer ${otherToken}`,
+					},
+				},
+			);
+			expect(crossDocument.status).toBe(401);
+			const missing = await mf.dispatchFetch(
+				`http://localhost/document/${id}/exists`,
+				{
+					method: "HEAD",
+					headers: { Authorization: `Bearer ${token}` },
+				},
 			);
 			expect(missing.status).toBe(404);
 			const initial = peer.waitForNextMessage();
@@ -31,7 +55,7 @@ it.skipIf(!process.env.SYNC_TEST_UNINITIALIZED_ROOMS)(
 				{
 					method: "POST",
 					headers: {
-						Authorization: `Bearer ${getTokenForDocument(id, "alice", "owner")}`,
+						Authorization: `Bearer ${token}`,
 						"Content-Type": "application/octet-stream",
 					},
 					body: InitializeFromSnapshotRequest.encode({
@@ -47,9 +71,17 @@ it.skipIf(!process.env.SYNC_TEST_UNINITIALIZED_ROOMS)(
 				throw new Error("Expected binary initial sync");
 			const message = FromRemote.decode(new Uint8Array(bytes));
 			expect(message.isRemoteInitialSync()).toBe(true);
-			const exists = await mf.dispatchFetch(
+			const unauthorizedExisting = await mf.dispatchFetch(
 				`http://localhost/document/${id}/exists`,
 				{ method: "HEAD" },
+			);
+			expect(unauthorizedExisting.status).toBe(401);
+			const exists = await mf.dispatchFetch(
+				`http://localhost/document/${id}/exists`,
+				{
+					method: "HEAD",
+					headers: { Authorization: `Bearer ${token}` },
+				},
 			);
 			expect(exists.status).toBe(200);
 			const repeated = await mf.dispatchFetch(
@@ -57,7 +89,7 @@ it.skipIf(!process.env.SYNC_TEST_UNINITIALIZED_ROOMS)(
 				{
 					method: "POST",
 					headers: {
-						Authorization: `Bearer ${getTokenForDocument(id, "alice", "owner")}`,
+						Authorization: `Bearer ${token}`,
 					},
 					body: new Uint8Array(),
 				},
