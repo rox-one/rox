@@ -256,7 +256,11 @@ export function BookingCard(props: {
             ref={opener}
             type="button"
             data-booking-opener={props.booking.id}
-            aria-label={`${props.booking.title} with ${props.booking.name}, ${date({ dateStyle: 'full' })}`}
+            aria-label={t('smallPages.bookingWith', {
+              title: props.booking.title,
+              name: props.booking.name,
+              date: date({ dateStyle: 'full' }),
+            })}
             aria-keyshortcuts="Shift+F10"
             onKeyDown={(event) => {
               if (
@@ -390,7 +394,9 @@ export function BookingCard(props: {
                   name: props.booking.name,
                 })}
                 tooltip={{
-                  content: `Options for ${props.booking.name}`,
+                  content: t('smallPages.optionsFor', {
+                    name: props.booking.name,
+                  }),
                   disabled: true,
                 }}
                 variant="ghost"

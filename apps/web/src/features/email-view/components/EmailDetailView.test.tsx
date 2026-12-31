@@ -1,4 +1,5 @@
 import type { EmailThreadHost } from '@app/features/email-thread/context/email-thread-context';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { SplitLayoutContext } from '@components/app/split-layout/context';
 import type { SplitContent } from '@components/app/split-layout/layoutManager';
 import {
@@ -9,8 +10,10 @@ import {
 import { setActiveScope } from '@core/hotkey/state';
 import { cleanup, render } from '@solidjs/testing-library';
 import { createSignal, type JSX, onMount, type Signal } from 'solid-js';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { EmailDetailView } from './EmailDetailView';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 type KeyboardHandlers = Parameters<
   NonNullable<EmailThreadHost['registerKeyboard']>

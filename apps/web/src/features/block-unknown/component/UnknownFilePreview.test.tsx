@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { err, ok } from 'neverthrow';
@@ -18,6 +19,8 @@ vi.mock('@service-storage/util/fetchPresigned', () => ({
 
 import { TEXT_PREVIEW_MAX_BYTES } from '../core/text-preview';
 import { UnknownFilePreview } from './UnknownFilePreview';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 /** jsdom's Blob has no arrayBuffer(). */
 function fileBlob(bytes: Uint8Array) {

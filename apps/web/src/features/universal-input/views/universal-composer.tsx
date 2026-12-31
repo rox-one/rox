@@ -330,7 +330,8 @@ export function UniversalComposer(props: {
           {result().message}
           <Show when={result().open}>
             <Button size="sm" variant="ghost" onClick={() => result().open?.()}>
-              Open
+              {' '}
+              {t('itemLists.openItem')}
             </Button>
           </Show>
         </div>

@@ -233,12 +233,18 @@ export function GithubPullRequestChecksContent(props: {
       <div class="flex flex-col gap-1 text-xs">
         <div class="flex flex-wrap gap-x-2 text-xs text-ink-muted">
           <Show when={summary().failed}>
-            {(count) => <span class="text-failure">{count()} failed</span>}
+            {(count) => (
+              <span class="text-failure">
+                {t('prPage.failedChecks', { count: count() })}
+              </span>
+            )}
           </Show>
           <Show when={summary().pending}>
-            {(count) => <span>{count()} pending</span>}
+            {(count) => (
+              <span>{t('smallPages.pendingChecks', { count: count() })}</span>
+            )}
           </Show>
-          <span>{summary().passed} passed</span>
+          <span>{t('prPage.passedChecks', { count: summary().passed })}</span>
         </div>
         <For each={orderChecks(checks())}>
           {(check) => (

@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import type { ICloudEvent } from '@service-email/icloud-calendar';
 import { Button, Dialog, Panel } from '@ui';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
@@ -23,7 +23,7 @@ export function ICloudEventDialog(props: {
     if (!event) return '';
     if (event.time.kind === 'allDay')
       return `${event.time.startDate} – ${event.time.endDate} (${t('calendar.icloudExclusiveEnd')})`;
-    const format = new Intl.DateTimeFormat(undefined, {
+    const format = new Intl.DateTimeFormat(formatLocale(), {
       dateStyle: 'medium',
       timeStyle: 'short',
     });

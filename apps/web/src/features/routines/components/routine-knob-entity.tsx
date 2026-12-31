@@ -82,7 +82,8 @@ function EntityName(props: { id: string; type: EntityType }) {
 function DatabaseName(props: { id: string }) {
   const databases = useQuickAccess().useList('database').items;
   const name = () =>
-    databases().find((item) => item.id === props.id)?.data.name ?? 'Database';
+    databases().find((item) => item.id === props.id)?.data.name ??
+    t('smallPages.database');
   return (
     <>
       <EntityIcon targetType="database" size="xs" class="shrink-0" />

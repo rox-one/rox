@@ -84,7 +84,9 @@ const TRIGGER_TYPES: TriggerType[] = [
         get label() {
           return t('routinesUi.onASchedule');
         },
-        description: 'Hourly, daily, weekly, monthly or on a cron.',
+        get description() {
+          return t('smallPages.scheduleHint');
+        },
         make: (timeZone) => newScheduleTrigger('day', timeZone),
       },
       {

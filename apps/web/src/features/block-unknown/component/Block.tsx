@@ -1,4 +1,5 @@
 import { DocumentProviderHost } from '@app/lib/extension-host/views/document-provider';
+import { t } from '@app/lib/i18n';
 import { FileSidePanelSections, SidePanel } from '@components/app/side-panel';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useBlockId } from '@core/block';
@@ -66,7 +67,7 @@ function BlockUnknownContent() {
       await downloadFile(blob, downloadName());
     } catch (error) {
       console.error('error downloading file', error);
-      toast.failure('Error downloading file');
+      toast.failure(t('smallPages.downloadFailed'));
     }
   });
 

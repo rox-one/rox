@@ -320,7 +320,7 @@ export function ReplyEnvelope(props: ReplyEnvelopeProps) {
                   ? t('mailCompose.hideCc')
                   : t('mailCompose.showCc')
               }
-              aria-label="Cc/Bcc"
+              aria-label={t('smallPages.ccBcc')}
               aria-expanded={mobileDrawerCcBccOpen()}
               disabled={props.fields.disabled()}
               onClick={toggleMobileDrawerCcBcc}
@@ -374,7 +374,9 @@ export function ReplyEnvelope(props: ReplyEnvelopeProps) {
           class="min-h-14 border-b border-edge-muted/70 flex items-center min-w-0"
           data-corvu-no-drag=""
         >
-          <span class="shrink-0 text-ink-placeholder">From:&nbsp;</span>
+          <span class="shrink-0 text-ink-placeholder">
+            {t('smallPages.from')}&nbsp;
+          </span>
           <FromInboxSelector
             compact
             class="min-w-0 truncate text-ink-muted"

@@ -24,7 +24,11 @@ export function UnreadNotificationsOverlay(props: {
       <Layer depth={3}>
         <button
           type="button"
-          aria-label={`${props.count} unread notification ${props.count === 1 ? 'stack' : 'stacks'} ${props.direction}`}
+          aria-label={
+            props.direction === 'above'
+              ? t('smallPages.unreadAbove', { count: props.count })
+              : t('smallPages.unreadBelow', { count: props.count })
+          }
           class={cn(
             'absolute left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs bg-surface border border-edge-muted shadow-lg not-touch:hover:overlay-hover not-touch:active:overlay-active',
             props.direction === 'above'

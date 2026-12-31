@@ -59,7 +59,7 @@ export function RecordingSettings(props: {
             </Match>
             <Match when={props.pending}>
               <Skeleton.Root
-                label="Loading recording setting"
+                label={t('smallPages.loadingRecording')}
                 class="inline-flex"
               >
                 <Skeleton.Box radius="full" class="h-6 w-11" />

@@ -19,6 +19,7 @@ import { useDateSearch } from './useDateSearch';
 describe('readRussianInput', () => {
   it.each([
     ['завтра', 'tomorrow'],
+    ['17 фев', '17 february'],
     ['завт', 'tomorrow'],
     ['завтра в 15:00', 'tomorrow 15:00'],
     ['завтра в 9', 'tomorrow 9:00'],

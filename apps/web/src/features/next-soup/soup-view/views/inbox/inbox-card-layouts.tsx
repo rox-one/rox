@@ -1,6 +1,6 @@
 import { ListPropertyValue } from '@app/features/next-soup/soup-view/views/tasks/list-property-value';
 import { ExclusiveSlot } from '@app/lib/extension-host/views/extension-slot';
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { formatCallDuration } from '@block-call/utils';
 import { channelListName } from '@channel/group-chat-name';
 import { BotIcon } from '@channel/Message/BotIcon';
@@ -424,7 +424,7 @@ const formatDetailedTimestamp = (timestamp: string | undefined) => {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return timestamp;
 
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(formatLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
@@ -1657,7 +1657,7 @@ export function CalendarEventCardLayout(props: InboxCardLayoutProps) {
     <BaseCard
       {...props}
       icon={<CalendarBlankIcon class={AVATAR_GLYPH_CLASS} />}
-      title={props.item.entity.name || '(No title)'}
+      title={props.item.entity.name || t('itemLists.noTitle')}
     >
       <Show when={joinRequest()}>
         {(value) => (

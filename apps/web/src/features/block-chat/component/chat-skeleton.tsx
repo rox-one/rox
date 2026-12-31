@@ -1,10 +1,11 @@
+import { t } from '@app/lib/i18n';
 import { Skeleton } from '@ui/components/Skeleton';
 
 /** A legacy chat while its messages and continuation panel load. */
 export function ChatSkeleton() {
   return (
     <Skeleton.Root
-      label="Loading chat"
+      label={t('smallPages.loadingChat')}
       class="flex size-full min-h-0 flex-col overflow-hidden touch:pt-[calc(var(--mobile-content-inset-top,0)+0.5rem)] touch:pb-(--mobile-content-inset-bottom)"
     >
       <span class="min-h-0 flex-1 overflow-hidden px-2">

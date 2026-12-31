@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ShareFat from '@icon/share.svg';
 import DownloadSimple from '@icon/system/regular/download-simple.svg';
 import { Button, Spinner } from '@ui';
@@ -17,7 +18,7 @@ export function UnknownContent(props: {
           when={props.convertingTo}
           fallback={
             <div class="text-center text-lg">
-              No preview available for{' '}
+              {t('smallPages.noPreviewFor')}{' '}
               <span class="text-ink-muted">{props.fileName}</span>
             </div>
           }
@@ -29,8 +30,9 @@ export function UnknownContent(props: {
             >
               <Spinner decorative />
               <div>
-                Converting <span class="text-ink-muted">{props.fileName}</span>{' '}
-                to a {convertingTo()}…
+                {t('smallPages.converting')}{' '}
+                <span class="text-ink-muted">{props.fileName}</span>{' '}
+                {t('smallPages.convertingTo', { type: convertingTo() })}
               </div>
             </div>
           )}
@@ -38,11 +40,11 @@ export function UnknownContent(props: {
 
         <div class="flex flex-row items-center gap-2">
           <Button variant="primary" onClick={props.onShare}>
-            <ShareFat class="size-4" /> Share
+            <ShareFat class="size-4" /> {t('fileViewers.share')}
           </Button>
 
           <Button variant="primary" onClick={props.onDownload}>
-            <DownloadSimple class="size-4" /> Download
+            <DownloadSimple class="size-4" /> {t('noteEditor.download')}
           </Button>
         </div>
       </div>

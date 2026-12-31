@@ -90,20 +90,22 @@ function NotificationRowContent(props: {
       </Match>
       <Match when={tag() === 'channel_invite'}>
         <span class="text-xs text-ink-muted/80 italic">
-          to join the channel
+          {t('smallPages.toJoinChannel')}
         </span>
       </Match>
       <Match when={tag() === 'channel_access_requested'}>
         <span class="text-xs text-ink-muted/80 italic">
-          approve or deny it in the channel
+          {t('smallPages.answerInChannel')}
         </span>
       </Match>
       <Match when={tag() === 'invite_to_team'}>
-        <span class="text-xs text-ink-muted/80 italic">to join the team</span>
+        <span class="text-xs text-ink-muted/80 italic">
+          {t('smallPages.toJoinTeam')}
+        </span>
       </Match>
       <Match when={tag() === 'call_started'}>
         <span class="text-xs text-ink-muted/80 italic">
-          started a call you can join
+          {t('smallPages.startedCall')}
         </span>
       </Match>
     </Switch>

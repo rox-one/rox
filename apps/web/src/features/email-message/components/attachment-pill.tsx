@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { EntityIcon } from '@core/component/EntityIcon';
 import DownloadSimple from '@icon/system/regular/download-simple.svg';
 import X from '@icon/system/regular/x.svg';
@@ -37,7 +38,8 @@ export function EmailAttachmentPill(props: EmailAttachmentPillProps) {
     return mimeType ? mimeToFileExtTypeMap.get(mimeType) : undefined;
   };
 
-  const downloadLabel = () => `Download ${props.attachment.fileName}`;
+  const downloadLabel = () =>
+    t('smallPages.downloadFile', { name: props.attachment.fileName });
 
   return (
     <div
@@ -110,7 +112,9 @@ export function EmailAttachmentPill(props: EmailAttachmentPillProps) {
         <button
           type="button"
           data-button=""
-          aria-label={`Remove ${props.attachment.fileName}`}
+          aria-label={t('smallPages.removeFile', {
+            name: props.attachment.fileName,
+          })}
           class="ml-auto p-2 hover:text-failure"
           onPointerDown={(e) => {
             // Keep the editor's focus. Focusing its message card can scroll

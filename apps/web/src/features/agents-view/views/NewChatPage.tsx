@@ -766,9 +766,7 @@ export function NewChatPage(props: {
       !processingOverride()
     ) {
       if (!draft()) setDraft(prompt);
-      toast.failure(
-        'This model cannot be pinned yet. Wait for its settings or allow helper models.'
-      );
+      toast.failure(t('smallPages.cannotPin'));
       return delivery?.();
     }
     const submittedTracker = attachmentTracker();

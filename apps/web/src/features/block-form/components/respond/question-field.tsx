@@ -626,7 +626,7 @@ export function QuestionField(props: {
             id={id()}
             label={
               props.question.required
-                ? `${props.column.name} (required)`
+                ? t('smallPages.requiredField', { name: props.column.name })
                 : props.column.name
             }
             // An answer whose option was deleted since.

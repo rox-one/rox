@@ -295,6 +295,7 @@ import sharingBulk from './en/sharing-bulk';
 import signIn from './en/sign-in';
 import skills from './en/skills';
 import slashMenu from './en/slash-menu';
+import smallPages from './en/small-pages';
 import splitMenu from './en/split-menu';
 import spreadsheetEditor from './en/spreadsheet-editor';
 import spreadsheetMessages from './en/spreadsheet-messages';
@@ -432,6 +433,7 @@ export default {
   create,
   contacts,
   sharingBulk,
+  smallPages,
   spreadsheetEditor,
   spreadsheetMessages,
   statusAndImport,

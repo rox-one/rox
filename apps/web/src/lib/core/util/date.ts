@@ -151,10 +151,11 @@ export const formatCompactMessageTime = (
   today: Date = new Date()
 ): string => {
   const d = toDate(date);
+  const locale = interfaceLanguage() === 'ru' ? 'ru-RU' : undefined;
   // A message from just after midnight can arrive before our clock gets there.
   if (differenceInCalendarDays(today, d) <= 0)
-    return d.toLocaleTimeString(undefined, { timeStyle: 'short' });
-  return d.toLocaleDateString(undefined, {
+    return d.toLocaleTimeString(locale, { timeStyle: 'short' });
+  return d.toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: localYear(d) === localYear(today) ? undefined : 'numeric',

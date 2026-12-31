@@ -518,8 +518,7 @@ export const send = {
         'src/features/email-compose/primitives/reply-composer.ts',
       ],
       toasts: [
-        // biome-ignore lint/suspicious/noTemplateCurlyInString: the key derive.ts prints
-        'src/features/email-compose/editor-adapter.ts#${email} added to CC',
+        'src/features/email-compose/editor-adapter.ts#smallPages.addedToCc',
       ],
     },
     {
@@ -615,7 +614,9 @@ export const send = {
       state: 'toast: Send cancelled (the draft is back in its composer)',
       trigger: 'Undo succeeded',
       source: ['src/features/email-compose/undo-send.ts'],
-      toasts: ['src/features/email-compose/undo-send.ts#Send cancelled'],
+      toasts: [
+        'src/features/email-compose/undo-send.ts#smallPages.sendCancelled',
+      ],
     },
     {
       id: 'STC-029',
@@ -624,7 +625,9 @@ export const send = {
       state: 'toast: Cancellation pending — Waiting for confirmation',
       trigger: 'Undo sent, server not yet confirmed',
       source: ['src/features/email-compose/undo-send.ts'],
-      toasts: ['src/features/email-compose/undo-send.ts#Cancellation pending'],
+      toasts: [
+        'src/features/email-compose/undo-send.ts#smallPages.cancelPending',
+      ],
     },
     {
       id: 'STC-030',
@@ -633,7 +636,7 @@ export const send = {
       state: 'toast: Too late to undo — Delivery has already started',
       trigger: 'Undo after delivery started',
       source: ['src/features/email-compose/undo-send.ts'],
-      toasts: ['src/features/email-compose/undo-send.ts#Too late to undo'],
+      toasts: ['src/features/email-compose/undo-send.ts#smallPages.tooLate'],
     },
     {
       id: 'STC-031',
@@ -650,7 +653,7 @@ export const send = {
       state: 'toast: Failed to undo send',
       trigger: 'cancel request failed, or the send is no longer in the journal',
       source: ['src/features/email-compose/undo-send.ts'],
-      toasts: ['src/features/email-compose/undo-send.ts#Failed to undo send'],
+      toasts: ['src/features/email-compose/undo-send.ts#smallPages.undoFailed'],
     },
     {
       id: 'STC-401',

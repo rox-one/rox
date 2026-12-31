@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MarkdownShell } from '@core/component/LexicalMarkdown/builder/MarkdownShell';
 import type { EditorBuilder } from '@core/component/LexicalMarkdown/builder/types';
 import type { TagMentionLifecycle } from '@core/component/LexicalMarkdown/plugins/tags';
@@ -27,7 +28,7 @@ export function DocumentFields(props: {
     <EntityComposer.Main>
       <EntityComposer.Title>
         <ComposeTaskTitleEditor
-          placeholder="New document"
+          placeholder={t('smallPages.newDocument')}
           value={() => props.title}
           onChange={props.onTitleChange}
           disabled={() => !!props.disabled}
@@ -48,9 +49,9 @@ export function DocumentFields(props: {
                 value={props.value}
                 initialValue={props.initialValue}
                 disabled={props.disabled}
-                placeholder="Add content..."
+                placeholder={t('smallPages.addContent')}
                 portalScope={props.portalScope}
-                ariaLabel={props.bodyLabel ?? 'Document body'}
+                ariaLabel={props.bodyLabel ?? t('smallPages.documentBody')}
               />
             </div>
           </ScrollArea.Viewport>

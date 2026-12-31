@@ -4,6 +4,7 @@ import {
   EntityTagsSection,
 } from '@app/features/property/side-panel/properties';
 import { ExtensionSidePanelSections } from '@app/lib/extension-host/views/extension-side-panel-sections';
+import { t } from '@app/lib/i18n';
 import { FolderLink, SidePanel } from '@components/app/side-panel';
 import {
   EntityMetadata,
@@ -25,7 +26,12 @@ export function ChatSidePanelSections() {
     <>
       <SidePanel.Footer>
         <Suspense
-          fallback={<Skeleton.Section label="Loading chat details" count={3} />}
+          fallback={
+            <Skeleton.Section
+              label={t('smallPages.loadingChatDetails')}
+              count={3}
+            />
+          }
         >
           <ChatDetailsContent chatId={chatId} />
         </Suspense>
@@ -38,7 +44,7 @@ export function ChatSidePanelSections() {
       />
       <SidePanel.Section
         id="properties"
-        title="Properties"
+        title={t('calls.detailProperties')}
         defaultOpen
         order={30}
         render={(renderSection) => (
@@ -82,7 +88,7 @@ function ChatDetailsContent(props: { chatId: string }) {
         })()}
       >
         {(folder) => (
-          <EntityMetadataRow label="Folder">
+          <EntityMetadataRow label={t('smallPages.folder')}>
             <FolderLink projectId={folder().id} projectName={folder().name} />
           </EntityMetadataRow>
         )}

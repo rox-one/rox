@@ -1,3 +1,4 @@
+import { formatLocale } from '@app/lib/i18n';
 import type { DateValue } from '@core/util/date';
 import type { ChannelEntity } from '@entity';
 import type { ChannelsGroup } from './types';
@@ -49,7 +50,7 @@ export function formatDetailedTimestamp(timestamp: DateValue) {
   const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
   if (Number.isNaN(date.getTime())) return String(timestamp);
 
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(formatLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
   });

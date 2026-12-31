@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import LinkIcon from '@icon/system/regular/link.svg';
 import { Button, CopyButton, Dialog, Panel } from '@ui';
@@ -23,7 +24,7 @@ export function AdminConsentRequiredDialog(props: {
       await navigator.clipboard.writeText(url);
       return true;
     } catch {
-      toast.failure('Could not copy link');
+      toast.failure(t('smallPages.linkNotCopied'));
       return false;
     }
   };
@@ -40,19 +41,16 @@ export function AdminConsentRequiredDialog(props: {
       <Panel depth={2} class="rounded-xl">
         <Panel.Header class="px-6">
           <Dialog.Title class="text-ink text-sm font-semibold">
-            Admin approval required
+            {t('smallPages.adminApproval')}
           </Dialog.Title>
         </Panel.Header>
         <Panel.Body class="p-6 font-sans flex flex-col gap-3">
           <Dialog.Description class="text-ink-muted text-sm/tight font-normal">
-            Your organization requires an IT admin to approve Rox before you can
-            connect this account. Copy the approval link and send it to your IT
-            admin. Once approved, connect again.
+            {t('smallPages.adminApprovalNote')}
           </Dialog.Description>
           <Show when={props.adminConsentUrl === undefined}>
             <p class="text-ink-muted text-sm">
-              The approval link is unavailable right now. Try again later or
-              connect a different account.
+              {t('smallPages.approvalUnavailable')}
             </p>
           </Show>
           <div class="pt-3 flex flex-col-reverse sm:flex-row sm:justify-end sm:items-center gap-3">
@@ -60,7 +58,7 @@ export function AdminConsentRequiredDialog(props: {
               variant="ghost"
               onClick={() => props.onConnectDifferentAccount()}
             >
-              Connect a different account
+              {t('smallPages.connectOther')}
             </Button>
             <CopyButton
               variant="secondary"
@@ -68,7 +66,7 @@ export function AdminConsentRequiredDialog(props: {
               onClick={copyApprovalLink}
               icon={<LinkIcon class="size-4" />}
             >
-              Copy admin approval link
+              {t('smallPages.copyApproval')}
             </CopyButton>
           </div>
         </Panel.Body>

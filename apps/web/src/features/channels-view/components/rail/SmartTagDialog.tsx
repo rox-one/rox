@@ -227,7 +227,9 @@ function SmartTagDialog(props: SmartTagDialogProps & ManagedDialogProps) {
                   </ul>
                   <Show when={overflowCount() > 0}>
                     <p class="px-2 py-2 text-xs text-ink-muted">
-                      +{overflowCount()} more channels matched
+                      {t('channelSections.moreChannelsMatched', {
+                        count: overflowCount(),
+                      })}
                     </p>
                   </Show>
                 </Show>

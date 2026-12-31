@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   LEGACY_UPGRADE_WINDOW_MS,
   legacyOfficeUpgradeTarget,
@@ -6,6 +7,8 @@ import {
   shouldAwaitLegacyUpgrade,
   upgradedOfficeLabel,
 } from './legacy-office';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('legacyOfficeUpgradeTarget', () => {
   it('maps legacy Office types to OpenXML', () => {

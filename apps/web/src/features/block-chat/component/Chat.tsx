@@ -1,4 +1,5 @@
 import { openChatWithAgent } from '@app/features/chat/ChatWithAgentButton';
+import { t } from '@app/lib/i18n';
 import { type ChatData, DEFAULT_CHAT_NAME } from '@block-chat/definition';
 import { pendingLocationParamsSignal } from '@block-chat/signal/pendingLocationParams';
 import { FloatRegionOrInline } from '@components/app/mobile/float-regions/FloatRegion';
@@ -94,7 +95,7 @@ function ChatInner(props: { data: ChatData }) {
   // Ctrl+C while AI is generating stops the stream.
   registerScopeSignalHotkey(scopeId, {
     hotkey: 'ctrl+c',
-    description: 'Stop AI response',
+    description: () => t('smallPages.stopResponse'),
     condition: () => chat.isGenerating(),
     keyDownHandler: () => {
       fireAndForget(onStop(), 'chat-stop');
@@ -175,10 +176,10 @@ function ChatInner(props: { data: ChatData }) {
             class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge-muted bg-surface px-4 py-3 text-sm text-ink-muted"
           >
             <div class="min-w-0">
-              <p class="font-medium text-ink">Rox Chats are now Agents.</p>
-              <p>
-                This chat is read-only. Continue it in Agents to keep going.
+              <p class="font-medium text-ink">
+                {t('smallPages.chatsAreAgents')}
               </p>
+              <p>{t('smallPages.chatReadOnly')}</p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
               <Show when={chat.isGenerating()}>
@@ -187,7 +188,7 @@ function ChatInner(props: { data: ChatData }) {
                   size="sm"
                   onClick={() => fireAndForget(onStop(), 'chat-stop')}
                 >
-                  Stop
+                  {t('smallPages.stop')}
                 </Button>
               </Show>
               <Button
@@ -198,7 +199,7 @@ function ChatInner(props: { data: ChatData }) {
                   fireAndForget(continueInAgent(), 'chat-continue-in-agent')
                 }
               >
-                Continue in Agents
+                {t('smallPages.continueInAgents')}
               </Button>
             </div>
           </div>

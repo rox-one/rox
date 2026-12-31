@@ -170,7 +170,7 @@ export function PrDetailActions(props: {
 }) {
   const { openShare, copyLink, ShareModal } = usePrShare(
     () => props.detail?.id ?? '',
-    () => props.detail?.pullRequest.name ?? 'Pull request'
+    () => props.detail?.pullRequest.name ?? t('smallPages.pullRequest')
   );
 
   return (
@@ -231,7 +231,7 @@ export function StandalonePrDetail(props: { foreignEntityId: string }) {
     const data = detail.data();
     return (
       data?.pullRequest.name ??
-      (data ? prDisplayName(data.prRef) : 'Pull request')
+      (data ? prDisplayName(data.prRef) : t('smallPages.pullRequest'))
     );
   };
   const githubUrl = () => {
@@ -438,9 +438,9 @@ export function PrDescription(props: {
 function PrLoadErrorBanner(props: { onRetry: () => void }) {
   return (
     <div class="mt-6 flex flex-col items-start gap-3 rounded-lg border border-card-line bg-card-fill px-3 py-2 text-xs text-ink-muted">
-      <span>Couldn't load this pull request from cached GitHub data.</span>
+      <span>{t('smallPages.prLoadFailed')}</span>
       <Button variant="secondary" size="sm" onClick={props.onRetry}>
-        Retry
+        {t('smallPages.retry')}
       </Button>
     </div>
   );

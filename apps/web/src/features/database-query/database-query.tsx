@@ -64,7 +64,7 @@ export function ChooseQuestionSource(props: {
             ? (availableDatabases().find(
                 (entry) => entry.database.id === databaseId()
               )?.database.name ?? '')
-            : 'Automatic',
+            : t('smallPages.automaticDatabase'),
           tables: [],
         };
   };

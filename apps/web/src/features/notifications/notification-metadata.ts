@@ -592,9 +592,8 @@ export function getNotificationContent(
             t('notificationText.signInExpiresSoonBody', { agent })
           );
       })
-      .with(
-        { tag: 'account_manager_notice' },
-        () => 'Review or revoke it in Settings → Account Managers.'
+      .with({ tag: 'account_manager_notice' }, () =>
+        t('smallPages.reviewManagers')
       )
       .with({ tag: 'ping' }, (m) => m.content.body)
       .with({ tag: 'runtime_access_removed' }, (m) =>

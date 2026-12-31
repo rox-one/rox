@@ -130,7 +130,7 @@ export function PrTimeline(props: {
                   <DiscussionInput
                     input={{
                       mode: 'channel',
-                      placeholder: 'Leave a comment...',
+                      placeholder: t('smallPages.leaveComment'),
                     }}
                     onSend={handleCreateThread}
                     onReady={(handle) => {

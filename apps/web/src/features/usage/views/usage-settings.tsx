@@ -120,11 +120,10 @@ export function UsageSettingsView(props: { context: UsageContext }) {
                     data-testid="usage-agent-account"
                   >
                     <p class="font-medium text-ink">
-                      Agent account — no Rox AI included
+                      {t('smallPages.agentAccount')}
                     </p>
                     <p class="text-sm text-ink-muted">
-                      Agent accounts are free on a team and use your own model
-                      key instead.
+                      {t('smallPages.agentAccountNote')}
                     </p>
                   </div>
                 </SettingsCard>

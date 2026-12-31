@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { For, Show } from 'solid-js';
 import { pickText } from '../core/localized';
 import { byReach } from '../core/permission-model';
@@ -17,7 +17,7 @@ export function temporaryEnable(
   const until = new Date(now.getTime() + ttl * 1000);
   return {
     minutes: Math.ceil(ttl / 60),
-    until: until.toLocaleTimeString(undefined, {
+    until: until.toLocaleTimeString(formatLocale(), {
       hour: '2-digit',
       minute: '2-digit',
     }),

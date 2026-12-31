@@ -89,7 +89,7 @@ export function ReviewNotesChip(props: {
           disabled={!canSend()}
           onClick={() => props.onSend()}
         >
-          Send to agent
+          {t('smallPages.sendToAgent')}
         </Button>
       </div>
       <Show when={props.expanded}>

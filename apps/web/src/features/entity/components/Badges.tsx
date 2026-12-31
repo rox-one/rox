@@ -31,8 +31,8 @@ export function SharedBadge(props: { ownerId: string }) {
     <Badge class="text-ink-extra-muted border-edge-muted pr-2 max-w-48 min-w-0">
       <span class="flex min-w-0 normal-case font-sans">
         <OwnerLabel ownerId={props.ownerId} userAvatarOnly />
-      </span>
-      shared
+      </span>{' '}
+      {t('smallPages.sharedBadge')}{' '}
     </Badge>
   );
 }
@@ -47,7 +47,7 @@ export function SharedBadgeSmall(props: { ownerId: string }) {
             suppressClick
             showTooltip={false}
           />
-          <span>shared this with you</span>
+          <span>{t('smallPages.sharedWithYou')}</span>
         </div>
       }
     >

@@ -121,8 +121,8 @@ export function ChannelLabelRow(props: { label: ChannelLabel }) {
       <span class="absolute right-(--sidebar-action-inset) top-1/2 flex -translate-y-1/2 items-center gap-0.5">
         <Dropdown placement="bottom-end">
           <Dropdown.Trigger
-            aria-label={`Options for ${props.label.name}`}
-            tooltip={`Options for ${props.label.name}`}
+            aria-label={t('smallPages.optionsFor', { name: props.label.name })}
+            tooltip={t('smallPages.optionsFor', { name: props.label.name })}
             as={ViewSidebar.Control}
             variant="ghost"
             size="icon-sm"
@@ -179,7 +179,11 @@ export function ChannelLabelRow(props: { label: ChannelLabel }) {
           </Dropdown.Content>
         </Dropdown>
         <ViewSidebar.Control
-          aria-label={`${state().open ? 'Collapse' : 'Expand'} ${props.label.name}`}
+          aria-label={
+            state().open
+              ? t('smallPages.collapseNamed', { name: props.label.name })
+              : t('smallPages.expandNamed', { name: props.label.name })
+          }
           aria-expanded={state().open}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={() => rail.toggleLabel(props.label.id)}

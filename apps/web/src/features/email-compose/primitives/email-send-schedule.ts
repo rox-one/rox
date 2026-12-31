@@ -1,7 +1,6 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type Span, Telemetry } from '@rox-one/observability';
-import { format } from 'date-fns/format';
 import { isThisYear } from 'date-fns/isThisYear';
 import { type Accessor, createSignal } from 'solid-js';
 import type {
@@ -327,7 +326,7 @@ export function createEmailSendSchedule(options: {
       );
     } catch (error) {
       recordFailure(span, 'archive', error);
-      notices.feedback.failure('Failed to restore thread to inbox');
+      notices.feedback.failure(t('smallPages.restoreFailed'));
     }
   };
 
@@ -357,9 +356,7 @@ export function createEmailSendSchedule(options: {
         return true;
       if (matchesCapturedIdentity && authoritative?.type === 'sent') {
         recordOutcome(span, 'already_sent');
-        notices.feedback.alert(
-          'This email was already sent and can no longer be unscheduled.'
-        );
+        notices.feedback.alert(t('smallPages.alreadySent'));
         return false;
       }
     } catch (refreshError) {
@@ -367,7 +364,7 @@ export function createEmailSendSchedule(options: {
     }
     recordOutcome(span, 'failed');
     failSpan(span, 'unschedule', unscheduleError);
-    notices.feedback.failure('Failed to undo scheduled send');
+    notices.feedback.failure(t('smallPages.undoScheduleFailed'));
     return false;
   };
 
@@ -595,12 +592,18 @@ export function createEmailSendSchedule(options: {
             ? t('mailCompose.rescheduled')
             : t('mailCompose.emailScheduled'),
           {
-            subtext: `Sends ${format(
-              announced,
-              isThisYear(announced)
-                ? "EEE, MMM d 'at' h:mm a"
-                : "EEE, MMM d, yyyy 'at' h:mm a"
-            )}`,
+            subtext: t('smallPages.sendsAt', {
+              date: announced.toLocaleDateString(formatLocale(), {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                year: isThisYear(announced) ? undefined : 'numeric',
+              }),
+              time: announced.toLocaleTimeString(formatLocale(), {
+                hour: 'numeric',
+                minute: '2-digit',
+              }),
+            }),
             ...(actions.length > 0 ? { actions, duration: 8_000 } : {}),
             // A composer mounted after the notice closes reads the draft afresh.
             onDismiss: () => {

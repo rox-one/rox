@@ -1261,7 +1261,7 @@ export function createReplyComposer(
   // button's tooltip says so. Its accessible name stays the action's label.
   const sendActionTooltip = () =>
     schedule.action() === 'send' && thread()?.inbox_visible
-      ? 'Send and mark as done'
+      ? t('smallPages.sendAndDone')
       : schedule.actionLabel();
 
   const sendEmail = async (markDone = false) => {
@@ -1806,7 +1806,7 @@ export function createReplyComposer(
       bccRecipients: form.recipients().bcc,
       setCc: (next) => form.setRecipients('cc', next),
       onRecipientAdded: (email) => {
-        props.notices.feedback.success(`${email} added to CC`);
+        props.notices.feedback.success(t('smallPages.addedToCc', { email }));
       },
     });
   };

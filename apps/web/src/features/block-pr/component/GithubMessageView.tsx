@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Message } from '@channel/Message/Message';
 import { Thread } from '@channel/Thread/Thread';
 import { ThreadReplyRail } from '@channel/Thread/ThreadReplyRail';
@@ -221,7 +222,9 @@ function GithubCommentMessage(props: {
                 class="mt-2"
                 onClick={() => setExpanded(!expanded())}
               >
-                {expanded() ? 'Show less' : 'Show more'}
+                {expanded()
+                  ? t('smallPages.showLess')
+                  : t('smallPages.showMore')}
               </Button>
             </Show>
           </Message.Slot>

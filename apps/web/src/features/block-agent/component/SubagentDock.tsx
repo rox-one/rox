@@ -206,7 +206,7 @@ function SubagentDockRow(props: {
                   class="shrink-0 whitespace-nowrap rounded-full bg-ink/5 px-1.5 py-0.5 text-[10px] font-medium text-ink-muted transition-colors hover:bg-ink/10 hover:text-ink"
                   onClick={() => props.onTogglePeek()}
                 >
-                  +{hiddenArtifactCount()} more
+                  {t('commandMenu.moreCount', { count: hiddenArtifactCount() })}
                 </button>
               </Show>
             </div>
@@ -220,10 +220,7 @@ function SubagentDockRow(props: {
               <Show
                 when={recentSteps().length > 0}
                 fallback={
-                  <p class="text-ink-muted">
-                    Working in the background. You can keep chatting — results
-                    will arrive automatically.
-                  </p>
+                  <p class="text-ink-muted">{t('smallPages.backgroundWork')}</p>
                 }
               >
                 <ul class="flex flex-col gap-0.5 text-[11px] text-ink-muted">

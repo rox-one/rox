@@ -68,7 +68,7 @@ export function ScrollToBottomOverlay(props: ScrollToBottomOverlayProps) {
             <MobileDockIsland>
               <MobileDockButton
                 icon={ArrowDown}
-                ariaLabel="Jump to latest"
+                ariaLabel={t('smallPages.jumpToLatest')}
                 data-keep-keyboard
                 onClick={() => props.onScrollToBottom('smooth')}
               />

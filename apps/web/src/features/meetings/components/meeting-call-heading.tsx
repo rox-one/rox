@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
@@ -18,7 +18,7 @@ export function MeetingCallHeading(props: {
   });
 
   const currentTime = () =>
-    new Date(now()).toLocaleTimeString([], {
+    new Date(now()).toLocaleTimeString(formatLocale(), {
       hour: 'numeric',
       minute: '2-digit',
     });

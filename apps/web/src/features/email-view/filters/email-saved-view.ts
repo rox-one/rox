@@ -213,7 +213,7 @@ function issuesOf(error: z.ZodError): EmailSavedViewIssue[] {
     issue.code === 'unrecognized_keys'
       ? issue.keys.map((key) => ({
           path: [...issue.path.map(String), key],
-          message: 'This field is not supported.',
+          message: t('tasksView.savedViewFieldUnsupported'),
         }))
       : [{ path: issue.path.map(String), message: issue.message }]
   );
@@ -269,7 +269,7 @@ export function readEmailSavedView(value: unknown): EmailSavedViewRead {
   if (conflicting.size > 0)
     issues.push({
       path: ['filters', 'tags'],
-      message: 'A tag has conflicting property definitions.',
+      message: t('smallPages.tagConflict'),
     });
 
   return {

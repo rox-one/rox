@@ -68,7 +68,7 @@ function ChatLiveCalls() {
             kind: 'channel',
             id: call.callId,
             channelId: call.channelId,
-            label: channel.name ?? 'Channel call',
+            label: channel.name ?? t('smallPages.channelCall'),
             joined: joinedCallId() === call.callId,
             ringing: ringingCallIds.has(call.callId),
           },
@@ -80,9 +80,11 @@ function ChatLiveCalls() {
         kind: 'quick',
         id: call.id,
         url: call.url,
-        label: `Call with ${
-          (call.createdBy && idToDisplayName(call.createdBy)) || 'someone'
-        }`,
+        label: t('smallPages.callWith', {
+          name:
+            (call.createdBy && idToDisplayName(call.createdBy)) ||
+            t('smallPages.someone'),
+        }),
         joined: !!call.callId && joinedCallId() === call.callId,
       })
     );

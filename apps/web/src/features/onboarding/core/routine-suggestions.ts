@@ -146,15 +146,60 @@ export function suggestionsView(input: {
 
 /** The order groups show in, and what heads each. */
 export const SURFACE_GROUPS: readonly { surface: Surface; label: string }[] = [
-  { surface: 'email', label: 'Email automations' },
-  { surface: 'calendar', label: 'Calendar automations' },
-  { surface: 'tasks', label: 'Task automations' },
-  { surface: 'files', label: 'Document automations' },
-  { surface: 'crm', label: 'CRM automations' },
-  { surface: 'chat', label: 'Chat automations' },
-  { surface: 'calls', label: 'Call automations' },
-  { surface: 'reviews', label: 'Code review automations' },
-  { surface: 'agents', label: 'Workspace automations' },
+  {
+    surface: 'email',
+    get label() {
+      return t('smallPages.autoEmail');
+    },
+  },
+  {
+    surface: 'calendar',
+    get label() {
+      return t('smallPages.autoCalendar');
+    },
+  },
+  {
+    surface: 'tasks',
+    get label() {
+      return t('smallPages.autoTasks');
+    },
+  },
+  {
+    surface: 'files',
+    get label() {
+      return t('smallPages.autoDocuments');
+    },
+  },
+  {
+    surface: 'crm',
+    get label() {
+      return t('smallPages.autoCrm');
+    },
+  },
+  {
+    surface: 'chat',
+    get label() {
+      return t('smallPages.autoChat');
+    },
+  },
+  {
+    surface: 'calls',
+    get label() {
+      return t('smallPages.autoCalls');
+    },
+  },
+  {
+    surface: 'reviews',
+    get label() {
+      return t('smallPages.autoReviews');
+    },
+  },
+  {
+    surface: 'agents',
+    get label() {
+      return t('smallPages.autoWorkspace');
+    },
+  },
 ];
 
 /** Rows grouped by the sidebar each belongs to most, in the groups' order. */

@@ -182,7 +182,7 @@ function DocumentMentionPills(props: { stack: NotificationStack }) {
           class="text-xs text-ink-muted border border-edge-muted/50 rounded-md px-2 py-1 shrink-0"
           tabIndex={-1}
         >
-          +{notifications().length} more
+          {t('commandMenu.moreCount', { count: notifications().length })}
         </button>
       </div>
       {/* Visible layer: only as many pills as fit, followed by the badge if needed. */}
@@ -204,7 +204,7 @@ function DocumentMentionPills(props: { stack: NotificationStack }) {
               setExpanded(true);
             }}
           >
-            +{overflow()} more
+            {t('commandMenu.moreCount', { count: overflow() })}
           </button>
         </Show>
       </div>

@@ -52,9 +52,7 @@ export function ModelSelector(props: {
       pending={props.pending}
       onSelect={props.onSelect}
       modelRow={props.modelRow}
-      emptyMessage={
-        props.emptyMessage ?? 'Waiting for the agent to report its models.'
-      }
+      emptyMessage={props.emptyMessage ?? t('smallPages.waitingModels')}
     >
       {props.children}
     </ModelCatalogPicker>

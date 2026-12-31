@@ -96,8 +96,8 @@ export function summarizeRun(
 ): string {
   if (record.skipped) {
     return record.skipped.reason === 'not_met'
-      ? 'Skipped: condition not met'
-      : 'Skipped: condition couldn’t be checked';
+      ? t('smallPages.skippedNotMet')
+      : t('smallPages.skippedUnchecked');
   }
   if (record.stopped) return t('routinesUi.stopped');
   if (record.success === false) {

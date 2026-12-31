@@ -131,7 +131,9 @@ function ReferenceRow(props: ReferenceRowProps) {
             <span class="ph-no-capture shrink-0 font-medium text-ink truncate max-w-[8rem]">
               {props.senderName}
             </span>
-            <span class="shrink-0 text-ink-muted/70">in</span>
+            <span class="shrink-0 text-ink-muted/70">
+              {t('activity.messagedConnector')}
+            </span>
           </Show>
           <div class="min-w-0 flex flex-1 items-center overflow-hidden text-ink-muted">
             {props.source}

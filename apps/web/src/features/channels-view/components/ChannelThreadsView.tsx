@@ -250,7 +250,7 @@ function ThreadList(props: {
                   </h2>
                   <p class="text-sm text-ink-muted">
                     {props.channelId
-                      ? 'Replies to messages in this conversation show up here.'
+                      ? t('smallPages.repliesHere')
                       : t('channelsUi.noThreadsHint')}
                   </p>
                 </div>
@@ -334,7 +334,7 @@ export function ChannelThreadsView(props: ChannelThreadsViewProps) {
     props.channelId ? props.resolveChannel(props.channelId) : undefined;
   const title = () =>
     props.channelId
-      ? (selectedChannel()?.name ?? 'Conversation threads')
+      ? (selectedChannel()?.name ?? t('smallPages.conversationThreads'))
       : t('channelsUi.allThreads');
 
   return (

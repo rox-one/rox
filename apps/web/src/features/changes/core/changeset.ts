@@ -6,6 +6,8 @@
  * is the diff view's `DiffFile` shape. Wire decoding lives in `queries/`.
  */
 
+import { t } from '@app/lib/i18n';
+
 /** What happened to a file between the base and the head. */
 export type FileChangeKind = 'added' | 'modified' | 'deleted' | 'renamed';
 
@@ -125,7 +127,7 @@ export function changesState(
     if (attempt?.outcome === 'failed') {
       return {
         kind: 'failed',
-        message: attempt.error ?? 'The last capture failed.',
+        message: attempt.error ?? t('smallPages.captureFailed'),
         previous: changeset,
       };
     }
@@ -137,14 +139,12 @@ export function changesState(
     case 'not_ready':
       return {
         kind: 'not_ready',
-        message:
-          attempt.error ??
-          'Link a GitHub pull request to this session to review its changes.',
+        message: attempt.error ?? t('smallPages.linkPr'),
       };
     case 'failed':
       return {
         kind: 'failed',
-        message: attempt.error ?? 'The last capture failed.',
+        message: attempt.error ?? t('smallPages.captureFailed'),
         previous: undefined,
       };
     case 'captured':

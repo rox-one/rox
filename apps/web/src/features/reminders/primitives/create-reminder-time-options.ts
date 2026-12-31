@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { NaturalTimeState } from '@core/natural-time/create-natural-time';
 import { type Accessor, createMemo } from 'solid-js';
 import type { ReminderTimeOption } from '../core/email-reminder';
@@ -32,7 +33,7 @@ export function createReminderTimeOptions(
     if (state.status === 'failed') {
       return {
         times: matching,
-        reason: 'Typed times aren’t available right now. Choose one below.',
+        reason: t('smallPages.typedTimesOff'),
       };
     }
 

@@ -26,6 +26,14 @@ import { EventEditor } from './event-editor-view';
 import { InsightsView } from './insights-view';
 import { ScheduleEditor } from './schedule-editor-view';
 
+const KIND_LABELS = {
+  links: 'scheduling.tabLinks',
+  availability: 'scheduling.tabAvailability',
+  page: 'scheduling.tabPage',
+  bookings: 'scheduling.tabBookings',
+  insights: 'scheduling.tabInsights',
+} as const;
+
 export function OwnerSettingsSection(props: {
   kind: 'links' | 'availability' | 'page' | 'bookings' | 'insights';
   owner: SchedulingOwner;
@@ -99,7 +107,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="min-w-0"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={`${scope().name}: ${t(KIND_LABELS[props.kind])}`}
             >
               <Show when={event()} keyed>
                 {(value) => (
@@ -249,7 +257,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="flex min-h-0 min-w-0 flex-1 flex-col"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={`${scope().name}: ${t(KIND_LABELS[props.kind])}`}
             >
               <Show when={props.kind === 'page' && props.pageTitle}>
                 {(title) => <ListHeader title={title()} />}
@@ -264,7 +272,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="flex min-h-0 min-w-0 flex-1 flex-col"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={`${scope().name}: ${t(KIND_LABELS[props.kind])}`}
             >
               <Show when={schedule()} keyed>
                 {(value) => (
@@ -342,7 +350,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="flex min-h-0 min-w-0 flex-1 flex-col"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={`${scope().name}: ${t(KIND_LABELS[props.kind])}`}
             >
               <Show when={!props.pageTitle}>
                 <div class="mb-4 flex shrink-0 flex-wrap items-center justify-end gap-3">
@@ -385,7 +393,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="min-w-0"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={`${scope().name}: ${t(KIND_LABELS[props.kind])}`}
             >
               <BookingsView
                 headerTitle={props.bookingsTitle}
@@ -434,7 +442,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="min-w-0"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={`${scope().name}: ${t(KIND_LABELS[props.kind])}`}
             >
               <Show when={scope().id} keyed>
                 {(_scopeId) => (

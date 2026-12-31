@@ -7,6 +7,7 @@
 
 import { isCoderHarness } from '@app/features/agents-view/core/agent-kind';
 import { usePullRequestOpener } from '@app/features/block-pr/hooks/usePullRequestOpener';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { ParentProps } from 'solid-js';
@@ -36,10 +37,10 @@ export function AgentChangesProvider(props: ParentProps) {
     try {
       const result = await session.issue({ type: 'prompt', prompt: markdown });
       if (!result || result.isErr()) {
-        toast.failure('The review notes could not be sent');
+        toast.failure(t('smallPages.notesNotSent'));
       }
     } catch {
-      toast.failure('The review notes could not be sent');
+      toast.failure(t('smallPages.notesNotSent'));
     }
   };
   const { stats: pullRequestStats, state: livePullRequestState } =
