@@ -1,5 +1,6 @@
 /** Forms UI loads only when an enabled Forms tool appears in the transcript. */
 
+import { t } from '@app/lib/i18n';
 import { lazy } from '@core/util/lazy';
 import { Suspense } from 'solid-js';
 import type {
@@ -25,7 +26,11 @@ function handler<N extends Name>(name: N): ToolHandler<N, RenderContext> {
     render: (props) => {
       return (
         <Suspense
-          fallback={<span class="text-xs text-ink-muted">Form tool</span>}
+          fallback={
+            <span class="text-xs text-ink-muted">
+              {t('chatTools.formTool')}
+            </span>
+          }
         >
           <Render {...props} />
         </Suspense>

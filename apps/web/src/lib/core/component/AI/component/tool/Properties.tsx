@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { idToDisplayName } from '@core/user';
 import PencilSimple from '@icon/system/regular/pencil-simple.svg';
 import Sliders from '@icon/system/regular/sliders.svg';
@@ -10,6 +11,7 @@ import { cn } from '@ui';
 import { type Accessor, createMemo, For, Show } from 'solid-js';
 import { BaseTool } from './BaseTool';
 import { createToolRenderer } from './ToolRenderer';
+import { entityTypeLabel } from './tool-labels';
 
 type ResolvedOption = { id: string; label: string; color?: string };
 
@@ -99,7 +101,8 @@ function describeLiteralValue(
 ): string | undefined {
   if (data.string_value != null) return data.string_value;
   if (data.number_value != null) return String(data.number_value);
-  if (data.boolean_value != null) return data.boolean_value ? 'Yes' : 'No';
+  if (data.boolean_value != null)
+    return data.boolean_value ? t('chatTools.yes') : t('chatTools.no');
   if (data.date_value != null) return data.date_value.slice(0, 10);
   if (data.link_url != null) return data.link_url;
   if (data.link_urls?.length) return data.link_urls.join(', ');
@@ -159,10 +162,15 @@ function PropertyToolBody(props: {
   const hasChips = () => props.added.length > 0 || props.removed.length > 0;
   const verb = () => {
     if (hasChips()) {
-      if (props.added.length === 0) return props.isTag ? 'Untag' : 'Update';
-      return props.isTag ? 'Tag' : 'Set';
+      if (props.added.length === 0)
+        return props.isTag
+          ? t('chatTools.untag')
+          : t('chatTools.updateProperty');
+      return props.isTag ? t('chatTools.tag') : t('chatTools.setProperty');
     }
-    return props.literalValue != null ? 'Set' : 'Update property on';
+    return props.literalValue != null
+      ? t('chatTools.setProperty')
+      : t('chatTools.updatePropertyOn');
   };
 
   return (
@@ -190,8 +198,11 @@ const getHandler = createToolRenderer({
   name: 'GetEntityProperties',
   render: (ctx) => (
     <BaseTool icon={Sliders} renderContext={ctx.renderContext} type="call">
-      Get properties for{' '}
-      <span class="text-ink">{ctx.tool.data.entity_type}</span>
+      {t('chatTools.getProperties')}{' '}
+      <span class="text-ink">
+        {' '}
+        {entityTypeLabel(ctx.tool.data.entity_type)}{' '}
+      </span>
     </BaseTool>
   ),
 });
@@ -219,7 +230,7 @@ const setHandler = createToolRenderer({
         type="call"
       >
         <PropertyToolBody
-          scopeLabel={ctx.tool.data.entity_type}
+          scopeLabel={entityTypeLabel(ctx.tool.data.entity_type)}
           isTag={isTagProperty()}
           added={resolveChips(addIds(), byId())}
           removed={resolveChips(removeIds(), byId())}
@@ -243,7 +254,7 @@ const bulkSetHandler = createToolRenderer({
     );
 
     const count = () => ctx.tool.data.entities.length;
-    const scopeLabel = () => `${count()} ${count() === 1 ? 'item' : 'items'}`;
+    const scopeLabel = () => t('chatTools.items', { count: count() });
 
     return (
       <BaseTool

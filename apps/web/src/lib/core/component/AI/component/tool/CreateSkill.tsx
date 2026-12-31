@@ -31,14 +31,14 @@ export const createSkillHandler = createToolRenderer({
               when={ctx.response?.data.documentId}
               fallback={
                 <>
-                  Create skill{' '}
+                  {t('chatTools.createSkill')}{' '}
                   <span class="text-ink">{ctx.tool.data.skillName}</span>
                 </>
               }
             >
               {(documentId) => (
                 <>
-                  Created skill{' '}
+                  {t('chatTools.createdSkill')}{' '}
                   <Suspense
                     fallback={
                       <Skeleton.Chip label={t('documentLoading.preview')} />

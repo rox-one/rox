@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { ItemPreview } from '@core/component/ItemPreview';
+import { SentenceWithParts } from '@core/component/SentenceWithParts';
 import ArrowSquareIn from '@icon/system/regular/arrow-square-in.svg';
 import type { MoveableEntityType } from '@service-cognition/generated/tools/types';
 import type { ItemType } from '@service-storage/client';
@@ -24,33 +25,48 @@ const handler = createToolRenderer({
       type="call"
     >
       <div class="min-w-0 flex-1">
-        Move{' '}
-        <Suspense
-          fallback={<Skeleton.Chip label={t('documentLoading.preview')} />}
-        >
-          <ItemPreview
-            class="inline-flex align-middle ring-0"
-            id={ctx.tool.data.entityId}
-            type={ITEM_TYPES[ctx.tool.data.entityType]}
-          />
-        </Suspense>{' '}
-        to{' '}
-        <Show
-          when={ctx.tool.data.projectId}
-          fallback={<span class="text-ink">top level</span>}
-        >
-          {(projectId) => (
-            <Suspense
-              fallback={<Skeleton.Chip label={t('documentLoading.preview')} />}
-            >
-              <ItemPreview
-                class="inline-flex align-middle ring-0"
-                id={projectId()}
-                type="project"
-              />
-            </Suspense>
-          )}
-        </Show>
+        <SentenceWithParts
+          text={(slot) =>
+            t('chatTools.moveTo', { item: slot('item'), place: slot('place') })
+          }
+          parts={{
+            item: () => (
+              <Suspense
+                fallback={
+                  <Skeleton.Chip label={t('documentLoading.preview')} />
+                }
+              >
+                <ItemPreview
+                  class="inline-flex align-middle ring-0"
+                  id={ctx.tool.data.entityId}
+                  type={ITEM_TYPES[ctx.tool.data.entityType]}
+                />
+              </Suspense>
+            ),
+            place: () => (
+              <Show
+                when={ctx.tool.data.projectId}
+                fallback={
+                  <span class="text-ink">{t('chatTools.topLevel')}</span>
+                }
+              >
+                {(projectId) => (
+                  <Suspense
+                    fallback={
+                      <Skeleton.Chip label={t('documentLoading.preview')} />
+                    }
+                  >
+                    <ItemPreview
+                      class="inline-flex align-middle ring-0"
+                      id={projectId()}
+                      type="project"
+                    />
+                  </Suspense>
+                )}
+              </Show>
+            ),
+          }}
+        />
       </div>
     </BaseTool>
   ),

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { NamedTool } from '@service-cognition/generated/tools/tool';
 import { Match, Show, Switch } from 'solid-js';
 import { BaseTool } from './BaseTool';
@@ -76,7 +77,7 @@ const handler = createToolRenderer({
           </Match>
           <Match when={response() === 'userEdited'}>
             <BaseTool renderContext={ctx.renderContext} type="response">
-              Email edited by the user
+              {t('chatTools.emailEdited')}
             </BaseTool>
           </Match>
         </Switch>

@@ -4,7 +4,7 @@ import {
   createDraftAttachments,
   type DraftAttachmentsOptions,
   documentAttachmentFileName,
-  PENDING_ATTACHMENT_NAME,
+  pendingAttachmentName,
 } from './draft-attachments';
 
 const disposers: (() => void)[] = [];
@@ -50,10 +50,10 @@ describe('documentAttachmentFileName', () => {
 
   it('falls back to a placeholder for a blank name', () => {
     expect(documentAttachmentFileName('   ', 'pdf')).toBe(
-      `${PENDING_ATTACHMENT_NAME}.pdf`
+      `${pendingAttachmentName()}.pdf`
     );
     expect(documentAttachmentFileName('', undefined)).toBe(
-      PENDING_ATTACHMENT_NAME
+      pendingAttachmentName()
     );
   });
 });
@@ -68,7 +68,7 @@ describe('createDraftAttachments', () => {
       expect.objectContaining({
         type: 'document',
         documentId: 'a',
-        fileName: PENDING_ATTACHMENT_NAME,
+        fileName: pendingAttachmentName(),
       }),
       expect.objectContaining({ type: 'document', documentId: 'b' }),
     ]);
@@ -96,7 +96,7 @@ describe('createDraftAttachments', () => {
     await flush();
     expect(attachments.list()[0]).toMatchObject({
       type: 'document',
-      fileName: PENDING_ATTACHMENT_NAME,
+      fileName: pendingAttachmentName(),
     });
     expect(attachments.toToolArgs()).toEqual([{ documentId: 'gone' }]);
   });

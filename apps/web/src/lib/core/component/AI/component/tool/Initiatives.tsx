@@ -5,6 +5,7 @@ import type { ProjectSection } from '@app/features/projects/core/project';
 import { projectActivityEvent } from '@app/features/projects/core/project-activity';
 import { openProject } from '@app/features/projects/open-project';
 import { refreshProjectQueries } from '@app/features/projects/queries/project-revalidation';
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import ProjectIcon from '@icon/system/regular/cube.svg';
@@ -13,6 +14,7 @@ import { createSignal, For, type JSX, Show } from 'solid-js';
 import { BaseTool } from './BaseTool';
 import { Tool } from './Tool';
 import { createToolRenderer, type RenderContext } from './ToolRenderer';
+import { accessLabel, linkScopeLabel } from './tool-labels';
 
 type ProjectDetails = NamedTool<'CreateInitiative', 'response'>['data'];
 
@@ -28,8 +30,20 @@ async function refreshAfterProjectDelete(): Promise<void> {
   await refreshProjectQueries(null);
 }
 
-function resultCount(count: number, noun: string, more = false): string {
-  return `${count}${more ? '+' : ''} ${noun}${count === 1 && !more ? '' : 's'}`;
+/** How many were found, `50+` when the tool returned only the first ones. */
+function foundLabel(
+  what: 'projects' | 'changes',
+  count = 0,
+  truncated = false
+): string {
+  const projects = what === 'projects';
+  if (truncated)
+    return projects
+      ? t('chatTools.projectsOrMore', { count })
+      : t('chatTools.changesOrMore', { count });
+  return projects
+    ? t('chatTools.projects', { count })
+    : t('chatTools.changes', { count });
 }
 
 function ProjectLink(props: {
@@ -43,7 +57,7 @@ function ProjectLink(props: {
       reference={{
         state: 'visible',
         id: props.id,
-        name: props.name ?? 'Project',
+        name: props.name ?? t('chatTools.projectFallback'),
       }}
       onOpen={(id, event) =>
         openProject(layout, id, {
@@ -79,7 +93,7 @@ function ProjectToolCard(props: {
               {props.children}
               <details class="text-xs">
                 <summary class="select-none text-ink-muted">
-                  Result data
+                  {t('chatTools.resultData')}
                 </summary>
                 <pre class="mt-2 whitespace-pre-wrap break-all rounded-md bg-surface-2 p-2 text-ink-muted">
                   {JSON.stringify(props.result, null, 2)}
@@ -101,7 +115,9 @@ function ProjectToolCard(props: {
           expanded={expanded()}
           onToggle={() => setExpanded((value) => !value)}
           showToggle={props.hasResult}
-          status={props.hasResult ? (props.status ?? 'Done') : undefined}
+          status={
+            props.hasResult ? (props.status ?? t('chatTools.done')) : undefined
+          }
         />
       </div>
     </BaseTool>
@@ -113,14 +129,23 @@ function ProjectDetailsResult(props: { project: ProjectDetails }) {
     <div class="space-y-2">
       <ProjectLink id={props.project.initiativeId} name={props.project.name} />
       <p class="text-xs text-ink-muted">
-        {props.project.taskCount} tasks · {props.project.memberIds.length}{' '}
-        members · {props.project.access} access
+        {t('chatTools.tasks', { count: props.project.taskCount })} ·{' '}
+        {t('chatTools.members', { count: props.project.memberIds.length })} ·{' '}
+        {t('chatTools.accessLine', {
+          access: accessLabel(props.project.access),
+        })}
       </p>
       <p class="text-xs text-ink-muted">
-        Team sharing: {props.project.teamAccess ?? 'off'} · Link sharing:{' '}
+        {t('chatTools.teamAccessLine', {
+          access: accessLabel(props.project.teamAccess),
+        })}{' '}
+        ·{' '}
         {props.project.linkScope
-          ? `${props.project.linkScope.toLowerCase()} (${props.project.linkAccess ?? 'view'})`
-          : 'off'}
+          ? t('chatTools.linkAccessLine', {
+              who: linkScopeLabel(props.project.linkScope),
+              access: accessLabel(props.project.linkAccess ?? 'view'),
+            })
+          : t('chatTools.linkAccessOff')}
       </p>
     </div>
   );
@@ -131,19 +156,21 @@ export const initiativeToolHandlers = {
     name: 'ListInitiatives',
     render: (ctx) => (
       <ProjectToolCard
-        label="Find projects"
+        label={t('chatTools.findProjects')}
         renderContext={ctx.renderContext}
         hasResult={!!ctx.response}
         result={ctx.response?.data}
-        status={resultCount(
-          ctx.response?.data.projects.length ?? 0,
-          'project',
+        status={foundLabel(
+          'projects',
+          ctx.response?.data.projects.length,
           ctx.response?.data.truncated
         )}
       >
         <Show
           when={ctx.response?.data.projects.length}
-          fallback={<p class="text-xs text-ink-muted">No matching projects.</p>}
+          fallback={
+            <p class="text-xs text-ink-muted">{t('chatTools.noProjects')}</p>
+          }
         >
           <Tool.List>
             <For each={ctx.response?.data.projects}>
@@ -155,8 +182,10 @@ export const initiativeToolHandlers = {
                       name={project.name}
                     />
                     <span class="shrink-0 text-ink-muted">
-                      {project.completedTaskCount}/{project.taskCount} tasks
-                      done
+                      {t('chatTools.tasksDone', {
+                        done: project.completedTaskCount,
+                        total: project.taskCount,
+                      })}
                     </span>
                   </div>
                 </Tool.ListItem>
@@ -171,7 +200,7 @@ export const initiativeToolHandlers = {
     name: 'ReadInitiative',
     render: (ctx) => (
       <ProjectToolCard
-        label="Read project"
+        label={t('chatTools.readProject')}
         renderContext={ctx.renderContext}
         hasResult={!!ctx.response}
         result={ctx.response?.data}
@@ -188,7 +217,7 @@ export const initiativeToolHandlers = {
     handleResponse: refreshWrittenProject,
     render: (ctx) => (
       <ProjectToolCard
-        label={`Create project ${ctx.tool.data.name}`}
+        label={t('chatTools.createProject', { name: ctx.tool.data.name })}
         renderContext={ctx.renderContext}
         hasResult={!!ctx.response}
         result={ctx.response?.data}
@@ -204,7 +233,7 @@ export const initiativeToolHandlers = {
     handleResponse: refreshWrittenProject,
     render: (ctx) => (
       <ProjectToolCard
-        label="Update project"
+        label={t('chatTools.updateProject')}
         renderContext={ctx.renderContext}
         hasResult={!!ctx.response}
         result={ctx.response?.data}
@@ -221,22 +250,22 @@ export const initiativeToolHandlers = {
     handleResponse: refreshAfterProjectDelete,
     render: (ctx) => (
       <ProjectToolCard
-        label="Delete project"
+        label={t('chatTools.deleteProject')}
         renderContext={ctx.renderContext}
         hasResult={!!ctx.response}
         result={ctx.response?.data}
         status={
           ctx.response
             ? ctx.response.data.success
-              ? 'Deleted'
-              : 'Not deleted'
+              ? t('chatTools.projectDeletedStatus')
+              : t('chatTools.projectNotDeletedStatus')
             : undefined
         }
       >
         <p class="text-xs text-ink-muted">
           {ctx.response?.data.success
-            ? 'Project deleted.'
-            : 'Project could not be deleted.'}
+            ? t('chatTools.projectDeleted')
+            : t('chatTools.projectNotDeleted')}
         </p>
       </ProjectToolCard>
     ),
@@ -246,7 +275,7 @@ export const initiativeToolHandlers = {
     handleResponse: refreshWrittenProject,
     render: (ctx) => (
       <ProjectToolCard
-        label="Update project sharing"
+        label={t('chatTools.updateProjectSharing')}
         renderContext={ctx.renderContext}
         hasResult={!!ctx.response}
         result={ctx.response?.data}
@@ -262,21 +291,23 @@ export const initiativeToolHandlers = {
     name: 'ReadInitiativeActivity',
     render: (ctx) => (
       <ProjectToolCard
-        label="Read project activity"
+        label={t('chatTools.readProjectActivity')}
         section="overview"
         renderContext={ctx.renderContext}
         hasResult={!!ctx.response}
         result={ctx.response?.data}
         projectId={ctx.tool.data.initiativeId}
-        status={resultCount(
-          ctx.response?.data.records.length ?? 0,
-          'change',
+        status={foundLabel(
+          'changes',
+          ctx.response?.data.records.length,
           ctx.response?.data.truncated
         )}
       >
         <Show
           when={ctx.response?.data.records.length}
-          fallback={<p class="text-xs text-ink-muted">No matching activity.</p>}
+          fallback={
+            <p class="text-xs text-ink-muted">{t('chatTools.noActivity')}</p>
+          }
         >
           <For each={ctx.response?.data.records}>
             {(record) => (

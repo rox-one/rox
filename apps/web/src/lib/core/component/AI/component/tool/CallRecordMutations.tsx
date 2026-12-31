@@ -28,7 +28,8 @@ export const updateCallRecordHandler = createToolRenderer({
           when={ctx.response?.data.summary}
           fallback={
             <>
-              Update <CallPreview callId={ctx.tool.data.callId} />
+              {t('chatTools.updateCall')}{' '}
+              <CallPreview callId={ctx.tool.data.callId} />
             </>
           }
         >
@@ -49,7 +50,7 @@ export const deleteCallRecordHandler = createToolRenderer({
   render: (ctx) => (
     <BaseTool icon={Trash} renderContext={ctx.renderContext} type="call">
       <div class="min-w-0 flex-1">
-        {ctx.response ? 'Deleted' : 'Delete'}{' '}
+        {ctx.response ? t('chatTools.deletedCall') : t('chatTools.deleteCall')}{' '}
         <CallPreview callId={ctx.tool.data.callId} />
       </div>
     </BaseTool>

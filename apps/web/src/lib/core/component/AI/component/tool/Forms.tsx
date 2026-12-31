@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ListChecks from '@icon/system/regular/list-checks.svg';
 import { invalidateAuthoredForm } from '@queries/storage/form-tools';
@@ -9,6 +10,7 @@ import { MutationDetails, SavedFormDetails } from './forms/ResultDetails';
 import type { FormMutation } from './forms/types';
 import { Tool } from './Tool';
 import { createToolRenderer, type RenderContext } from './ToolRenderer';
+import { accessLabel } from './tool-labels';
 
 function Card(props: {
   label: string;
@@ -39,14 +41,14 @@ function Card(props: {
 function mutationStatus(result: FormMutation | undefined) {
   if (!result) return undefined;
   return result.state === 'completed'
-    ? 'Saved'
+    ? t('chatTools.saved')
     : result.state === 'savedPendingProjection'
-      ? 'Draft saved'
-      : 'Partially saved';
+      ? t('chatTools.draftSaved')
+      : t('chatTools.partiallySaved');
 }
 function mutationHandler<
   Name extends 'CreateForm' | 'EditForm' | 'SetFormAccess',
->(name: Name, label: string) {
+>(name: Name, label: () => string) {
   return createToolRenderer({
     name,
     handleResponse: (ctx) => {
@@ -59,7 +61,7 @@ function mutationHandler<
     },
     render: (ctx) => (
       <Card
-        label={label}
+        label={label()}
         status={mutationStatus(ctx.response?.data)}
         renderContext={ctx.renderContext}
       >
@@ -70,8 +72,10 @@ function mutationHandler<
     ),
   });
 }
-const createForm = mutationHandler('CreateForm', 'Create form');
-const editForm = mutationHandler('EditForm', 'Edit form');
+const createForm = mutationHandler('CreateForm', () =>
+  t('chatTools.createForm')
+);
+const editForm = mutationHandler('EditForm', () => t('chatTools.editForm'));
 type ReadResponse = NamedTool<'ReadForm', 'response'>['data'];
 function authoringRead(result?: ReadResponse) {
   return result?.view === 'authoring' ? result : undefined;
@@ -83,8 +87,8 @@ const readForm = createToolRenderer({
   name: 'ReadForm',
   render: (ctx) => (
     <Card
-      label="Read form"
-      status={ctx.response ? 'Loaded' : undefined}
+      label={t('chatTools.readForm')}
+      status={ctx.response ? t('chatTools.loaded') : undefined}
       renderContext={ctx.renderContext}
     >
       <Switch>
@@ -95,9 +99,14 @@ const readForm = createToolRenderer({
               <Show when={read().summary}>
                 {(summary) => (
                   <p class="text-sm text-ink-muted">
-                    {summary().submitted} submitted responses ·{' '}
-                    {summary().stopped} signed-in respondents stopped ·{' '}
-                    {summary().rows} rows in the table (including other sources)
+                    {t('chatTools.submittedResponses', {
+                      count: summary().submitted,
+                    })}{' '}
+                    ·{' '}
+                    {t('chatTools.stoppedRespondents', {
+                      count: summary().stopped,
+                    })}{' '}
+                    · {t('chatTools.tableRows', { count: summary().rows })}
                   </p>
                 )}
               </Show>
@@ -110,24 +119,24 @@ const readForm = createToolRenderer({
               <p>{read().detail.form.name}</p>
               <p>
                 {read().acceptingResponses
-                  ? 'Accepting responses'
-                  : 'Not accepting responses'}
+                  ? t('chatTools.acceptingResponses')
+                  : t('chatTools.notAcceptingResponses')}
               </p>
               <a
                 href={read().respondentUrl}
                 class="text-accent hover:underline"
               >
-                Open respondent page
+                {t('chatTools.openRespondentPage')}
               </a>
               <For each={read().detail.sections}>
                 {(section) => (
                   <p>
                     {section.title ||
                       (section.kind === 'gate'
-                        ? 'Gate'
+                        ? t('chatTools.formGate')
                         : section.kind === 'booking'
-                          ? 'Booking'
-                          : 'Questions')}
+                          ? t('chatTools.formBooking')
+                          : t('chatTools.formQuestions'))}
                   </p>
                 )}
               </For>
@@ -142,29 +151,37 @@ const listForms = createToolRenderer({
   name: 'ListForms',
   render: (ctx) => (
     <Card
-      label="Find forms"
-      status={ctx.response ? `${ctx.response.data.total} found` : undefined}
+      label={t('chatTools.findForms')}
+      status={
+        ctx.response
+          ? t('chatTools.found', { count: ctx.response.data.total })
+          : undefined
+      }
       renderContext={ctx.renderContext}
     >
       <Show when={ctx.response?.data}>
         {(result) => (
           <div class="space-y-2 text-sm">
-            <For each={result().forms} fallback={<p>No matching forms.</p>}>
+            <For
+              each={result().forms}
+              fallback={<p>{t('chatTools.noForms')}</p>}
+            >
               {(item) => (
                 <div>
                   <a class="text-accent hover:underline" href={item.editorUrl}>
                     {item.form.name}
                   </a>
                   <span class="ml-2 text-ink-muted">
-                    {item.form.status} · {item.access}
+                    {item.form.status === 'open'
+                      ? t('chatTools.acceptingResponses')
+                      : t('chatTools.notAcceptingResponses')}{' '}
+                    · {accessLabel(item.access)}
                   </span>
                 </div>
               )}
             </For>
             <Show when={result().truncated}>
-              <p class="text-ink-muted">
-                Showing the first 50. Narrow the search to see more.
-              </p>
+              <p class="text-ink-muted">{t('chatTools.formsTruncated')}</p>
             </Show>
           </div>
         )}
@@ -172,7 +189,9 @@ const listForms = createToolRenderer({
     </Card>
   ),
 });
-const setFormAccess = mutationHandler('SetFormAccess', 'Set form access');
+const setFormAccess = mutationHandler('SetFormAccess', () =>
+  t('chatTools.setFormAccess')
+);
 export const formsToolHandlers: FormToolHandlerMap = {
   CreateForm: createForm,
   ReadForm: readForm,

@@ -1,8 +1,10 @@
+import { t } from '@app/lib/i18n';
 import Calendar from '@icon/system/regular/calendar.svg';
 import { createSignal } from 'solid-js';
 import { BaseTool } from './BaseTool';
 import { Tool } from './Tool';
 import { createToolRenderer } from './ToolRenderer';
+import { bookingStatusLabel } from './tool-labels';
 
 type BookingManagementTool =
   | 'ReadBookingSettings'
@@ -12,7 +14,10 @@ type BookingManagementTool =
   | 'GetBookingRescheduleSlots'
   | 'ChangeBooking';
 
-function bookingManagementHandler(name: BookingManagementTool, label: string) {
+function bookingManagementHandler(
+  name: BookingManagementTool,
+  label: () => string
+) {
   return createToolRenderer({
     name,
     render: (ctx) => {
@@ -21,11 +26,16 @@ function bookingManagementHandler(name: BookingManagementTool, label: string) {
       const status = () => {
         const data = result();
         if (data === undefined) return undefined;
-        if ('bookings' in data) return `${data.bookings.length} bookings`;
-        if ('slots' in data) return `${data.slots.length} times`;
-        if ('current' in data) return `${data.current.counts.total} events`;
-        if ('status' in data) return data.status;
-        return name === 'UpdateBookingSettings' ? 'Saved' : 'Loaded';
+        if ('bookings' in data)
+          return t('chatTools.bookings', { count: data.bookings.length });
+        if ('slots' in data)
+          return t('chatTools.times', { count: data.slots.length });
+        if ('current' in data)
+          return t('chatTools.events', { count: data.current.counts.total });
+        if ('status' in data) return bookingStatusLabel(data.status);
+        return name === 'UpdateBookingSettings'
+          ? t('chatTools.saved')
+          : t('chatTools.loaded');
       };
       return (
         <BaseTool
@@ -40,7 +50,7 @@ function bookingManagementHandler(name: BookingManagementTool, label: string) {
             ) : undefined
           }
         >
-          <span class="min-w-0 flex-1">{label}</span>
+          <span class="min-w-0 flex-1">{label()}</span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
@@ -55,25 +65,25 @@ function bookingManagementHandler(name: BookingManagementTool, label: string) {
 
 export const readBookingSettingsHandler = bookingManagementHandler(
   'ReadBookingSettings',
-  'Read booking settings'
+  () => t('chatTools.readBookingSettings')
 );
 export const updateBookingSettingsHandler = bookingManagementHandler(
   'UpdateBookingSettings',
-  'Update booking settings'
+  () => t('chatTools.updateBookingSettings')
 );
 export const listBookingsHandler = bookingManagementHandler(
   'ListBookings',
-  'List bookings'
+  () => t('chatTools.listBookings')
 );
 export const getBookingInsightsHandler = bookingManagementHandler(
   'GetBookingInsights',
-  'Booking insights'
+  () => t('chatTools.bookingInsights')
 );
 export const getBookingRescheduleSlotsHandler = bookingManagementHandler(
   'GetBookingRescheduleSlots',
-  'Find replacement times'
+  () => t('chatTools.findReplacementTimes')
 );
 export const changeBookingHandler = bookingManagementHandler(
   'ChangeBooking',
-  'Change booking'
+  () => t('chatTools.changeBooking')
 );

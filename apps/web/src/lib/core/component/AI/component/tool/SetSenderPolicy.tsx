@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Funnel from '@icon/system/regular/funnel.svg';
 import type { ToolSenderPolicy } from '@service-cognition/generated/tools/types';
 import { createSignal } from 'solid-js';
@@ -6,15 +7,27 @@ import { Tool } from './Tool';
 import { createToolRenderer } from './ToolRenderer';
 
 const POLICY_LABEL: Record<ToolSenderPolicy, string> = {
-  signal: 'Sender → Signal',
-  noise: 'Sender → Noise',
-  block: 'Block Sender',
+  get signal() {
+    return t('chatTools.policySenderSignal');
+  },
+  get noise() {
+    return t('chatTools.policySenderNoise');
+  },
+  get block() {
+    return t('emailThread.toolBlockSender');
+  },
 };
 
 const POLICY_STATUS: Record<ToolSenderPolicy, string> = {
-  signal: 'Signal',
-  noise: 'Noise',
-  block: 'Block',
+  get signal() {
+    return t('chatTools.policySignal');
+  },
+  get noise() {
+    return t('chatTools.policyNoise');
+  },
+  get block() {
+    return t('chatTools.policyBlock');
+  },
 };
 
 const handler = createToolRenderer({

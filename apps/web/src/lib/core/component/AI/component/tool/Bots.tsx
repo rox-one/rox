@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { MintCredential } from '@channel/Bots/MintCredential';
 import Key from '@icon/system/regular/key.svg';
 import Link from '@icon/system/regular/link.svg';
@@ -51,22 +52,31 @@ export function DetailPanel(props: { details: Detail[]; summary?: string }) {
 
 export function ownerLabel(owner: BotOwnerSummary): string {
   return owner.type === 'team'
-    ? `Team · ${owner.team_id}`
-    : `User · ${owner.user_id}`;
+    ? t('chatTools.teamOwner', { id: owner.team_id })
+    : t('chatTools.userOwner', { id: owner.user_id });
 }
 
 export function botDetails(bot: BotSummary): Detail[] {
   return [
-    { label: 'Bot ID', value: bot.botId, secret: true },
-    { label: 'Handle', value: `@${bot.handle}` },
-    { label: 'Owner', value: ownerLabel(bot.owner) },
-    { label: 'Description', value: bot.description },
-    { label: 'Profile picture', value: bot.avatarUrl },
-    { label: 'Coding agent', value: bot.hasAgent ? 'Yes' : 'No' },
+    { label: t('chatTools.botId'), value: bot.botId, secret: true },
+    { label: t('chatTools.handle'), value: `@${bot.handle}` },
+    { label: t('chatTools.owner'), value: ownerLabel(bot.owner) },
+    { label: t('chatTools.description'), value: bot.description },
+    { label: t('chatTools.profilePicture'), value: bot.avatarUrl },
+    {
+      label: t('chatTools.codingAgent'),
+      value: bot.hasAgent ? t('chatTools.yes') : t('chatTools.no'),
+    },
   ];
 }
 
 type ListedBot = NamedTool<'ListBots', 'response'>['data']['bots'][number];
+
+function expiryLabel(expiresAt: string | null | undefined) {
+  return expiresAt
+    ? new Date(expiresAt).toLocaleString(formatLocale())
+    : undefined;
+}
 
 function BotList(props: { bots: ListedBot[] }) {
   return (
@@ -83,7 +93,9 @@ function BotList(props: { bots: ListedBot[] }) {
                   </div>
                 </div>
                 <span class="max-w-44 shrink-0 truncate text-ink-extra-muted">
-                  {bot.owner.type === 'team' ? 'Team bot' : 'User bot'}
+                  {bot.owner.type === 'team'
+                    ? t('chatTools.teamBot')
+                    : t('chatTools.userBot')}
                 </span>
               </div>
             </Tool.ListItem>
@@ -101,7 +113,7 @@ const listBotsHandler = createToolRenderer({
     const bots = () => ctx.response?.data.bots ?? [];
     const status = () => {
       if (!ctx.response) return undefined;
-      return `${bots().length} bot${bots().length === 1 ? '' : 's'}`;
+      return t('chatTools.bots', { count: bots().length });
     };
 
     return (
@@ -116,7 +128,7 @@ const listBotsHandler = createToolRenderer({
         }
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-          <span>List manageable bots</span>
+          <span>{t('chatTools.listBots')}</span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
@@ -154,16 +166,16 @@ const createBotHandler = createToolRenderer({
                     <DetailPanel
                       details={[
                         {
-                          label: 'Webhook',
+                          label: t('chatTools.webhook'),
                           value: channelSetup().webhook.webhookUrl,
                           secret: true,
                         },
                         {
-                          label: 'Channel ID',
+                          label: t('chatTools.channelId'),
                           value: channelSetup().channelId,
                         },
                         {
-                          label: 'Token header',
+                          label: t('chatTools.tokenHeader'),
                           value: channelSetup().credentialHeader,
                         },
                       ]}
@@ -182,7 +194,9 @@ const createBotHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0 truncate">
-            {ctx.response ? 'Created bot' : 'Create bot'}{' '}
+            {ctx.response
+              ? t('chatTools.createdBot')
+              : t('chatTools.createBot')}{' '}
             <span class="text-ink">@{ctx.tool.data.handle}</span>
           </span>
           <Tool.ResultToggle
@@ -192,8 +206,8 @@ const createBotHandler = createToolRenderer({
             status={
               ctx.response
                 ? setup()
-                  ? 'Created · mint token'
-                  : 'Created'
+                  ? t('chatTools.botCreatedNeedsToken')
+                  : t('chatTools.botCreated')
                 : undefined
             }
           />
@@ -220,9 +234,12 @@ const issueBotCredentialHandler = createToolRenderer({
               <DetailPanel
                 summary={credential()!.summary}
                 details={[
-                  { label: 'Bot ID', value: credential()!.botId },
-                  { label: 'Label', value: credential()!.label },
-                  { label: 'Expires', value: credential()!.expiresAt },
+                  { label: t('chatTools.botId'), value: credential()!.botId },
+                  { label: t('chatTools.label'), value: credential()!.label },
+                  {
+                    label: t('chatTools.expires'),
+                    value: expiryLabel(credential()!.expiresAt),
+                  },
                 ]}
               />
               <MintCredential
@@ -236,7 +253,9 @@ const issueBotCredentialHandler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span class="min-w-0 truncate">
-            {ctx.response ? 'Issued' : 'Issue'} bot credential
+            {ctx.response
+              ? t('chatTools.issuedCredential')
+              : t('chatTools.issueCredential')}
             <Show when={ctx.tool.data.label}>
               {(label) => <> · {label()}</>}
             </Show>
@@ -245,7 +264,7 @@ const issueBotCredentialHandler = createToolRenderer({
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
             showToggle={!!credential()}
-            status={ctx.response ? 'Mint token' : undefined}
+            status={ctx.response ? t('chatTools.mintToken') : undefined}
           />
         </div>
       </BaseTool>
@@ -273,11 +292,14 @@ const getBotWebhooksHandler = createToolRenderer({
                   <DetailPanel
                     details={[
                       {
-                        label: webhook.channelName || 'Channel',
+                        label: webhook.channelName || t('chatTools.channel'),
                         value: webhook.webhookUrl,
                         secret: true,
                       },
-                      { label: 'Channel ID', value: webhook.channelId },
+                      {
+                        label: t('chatTools.channelId'),
+                        value: webhook.channelId,
+                      },
                     ]}
                   />
                 )}
@@ -288,16 +310,16 @@ const getBotWebhooksHandler = createToolRenderer({
               <DetailPanel
                 details={[
                   {
-                    label: 'Token header',
+                    label: t('chatTools.tokenHeader'),
                     value: response()!.credentialHeader,
                     secret: true,
                   },
                   {
-                    label: 'Scope header',
+                    label: t('chatTools.scopeHeader'),
                     value: response()!.credentialScopeHeader,
                   },
                   {
-                    label: 'Scope value',
+                    label: t('chatTools.scopeValue'),
                     value: response()!.credentialScope,
                   },
                 ]}
@@ -307,14 +329,14 @@ const getBotWebhooksHandler = createToolRenderer({
         }
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-          <span>Get bot webhooks</span>
+          <span>{t('chatTools.getWebhooks')}</span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
             showToggle={!!response()}
             status={
               response()
-                ? `${webhooks().length} webhook${webhooks().length === 1 ? '' : 's'}`
+                ? t('chatTools.webhooks', { count: webhooks().length })
                 : undefined
             }
           />
@@ -341,8 +363,11 @@ const manageBotChannelAccessHandler = createToolRenderer({
             <DetailPanel
               summary={response()!.summary}
               details={[
-                { label: 'Bot ID', value: response()!.botId },
-                { label: 'Channel ID', value: response()!.channelId },
+                { label: t('chatTools.botId'), value: response()!.botId },
+                {
+                  label: t('chatTools.channelId'),
+                  value: response()!.channelId,
+                },
               ]}
             />
           ) : undefined
@@ -351,15 +376,19 @@ const manageBotChannelAccessHandler = createToolRenderer({
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
           <span>
             {granting()
-              ? 'Grant bot channel access'
-              : 'Revoke bot channel access'}
+              ? t('chatTools.grantBotAccess')
+              : t('chatTools.revokeBotAccess')}
           </span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
             showToggle={!!response()}
             status={
-              ctx.response ? (granting() ? 'Granted' : 'Revoked') : undefined
+              ctx.response
+                ? granting()
+                  ? t('chatTools.botAccessGranted')
+                  : t('chatTools.botAccessRevoked')
+                : undefined
             }
           />
         </div>
@@ -389,7 +418,11 @@ const configureBotHandler = createToolRenderer({
         }
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-          <span>{ctx.response ? 'Configured bot' : 'Configure bot'}</span>
+          <span>
+            {ctx.response
+              ? t('chatTools.configuredBot')
+              : t('chatTools.configureBot')}
+          </span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
@@ -418,19 +451,25 @@ const deleteBotHandler = createToolRenderer({
         response={
           expanded() && response() ? (
             <DetailPanel
-              details={[{ label: 'Bot ID', value: response()!.botId }]}
+              details={[
+                { label: t('chatTools.botId'), value: response()!.botId },
+              ]}
               summary={response()!.summary}
             />
           ) : undefined
         }
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-          <span>{ctx.response ? 'Deleted bot' : 'Delete bot'}</span>
+          <span>
+            {ctx.response
+              ? t('chatTools.deletedBot')
+              : t('chatTools.deleteBot')}
+          </span>
           <Tool.ResultToggle
             expanded={expanded()}
             onToggle={() => setExpanded((value) => !value)}
             showToggle={!!response()}
-            status={ctx.response ? 'Deleted' : undefined}
+            status={ctx.response ? t('chatTools.botDeleted') : undefined}
           />
         </div>
       </BaseTool>

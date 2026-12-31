@@ -56,6 +56,7 @@ import channelSections from './ru/channel-sections';
 import channelUi from './ru/channel-ui';
 import channelView from './ru/channel-view';
 import channelsUi from './ru/channels-ui';
+import chatTools from './ru/chat-tools';
 import codexConnection from './ru/codex-connection';
 import commandMenu from './ru/command-menu';
 import commands from './ru/commands';
@@ -222,6 +223,7 @@ export default {
   accessRequests,
   callControls,
   canvasEditor,
+  chatTools,
   databaseView,
   dateWords,
   documentEditor,

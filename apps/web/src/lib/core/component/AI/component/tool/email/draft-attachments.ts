@@ -10,6 +10,7 @@
  */
 
 import type { DraftFormAttachment } from '@app/features/email-compose/primitives/email-form-state';
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { EmailAttachment } from '@service-cognition/generated/tools/types';
 import { createSignal } from 'solid-js';
@@ -27,7 +28,7 @@ export type DocumentDescription = {
 };
 
 /** The pill's placeholder until the document's metadata resolves. */
-export const PENDING_ATTACHMENT_NAME = 'Attachment';
+export const pendingAttachmentName = () => t('chatTools.attachment');
 
 /**
  * The attachment's display name: the document's name with its extension,
@@ -37,7 +38,7 @@ export function documentAttachmentFileName(
   documentName: string,
   fileType?: string | null
 ): string {
-  const name = documentName.trim() || PENDING_ATTACHMENT_NAME;
+  const name = documentName.trim() || pendingAttachmentName();
   if (!fileType) return name;
   const suffix = `.${fileType.toLowerCase()}`;
   return name.toLowerCase().endsWith(suffix) ? name : `${name}${suffix}`;
@@ -60,7 +61,7 @@ export function createDraftAttachments(options: DraftAttachmentsOptions) {
       (attachment): DocumentAttachment => ({
         type: 'document',
         documentId: attachment.documentId,
-        fileName: PENDING_ATTACHMENT_NAME,
+        fileName: pendingAttachmentName(),
         fileSize: 0,
       })
     )

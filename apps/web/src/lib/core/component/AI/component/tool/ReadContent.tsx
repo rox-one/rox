@@ -21,7 +21,7 @@ const handler = createToolRenderer({
             when={systemSkills.getSystemSkill(ctx.tool.data.documentId)}
             fallback={
               <>
-                Read <span class="text-ink">document</span>{' '}
+                {t('chatTools.readDocument')}{' '}
                 <span class="text-ink-placeholder">·</span>{' '}
                 <Suspense
                   fallback={
@@ -39,7 +39,7 @@ const handler = createToolRenderer({
           >
             {(skill) => (
               <>
-                Read <span class="text-ink">skill</span>{' '}
+                {t('chatTools.readSkill')}{' '}
                 <span class="text-ink-placeholder">·</span>{' '}
                 <span class="inline-flex items-center gap-1 align-middle text-ink">
                   <EntityIcon targetType="skill" size="xs" />

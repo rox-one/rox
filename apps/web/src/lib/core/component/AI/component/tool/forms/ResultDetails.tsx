@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { For, Show } from 'solid-js';
 import type { FormMutation, SavedForm } from './types';
 
@@ -7,24 +8,22 @@ export function SavedFormDetails(props: { saved: SavedForm }) {
       <p class="font-medium">{props.saved.form.name}</p>
       <p class="text-ink-muted">
         {props.saved.acceptingResponses
-          ? 'Accepting responses'
-          : 'Not accepting responses'}{' '}
+          ? t('chatTools.acceptingResponses')
+          : t('chatTools.notAcceptingResponses')}{' '}
         ·{' '}
         {props.saved.form.audience === 'public'
-          ? 'Anyone with the link'
-          : 'People with access'}
+          ? t('chatTools.linkPublic')
+          : t('chatTools.peopleWithAccess')}
       </p>
       <Show when={!props.saved.projected}>
-        <p class="text-ink-muted">
-          Draft saved; the respondent page still needs a valid projection.
-        </p>
+        <p class="text-ink-muted">{t('chatTools.draftNotProjected')}</p>
       </Show>
       <div class="flex flex-wrap gap-3">
         <a class="text-accent hover:underline" href={props.saved.editorUrl}>
-          Open builder
+          {t('chatTools.openBuilder')}
         </a>
         <a class="text-accent hover:underline" href={props.saved.respondentUrl}>
-          Respondent link
+          {t('chatTools.respondentLink')}
         </a>
       </div>
       <For each={props.saved.layout.sections}>
@@ -33,10 +32,10 @@ export function SavedFormDetails(props: { saved: SavedForm }) {
             <p>
               {section.title ||
                 (section.kind === 'questions'
-                  ? 'Questions'
+                  ? t('chatTools.formQuestions')
                   : section.kind === 'gate'
-                    ? 'Gate'
-                    : 'Booking')}
+                    ? t('chatTools.formGate')
+                    : t('chatTools.formBooking'))}
             </p>
             <Show when={section.kind === 'questions' && section}>
               {(questions) => (
@@ -46,8 +45,10 @@ export function SavedFormDetails(props: { saved: SavedForm }) {
                       <li>
                         {props.saved.columns.find(
                           (column) => column.id === question.column
-                        )?.name ?? 'Unavailable question'}
-                        {question.required ? ' (required)' : ''}
+                        )?.name ?? t('chatTools.unavailableQuestion')}
+                        {question.required
+                          ? ` (${t('chatTools.required')})`
+                          : ''}
                         <Show when={question.helpText}>
                           {' '}
                           — {question.helpText}
@@ -61,15 +62,12 @@ export function SavedFormDetails(props: { saved: SavedForm }) {
             <Show when={section.kind === 'gate' && section}>
               {(gate) => (
                 <p class="text-ink-muted">
-                  Qualifying answers continue; otherwise: {gate().message}
+                  {t('chatTools.gateMessage', { message: gate().message })}
                 </p>
               )}
             </Show>
             <Show when={section.kind === 'booking'}>
-              <p class="text-ink-muted">
-                Booking is revealed after an accepted response. Its direct link
-                remains usable independently.
-              </p>
+              <p class="text-ink-muted">{t('chatTools.bookingRevealed')}</p>
             </Show>
           </div>
         )}
@@ -91,10 +89,7 @@ export function MutationDetails(props: { result: FormMutation }) {
         )}
       </For>
       <Show when={props.result.state === 'partiallyApplied'}>
-        <p class="text-sm text-ink-muted">
-          Some work may have saved. Ask the agent to inspect this form before
-          retrying.
-        </p>
+        <p class="text-sm text-ink-muted">{t('chatTools.partlySavedHint')}</p>
       </Show>
     </div>
   );

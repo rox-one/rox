@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ChatMessageMarkdown } from '@core/component/AI/component/message/ChatMessageMarkdown';
 import { PulsingStar } from '@entity/components/PulsingStar';
 import StarIcon from '@icon/system/regular/sparkle.svg';
@@ -14,7 +15,7 @@ function subagentTitle(task: string): string {
     task
       .split('\n')
       .map((line) => line.trim())
-      .find((line) => line.length > 0) || 'Subagent'
+      .find((line) => line.length > 0) || t('chatTools.subagent')
   );
 }
 
@@ -26,10 +27,10 @@ const handler = createToolRenderer({
     const isLoading = () => !ctx.response && !error;
     const result = () => ctx.response?.data.result;
     const statusText = () => {
-      if (isLoading()) return 'Running';
+      if (isLoading()) return t('chatTools.running');
       // The row already says Failed; this toggle still opens the brief.
-      if (error) return 'Instructions';
-      return result() ? 'Done' : 'No result';
+      if (error) return t('chatTools.instructions');
+      return result() ? t('chatTools.done') : t('chatTools.noResult');
     };
     const Icon = (props: JSX.SvgSVGAttributes<SVGSVGElement>) => (
       <Show
@@ -55,7 +56,7 @@ const handler = createToolRenderer({
           isExpanded() ? (
             <div class="flex flex-col gap-2 text-xs">
               <section class="flex flex-col gap-1">
-                <h4 class="text-ink-disabled">Instructions</h4>
+                <h4 class="text-ink-disabled">{t('chatTools.instructions')}</h4>
                 <p class="max-h-40 overflow-y-auto overscroll-contain whitespace-pre-wrap wrap-break-word">
                   {ctx.tool.data.task}
                 </p>
@@ -63,7 +64,7 @@ const handler = createToolRenderer({
               <Show when={result()}>
                 {(text) => (
                   <section class="flex flex-col gap-1">
-                    <h4 class="text-ink-disabled">Result</h4>
+                    <h4 class="text-ink-disabled">{t('chatTools.result')}</h4>
                     <div class="max-h-120 overflow-y-auto">
                       <ChatMessageMarkdown
                         text={text()}

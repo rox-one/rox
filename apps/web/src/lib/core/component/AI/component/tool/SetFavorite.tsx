@@ -24,8 +24,12 @@ export const setFavoriteHandler = createToolRenderer({
   render: (ctx) => {
     const verb = () => {
       if (ctx.tool.data.favorite)
-        return ctx.response ? 'Favorited' : 'Favorite';
-      return ctx.response ? 'Unfavorited' : 'Unfavorite';
+        return ctx.response
+          ? t('chatTools.favorited')
+          : t('chatTools.favorite');
+      return ctx.response
+        ? t('chatTools.unfavorited')
+        : t('chatTools.unfavorite');
     };
 
     return (

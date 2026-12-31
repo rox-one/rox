@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Tag from '@icon/system/regular/tag.svg';
 import { TagDot } from '@property/tags/TagDot';
 import { Show } from 'solid-js';
@@ -10,7 +11,7 @@ const handler = createToolRenderer({
     <BaseTool icon={Tag} renderContext={ctx.renderContext} type="call">
       <div class="flex min-w-0 flex-1 items-center gap-1.5">
         <span class="shrink-0">
-          {ctx.response ? 'Created tag' : 'Create tag'}
+          {ctx.response ? t('chatTools.createdTag') : t('chatTools.createTag')}
         </span>
         <Show when={ctx.response?.data.color}>
           {(color) => <TagDot color={color()} />}

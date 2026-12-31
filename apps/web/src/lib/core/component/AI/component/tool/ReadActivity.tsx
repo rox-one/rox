@@ -7,6 +7,8 @@ import type {
 import { openEntityInSplit } from '@app/features/activity/open-entity-in-split';
 import { decodeToolEntityType } from '@app/features/activity/queries/decode';
 import { ActivityTimelineRow } from '@app/features/activity/views/activity-timeline-row';
+import { formatLocale, t } from '@app/lib/i18n';
+import { EmphasizedText } from '@core/component/EmphasizedText';
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import ClockCounterClockwise from '@icon/system/regular/clock-counter-clockwise.svg';
 import type { NamedTool } from '@service-cognition/generated/tools/tool';
@@ -80,7 +82,7 @@ function activityEvent(activity: Activity, index: number): ActivityEvent {
 }
 
 function formatRangeTimestamp(value: string): string {
-  return new Date(value).toLocaleString(undefined, {
+  return new Date(value).toLocaleString(formatLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
@@ -104,10 +106,10 @@ const handler = createToolRenderer({
     const statusText = () => {
       if (!ctx.response) return undefined;
       const count = entries().length;
-      if (count === 0) return 'No Results';
-      if (ctx.response.data.truncated) return `${count}+ activities`;
-      if (count === 1) return '1 activity';
-      return `${count} activities`;
+      if (count === 0) return t('chatTools.noResults');
+      return ctx.response.data.truncated
+        ? t('chatTools.activitiesOrMore', { count })
+        : t('chatTools.activities', { count });
     };
 
     return (
@@ -139,14 +141,14 @@ const handler = createToolRenderer({
       >
         <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
           <span class="min-w-0 truncate">
-            Read activity from{' '}
-            <span class="text-ink">
-              {formatRangeTimestamp(ctx.tool.data.from)}
-            </span>{' '}
-            to{' '}
-            <span class="text-ink">
-              {formatRangeTimestamp(ctx.tool.data.to)}
-            </span>
+            <EmphasizedText
+              text={(em) =>
+                t('chatTools.readActivityRange', {
+                  from: em(formatRangeTimestamp(ctx.tool.data.from)),
+                  to: em(formatRangeTimestamp(ctx.tool.data.to)),
+                })
+              }
+            />
           </span>
           <Tool.ResultToggle
             expanded={isExpanded()}
