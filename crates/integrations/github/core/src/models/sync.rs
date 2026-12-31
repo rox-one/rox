@@ -290,6 +290,15 @@ impl ValidatedGithubWebhookEvent {
             .strip_prefix("refs/heads/")
     }
 
+    /// Whether the event's pull request is closed, merged or not.
+    fn is_closed_pull_request(&self) -> bool {
+        self.payload
+            .get("pull_request")
+            .and_then(|pr| pr.get("state"))
+            .and_then(|v| v.as_str())
+            == Some("closed")
+    }
+
     /// Whether the pull request was merged (only meaningful for `closed` actions).
     pub fn is_merged(&self) -> bool {
         self.payload
@@ -303,7 +312,8 @@ impl ValidatedGithubWebhookEvent {
     ///
     /// For `pull_request` events: `opened`/`reopened` → `"In Review"`,
     /// `closed` + merged → `"Completed"`, `closed` without merge →
-    /// `"Not Started"` (the TODO status).
+    /// `"Not Started"` (the TODO status). `edited` → `"In Review"` while the
+    /// pull request is open; editing a closed one changes no status.
     ///
     /// For comment/review events that newly associate a task with an open PR,
     /// returns `"In Review"`.
@@ -312,6 +322,7 @@ impl ValidatedGithubWebhookEvent {
     pub fn task_status_for_event(&self) -> Option<&'static str> {
         match self.parsed_event_type() {
             GithubWebhookEventType::PullRequest => match self.action() {
+                Some("edited") if self.is_closed_pull_request() => None,
                 Some("opened" | "reopened" | "edited") => Some("In Review"),
                 Some("closed") if self.is_merged() => Some("Completed"),
                 Some("closed") => Some("Not Started"),

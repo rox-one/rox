@@ -101,7 +101,7 @@ impl<
     ///
     /// Searches PR title/body/branch for task IDs, uses the repo to
     /// deduplicate, posts a bot comment for newly discovered tasks, and
-    /// sets status to "In Review".
+    /// sets status to "In Review" while the pull request is open.
     #[tracing::instrument(skip(self, event), err)]
     pub(crate) async fn handle_pr_edit(
         &self,
@@ -170,9 +170,12 @@ impl<
                 .ok();
         }
 
-        // Update status for all validated tasks
-        self.update_task_statuses(event, &resolved_all.doc_ids, "In Review")
-            .await;
+        // People and bots edit a pull request after it closed too. Its tasks
+        // already have their final status then.
+        if let Some(status) = event.task_status_for_event() {
+            self.update_task_statuses(event, &resolved_all.doc_ids, status)
+                .await;
+        }
 
         tracing::trace!("PR edit handler complete");
         Ok(())
