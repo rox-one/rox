@@ -1,5 +1,6 @@
 import type { SystemSortOption } from '@app/features/next-soup/soup-view/sort-options';
 import { useSoupView } from '@app/features/next-soup/soup-view/soup-view-context';
+import { t } from '@app/lib/i18n';
 import { useListLayout } from '@entity/composed/list-entity/shared';
 import ArrowDownIcon from '@icon/system/regular/arrow-down.svg';
 import StatusInProgress from '@icon/system/regular/task-in-progress.svg';
@@ -89,7 +90,7 @@ function TaskListHeader(props: { class?: string }) {
     >
       <div style={{ 'grid-area': 'indicator' }} />
       <div style={{ 'grid-area': 'content' }} class="truncate">
-        Task
+        {t('itemLists.task')}
       </div>
       <For each={TASK_GRID_COLUMNS}>
         {(col) => {
@@ -114,12 +115,12 @@ function TaskListHeader(props: { class?: string }) {
       {/* Created By column - only shown on wide containers (>1220px) */}
       <HeaderCell
         gridArea="createdBy"
-        label="Created By"
+        label={t('itemLists.createdByColumn')}
         class="hidden @min-[1221px]/u-list:flex truncate"
       />
       <HeaderCell
         gridArea="timestamp"
-        label="Updated"
+        label={t('itemLists.updated')}
         sortKey="updated_at"
         active={activeSort()?.id === 'updated_at'}
         reversed={activeSort()?.reversed ?? false}

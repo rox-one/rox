@@ -1,7 +1,18 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { formatTimeZoneAbbreviation } from '@core/util/date';
 import { cleanup, render } from '@solidjs/testing-library';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { ScheduledBadge } from './Badges';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 vi.mock('@core/component/UserIcon', () => ({ UserIcon: () => null }));
 

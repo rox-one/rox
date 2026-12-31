@@ -267,7 +267,7 @@ function CompanyContent(props: CompanyProps) {
           </Show>
           <SidePanel.Section
             id="company-sharing"
-            title="Email sharing"
+            title={t('crmTools.emailSharing')}
             order={RECORD_PANEL_ORDER.sharing}
           >
             <CompanySharingSection company={company()} />
@@ -280,7 +280,7 @@ function CompanyContent(props: CompanyProps) {
           </Suspense>
           <SidePanel.Section
             id="company-references"
-            title="References"
+            title={t('crmTools.references')}
             order={RECORD_PANEL_ORDER.references}
           >
             <RecordReferencesSection scope={scope()} onFailure={readRecord} />

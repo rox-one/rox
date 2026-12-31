@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import { Entity } from '../../entity';
 import type { RoutineEntity, RoutineStatus } from '../../types/entity';
@@ -10,22 +11,22 @@ function RoutineSubtitle(props: { status: RoutineStatus }) {
         .with({ kind: 'running' }, () => (
           <span class="flex items-center justify-end gap-1.5 text-accent">
             <span class="size-1.5 animate-pulse rounded-full bg-accent" />
-            Running
+            {t('itemLists.running')}
           </span>
         ))
         .with({ kind: 'failed' }, () => (
           <span class="flex items-center justify-end gap-1.5 text-failure">
             <span class="size-1.5 rounded-full bg-failure" />
-            Last run failed
+            {t('itemLists.lastRunFailed')}
           </span>
         ))
         .with({ kind: 'scheduled' }, ({ nextRunAt }) => (
           <span class="text-ink-extra-muted">
-            Next run {formatDateAndTime(nextRunAt)}
+            {t('itemLists.nextRun', { time: formatDateAndTime(nextRunAt) })}
           </span>
         ))
         .with({ kind: 'paused' }, () => (
-          <span class="text-ink-extra-muted">Paused</span>
+          <span class="text-ink-extra-muted">{t('itemLists.paused')}</span>
         ))
         .with({ kind: 'unscheduled' }, () => undefined)
         .exhaustive()}

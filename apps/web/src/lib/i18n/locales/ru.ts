@@ -72,6 +72,7 @@ import create from './ru/create';
 import crm from './ru/crm';
 import crmExtra from './ru/crm-extra';
 import crmRecord from './ru/crm-record';
+import crmTools from './ru/crm-tools';
 import dailyBrief from './ru/daily-brief';
 import databaseAnswers from './ru/database-answers';
 import databaseEditor from './ru/database-editor';
@@ -110,6 +111,7 @@ import imap from './ru/imap';
 import importJobs from './ru/import-jobs';
 import inboxLink from './ru/inbox-link';
 import inboxLinkReturn from './ru/inbox-link-return';
+import itemLists from './ru/item-lists';
 import kb from './ru/kb';
 import localRuntime from './ru/local-runtime';
 import mailCompose from './ru/mail-compose';
@@ -140,6 +142,7 @@ import presentationEditor from './ru/presentation-editor';
 import presentationShapes from './ru/presentation-shapes';
 import promptBlock from './ru/prompt-block';
 import propertyPopover from './ru/property-popover';
+import quickCreate from './ru/quick-create';
 import reconnectPrompt from './ru/reconnect-prompt';
 import reviewsView from './ru/reviews-view';
 import routineCatalog from './ru/routine-catalog';
@@ -194,6 +197,7 @@ import slashMenu from './ru/slash-menu';
 import splitMenu from './ru/split-menu';
 import spreadsheetEditor from './ru/spreadsheet-editor';
 import spreadsheetMessages from './ru/spreadsheet-messages';
+import statusAndImport from './ru/status-and-import';
 import subRoutines from './ru/sub-routines';
 import suggestions from './ru/suggestions';
 import supportDesk from './ru/support-desk';
@@ -229,6 +233,7 @@ export default {
   callControls,
   canvasEditor,
   chatTools,
+  crmTools,
   databaseView,
   dateWords,
   documentEditor,
@@ -242,12 +247,14 @@ export default {
   gtmInvites,
   inboxLink,
   inboxLinkReturn,
+  itemLists,
   mobileOnboarding,
   noteEditor,
   notificationSnooze,
   officeTools,
   presentationEditor,
   presentationShapes,
+  quickCreate,
   schedulingExtra,
   calendarExtra,
   meetings,
@@ -326,6 +333,7 @@ export default {
   sharingBulk,
   spreadsheetEditor,
   spreadsheetMessages,
+  statusAndImport,
   supportDesk,
   crm,
   crmRecord,

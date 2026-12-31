@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MarkdownTextarea } from '@core/component/LexicalMarkdown/component/core/MarkdownTextarea';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { EntityComposer } from '@ui';
@@ -35,9 +36,9 @@ export function TaskDraft(props: {
           }}
           editable={() => !s.sending()}
           captureEditor={setBodyEditor}
-          placeholder="Add description..."
+          placeholder={t('quickCreate.addDescription')}
           domRef={(element) =>
-            element.setAttribute('aria-label', 'Description')
+            element.setAttribute('aria-label', t('quickCreate.description'))
           }
           floatingFormatMenu
           portalScope="local"

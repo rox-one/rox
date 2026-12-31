@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ChevronDownIcon from '@icon/system/regular/caret-down.svg?component-solid';
 import { cn } from '@ui';
 import { createSignal, For, type JSX, Show } from 'solid-js';
@@ -33,7 +34,7 @@ function ToggleButton(props: ToggleButtonProps) {
         />
         <Show
           when={!props.showAll}
-          fallback={props.collapseText ?? 'Show less'}
+          fallback={props.collapseText ?? t('itemLists.showLess')}
         >
           {props.getExpandTextFn(props.itemsLength - props.visibleCount)}
         </Show>

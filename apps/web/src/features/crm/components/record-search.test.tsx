@@ -1,9 +1,12 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { createSignal } from 'solid-js';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { RecordOption } from '../core/pipeline-record';
 import { RecordSearch } from './record-search';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 // A company row's icon reads its logo through the live preview query and
 // GraphQL cache, which this test has no data for; there it can loop and use

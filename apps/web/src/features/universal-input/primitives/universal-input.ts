@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { batch, createSignal, onCleanup } from 'solid-js';
 import { v7 as uuidv7 } from 'uuid';
 import { parseSearchFilters } from '../../next-soup/core/search-filters';
@@ -190,7 +191,7 @@ export function createUniversalInput(source: InputCapabilities) {
         setClassificationError(
           failure instanceof Error
             ? failure.message
-            : 'Detection unavailable. Choose a type to continue.'
+            : t('quickCreate.detectionOff')
         );
       }
     },
@@ -305,7 +306,7 @@ export function createUniversalInput(source: InputCapabilities) {
         setExtractionError(
           failure instanceof Error
             ? failure.message
-            : 'Could not extract fields. Fill them in to continue.'
+            : t('quickCreate.fieldsOff')
         );
         setExtracted({ revision: input.revision, intent: input.intent });
       }
@@ -429,12 +430,12 @@ export function createUniversalInput(source: InputCapabilities) {
     const input = snapshot();
     return input
       ? (missingFields(input) ?? source.validate(input))
-      : 'Choose a type';
+      : t('quickCreate.chooseType');
   };
   const emailDraftValidation = () => {
     const input = snapshot();
-    if (input?.intent !== 'email') return 'Choose Email';
-    if (!input.text.trim()) return 'Type something to begin';
+    if (input?.intent !== 'email') return t('quickCreate.chooseEmail');
+    if (!input.text.trim()) return t('quickCreate.typeSomething');
     return source.validateEmailDraft(input);
   };
   const observeReady = () => {
@@ -498,7 +499,7 @@ export function createUniversalInput(source: InputCapabilities) {
         setSubmissionError(
           failure instanceof Error
             ? failure.message
-            : 'Could not complete the action. Your draft is saved.'
+            : t('quickCreate.actionFailed')
         );
     } finally {
       if (!disposed) {

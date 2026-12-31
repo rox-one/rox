@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { InlineTagsPill } from '@property/tags';
 import { createSignal, Show } from 'solid-js';
@@ -42,7 +43,7 @@ export function NoteDraft(props: {
         editor={editor}
         value={s.fields().body}
         disabled={s.sending()}
-        bodyLabel="Note body"
+        bodyLabel={t('quickCreate.noteBody')}
         containerRef={container}
         onSubmit={() => fireAndForget(s.submit(), 'universal-input')}
         portalScope="local"

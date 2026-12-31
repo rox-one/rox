@@ -1,6 +1,9 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { FindPipelineEntriesResponse } from '@service-cognition/generated/tools/schemas';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { entrySummary, formatFieldValue, recordName } from './tool-pipelines';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('pipeline tool values', () => {
   it('parses historical entries without currencies and retains new currency metadata', () => {

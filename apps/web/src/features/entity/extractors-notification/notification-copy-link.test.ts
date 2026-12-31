@@ -33,6 +33,7 @@ vi.mock('@notifications', () => ({
   getChannelNotificationParams: mocks.channelParams,
 }));
 
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   createRoutesManifest,
   decodePane,
@@ -49,11 +50,13 @@ import {
 } from '@app/routes/routes';
 import type { EntityData } from '@entity/types/entity';
 import type { UnifiedNotification } from '@notifications';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import {
   copyNotificationLink,
   hasNotificationLink,
 } from './notification-copy-link';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const routes = createRoutesManifest({
   definitions: [
@@ -210,9 +213,7 @@ it('links a password request to Passwords', async () => {
   mocks.writeText.mockResolvedValue(undefined);
   expect(hasNotificationLink(request)).toBe(true);
   expect(await copyNotificationLink(request)).toBe(true);
-  expect(mocks.writeText).toHaveBeenCalledWith(
-    'https://rox.one/app/passwords'
-  );
+  expect(mocks.writeText).toHaveBeenCalledWith('https://rox.one/app/passwords');
 });
 
 const copied = () => mocks.writeText.mock.calls[0]![0];

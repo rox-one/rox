@@ -589,7 +589,7 @@ export const SoupView = (props: SoupViewProps) => {
       {props.tour}
       <Show when={soupView.source.cachedMail?.()}>
         <p role="status" class="px-4 py-1 text-xs text-ink-muted">
-          Showing cached mail. Only synchronized messages are available.
+          {t('itemLists.cachedMail')}
         </p>
       </Show>
       {/* Search's suggestion rows are listed here, above the results. */}

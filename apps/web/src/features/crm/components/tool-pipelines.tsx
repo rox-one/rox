@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { Tool } from '@core/component/AI/component/tool/Tool';
 import { CrmRecordIcon } from '@core/component/CrmRecordIcon';
 import { idToDisplayName } from '@core/user';
@@ -33,29 +34,25 @@ type UpdatedEntry = {
   }[];
 };
 
-const monetaryFormat = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 6,
-});
-
 /** A field value as one line: people by name, lists joined. */
 export function formatFieldValue(
   value: unknown,
   currency?: string | null
 ): string {
-  if (value === null || value === undefined) return 'empty';
+  if (value === null || value === undefined) return t('crmTools.emptyValue');
   if (Array.isArray(value))
     return value.map((item) => formatFieldValue(item)).join(', ');
   if (typeof value === 'string')
     return value.startsWith('macro|') ? idToDisplayName(value) : value;
   if (typeof value === 'number')
     return currency
-      ? `${currency} ${monetaryFormat.format(value)}`
-      : value.toLocaleString();
+      ? `${currency} ${value.toLocaleString(formatLocale(), { maximumFractionDigits: 6 })}`
+      : value.toLocaleString(formatLocale());
   return String(value);
 }
 
 export function recordName(record: TrackedRecord | null | undefined) {
-  if (!record) return 'Entry';
+  if (!record) return t('crmTools.entry');
   return record.name ?? record.detail ?? record.id;
 }
 
@@ -117,7 +114,7 @@ export function PipelinesToolResponse(props: { pipelines: Pipeline[] }) {
     <Tool.List>
       <Show
         when={props.pipelines.length > 0}
-        fallback={<Tool.ListItem>No pipelines.</Tool.ListItem>}
+        fallback={<Tool.ListItem>{t('crmTools.noPipelines')}</Tool.ListItem>}
       >
         <For each={props.pipelines}>
           {(pipeline) => (
@@ -129,8 +126,12 @@ export function PipelinesToolResponse(props: { pipelines: Pipeline[] }) {
                     .find((field) => field.name === 'Stage')
                     ?.options?.join(' → ') ??
                   (pipeline.tracks
-                    ? `Tracks ${pipeline.tracks}s`
-                    : 'Generic pipeline')
+                    ? pipeline.tracks === 'company'
+                      ? t('crmTools.tracksCompanies')
+                      : pipeline.tracks === 'contact'
+                        ? t('crmTools.tracksContacts')
+                        : t('crmTools.tracks', { records: pipeline.tracks })
+                    : t('crmTools.genericPipeline'))
                 }
               />
             </Tool.ListItem>

@@ -1,4 +1,4 @@
-import { formatLocale, interfaceLanguage } from '@app/lib/i18n';
+import { formatLocale, interfaceLanguage, t } from '@app/lib/i18n';
 import type { DateValue } from '@core/util/date';
 import {
   differenceInDays,
@@ -23,7 +23,7 @@ import {
  */
 export function formatTimestamp(date: DateValue): string {
   const value = toDate(date);
-  if (Number.isNaN(value.getTime())) return 'Invalid Date';
+  if (Number.isNaN(value.getTime())) return t('itemLists.invalidDate');
   // The cached formatters are pinned to UTC: shifting by the system offset
   // gives the local wall-clock time and follows system time-zone changes.
   const wallClock = new Date(

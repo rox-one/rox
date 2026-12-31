@@ -233,7 +233,11 @@ try {
       ),
     { timeout: 120_000 }
   );
-  await browser.execute(() => localStorage.setItem('macro:login', 'true'));
+  await browser.execute(() => {
+    localStorage.setItem('macro:login', 'true');
+    // The interface starts in Russian; this run names controls in English.
+    localStorage.setItem('interface-language-v1', 'en');
+  });
   await browser.refresh();
   const emailNavigation = browser.$('button[aria-label="Email"]');
   await emailNavigation.waitForDisplayed({ timeout: 120_000 });

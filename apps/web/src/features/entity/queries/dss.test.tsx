@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { EntityData } from '@entity';
 import {
   onlineManager,
@@ -6,7 +7,15 @@ import {
 } from '@tanstack/solid-query';
 import { err, errAsync, ok, okAsync } from 'neverthrow';
 import { render } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { TaskEntity } from '../types/entity';
 
 const mocks = vi.hoisted(() => ({
@@ -112,6 +121,8 @@ import {
   createBulkRemoveFromProjectDssEntityMutation,
   createMoveToProjectDssEntityMutation,
 } from './dss';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 let client: QueryClient;
 let dispose: (() => void) | undefined;

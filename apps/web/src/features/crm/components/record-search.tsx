@@ -123,8 +123,16 @@ export function RecordSearch(props: {
           class="size-5 shrink-0 text-ink-muted"
         />
         <Combobox.Input
-          aria-label={`Find or add a ${noun()}`}
-          placeholder={`Find or add a ${noun()}…`}
+          aria-label={
+            noun() === 'company'
+              ? t('crmTools.findCompany')
+              : t('crmTools.findContact')
+          }
+          placeholder={
+            noun() === 'company'
+              ? t('crmTools.findCompanyDots')
+              : t('crmTools.findContactDots')
+          }
           data-picker-focus
           autocomplete="off"
           data-1p-ignore

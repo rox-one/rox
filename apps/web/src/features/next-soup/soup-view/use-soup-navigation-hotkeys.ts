@@ -2,6 +2,7 @@ import { listOwnedSlotName } from '@app/components/list';
 import { isListViewID } from '@app/constants/list-views';
 import { openEntityInSplitFromUnifiedList } from '@app/features/next-soup/utils';
 import { registerListNavigationSource } from '@app/features/soup/collection/list-navigation-source';
+import { t } from '@app/lib/i18n';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import type { SplitHandle } from '@components/app/split-layout/layoutManager';
 import { withSplitPanelOwner } from '@components/app/split-layout/layoutUtils';
@@ -211,7 +212,7 @@ function createPersistentNavigation(
   registerHotkey({
     hotkey: ['j'],
     scopeId,
-    description: 'Down',
+    description: () => t('itemLists.keyDown'),
     hotkeyToken: TOKENS.entity.step.end,
     condition: canRunListNavigation,
     keyDownHandler: navigateDown,
@@ -226,7 +227,7 @@ function createPersistentNavigation(
     hotkey: ['k'],
     scopeId,
     hotkeyToken: TOKENS.entity.step.start,
-    description: 'Up',
+    description: () => t('itemLists.keyUp'),
     condition: canRunListNavigation,
     keyDownHandler: navigateUp,
     hide: true,
@@ -396,7 +397,7 @@ export const useSoupNavigationHotkeys = (
   registerHotkey({
     hotkey: ['arrowdown'],
     scopeId,
-    description: 'Down',
+    description: () => t('itemLists.keyDown'),
     keyDownHandler: navigateDown,
     hide: true,
   }).withGroup(group);
@@ -404,7 +405,7 @@ export const useSoupNavigationHotkeys = (
   registerHotkey({
     hotkey: ['arrowup'],
     scopeId,
-    description: 'Up',
+    description: () => t('itemLists.keyUp'),
     keyDownHandler: navigateUp,
     hide: true,
   }).withGroup(group);
@@ -413,7 +414,7 @@ export const useSoupNavigationHotkeys = (
   registerHotkey({
     hotkey: ['shift+arrowup'],
     scopeId,
-    description: 'Select up',
+    description: () => t('itemLists.selectUp'),
     hotkeyToken: TOKENS.entity.select.start,
     keyDownHandler: () => {
       return handleNavigationSelection(-1);
@@ -425,7 +426,7 @@ export const useSoupNavigationHotkeys = (
   registerHotkey({
     hotkey: ['shift+arrowdown'],
     scopeId,
-    description: 'Select down',
+    description: () => t('itemLists.selectDown'),
     hotkeyToken: TOKENS.entity.select.end,
     keyDownHandler: () => {
       return handleNavigationSelection(1);
@@ -486,7 +487,7 @@ export const useSoupNavigationHotkeys = (
   registerHotkey({
     hotkey: ['h'],
     scopeId,
-    description: 'Collapse group',
+    description: () => t('itemLists.collapseGroup'),
     hotkeyToken: TOKENS.unifiedList.navigation.collapseGroup,
     // Consume H on headers even when already collapsed; selected entities
     // elsewhere must not turn this into a reminder action.
@@ -499,7 +500,7 @@ export const useSoupNavigationHotkeys = (
   registerHotkey({
     hotkey: ['arrowleft', 'h'],
     scopeId,
-    description: 'Collapse item',
+    description: () => t('itemLists.collapseItem'),
     hotkeyToken: TOKENS.unifiedList.navigation.parent,
     keyDownHandler: (event) => {
       const fold = chatsFoldWithKeyboard();
@@ -549,7 +550,7 @@ export const useSoupNavigationHotkeys = (
   registerHotkey({
     hotkey: ['l', 'arrowright'],
     scopeId,
-    description: 'Expand item',
+    description: () => t('itemLists.expandItem'),
     hotkeyToken: TOKENS.unifiedList.navigation.child,
     keyDownHandler: () => {
       const fold = chatsFoldWithKeyboard();

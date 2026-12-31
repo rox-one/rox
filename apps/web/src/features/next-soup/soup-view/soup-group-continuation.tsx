@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useInfiniteScrollSentinel } from '@app/lib/primitives/infinite-scroll-sentinel';
 import { Button } from '@ui';
 import { createSignal, Show } from 'solid-js';
@@ -24,12 +25,14 @@ export function SoupGroupContinuation(props: {
     <div ref={setRow} aria-busy={!props.failed}>
       <Show
         when={props.failed}
-        fallback={<SoupListSkeleton label="Loading more items" count={2} />}
+        fallback={
+          <SoupListSkeleton label={t('itemLists.loadingMore')} count={2} />
+        }
       >
         <div class="my-1 flex min-h-9 items-center justify-center gap-2 text-sm text-ink-muted">
-          <span>Couldn’t load more items.</span>
+          <span>{t('itemLists.loadMoreFailed')}</span>
           <Button variant="secondary" size="xs" onClick={() => props.onLoad()}>
-            Retry
+            {t('itemLists.retry')}
           </Button>
         </div>
       </Show>

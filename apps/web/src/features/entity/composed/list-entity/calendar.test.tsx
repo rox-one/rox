@@ -1,7 +1,18 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { render, screen } from '@solidjs/testing-library';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { CalendarEventEntity } from '../../types/entity';
 import { CalendarEventWhen, formatStampDate } from './calendar';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 vi.mock('@core/user', () => ({
   emailToRoxId: (email: string) =>

@@ -1,16 +1,19 @@
 import { ViewSkeleton } from '@app/components/view-shell/ViewSkeleton';
+import { t } from '@app/lib/i18n';
 import { Skeleton } from '@ui/components/Skeleton';
 
 /** Folders while its code loads: the list header and folder rows. */
 export function FoldersViewSkeleton() {
   return (
     <Skeleton.Root
-      label="Loading folders"
+      label={t('itemLists.loadingFolders')}
       delay={0}
       class="flex size-full min-h-0 flex-col bg-panel"
     >
       <span class="flex h-12 shrink-0 items-center gap-2 px-3">
-        <span class="mr-auto text-sm font-semibold text-ink">Folders</span>
+        <span class="mr-auto text-sm font-semibold text-ink">
+          {t('itemLists.folders')}
+        </span>
         <ViewSkeleton.Control control={2} />
         <ViewSkeleton.Control control={1} />
       </span>

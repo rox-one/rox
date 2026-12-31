@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Tool } from '@core/component/AI/component/tool/Tool';
 import { CrmRecordIcon } from '@core/component/CrmRecordIcon';
 import { For, Show } from 'solid-js';
@@ -12,12 +13,6 @@ type GetCompanyResponse = CompanyListItem & {
   description?: string | null;
   contacts: unknown[];
 };
-
-export const pluralize = (
-  count: number,
-  singular: string,
-  plural = `${singular}s`
-) => `${count} ${count === 1 ? singular : plural}`;
 
 function CompanyRow(props: { company: CompanyListItem }) {
   return (
@@ -49,7 +44,7 @@ export function ListCompaniesToolResponse(props: ListCompaniesResponse) {
     <Tool.List>
       <Show
         when={props.companies.length > 0}
-        fallback={<Tool.ListItem>No matching CRM companies.</Tool.ListItem>}
+        fallback={<Tool.ListItem>{t('crmTools.noCompanies')}</Tool.ListItem>}
       >
         <For each={props.companies}>
           {(company) => <CompanyRow company={company} />}
@@ -63,11 +58,14 @@ export function GetCompanyToolResponse(props: GetCompanyResponse) {
   const details = () => {
     const rows: { label: string; value: string }[] = [];
     if (props.domains.length > 0) {
-      rows.push({ label: 'Domains', value: props.domains.join(', ') });
+      rows.push({
+        label: t('crmTools.domains'),
+        value: props.domains.join(', '),
+      });
     }
     rows.push({
-      label: 'Contacts',
-      value: pluralize(props.contacts.length, 'contact'),
+      label: t('crmTools.contacts'),
+      value: t('crmTools.contactCount', { count: props.contacts.length }),
     });
     return rows;
   };

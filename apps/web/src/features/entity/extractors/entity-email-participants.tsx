@@ -1,4 +1,5 @@
 import { isViewerAddress } from '@app/features/email-message/core/email-user';
+import { t } from '@app/lib/i18n';
 import { HoverCard } from '@core/component/HoverCard';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { unifiedListMarkdownTheme } from '@core/component/LexicalMarkdown/theme';
@@ -11,8 +12,8 @@ import {
   mergeAdjacentMacroEmTags,
 } from '@core/util/searchHighlight';
 import CopyIcon from '@icon/system/regular/copy.svg';
-import { Telemetry } from '@rox-one/observability';
 import { useInboxEmail } from '@queries/email/inbox-email';
+import { Telemetry } from '@rox-one/observability';
 import { CopyFeedback, Surface } from '@ui';
 import { createCopyState } from '@ui/utils/create-copy-state';
 import { createSignal, For, Show } from 'solid-js';
@@ -165,7 +166,7 @@ async function copyEmail(email: string) {
     return true;
   } catch (error) {
     Telemetry.error(error, { surface: 'email-participants' });
-    toast.failure('Failed to copy email');
+    toast.failure(t('itemLists.copyEmailFailed'));
     return false;
   }
 }

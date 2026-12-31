@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import {
   type EntityData,
@@ -46,15 +47,15 @@ export function EmbeddedSearch(props: {
     JSON.stringify([props.query, props.bindings])
   );
   return (
-    <div class="space-y-3" aria-label="Global search">
+    <div class="space-y-3" aria-label={t('itemLists.globalSearch')}>
       <SearchbarInput
         operators
         value={props.query}
         bindings={props.bindings}
         onChange={props.onQueryChange}
         onSubmit={props.onSubmit}
-        label="Search for"
-        placeholder="Search"
+        label={t('itemLists.searchFor')}
+        placeholder={t('itemLists.search')}
         onPauseChange={setPaused}
       />
       <Show when={props.enabled && !source.needsKeywords()}>

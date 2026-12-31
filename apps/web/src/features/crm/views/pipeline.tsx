@@ -187,12 +187,12 @@ export function PipelineView(props: {
                       onSelect={() => fireAndForget(exportCsv(), 'crm')}
                     >
                       <DownloadIcon class="size-4" />
-                      Export CSV
+                      {t('crmTools.exportCsv')}
                     </Dropdown.Item>
                     <Show when={canImport()}>
                       <Dropdown.Item onSelect={() => setImporting(true)}>
                         <UploadIcon class="size-4" />
-                        Import CSV
+                        {t('crmTools.importCsv')}
                       </Dropdown.Item>
                     </Show>
                   </Show>
@@ -302,7 +302,7 @@ export function PipelineView(props: {
                 onClick={() => fireAndForget(exportCsv(), 'crm')}
               >
                 <DownloadIcon class="size-4" />
-                Export CSV
+                {t('crmTools.exportCsv')}
               </Button>
               <Show when={canImport()}>
                 <Button
@@ -314,7 +314,7 @@ export function PipelineView(props: {
                   }}
                 >
                   <UploadIcon class="size-4" />
-                  Import CSV
+                  {t('crmTools.importCsv')}
                 </Button>
               </Show>
             </Show>

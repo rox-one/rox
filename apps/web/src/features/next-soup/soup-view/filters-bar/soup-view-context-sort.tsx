@@ -13,6 +13,7 @@ import {
   TASK_SORT_OPTIONS,
 } from '@app/features/next-soup/soup-view/sort-options';
 import { useSoupView } from '@app/features/next-soup/soup-view/soup-view-context';
+import { t } from '@app/lib/i18n';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { registerHotkey } from '@core/hotkey/hotkeys';
 import { TOKENS } from '@core/hotkey/tokens';
@@ -38,7 +39,7 @@ export const SoupViewContextSort = (props: { grouped?: boolean } = {}) => {
   registerHotkey({
     hotkey: 's',
     scopeId: panel.splitHotkeyScope,
-    description: 'Open sort menu',
+    description: () => t('itemLists.openSort'),
     hotkeyToken: TOKENS.soup.sort,
     keyDownHandler: () => {
       setSortOpen(true);

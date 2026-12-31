@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { PROPERTY_OPTION_IDS, SYSTEM_PROPERTY_IDS } from '@property/constants';
 import { EntityType } from '@service-storage/generated/schemas/entityType';
 import type { PropertyInput } from '@service-storage/generated/schemas/propertyInput';
@@ -129,7 +130,7 @@ export function linearCsvRecordToMacroTaskDraft(args: {
   );
 
   const warnings: string[] = [];
-  if (!title) warnings.push('Missing Title');
+  if (!title) warnings.push(t('statusAndImport.missingTitle'));
 
   const propertyValues: PropertyInput[] = [
     {
@@ -166,7 +167,9 @@ export function linearCsvRecordToMacroTaskDraft(args: {
     });
   } else if (hasValue(record[LINEAR_CSV_HEADERS.assignee])) {
     warnings.push(
-      `Assignee not mapped: ${record[LINEAR_CSV_HEADERS.assignee]}`
+      t('statusAndImport.notMapped', {
+        name: record[LINEAR_CSV_HEADERS.assignee],
+      })
     );
   }
 

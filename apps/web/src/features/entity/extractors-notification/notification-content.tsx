@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
@@ -40,7 +41,8 @@ export function DocumentMentionPill(props: {
     const m = props.notification.notification_metadata;
     return m.tag === 'document_mention' ? m.content : undefined;
   };
-  const documentName = () => documentMeta()?.documentName ?? 'Untitled';
+  const documentName = () =>
+    documentMeta()?.documentName ?? t('itemLists.untitled');
   const targetType = () => {
     const meta = documentMeta();
 
@@ -74,7 +76,7 @@ export function DocumentMentionPill(props: {
       <Button
         variant="ghost"
         class="absolute -top-1.5 -right-1.5 size-5 bg-surface border border-edge-muted/50 p-0 place-items-center hidden group-hover:grid hover:bg-accent! hover:text-surface!"
-        tooltip="Mark as done"
+        tooltip={t('itemLists.markDone')}
         onClick={(e) => {
           e.stopPropagation();
           markAsDone().catch(reportNotificationActionError);
@@ -247,7 +249,9 @@ export function NotificationContent(props: NotificationContentProps) {
                 <Show
                   when={text().trim()}
                   fallback={
-                    <span class="italic text-ink-disabled">Attached items</span>
+                    <span class="italic text-ink-disabled">
+                      {t('itemLists.attachedItems')}
+                    </span>
                   }
                 >
                   {(trimmedContent) => (

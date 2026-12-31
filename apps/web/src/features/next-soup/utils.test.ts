@@ -1,4 +1,5 @@
 import { createCalendarRange } from '@app/features/calendar-view/calendar-range';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { createSearchParamsCodec } from '@app/lib/split-router';
 import { setGithubPullRequestOpenTarget } from '@app/preferences/github-pull-request-open';
 import {
@@ -6,7 +7,7 @@ import {
   previewCalendarTarget,
 } from '@components/app/previewTarget';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   homeCalendarNavigation,
   homePreviewNavigation,
@@ -160,6 +161,8 @@ import {
   openEntityInSplitFromUnifiedList,
   resolveMarkEntitiesDoneVariables,
 } from './utils';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 function targetSearch(
   open: ReturnType<typeof vi.fn>,

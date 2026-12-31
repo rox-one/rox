@@ -1,5 +1,14 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { createRoot } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { searchFiltersSchema } from '../../next-soup/core/search-filters';
 import type { InputCapabilities } from '../context/capabilities';
 import type { InputObservation } from '../context/telemetry';
@@ -11,6 +20,8 @@ import {
   type Suggestions,
 } from '../core/input';
 import { createUniversalInput } from './universal-input';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const suggestions: Suggestions = {
   title: 'Call John',

@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { UserIcon, type UserIconProps } from '@core/component/UserIcon';
 import { emailToRoxId, getDisplayName } from '@core/user';
 import RepeatIcon from '@icon/system/regular/repeat.svg';
@@ -8,29 +9,46 @@ import type {
   CalendarEventEntityTime,
 } from '../../types/entity';
 
-const TIME_ONLY = new Intl.DateTimeFormat(undefined, {
+const TIME_ONLY: Intl.DateTimeFormatOptions = {
   hour: 'numeric',
   minute: '2-digit',
-  timeZone: 'UTC',
-});
-const STAMP_SAME_YEAR = new Intl.DateTimeFormat(undefined, {
+};
+const STAMP_SAME_YEAR: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
-  timeZone: 'UTC',
-});
-const STAMP_OTHER_YEAR = new Intl.DateTimeFormat(undefined, {
+};
+const STAMP_OTHER_YEAR: Intl.DateTimeFormatOptions = {
   year: '2-digit',
   month: 'numeric',
   day: 'numeric',
-  timeZone: 'UTC',
-});
+};
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** A formatter in the interface language, kept so a list builds it once. */
+function utcFormatter(options: Intl.DateTimeFormatOptions) {
+  const locale = formatLocale();
+  const key = `${locale} ${JSON.stringify(options)}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      ...options,
+      timeZone: 'UTC',
+    });
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
 
 /** Formats in the device's current zone, as the calendar grid does. A
  * formatter keeps the zone it was made in, and the device's can change while
- * the app runs, so the formatters above are fixed to UTC and given the local
+ * the app runs, so the formatters are fixed to UTC and given the local
  * wall-clock time, which follows the device. */
-function formatInDeviceZone(date: Date, format: Intl.DateTimeFormat): string {
-  return format.format(
+function formatInDeviceZone(
+  date: Date,
+  options: Intl.DateTimeFormatOptions
+): string {
+  return utcFormatter(options).format(
     Date.UTC(
       date.getFullYear(),
       date.getMonth(),
@@ -77,7 +95,7 @@ export function formatStampDate(
 /** Time-of-day range for the left detail line; the date rides the stamp. */
 function formatTimeOfDay(time: CalendarEventEntityTime | undefined): string {
   if (!time) return '';
-  if (time.kind === 'allDay') return 'All day';
+  if (time.kind === 'allDay') return t('itemLists.allDay');
   const start = new Date(time.startsAt);
   if (Number.isNaN(start.getTime())) return '';
   const end = new Date(time.endsAt);
@@ -149,7 +167,7 @@ export function CalendarWideContent(props: { entity: CalendarEventEntity }) {
           <RepeatIcon
             aria-hidden={false}
             class="size-3 shrink-0"
-            aria-label="Repeats"
+            aria-label={t('itemLists.repeats')}
           />
         </Show>
         <Show when={time()}>
@@ -202,8 +220,8 @@ export function CalendarEventWhen(props: { entity: CalendarEventEntity }) {
     const date = start();
     if (!date) return '';
     const time = formatTimeOfDay(props.entity.time);
-    return time === 'All day'
-      ? `${formatStampDate(props.entity.time)} · All day`
+    return props.entity.time?.kind === 'allDay'
+      ? `${formatStampDate(props.entity.time)} · ${time}`
       : `${formatStampDate(props.entity.time)} · ${formatInDeviceZone(date, TIME_ONLY)}`;
   };
   return (
@@ -212,7 +230,7 @@ export function CalendarEventWhen(props: { entity: CalendarEventEntity }) {
         <RepeatIcon
           aria-hidden={false}
           class="size-3 shrink-0"
-          aria-label="Repeats"
+          aria-label={t('itemLists.repeats')}
         />
       </Show>
       <span class="shrink-0">{when()}</span>

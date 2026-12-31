@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { DateValue } from '@core/util/date';
 import PaperclipIcon from '@icon/system/regular/paperclip.svg';
 import { Show } from 'solid-js';
@@ -34,7 +35,7 @@ export function EntityTimestamp(props: {
           aria-hidden={false}
           class="size-3.5 shrink-0"
           role="img"
-          aria-label="Has attachments"
+          aria-label={t('itemLists.hasAttachments')}
         />
         {stamp()}
       </span>

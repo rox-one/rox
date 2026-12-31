@@ -6,7 +6,6 @@ import { globalSplitManager } from '@app/signal/splitLayout';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Telemetry } from '@rox-one/observability';
 import type { NotificationStack, UnifiedNotification } from '@notifications';
 import {
   executeMarkNotificationsDone,
@@ -16,6 +15,7 @@ import {
 } from '@notifications';
 import { bulkMarkNotificationsAsDone } from '@queries/notification/user-notifications';
 import { type UndoHandle, useMutationUndoContext } from '@queries/undo';
+import { Telemetry } from '@rox-one/observability';
 import { useMutation } from '@tanstack/solid-query';
 
 interface NotificationActionsProps {
@@ -97,7 +97,7 @@ export function useNotificationStackActions(props: NotificationActionsProps) {
     };
 
     const stackHandle = pushUndo({
-      label: 'Mark Done',
+      label: t('itemLists.undoMarkDone'),
       undo: async () => {
         dismiss();
         const splitAtUndo = globalSplitManager()?.activeSplitId();

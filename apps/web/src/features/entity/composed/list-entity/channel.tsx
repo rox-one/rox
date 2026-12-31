@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { channelListName } from '@channel/group-chat-name';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import {
@@ -43,7 +44,7 @@ export function ChannelJoinButton(props: {
         joinMutation.mutate({ channelId: props.entity.id });
       }}
     >
-      {joinMutation.isPending ? 'Joining…' : 'Join'}
+      {joinMutation.isPending ? t('itemLists.joining') : t('itemLists.join')}
     </Button>
   );
 }
@@ -76,7 +77,9 @@ function ChannelMessage(props: {
       <span class="ph-no-capture text-ink/50 font-medium truncate inline-flex items-center shrink min-w-0">
         <Show
           when={hasContent()}
-          fallback={<span class="italic">Attached Items</span>}
+          fallback={
+            <span class="italic">{t('itemLists.attachedItemsTitle')}</span>
+          }
         >
           <StaticMarkdown
             inert
@@ -171,7 +174,9 @@ export function ChannelLatestMessageNarrowBody(props: {
     >
       <Show
         when={props.message.content?.trim()}
-        fallback={<span class="italic">Attached Items</span>}
+        fallback={
+          <span class="italic">{t('itemLists.attachedItemsTitle')}</span>
+        }
       >
         <span class="ph-no-capture font-medium text-ink-muted">
           <DisplayName id={props.message.senderId} format="firstName" />:{' '}

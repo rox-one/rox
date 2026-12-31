@@ -207,7 +207,7 @@ export function ActivityControls(props: {
     >
       <HeaderActionGroup label={t('crmExtra.filtersOf', { name: props.label })}>
         <ListFilterDropdown
-          label={`Filter ${props.label}`}
+          label={t('crmTools.filterList', { name: props.label })}
           activeCount={props.filters.activeCount()}
           groups={props.filters.groups()}
           isSelected={props.filters.isSelected}
@@ -220,7 +220,7 @@ export function ActivityControls(props: {
         label={t('crmExtra.viewOptionsOf', { name: props.label })}
       >
         <ListSortDropdown
-          label={`Sort ${props.label}`}
+          label={t('crmTools.sortList', { name: props.label })}
           value={props.state.sort}
           options={SORT_OPTIONS}
           onChange={props.setSort}

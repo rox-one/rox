@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { EditorConfigBuilder } from '@core/component/LexicalMarkdown/builder/MarkdownConfigBuilder';
 import { ComposerEditor } from '@core/component/LexicalMarkdown/component/ComposerEditor';
 import { SELECTION_FROM_CODE_COMMAND } from '@core/component/LexicalMarkdown/plugins';
@@ -130,14 +131,14 @@ export function DraftEditor(props: {
     <div class="relative flex min-w-0 flex-1 flex-col justify-center">
       <ComposerEditor
         config={config}
-        placeholder="Your input"
+        placeholder={t('quickCreate.inputPlaceholder')}
         initialValue={initialValue}
         disabled={props.disabled}
         portalScope="local"
         linkMenuPortalScope="local"
         class="h-auto! [&>[data-markdown-editable]]:max-h-80! [&>[data-markdown-editable]]:outline-none [&>[data-markdown-placeholder]]:hidden min-h-0! py-0.5 text-[length:inherit]! leading-[inherit]! [&>[data-markdown-editable]]:min-h-0! [&>[data-markdown-editable]]:text-ink-muted [&>[data-markdown-editable]]:leading-[inherit]!"
         refFn={(element) => {
-          element.setAttribute('aria-label', 'Your input');
+          element.setAttribute('aria-label', t('quickCreate.inputPlaceholder'));
           element.setAttribute('data-universal-input', '');
         }}
         onConnect={() => {

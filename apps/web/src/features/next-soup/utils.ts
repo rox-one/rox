@@ -30,6 +30,7 @@ import {
   getEntityNotifications,
   scopeChannelNotificationsForEntity,
 } from '@app/features/soup/entity-notifications';
+import { t } from '@app/lib/i18n';
 import { replacePaneSearchParams } from '@app/lib/split-router';
 import { beginInteraction } from '@app/observability/flow';
 import { tryOpenGithubPullRequestExternally } from '@app/preferences/github-pull-request-open';
@@ -84,7 +85,6 @@ import {
   type WithNotification,
   type WithSearch,
 } from '@entity';
-import { Telemetry } from '@rox-one/observability';
 import {
   compositeEntity,
   documentCommentLocation,
@@ -124,6 +124,7 @@ import {
   bulkMarkNotificationsAsUndone,
 } from '@queries/notification/user-notifications';
 import { hideSearchEntities } from '@queries/soup/cache';
+import { Telemetry } from '@rox-one/observability';
 import { isAfter } from 'date-fns';
 import { match } from 'ts-pattern';
 import { applyGraphqlDoneOptimistic } from './actions/graphql-done-optimism';
@@ -761,7 +762,7 @@ const openEntity = async (
         }
       );
       if (result.status === 'reused' && result.owner !== result.sourceOwner) {
-        toast.alert('Content already open');
+        toast.alert(t('itemLists.alreadyOpen'));
       }
     } else {
       openExternalUrl(entity.metadata.url);
@@ -804,7 +805,7 @@ const openEntity = async (
       );
     } catch (error) {
       console.error('Failed to load conversation notifications', error);
-      toast.failure('Unable to open conversation. Please try again.');
+      toast.failure(t('itemLists.openChatFailed'));
       return;
     }
   }
@@ -995,7 +996,7 @@ const openEntity = async (
         : undefined,
   });
   if (result.status === 'reused' && result.owner !== result.sourceOwner) {
-    toast.alert('Content already open');
+    toast.alert(t('itemLists.alreadyOpen'));
   }
 
   if (result.status === 'opened' || result.status === 'reused') {
