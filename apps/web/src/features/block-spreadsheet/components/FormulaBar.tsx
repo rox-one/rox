@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Check from '@icon/system/regular/check.svg';
 import FunctionIcon from '@icon/system/regular/function.svg';
 import X from '@icon/system/regular/x.svg';
@@ -47,9 +48,12 @@ export function FormulaBar(props: {
     () => props.readonly || !props.editing
   );
   return (
-    <div class="flex h-7 shrink-0 items-center border-b border-edge-muted font-sans text-[13px] touch:h-[44px]">
+    <div
+      data-formula-bar
+      class="flex h-7 shrink-0 items-center border-b border-edge-muted font-sans text-[13px] touch:h-[44px]"
+    >
       <input
-        aria-label="Go to cell"
+        aria-label={t('spreadsheetEditor.goToCell')}
         class="h-full w-24 shrink-0 border-r border-edge-muted bg-transparent px-3 font-sans text-ink outline-none focus:bg-accent-bg touch:w-18 touch:px-2 touch:text-[max(16px,1rem)]"
         autocapitalize="off"
         autocorrect="off"
@@ -76,7 +80,7 @@ export function FormulaBar(props: {
       <FunctionIcon class="mx-2 size-3.5 shrink-0 text-ink-subtle" />
       <FormulaInput
         mentions={props.mentions}
-        label="Formula bar"
+        label={t('spreadsheetEditor.formulaBar')}
         complete={props.complete}
         tableReferences={props.tableReferences}
         selectionRequest={props.selectionRequest}
@@ -85,8 +89,8 @@ export function FormulaBar(props: {
         onSelectionChange={props.onSelectionChange}
         placeholder={
           props.readonly
-            ? 'Select a cell to inspect its value'
-            : 'Enter a value or formula, like =SUM(A1:A10)'
+            ? t('spreadsheetEditor.inspectCell')
+            : t('spreadsheetEditor.enterValue')
         }
         readonly={props.readonly}
         class="h-full min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-1 pr-3 font-sans text-[13px] leading-[18px] text-ink outline-none placeholder:text-ink-placeholder touch:py-[12px] touch:pr-1 touch:text-[max(16px,1rem)] touch:leading-[20px]"
@@ -118,8 +122,8 @@ export function FormulaBar(props: {
         >
           <Button
             variant="ghost"
-            aria-label="Cancel edit"
-            tooltip="Cancel edit"
+            aria-label={t('spreadsheetEditor.cancelEdit')}
+            tooltip={t('spreadsheetEditor.cancelEdit')}
             {...cancelPress}
             size="icon-sm"
             class="size-[44px]"
@@ -127,8 +131,8 @@ export function FormulaBar(props: {
             <X class="size-5" />
           </Button>
           <Button
-            aria-label="Apply edit"
-            tooltip="Apply edit"
+            aria-label={t('spreadsheetEditor.applyEdit')}
+            tooltip={t('spreadsheetEditor.applyEdit')}
             {...commitPress}
             size="icon-sm"
             variant="primary"

@@ -133,22 +133,6 @@ export const TABLE_TOTALS: TableTotalsFunction[] = [
   'var',
 ];
 
-export const TABLE_TOTALS_LABELS: Record<TableTotalsFunction, string> = {
-  sum: 'Sum',
-  average: 'Average',
-  min: 'Min',
-  max: 'Max',
-  count: 'Count',
-  countNums: 'Count numbers',
-  empty: 'Empty',
-  unique: 'Unique',
-  percentFilled: 'Percent filled',
-  percentEmpty: 'Percent empty',
-  percentUnique: 'Percent unique',
-  stdDev: 'Standard deviation',
-  var: 'Variance',
-};
-
 export function excelTotalsFunction(
   aggregate: TableTotalsFunction
 ): aggregate is ExcelTotalsFunction {

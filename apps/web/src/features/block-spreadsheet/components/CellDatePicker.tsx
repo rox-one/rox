@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import Calendar from '@corvu/calendar';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
 import CaretRight from '@icon/system/regular/caret-right.svg';
@@ -6,15 +7,22 @@ import { Portal } from 'solid-js/web';
 import { createTouchPress } from '../primitives/create-touch-press';
 import { EditorPopup } from './EditorPopup';
 
-const monthLabel = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  year: 'numeric',
-}).format;
-const weekdayLong = new Intl.DateTimeFormat('en-US', { weekday: 'long' })
-  .format;
-const weekdayNarrow = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' })
-  .format;
-const dayLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' }).format;
+// Created once per language, not once per cell of the calendar.
+const inLocale = (options: Intl.DateTimeFormatOptions) => {
+  let locale: string | undefined;
+  let format: Intl.DateTimeFormat;
+  return (date: Date) => {
+    if (locale !== formatLocale()) {
+      locale = formatLocale();
+      format = new Intl.DateTimeFormat(locale, options);
+    }
+    return format.format(date);
+  };
+};
+const monthLabel = inLocale({ month: 'long', year: 'numeric' });
+const weekdayLong = inLocale({ weekday: 'long' });
+const weekdayNarrow = inLocale({ weekday: 'narrow' });
+const dayLabel = inLocale({ dateStyle: 'full' });
 const DAY_KEYS: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -96,7 +104,7 @@ export function CellDatePicker(props: {
                   )}
                   type="button"
                   tabIndex={-1}
-                  aria-label="Previous month"
+                  aria-label={t('spreadsheetEditor.previousMonth')}
                   class={navigation}
                 >
                   <CaretLeft class="size-3" />
@@ -107,7 +115,7 @@ export function CellDatePicker(props: {
                   )}
                   type="button"
                   tabIndex={-1}
-                  aria-label="Next month"
+                  aria-label={t('spreadsheetEditor.nextMonth')}
                   class={navigation}
                 >
                   <CaretRight class="size-3" />

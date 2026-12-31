@@ -33,16 +33,16 @@ function styleAccent(style: string) {
 /** Header colors a table can take, with the Excel style export writes. A
  * color Excel's styles lack is kept as the table's own color. */
 export const TABLE_COLORS = [
-  { label: 'Gray', color: '#5f6368', style: 'TableStyleMedium1' },
-  { label: 'Blue', color: '#4472c4', style: 'TableStyleMedium2' },
-  { label: 'Light blue', color: '#5b9bd5', style: 'TableStyleMedium6' },
-  { label: 'Teal', color: '#00897b', style: 'TableStyleMedium7' },
-  { label: 'Green', color: '#70ad47', style: 'TableStyleMedium7' },
-  { label: 'Gold', color: '#ffc000', style: 'TableStyleMedium5' },
-  { label: 'Orange', color: '#ed7d31', style: 'TableStyleMedium3' },
-  { label: 'Red', color: '#d93025', style: 'TableStyleMedium3' },
-  { label: 'Pink', color: '#d01884', style: 'TableStyleMedium3' },
-  { label: 'Purple', color: '#8e24aa', style: 'TableStyleMedium2' },
+  { color: '#5f6368', style: 'TableStyleMedium1' },
+  { color: '#4472c4', style: 'TableStyleMedium2' },
+  { color: '#5b9bd5', style: 'TableStyleMedium6' },
+  { color: '#00897b', style: 'TableStyleMedium7' },
+  { color: '#70ad47', style: 'TableStyleMedium7' },
+  { color: '#ffc000', style: 'TableStyleMedium5' },
+  { color: '#ed7d31', style: 'TableStyleMedium3' },
+  { color: '#d93025', style: 'TableStyleMedium3' },
+  { color: '#d01884', style: 'TableStyleMedium3' },
+  { color: '#8e24aa', style: 'TableStyleMedium2' },
 ] as const;
 
 /** A table's color: its own, or its style's. */

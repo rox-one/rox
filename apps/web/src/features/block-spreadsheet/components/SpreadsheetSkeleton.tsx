@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { OfficeRibbonSkeleton } from '@core/component/OfficeRibbon/skeleton';
 import { createRibbonTabsOnlyStore } from '@core/component/OfficeRibbon/tabs-only';
 import { Skeleton } from '@ui/components/Skeleton';
@@ -70,7 +71,7 @@ export function SpreadsheetSkeleton(props: {
   const frame = () => props.frame ?? 'grid';
   return (
     <Skeleton.Root
-      label={props.label ?? 'Opening spreadsheet'}
+      label={props.label ?? t('spreadsheetEditor.openingSpreadsheet')}
       class="flex h-full min-h-64 min-w-0 flex-1 flex-col overflow-hidden bg-panel"
     >
       {props.header}

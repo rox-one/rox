@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MessageThread } from '@core/messages/MessageThread';
 import type { MessageData } from '@core/messages/types';
 import type { MessageListItem } from '@service-storage/messages';
@@ -27,7 +28,7 @@ export function SpreadsheetCommentThread(props: {
       />
       <div class="mt-1 flex items-center justify-end gap-2 text-xs">
         <Show when={props.data.state.resolved}>
-          <span class="text-success">Resolved</span>
+          <span class="text-success">{t('spreadsheetEditor.resolved')}</span>
         </Show>
         <Show when={props.canWrite}>
           <Button
@@ -35,7 +36,9 @@ export function SpreadsheetCommentThread(props: {
             variant="ghost"
             onClick={() => props.onResolve(!props.data.state.resolved)}
           >
-            {props.data.state.resolved ? 'Reopen' : 'Resolve'}
+            {props.data.state.resolved
+              ? t('spreadsheetEditor.reopen')
+              : t('spreadsheetEditor.resolve')}
           </Button>
         </Show>
       </div>

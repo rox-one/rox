@@ -2,6 +2,7 @@ import {
   ChatWithAgentIcon,
   openChatWithAgent,
 } from '@app/features/chat/ChatWithAgentButton';
+import { t } from '@app/lib/i18n';
 import {
   SplitHeaderLeft,
   SplitHeaderRight,
@@ -29,48 +30,49 @@ import { spreadsheetMentions } from './spreadsheet-mentions';
 import { SpreadsheetDraftMenu } from './views/SpreadsheetDraftMenu';
 import { SpreadsheetEditor } from './views/SpreadsheetEditor';
 
-const sample: SpreadsheetCells = {
-  A1: { value: 'LAUNCH BUDGET', bold: true },
-  A3: { value: 'Workstream', bold: true },
-  B3: { value: 'Planned', bold: true },
-  C3: { value: 'Actual', bold: true },
-  D3: { value: 'Remaining', bold: true },
-  E3: { value: 'Used', bold: true },
-  A4: { value: 'Design' },
+/** A budget to try the editor with, in its reader's language. */
+const sampleCells = (): SpreadsheetCells => ({
+  A1: { value: t('spreadsheetEditor.launchBudget').toUpperCase(), bold: true },
+  A3: { value: t('spreadsheetEditor.workstream'), bold: true },
+  B3: { value: t('spreadsheetEditor.planned'), bold: true },
+  C3: { value: t('spreadsheetEditor.actual'), bold: true },
+  D3: { value: t('spreadsheetEditor.remaining'), bold: true },
+  E3: { value: t('spreadsheetEditor.used'), bold: true },
+  A4: { value: t('spreadsheetEditor.design') },
   B4: { value: '4500', format: 'currency' },
   C4: { value: '3200', format: 'currency' },
   D4: { value: '=B4-C4', format: 'currency' },
   E4: { value: '=C4/B4', format: 'percent' },
-  A5: { value: 'Engineering' },
+  A5: { value: t('spreadsheetEditor.engineering') },
   B5: { value: '12000', format: 'currency' },
   C5: { value: '8600', format: 'currency' },
   D5: { value: '=B5-C5', format: 'currency' },
   E5: { value: '=C5/B5', format: 'percent' },
-  A6: { value: 'Content' },
+  A6: { value: t('spreadsheetEditor.content') },
   B6: { value: '2400', format: 'currency' },
   C6: { value: '1750', format: 'currency' },
   D6: { value: '=B6-C6', format: 'currency' },
   E6: { value: '=C6/B6', format: 'percent' },
-  A7: { value: 'Launch' },
+  A7: { value: t('spreadsheetEditor.launch') },
   B7: { value: '3600', format: 'currency' },
   C7: { value: '900', format: 'currency' },
   D7: { value: '=B7-C7', format: 'currency' },
   E7: { value: '=C7/B7', format: 'percent' },
-  A9: { value: 'Total', bold: true },
+  A9: { value: t('spreadsheetEditor.total'), bold: true },
   B9: { value: '=SUM(B4:B7)', format: 'currency', bold: true },
   C9: { value: '=SUM(C4:C7)', format: 'currency', bold: true },
   D9: { value: '=SUM(D4:D7)', format: 'currency', bold: true },
   E9: { value: '=C9/B9', format: 'percent', bold: true },
-};
+});
 
 /** A local workbook that becomes a saved document when shared or attached to chat. */
 export default function SpreadsheetDemo() {
   const panel = useSplitPanelOrThrow();
-  const [name, setName] = createSignal('Launch budget');
+  const [name, setName] = createSignal(t('spreadsheetEditor.launchBudget'));
   const [menuOpen, setMenuOpen] = createSignal(false);
   const [renameDraft, setRenameDraft] = createSignal<string>();
   const [documentCreated, setDocumentCreated] = createSignal(false);
-  const source = createLocalSpreadsheetSource(sample);
+  const source = createLocalSpreadsheetSource(sampleCells());
   const store = createSpreadsheetStore({
     source,
     canEdit: () => !actions.pending(),
@@ -109,8 +111,11 @@ export default function SpreadsheetDemo() {
         referredFrom: 'entity-actions-menu',
       }),
     onSaveFailure: (action) =>
-      toast.failure('Could not save spreadsheet', {
-        subtext: `Your changes are still here. Try ${action === 'share' ? 'sharing' : 'Ask Rox'} again.`,
+      toast.failure(t('spreadsheetEditor.saveFailed'), {
+        subtext:
+          action === 'share'
+            ? t('spreadsheetEditor.retryShare')
+            : t('spreadsheetEditor.retryAsk'),
       }),
   });
 
@@ -123,7 +128,7 @@ export default function SpreadsheetDemo() {
           label={name()}
           iconType="spreadsheet"
           onRename={canRename() ? setName : undefined}
-          renameAriaLabel="Spreadsheet name"
+          renameAriaLabel={t('spreadsheetEditor.spreadsheetName')}
         />
       </SplitHeaderLeft>
       <SplitTitleFileMenu>
@@ -153,7 +158,7 @@ export default function SpreadsheetDemo() {
             onClick={() => fireAndForget(actions.ask(), 'spreadsheet-draft')}
           >
             <ChatWithAgentIcon class="size-3.5" />
-            Ask Rox
+            {t('spreadsheetEditor.askRox')}
           </Button>
           <Button
             variant="secondary"
@@ -164,7 +169,9 @@ export default function SpreadsheetDemo() {
             onClick={() => fireAndForget(actions.share(), 'spreadsheet-draft')}
           >
             <IconShared class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-            {actions.pending() === 'share' ? 'Saving…' : 'Share'}
+            {actions.pending() === 'share'
+              ? t('spreadsheetEditor.saving')
+              : t('spreadsheetEditor.share')}
           </Button>
         </div>
       </SplitHeaderRight>
@@ -187,13 +194,13 @@ export default function SpreadsheetDemo() {
           }}
         >
           <Dialog.Title class="mb-2 text-sm font-semibold">
-            Rename spreadsheet
+            {t('spreadsheetEditor.renameSpreadsheet')}
           </Dialog.Title>
           <Dialog.Description class="mb-4 text-sm text-ink-muted">
-            Choose a name for this spreadsheet.
+            {t('spreadsheetEditor.renameSpreadsheetHint')}
           </Dialog.Description>
           <input
-            aria-label="Spreadsheet name"
+            aria-label={t('spreadsheetEditor.spreadsheetName')}
             class="h-9 w-full rounded-md border border-edge-muted bg-input px-3 text-sm outline-none focus:border-accent"
             value={renameDraft() ?? ''}
             onInput={(event) => setRenameDraft(event.currentTarget.value)}
@@ -205,7 +212,7 @@ export default function SpreadsheetDemo() {
               size="sm"
               onClick={() => setRenameDraft(undefined)}
             >
-              Cancel
+              {t('spreadsheetEditor.cancel')}
             </Button>
             <Button
               size="sm"
@@ -213,7 +220,7 @@ export default function SpreadsheetDemo() {
               type="submit"
               disabled={!renameDraft()?.trim() || !canRename()}
             >
-              Save name
+              {t('spreadsheetEditor.saveName')}
             </Button>
           </div>
         </form>

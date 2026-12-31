@@ -1,26 +1,27 @@
+import { t } from '@app/lib/i18n';
 import { Popover } from '@kobalte/core/popover';
 import {
   TABLE_FILTER_OPERATORS,
   type TableColumnFilter,
   type TableFilterOperator,
 } from '@rox-one/spreadsheet/sheet-tables';
-import { TABLE_FILTER_LABELS } from '@rox-one/spreadsheet/table-filters';
 import { Button } from '@ui/components/Button';
 import { Checkbox } from '@ui/components/Checkbox';
 import { Input } from '@ui/components/Input';
 import { OptionSelect } from '@ui/components/OptionSelect';
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { filterOperatorLabel } from '../core/spreadsheet-labels';
 import type { TableFilterChoice } from '../core/table-types';
 
 /** Values listed at once; a column with more lists the first that match. */
 const MAX_CHOICES = 500;
 
 type ConditionOption = { value: TableFilterOperator | 'none'; label: string };
-const CONDITIONS: ConditionOption[] = [
-  { value: 'none', label: 'None' },
+const conditions = (): ConditionOption[] => [
+  { value: 'none', label: t('spreadsheetEditor.legendNone') },
   ...TABLE_FILTER_OPERATORS.map((value) => ({
     value,
-    label: TABLE_FILTER_LABELS[value],
+    label: filterOperatorLabel(value),
   })),
 ];
 
@@ -50,7 +51,9 @@ export function TableFilterPanel(props: {
     >
       <Popover.Portal>
         <Popover.Content
-          aria-label={`Filter ${props.column}`}
+          aria-label={t('spreadsheetEditor.filterColumn', {
+            column: props.column,
+          })}
           onFocusOutside={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -94,7 +97,10 @@ function FilterForm(props: {
     const query = search().trim().toLowerCase();
     return choices.filter(
       (choice) =>
-        !query || (choice.value || '(Blanks)').toLowerCase().includes(query)
+        !query ||
+        (choice.value || t('spreadsheetEditor.blanks'))
+          .toLowerCase()
+          .includes(query)
     );
   });
   const toggle = (choice: string, on: boolean) => {
@@ -144,22 +150,32 @@ function FilterForm(props: {
       }}
     >
       <Popover.Title class="px-3 pt-3 pb-1 font-medium text-ink">
-        Filter “{props.column}”
+        {t('spreadsheetEditor.filterColumnTitle', { column: props.column })}
       </Popover.Title>
       <fieldset class="flex flex-col gap-1.5 px-3 py-2">
-        <legend class="mb-1.5 text-ink-extra-muted">By condition</legend>
+        <legend class="mb-1.5 text-ink-extra-muted">
+          {t('spreadsheetEditor.byCondition')}
+        </legend>
         <OptionSelect
-          label="Condition"
+          label={t('spreadsheetEditor.condition')}
           size="sm"
-          options={CONDITIONS}
+          options={conditions()}
           value={operator()}
           onChange={setOperator}
         />
         <Show when={needsValue()}>
           <Input
             size="sm"
-            aria-label={needsRange() ? 'From' : 'Value'}
-            placeholder={needsRange() ? 'From' : 'Value'}
+            aria-label={
+              needsRange()
+                ? t('spreadsheetEditor.from')
+                : t('spreadsheetEditor.value')
+            }
+            placeholder={
+              needsRange()
+                ? t('spreadsheetEditor.from')
+                : t('spreadsheetEditor.value')
+            }
             value={value()}
             onInput={(event) => setValue(event.currentTarget.value)}
           />
@@ -167,45 +183,45 @@ function FilterForm(props: {
         <Show when={needsRange()}>
           <Input
             size="sm"
-            aria-label="To"
-            placeholder="To"
+            aria-label={t('spreadsheetEditor.to')}
+            placeholder={t('spreadsheetEditor.to')}
             value={value2()}
             onInput={(event) => setValue2(event.currentTarget.value)}
           />
         </Show>
       </fieldset>
       <fieldset class="flex min-h-0 flex-col gap-1.5 border-t border-edge-divider px-3 py-2">
-        <legend class="sr-only">By values</legend>
+        <legend class="sr-only">{t('spreadsheetEditor.byValues')}</legend>
         <div class="flex items-center justify-between text-ink-extra-muted">
-          <span>By values</span>
+          <span>{t('spreadsheetEditor.byValues')}</span>
           <span class="flex gap-2">
             <button
               type="button"
               class="text-accent hover:underline"
               onClick={() => setMatches(true)}
             >
-              Select all
+              {t('spreadsheetEditor.selectAll')}
             </button>
             <button
               type="button"
               class="text-accent hover:underline"
               onClick={() => setMatches(false)}
             >
-              Clear
+              {t('spreadsheetEditor.clear')}
             </button>
           </span>
         </div>
         <Input
           size="sm"
           type="search"
-          aria-label="Search values"
-          placeholder="Search"
+          aria-label={t('spreadsheetEditor.searchValues')}
+          placeholder={t('spreadsheetEditor.search')}
           value={search()}
           onInput={(event) => setSearch(event.currentTarget.value)}
         />
         <div
           role="group"
-          aria-label="Values"
+          aria-label={t('spreadsheetEditor.values')}
           class="flex max-h-52 flex-col overflow-y-auto overscroll-contain"
         >
           <For each={matches().slice(0, MAX_CHOICES)}>
@@ -217,18 +233,23 @@ function FilterForm(props: {
               >
                 <Checkbox.Control />
                 <Checkbox.Label class="truncate">
-                  {choice.value || '(Blanks)'}
+                  {choice.value || t('spreadsheetEditor.blanks')}
                 </Checkbox.Label>
               </Checkbox>
             )}
           </For>
           <Show when={matches().length > MAX_CHOICES}>
             <p class="px-1 py-1 text-ink-extra-muted">
-              Showing the first {MAX_CHOICES} of {matches().length} values.
+              {t('spreadsheetEditor.showingFirst', {
+                shown: MAX_CHOICES,
+                total: matches().length,
+              })}
             </p>
           </Show>
           <Show when={!matches().length}>
-            <p class="px-1 py-1 text-ink-extra-muted">No matching values.</p>
+            <p class="px-1 py-1 text-ink-extra-muted">
+              {t('spreadsheetEditor.noMatchingValues')}
+            </p>
           </Show>
         </div>
       </fieldset>
@@ -240,7 +261,7 @@ function FilterForm(props: {
             size="sm"
             onClick={() => props.onApply(undefined)}
           >
-            Clear filter
+            {t('spreadsheetEditor.clearFilter')}
           </Button>
         </Show>
         <div class="ml-auto flex gap-2">
@@ -250,10 +271,10 @@ function FilterForm(props: {
             size="sm"
             onClick={props.onClose}
           >
-            Cancel
+            {t('spreadsheetEditor.cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm">
-            OK
+            {t('spreadsheetEditor.ok')}
           </Button>
         </div>
       </div>

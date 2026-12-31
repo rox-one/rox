@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -6,8 +7,10 @@ import {
   waitFor,
 } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { FormulaInput } from './FormulaInput';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 afterEach(cleanup);
 it('accepts completion without committing, keeps caret/focus, and dismisses help before cancelling', async () => {

@@ -5,6 +5,7 @@
  * inside them are in `./controls`.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   makePersistedState,
   type PersistenceStorage,
@@ -243,7 +244,7 @@ export function OfficeRibbon(props: {
         <div
           ref={setTablist}
           role="tablist"
-          aria-label="Ribbon"
+          aria-label={t('officeTools.ribbon')}
           class="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]"
         >
           <For each={props.tabs}>
@@ -277,9 +278,15 @@ export function OfficeRibbon(props: {
           variant="ghost"
           size="icon-sm"
           class="size-6"
-          aria-label={tabsOnly() ? 'Always show ribbon' : 'Show tabs only'}
+          aria-label={
+            tabsOnly()
+              ? t('officeTools.alwaysShowRibbon')
+              : t('officeTools.showTabsOnly')
+          }
           tooltip={{
-            content: tabsOnly() ? 'Always show ribbon' : 'Show tabs only',
+            content: tabsOnly()
+              ? t('officeTools.alwaysShowRibbon')
+              : t('officeTools.showTabsOnly'),
             shortcut: 'Ctrl+F1',
           }}
           data-testid={`${props.testIdPrefix}-ribbon-tabs-only`}

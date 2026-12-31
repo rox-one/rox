@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import type { SplitFileMenuActionGroups } from '@components/app/split-layout/context';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
@@ -22,11 +23,29 @@ export function SpreadsheetDraftMenu(props: {
   const groups = createMemo<SplitFileMenuActionGroups>(() => ({
     entity: [],
     sender: [],
-    macro: [{ label: 'Ask Rox', icon: Sparkle, action: props.onAsk }],
+    macro: [
+      {
+        label: t('spreadsheetEditor.askRox'),
+        icon: Sparkle,
+        action: props.onAsk,
+      },
+    ],
     notifications: [],
-    sharing: [{ label: 'Share', icon: Share, action: props.onShare }],
+    sharing: [
+      {
+        label: t('spreadsheetEditor.share'),
+        icon: Share,
+        action: props.onShare,
+      },
+    ],
     file: props.onRename
-      ? [{ label: 'Rename', icon: Rename, action: props.onRename }]
+      ? [
+          {
+            label: t('spreadsheetEditor.rename'),
+            icon: Rename,
+            action: props.onRename,
+          },
+        ]
       : [],
     delete: [],
   }));
@@ -48,8 +67,8 @@ export function SpreadsheetDraftMenu(props: {
       fallback={
         <Dropdown open={props.open} onOpenChange={props.onOpenChange}>
           <Dropdown.Trigger
-            aria-label="File actions"
-            tooltip="File actions"
+            aria-label={t('spreadsheetEditor.fileActions')}
+            tooltip={t('spreadsheetEditor.fileActions')}
             size="icon-sm"
             variant="ghost"
           >
@@ -89,7 +108,7 @@ export function SpreadsheetDraftMenu(props: {
       >
         <MobileDrawer.Portal>
           <MobileDrawer.Overlay />
-          <MobileDrawer.Content aria-label="File actions">
+          <MobileDrawer.Content aria-label={t('spreadsheetEditor.fileActions')}>
             <MobileDrawer.Handle />
             <MobileDrawer.ScrollBody>
               <MobileDrawer.Section>

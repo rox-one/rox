@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { arc, pie } from 'd3-shape';
 import { valueText } from './chart-axis-scenes';
 import type { ChartData, ChartPlotData } from './chart-data';
@@ -385,7 +386,7 @@ export function ofPieChart(
       fill: color(gathered ? values.length : slice.data.index),
       stroke: 'var(--color-surface)',
       strokeWidth: 1,
-      tip: `${gathered ? 'Other' : label(slice.data.index)}: ${share(slice.value)}`,
+      tip: `${gathered ? t('spreadsheetEditor.chartOther') : label(slice.data.index)}: ${share(slice.value)}`,
     });
   });
   if (!other) return;

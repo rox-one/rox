@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -8,7 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { LoroDoc } from 'loro-crdt';
 import { type JSX, Suspense } from 'solid-js';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { readSpreadsheetWorkbook } from '../core/workbook-document';
 import type { SpreadsheetStore } from '../primitives/create-spreadsheet-store';
 
@@ -69,6 +70,8 @@ vi.mock('./SpreadsheetEditor', () => ({
 }));
 
 import UploadedWorkbook from './UploadedWorkbook';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const clients: QueryClient[] = [];
 const imported = {

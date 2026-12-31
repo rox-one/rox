@@ -1,7 +1,7 @@
+import { t } from '@app/lib/i18n';
 import type { TableCellText } from '@rox-one/spreadsheet/table-filters';
 import {
   GROUP_SUMMARIES,
-  GROUP_SUMMARY_LABELS,
   type GroupSummary,
   percentSummary,
   summarize,
@@ -9,10 +9,11 @@ import {
 import { Button } from '@ui/components/Button';
 import { OptionSelect } from '@ui/components/OptionSelect';
 import { For, Show } from 'solid-js';
+import { shownNumber, summaryLabel } from '../core/spreadsheet-labels';
 import type { TableGroupView } from '../core/table-types';
 import { SpreadsheetDialog } from './SpreadsheetDialog';
 
-const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+// Written as the sheet writes its own values.
 const percent = new Intl.NumberFormat('en-US', {
   style: 'percent',
   maximumFractionDigits: 1,
@@ -75,7 +76,7 @@ export function TableGroupByDialog(props: {
         ? percent.format(value)
         : ['sum', 'average', 'min', 'max'].includes(summary)
           ? props.format(value)
-          : number.format(value);
+          : shownNumber(value);
   return (
     <SpreadsheetDialog
       open={!!props.view}
@@ -88,30 +89,32 @@ export function TableGroupByDialog(props: {
     >
       <Show when={props.view}>
         {(view) => {
-          const summaryLabel = () =>
-            `${GROUP_SUMMARY_LABELS[view().summary]} of ${
-              props.columns[view().summaryColumn - props.left] ?? ''
-            }`;
+          const summaryHeading = () =>
+            t('spreadsheetEditor.summaryOf', {
+              summary: summaryLabel(view().summary),
+              column: props.columns[view().summaryColumn - props.left] ?? '',
+            });
           const all = () => props.groups.flatMap((group) => group.cells);
           return (
             <div class="flex flex-col gap-3 p-5 text-sm">
               <SpreadsheetDialog.Title class="font-semibold">
-                Group by view · {view().table}
+                {t('spreadsheetEditor.groupByTitle', { table: view().table })}
               </SpreadsheetDialog.Title>
               <SpreadsheetDialog.Description class="text-ink-muted">
-                Rows grouped by one column, with another summarized for each
-                group.
-                {props.readonly ? '' : ' Choose a group to show only its rows.'}
+                {t('spreadsheetEditor.groupByHint')}
+                {props.readonly
+                  ? ''
+                  : ` ${t('spreadsheetEditor.groupByChoose')}`}
               </SpreadsheetDialog.Description>
               <div class="flex flex-wrap gap-2">
                 <Picker
-                  label="Group by"
+                  label={t('spreadsheetEditor.groupBy')}
                   choices={columnChoices()}
                   value={view().column}
                   onChange={(column) => props.onChange({ column })}
                 />
                 <Picker
-                  label="Summarize"
+                  label={t('spreadsheetEditor.summarize')}
                   choices={columnChoices()}
                   value={view().summaryColumn}
                   onChange={(summaryColumn) =>
@@ -119,10 +122,10 @@ export function TableGroupByDialog(props: {
                   }
                 />
                 <Picker
-                  label="As"
+                  label={t('spreadsheetEditor.summaryAs')}
                   choices={GROUP_SUMMARIES.map((value) => ({
                     value,
-                    label: GROUP_SUMMARY_LABELS[value],
+                    label: summaryLabel(value),
                   }))}
                   value={view().summary}
                   onChange={(summary) => props.onChange({ summary })}
@@ -135,9 +138,11 @@ export function TableGroupByDialog(props: {
                       <th class="px-3 py-2 font-medium">
                         {props.columns[view().column - props.left]}
                       </th>
-                      <th class="px-3 py-2 text-right font-medium">Rows</th>
                       <th class="px-3 py-2 text-right font-medium">
-                        {summaryLabel()}
+                        {t('spreadsheetEditor.rows')}
+                      </th>
+                      <th class="px-3 py-2 text-right font-medium">
+                        {summaryHeading()}
                       </th>
                     </tr>
                   </thead>
@@ -148,20 +153,28 @@ export function TableGroupByDialog(props: {
                           <td class="max-w-56 truncate px-3 py-1.5">
                             <Show
                               when={!props.readonly}
-                              fallback={group.value || '(Blank)'}
+                              fallback={
+                                group.value || t('spreadsheetEditor.blank')
+                              }
                             >
                               <button
                                 type="button"
-                                title={`Show only rows with ${group.value || 'blanks'}`}
+                                title={
+                                  group.value
+                                    ? t('spreadsheetEditor.showOnlyRows', {
+                                        value: group.value,
+                                      })
+                                    : t('spreadsheetEditor.showOnlyBlanks')
+                                }
                                 class="max-w-full truncate text-left text-accent hover:underline"
                                 onClick={() => props.onShowGroup(group.value)}
                               >
-                                {group.value || '(Blank)'}
+                                {group.value || t('spreadsheetEditor.blank')}
                               </button>
                             </Show>
                           </td>
                           <td class="px-3 py-1.5 text-right tabular-nums">
-                            {group.rows.length}
+                            {shownNumber(group.rows.length)}
                           </td>
                           <td class="px-3 py-1.5 text-right tabular-nums">
                             {shown(
@@ -175,9 +188,11 @@ export function TableGroupByDialog(props: {
                   </tbody>
                   <tfoot class="border-t border-edge-muted font-semibold">
                     <tr>
-                      <td class="px-3 py-1.5">Total</td>
+                      <td class="px-3 py-1.5">
+                        {t('spreadsheetEditor.total')}
+                      </td>
                       <td class="px-3 py-1.5 text-right tabular-nums">
-                        {all().length}
+                        {shownNumber(all().length)}
                       </td>
                       <td class="px-3 py-1.5 text-right tabular-nums">
                         {shown(
@@ -196,7 +211,7 @@ export function TableGroupByDialog(props: {
                     type="button"
                     onClick={() => props.onShowGroup(undefined)}
                   >
-                    Show all rows
+                    {t('spreadsheetEditor.showAllRows')}
                   </Button>
                 </Show>
                 <Button
@@ -204,7 +219,7 @@ export function TableGroupByDialog(props: {
                   type="button"
                   onClick={props.onClose}
                 >
-                  Close
+                  {t('spreadsheetEditor.close')}
                 </Button>
               </div>
             </div>

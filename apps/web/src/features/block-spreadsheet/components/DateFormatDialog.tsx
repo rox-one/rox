@@ -1,7 +1,9 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { Button } from '@ui/components/Button';
 import { Result } from 'neverthrow';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { format as formatExcelNumber } from 'ssf';
+import { AroundSlot } from '../../database/components/around-slot';
 import { dateFormatStyle } from '../core/cell-dates';
 import type { SpreadsheetCellStyle } from '../core/spreadsheet-document';
 import { SpreadsheetDialog } from './SpreadsheetDialog';
@@ -13,16 +15,16 @@ const formatSample = Result.fromThrowable(
   () => 'unsupported format' as const
 );
 
-const CODES = [
-  ['d  dd', 'Day: 7, 07'],
-  ['ddd  dddd', 'Weekday: Thu, Thursday'],
-  ['m  mm  mmm  mmmm', 'Month: 9, 09, Sep, September'],
-  ['yy  yyyy', 'Year: 26, 2026'],
-  ['h  hh', 'Hour'],
-  ['mm  ss', 'Minutes (after h), seconds'],
-  ['AM/PM', '12-hour clock'],
-  ['"text"', 'Text shown as written'],
-] as const;
+const CODES: readonly [codes: string, meaning: TranslationKey][] = [
+  ['d  dd', 'spreadsheetEditor.dayCode'],
+  ['ddd  dddd', 'spreadsheetEditor.weekdayCode'],
+  ['m  mm  mmm  mmmm', 'spreadsheetEditor.monthCode'],
+  ['yy  yyyy', 'spreadsheetEditor.yearCode'],
+  ['h  hh', 'spreadsheetEditor.hourCode'],
+  ['mm  ss', 'spreadsheetEditor.minutesCode'],
+  ['AM/PM', 'spreadsheetEditor.clockCode'],
+  ['"text"', 'spreadsheetEditor.textCode'],
+];
 
 export type DateFormatDialogState = {
   /** The cells the format applies to, such as B2:B20. */
@@ -83,14 +85,13 @@ function DateFormatForm(props: {
       onKeyDown={(event) => event.stopPropagation()}
     >
       <SpreadsheetDialog.Title class="font-semibold">
-        Custom date and time format
+        {t('spreadsheetEditor.customDateTimeTitle')}
       </SpreadsheetDialog.Title>
       <SpreadsheetDialog.Description class="text-ink-muted">
-        Cells {props.dialog.range} show their dates and times with this Excel
-        format code.
+        {t('spreadsheetEditor.dateFormatHint', { range: props.dialog.range })}
       </SpreadsheetDialog.Description>
       <input
-        aria-label="Format code"
+        aria-label={t('spreadsheetEditor.formatCode')}
         required
         autocomplete="off"
         autocapitalize="off"
@@ -104,13 +105,18 @@ function DateFormatForm(props: {
           when={preview()}
           fallback={
             <span class="text-failure">
-              Use date or time codes, such as mmm d, yyyy or h:mm AM/PM.
+              {t('spreadsheetEditor.formatCodeHint')}
             </span>
           }
         >
           {(shown) => (
             <span class="text-ink-muted">
-              Preview: <span class="text-ink">{shown()}</span>
+              <AroundSlot
+                text={t('spreadsheetEditor.preview')}
+                slot="{{sample}}"
+              >
+                <span class="text-ink">{shown()}</span>
+              </AroundSlot>
             </span>
           )}
         </Show>
@@ -120,17 +126,17 @@ function DateFormatForm(props: {
           {([codes, meaning]) => (
             <>
               <dt class="whitespace-pre font-mono text-ink">{codes}</dt>
-              <dd>{meaning}</dd>
+              <dd>{t(meaning)}</dd>
             </>
           )}
         </For>
       </dl>
       <div class="mt-1 flex justify-end gap-2">
         <Button variant="ghost" type="button" onClick={props.onClose}>
-          Cancel
+          {t('spreadsheetEditor.cancel')}
         </Button>
         <Button type="submit" variant="primary" disabled={!preview()}>
-          Apply
+          {t('spreadsheetEditor.apply')}
         </Button>
       </div>
     </form>

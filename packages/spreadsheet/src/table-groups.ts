@@ -17,20 +17,6 @@ export const GROUP_SUMMARIES = [
 ] as const;
 export type GroupSummary = (typeof GROUP_SUMMARIES)[number];
 
-export const GROUP_SUMMARY_LABELS: Record<GroupSummary, string> = {
-  sum: 'Sum',
-  average: 'Average',
-  count: 'Count',
-  filled: 'Filled',
-  empty: 'Empty',
-  unique: 'Unique',
-  min: 'Min',
-  max: 'Max',
-  percentFilled: 'Percent filled',
-  percentEmpty: 'Percent empty',
-  percentUnique: 'Percent unique',
-};
-
 /** Whether a summary is a share of the group's rows, shown as a percentage. */
 export function percentSummary(summary: GroupSummary): boolean {
   return summary.startsWith('percent');

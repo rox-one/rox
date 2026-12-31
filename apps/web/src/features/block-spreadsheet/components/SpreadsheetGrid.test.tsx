@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -8,6 +9,7 @@ import {
 import { type Accessor, type ComponentProps, createSignal } from 'solid-js';
 import {
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -22,6 +24,8 @@ import {
 } from '../primitives/create-grid-controller';
 import { FormulaBar } from './FormulaBar';
 import { SpreadsheetGrid } from './SpreadsheetGrid';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 // The formula bar renders touch edit buttons; their app hotkey
 // infrastructure is not mounted by this editor interaction fixture.

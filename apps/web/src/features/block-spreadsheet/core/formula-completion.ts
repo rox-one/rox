@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { CompletionContext } from '@ironcalc/wasm';
 import { escapedColumnName } from '@rox-one/spreadsheet/structured-references';
 import catalog from './formula-functions.json';
@@ -88,17 +89,17 @@ export function tableCompletion(
             insert: /^[\p{L}_][\p{L}\p{N}_.]*$/u.test(column)
               ? `@${column}]`
               : `@[${escapedColumnName(column)}]]`,
-            detail: 'This row',
+            detail: t('spreadsheetEditor.thisRow'),
           }))),
       ...table.columns.map((column) => ({
         label: column,
         insert: `${escapedColumnName(column)}]`,
-        detail: `Column of ${table.name}`,
+        detail: t('spreadsheetEditor.columnOf', { table: table.name }),
       })),
       ...AREAS.map((area) => ({
         label: area,
         insert: `${area}]`,
-        detail: `Area of ${table.name}`,
+        detail: t('spreadsheetEditor.areaOf', { table: table.name }),
       })),
     ].filter((item) => item.label.toLowerCase().startsWith(typed));
     return items.length
@@ -125,7 +126,9 @@ export function tableCompletion(
       ...tables.map((table) => ({
         label: table.name,
         insert: `${table.name}[`,
-        detail: `Table · ${table.columns.length} columns`,
+        detail: t('spreadsheetEditor.tableColumns', {
+          count: table.columns.length,
+        }),
       })),
       ...names
         .filter((name) => name.startsWith(word[1].toUpperCase()))

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { cellPlainText } from '@rox-one/spreadsheet/cell-mentions';
 import {
   type ChartPlot,
@@ -186,7 +187,7 @@ export function chartData(
           .filter(Boolean)
           .join(' ') ||
         series.name ||
-        `Series ${index + 1}`;
+        t('spreadsheetEditor.seriesNumber', { number: index + 1 });
       return {
         name,
         color: series.color ?? paletteColor(palette, index),

@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { InputHandle, InputSnapshot } from '@channel/Input';
 import {
   createParamsState,
@@ -12,7 +13,7 @@ import {
   waitFor,
 } from '@solidjs/testing-library';
 import { createSignal, type JSX, type ParentProps } from 'solid-js';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { SpreadsheetCommentsCapability } from './context/spreadsheet-comments';
 import type { SpreadsheetStore } from './primitives/create-spreadsheet-store';
 
@@ -136,6 +137,8 @@ vi.mock('@core/messages/MessageThread', () => ({
 }));
 
 import { SpreadsheetComments } from './SpreadsheetComments';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const anchor = { sheetId: 'sheet1', sheetName: 'Budget', range: 'B4:C5' };
 let cap: SpreadsheetCommentsCapability;

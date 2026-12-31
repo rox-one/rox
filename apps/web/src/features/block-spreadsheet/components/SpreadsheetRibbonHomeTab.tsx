@@ -3,6 +3,7 @@
  * Editing groups shared by the desktop ribbon and phone command sheet.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   ColorBarIcon,
   PopoverItem,
@@ -47,6 +48,7 @@ import TextUnderline from '@icon/system/regular/text-underline.svg';
 import { Button } from '@ui/components/Button';
 import { For, type JSX, Show } from 'solid-js';
 import type { SpreadsheetCell } from '../core/spreadsheet-document';
+import { functionHint, numberFormatLabel } from '../core/spreadsheet-labels';
 import {
   SPREADSHEET_DATE_FORMATS,
   SPREADSHEET_FUNCTIONS,
@@ -55,31 +57,53 @@ import {
 } from '../core/toolbar-types';
 
 const FONT_FAMILIES = [
-  { value: 'sans', label: 'Sans serif', font: 'var(--font-sans)' },
-  { value: 'serif', label: 'Serif', font: 'Georgia, serif' },
-  { value: 'mono', label: 'Monospace', font: 'var(--font-mono)' },
+  {
+    value: 'sans',
+    label: 'spreadsheetEditor.fontSans',
+    font: 'var(--font-sans)',
+  },
+  {
+    value: 'serif',
+    label: 'spreadsheetEditor.fontSerif',
+    font: 'Georgia, serif',
+  },
+  {
+    value: 'mono',
+    label: 'spreadsheetEditor.fontMono',
+    font: 'var(--font-mono)',
+  },
 ] as const;
+
+const ALIGNMENTS = {
+  auto: 'spreadsheetEditor.automatic',
+  left: 'spreadsheetEditor.alignLeft',
+  center: 'spreadsheetEditor.alignCenter',
+  right: 'spreadsheetEditor.alignRight',
+  top: 'spreadsheetEditor.alignTop',
+  middle: 'spreadsheetEditor.alignMiddle',
+  bottom: 'spreadsheetEditor.alignBottom',
+} as const;
 
 // These are document colors, rather than application theme colors.
 const CELL_COLORS = [
-  { value: '#000000', name: 'Black' },
-  { value: '#434343', name: 'Charcoal' },
-  { value: '#666666', name: 'Gray' },
-  { value: '#b7b7b7', name: 'Light gray' },
-  { value: '#d9d9d9', name: 'Silver' },
-  { value: '#ffffff', name: 'White' },
-  { value: '#ea4335', name: 'Red' },
-  { value: '#ff9900', name: 'Orange' },
-  { value: '#fbbc04', name: 'Yellow' },
-  { value: '#34a853', name: 'Green' },
-  { value: '#4285f4', name: 'Blue' },
-  { value: '#a142f4', name: 'Purple' },
-  { value: '#f4cccc', name: 'Light red' },
-  { value: '#fce5cd', name: 'Light orange' },
-  { value: '#fff2cc', name: 'Light yellow' },
-  { value: '#d9ead3', name: 'Light green' },
-  { value: '#cfe2f3', name: 'Light blue' },
-  { value: '#d9d2e9', name: 'Light purple' },
+  { value: '#000000', name: 'spreadsheetEditor.black' },
+  { value: '#434343', name: 'spreadsheetEditor.charcoal' },
+  { value: '#666666', name: 'spreadsheetEditor.gray' },
+  { value: '#b7b7b7', name: 'spreadsheetEditor.lightGray' },
+  { value: '#d9d9d9', name: 'spreadsheetEditor.silver' },
+  { value: '#ffffff', name: 'spreadsheetEditor.white' },
+  { value: '#ea4335', name: 'spreadsheetEditor.red' },
+  { value: '#ff9900', name: 'spreadsheetEditor.orange' },
+  { value: '#fbbc04', name: 'spreadsheetEditor.yellow' },
+  { value: '#34a853', name: 'spreadsheetEditor.green' },
+  { value: '#4285f4', name: 'spreadsheetEditor.blue' },
+  { value: '#a142f4', name: 'spreadsheetEditor.purple' },
+  { value: '#f4cccc', name: 'spreadsheetEditor.lightRed' },
+  { value: '#fce5cd', name: 'spreadsheetEditor.lightOrange' },
+  { value: '#fff2cc', name: 'spreadsheetEditor.lightYellow' },
+  { value: '#d9ead3', name: 'spreadsheetEditor.lightGreen' },
+  { value: '#cfe2f3', name: 'spreadsheetEditor.lightBlue' },
+  { value: '#d9d2e9', name: 'spreadsheetEditor.lightPurple' },
 ] as const;
 
 const MIN_FONT_SIZE = 8;
@@ -127,7 +151,9 @@ function CellColorMenu(
   props: SpreadsheetToolbarProps & { kind: 'textColor' | 'fillColor' }
 ) {
   const label = () =>
-    props.kind === 'textColor' ? 'Text color' : 'Fill color';
+    props.kind === 'textColor'
+      ? t('spreadsheetEditor.textColor')
+      : t('spreadsheetEditor.fillColor');
   const current = () => props.cell?.[props.kind] || undefined;
   return (
     <RibbonPopover
@@ -148,7 +174,11 @@ function CellColorMenu(
       {(close) => (
         <div class="flex flex-col gap-1">
           <PopoverItem
-            label={props.kind === 'textColor' ? 'Automatic' : 'No fill'}
+            label={
+              props.kind === 'textColor'
+                ? t('spreadsheetEditor.automatic')
+                : t('spreadsheetEditor.noFill')
+            }
             active={!current()}
             onClick={() => {
               close();
@@ -162,8 +192,8 @@ function CellColorMenu(
                   type="button"
                   role="menuitemradio"
                   aria-checked={current() === color.value}
-                  aria-label={`${label()}: ${color.name}`}
-                  title={color.name}
+                  aria-label={`${label()}: ${t(color.name)}`}
+                  title={t(color.name)}
                   class="size-6 rounded-sm border border-edge-muted outline-none hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent touch:size-[44px]"
                   classList={{
                     'ring-2 ring-accent': current() === color.value,
@@ -206,19 +236,41 @@ function ToggleButton(props: {
 
 function BorderMenu(props: SpreadsheetToolbarProps) {
   const choices: Array<{ label: string; run: () => void }> = [
-    { label: 'All borders', run: () => props.onCommand('border-all') },
-    { label: 'Outer borders', run: () => props.onCommand('border-outer') },
     {
-      label: 'Bottom border',
+      label: t('spreadsheetEditor.allBorders'),
+      run: () => props.onCommand('border-all'),
+    },
+    {
+      label: t('spreadsheetEditor.outerBorders'),
+      run: () => props.onCommand('border-outer'),
+    },
+    {
+      label: t('spreadsheetEditor.bottomBorder'),
       run: () => props.onStyle({ borderBottom: true }),
     },
-    { label: 'Top border', run: () => props.onStyle({ borderTop: true }) },
-    { label: 'Left border', run: () => props.onStyle({ borderLeft: true }) },
-    { label: 'Right border', run: () => props.onStyle({ borderRight: true }) },
-    { label: 'Clear borders', run: () => props.onCommand('border-none') },
+    {
+      label: t('spreadsheetEditor.topBorder'),
+      run: () => props.onStyle({ borderTop: true }),
+    },
+    {
+      label: t('spreadsheetEditor.leftBorder'),
+      run: () => props.onStyle({ borderLeft: true }),
+    },
+    {
+      label: t('spreadsheetEditor.rightBorder'),
+      run: () => props.onStyle({ borderRight: true }),
+    },
+    {
+      label: t('spreadsheetEditor.clearBorders'),
+      run: () => props.onCommand('border-none'),
+    },
   ];
   return (
-    <RibbonPopover label="Borders" icon={<Table />} disabled={props.readonly}>
+    <RibbonPopover
+      label={t('spreadsheetEditor.borders')}
+      icon={<Table />}
+      disabled={props.readonly}
+    >
       {(close) => (
         <For each={choices}>
           {(choice) => (
@@ -251,16 +303,16 @@ function FontGroup(props: SpreadsheetToolbarProps) {
   const style = (patch: Partial<Omit<SpreadsheetCell, 'value'>>) =>
     props.onStyle(patch);
   return (
-    <RibbonGroup label="Font" icon={<TextColor />}>
+    <RibbonGroup label={t('spreadsheetEditor.font')} icon={<TextColor />}>
       <RibbonStack>
         <RibbonRow>
           <RibbonPopover
-            label="Font family"
+            label={t('spreadsheetEditor.fontFamily')}
             field="w-28"
-            text={
+            text={t(
               FONT_FAMILIES.find((font) => font.value === cell()?.fontFamily)
-                ?.label ?? 'Sans serif'
-            }
+                ?.label ?? 'spreadsheetEditor.fontSans'
+            )}
             disabled={props.readonly}
           >
             {(close) => (
@@ -274,7 +326,7 @@ function FontGroup(props: SpreadsheetToolbarProps) {
                     }}
                   >
                     <span style={{ 'font-family': font.font }}>
-                      {font.label}
+                      {t(font.label)}
                     </span>
                   </PopoverRow>
                 )}
@@ -284,15 +336,15 @@ function FontGroup(props: SpreadsheetToolbarProps) {
           {/* One row in a phone sheet too: − size + reads as a stepper. */}
           <div class="flex items-center gap-0.5">
             <SizeStep
-              label="Decrease font size"
+              label={t('spreadsheetEditor.decreaseFontSize')}
               disabled={props.readonly || size() <= MIN_FONT_SIZE}
               onClick={() => setSize(size() - 1)}
             >
               <Minus />
             </SizeStep>
             <input
-              aria-label="Font size"
-              title="Font size"
+              aria-label={t('spreadsheetEditor.fontSize')}
+              title={t('spreadsheetEditor.fontSize')}
               inputmode="numeric"
               type="number"
               min={MIN_FONT_SIZE}
@@ -320,7 +372,7 @@ function FontGroup(props: SpreadsheetToolbarProps) {
               }}
             />
             <SizeStep
-              label="Increase font size"
+              label={t('spreadsheetEditor.increaseFontSize')}
               disabled={props.readonly || size() >= MAX_FONT_SIZE}
               onClick={() => setSize(size() + 1)}
             >
@@ -330,8 +382,8 @@ function FontGroup(props: SpreadsheetToolbarProps) {
         </RibbonRow>
         <RibbonRow>
           <ToggleButton
-            label="Bold"
-            tooltip="Bold (⌘/Ctrl B)"
+            label={t('spreadsheetEditor.bold')}
+            tooltip={t('spreadsheetEditor.boldTip')}
             on={!!cell()?.bold}
             disabled={props.readonly}
             onClick={() => style({ bold: !cell()?.bold })}
@@ -339,8 +391,8 @@ function FontGroup(props: SpreadsheetToolbarProps) {
             <TextB />
           </ToggleButton>
           <ToggleButton
-            label="Italic"
-            tooltip="Italic (⌘/Ctrl I)"
+            label={t('spreadsheetEditor.italic')}
+            tooltip={t('spreadsheetEditor.italicTip')}
             on={!!cell()?.italic}
             disabled={props.readonly}
             onClick={() => style({ italic: !cell()?.italic })}
@@ -348,8 +400,8 @@ function FontGroup(props: SpreadsheetToolbarProps) {
             <TextItalic />
           </ToggleButton>
           <ToggleButton
-            label="Underline"
-            tooltip="Underline (⌘/Ctrl U)"
+            label={t('spreadsheetEditor.underline')}
+            tooltip={t('spreadsheetEditor.underlineTip')}
             on={!!cell()?.underline}
             disabled={props.readonly}
             onClick={() => style({ underline: !cell()?.underline })}
@@ -357,7 +409,7 @@ function FontGroup(props: SpreadsheetToolbarProps) {
             <TextUnderline />
           </ToggleButton>
           <ToggleButton
-            label="Strikethrough"
+            label={t('spreadsheetEditor.strikethrough')}
             on={!!cell()?.strikethrough}
             disabled={props.readonly}
             onClick={() => style({ strikethrough: !cell()?.strikethrough })}
@@ -376,11 +428,14 @@ function FontGroup(props: SpreadsheetToolbarProps) {
 function AlignmentGroup(props: SpreadsheetToolbarProps) {
   const horizontal = () => props.cell?.horizontalAlign ?? 'auto';
   return (
-    <RibbonGroup label="Alignment" icon={<TextAlignLeft />}>
+    <RibbonGroup
+      label={t('spreadsheetEditor.alignment')}
+      icon={<TextAlignLeft />}
+    >
       <RibbonStack>
         <RibbonRow>
           <RibbonPopover
-            label="Horizontal alignment"
+            label={t('spreadsheetEditor.horizontalAlignment')}
             disabled={props.readonly}
             icon={
               horizontal() === 'center' ? (
@@ -396,11 +451,7 @@ function AlignmentGroup(props: SpreadsheetToolbarProps) {
               <For each={['auto', 'left', 'center', 'right'] as const}>
                 {(align) => (
                   <PopoverItem
-                    label={
-                      align === 'auto'
-                        ? 'Automatic'
-                        : align[0].toUpperCase() + align.slice(1)
-                    }
+                    label={t(ALIGNMENTS[align])}
                     active={horizontal() === align}
                     onClick={() => {
                       close();
@@ -412,7 +463,7 @@ function AlignmentGroup(props: SpreadsheetToolbarProps) {
             )}
           </RibbonPopover>
           <RibbonPopover
-            label="Vertical alignment"
+            label={t('spreadsheetEditor.verticalAlignment')}
             disabled={props.readonly}
             icon={<AlignMiddle />}
           >
@@ -420,7 +471,7 @@ function AlignmentGroup(props: SpreadsheetToolbarProps) {
               <For each={['top', 'middle', 'bottom'] as const}>
                 {(align) => (
                   <PopoverItem
-                    label={align[0].toUpperCase() + align.slice(1)}
+                    label={t(ALIGNMENTS[align])}
                     active={(props.cell?.verticalAlign ?? 'middle') === align}
                     onClick={() => {
                       close();
@@ -434,16 +485,16 @@ function AlignmentGroup(props: SpreadsheetToolbarProps) {
         </RibbonRow>
         <RibbonRow>
           <RibbonButton
-            aria-label="Decrease indent"
-            tooltip="Decrease indent"
+            aria-label={t('spreadsheetEditor.decreaseIndent')}
+            tooltip={t('spreadsheetEditor.decreaseIndent')}
             disabled={props.readonly}
             onClick={() => props.onCommand('indent-decrease')}
           >
             <TextOutdent />
           </RibbonButton>
           <RibbonButton
-            aria-label="Increase indent"
-            tooltip="Increase indent"
+            aria-label={t('spreadsheetEditor.increaseIndent')}
+            tooltip={t('spreadsheetEditor.increaseIndent')}
             disabled={props.readonly}
             onClick={() => props.onCommand('indent-increase')}
           >
@@ -453,13 +504,13 @@ function AlignmentGroup(props: SpreadsheetToolbarProps) {
       </RibbonStack>
       <RibbonStack>
         <RibbonTextButton
-          aria-label="Wrap text"
+          aria-label={t('spreadsheetEditor.wrapText')}
           aria-pressed={!!props.cell?.wrap}
           disabled={props.readonly}
           onClick={() => props.onStyle({ wrap: !props.cell?.wrap })}
         >
           <ArrowBendDownRight />
-          Wrap Text
+          {t('spreadsheetEditor.wrapTextButton')}
         </RibbonTextButton>
       </RibbonStack>
     </RibbonGroup>
@@ -472,14 +523,15 @@ function NumberGroup(props: SpreadsheetToolbarProps) {
       ? props.cell.decimals
       : 2;
   const format = () => props.cell?.format ?? 'general';
-  const formatLabel = () =>
-    SPREADSHEET_NUMBER_FORMATS.find((item) => item.value === format())?.label ??
-    'Automatic';
+  const formatLabel = () => numberFormatLabel(format());
   return (
-    <RibbonGroup label="Number" icon={<CurrencyDollar />}>
+    <RibbonGroup
+      label={t('spreadsheetEditor.number')}
+      icon={<CurrencyDollar />}
+    >
       <RibbonStack>
         <RibbonPopover
-          label="Number format"
+          label={t('spreadsheetEditor.numberFormat')}
           field="w-[7.5rem]"
           text={formatLabel()}
           disabled={props.readonly}
@@ -489,7 +541,7 @@ function NumberGroup(props: SpreadsheetToolbarProps) {
               <For each={SPREADSHEET_NUMBER_FORMATS}>
                 {(item) => (
                   <PopoverItem
-                    label={item.label}
+                    label={numberFormatLabel(item.value)}
                     hint={item.example}
                     active={format() === item.value}
                     onClick={() => {
@@ -500,7 +552,7 @@ function NumberGroup(props: SpreadsheetToolbarProps) {
                 )}
               </For>
               <PopoverSeparator />
-              <PopoverLabel>Date formats</PopoverLabel>
+              <PopoverLabel>{t('spreadsheetEditor.dateFormats')}</PopoverLabel>
               <For each={SPREADSHEET_DATE_FORMATS}>
                 {(date) => (
                   <PopoverItem
@@ -520,7 +572,7 @@ function NumberGroup(props: SpreadsheetToolbarProps) {
                 )}
               </For>
               <PopoverItem
-                label="Custom date and time…"
+                label={t('spreadsheetEditor.customDateTime')}
                 onClick={() => {
                   close();
                   props.onCommand('custom-date-format');
@@ -531,24 +583,24 @@ function NumberGroup(props: SpreadsheetToolbarProps) {
         </RibbonPopover>
         <RibbonRow>
           <RibbonButton
-            aria-label="Format as currency"
-            tooltip="Format as currency"
+            aria-label={t('spreadsheetEditor.formatCurrency')}
+            tooltip={t('spreadsheetEditor.formatCurrency')}
             disabled={props.readonly}
             onClick={() => props.onStyle({ format: 'currency' })}
           >
             <CurrencyDollar />
           </RibbonButton>
           <RibbonButton
-            aria-label="Format as percent"
-            tooltip="Format as percent"
+            aria-label={t('spreadsheetEditor.formatPercent')}
+            tooltip={t('spreadsheetEditor.formatPercent')}
             disabled={props.readonly}
             onClick={() => props.onStyle({ format: 'percent' })}
           >
             <Percent />
           </RibbonButton>
           <RibbonButton
-            aria-label="Decrease decimal places"
-            tooltip="Decrease decimal places"
+            aria-label={t('spreadsheetEditor.decreaseDecimals')}
+            tooltip={t('spreadsheetEditor.decreaseDecimals')}
             class="w-auto px-1"
             disabled={props.readonly || decimals() === 0}
             onClick={() => props.onStyle({ decimals: decimals() - 1 })}
@@ -556,8 +608,8 @@ function NumberGroup(props: SpreadsheetToolbarProps) {
             <span class="font-sans text-[11px] tracking-tight">.0←</span>
           </RibbonButton>
           <RibbonButton
-            aria-label="Increase decimal places"
-            tooltip="Increase decimal places"
+            aria-label={t('spreadsheetEditor.increaseDecimals')}
+            tooltip={t('spreadsheetEditor.increaseDecimals')}
             class="w-auto px-1"
             disabled={props.readonly || decimals() === 10}
             onClick={() => props.onStyle({ decimals: decimals() + 1 })}
@@ -572,11 +624,14 @@ function NumberGroup(props: SpreadsheetToolbarProps) {
 
 function EditingGroup(props: SpreadsheetToolbarProps) {
   return (
-    <RibbonGroup label="Editing" icon={<MagnifyingGlass />}>
+    <RibbonGroup
+      label={t('spreadsheetEditor.editing')}
+      icon={<MagnifyingGlass />}
+    >
       <RibbonStack>
         <RibbonPopover
-          label="Functions"
-          text="AutoSum"
+          label={t('spreadsheetEditor.functions')}
+          text={t('spreadsheetEditor.autoSum')}
           icon={<Sigma />}
           disabled={props.readonly}
         >
@@ -585,7 +640,7 @@ function EditingGroup(props: SpreadsheetToolbarProps) {
               {(item) => (
                 <PopoverItem
                   label={item.name}
-                  hint={item.description}
+                  hint={functionHint(item.command)}
                   onClick={() => {
                     close();
                     props.onCommand(item.command);
@@ -596,15 +651,15 @@ function EditingGroup(props: SpreadsheetToolbarProps) {
           )}
         </RibbonPopover>
         <RibbonPopover
-          label="Fill"
-          text="Fill"
+          label={t('spreadsheetEditor.fill')}
+          text={t('spreadsheetEditor.fill')}
           icon={<ArrowDown />}
           disabled={props.readonly}
         >
           {(close) => (
             <>
               <PopoverItem
-                label="Fill down"
+                label={t('spreadsheetEditor.fillDown')}
                 icon={<ArrowDown class="size-4" />}
                 onClick={() => {
                   close();
@@ -612,7 +667,7 @@ function EditingGroup(props: SpreadsheetToolbarProps) {
                 }}
               />
               <PopoverItem
-                label="Fill right"
+                label={t('spreadsheetEditor.fillRight')}
                 icon={<ArrowRight class="size-4" />}
                 onClick={() => {
                   close();
@@ -623,15 +678,15 @@ function EditingGroup(props: SpreadsheetToolbarProps) {
           )}
         </RibbonPopover>
         <RibbonPopover
-          label="Clear"
-          text="Clear"
+          label={t('spreadsheetEditor.clear')}
+          text={t('spreadsheetEditor.clear')}
           icon={<Eraser />}
           disabled={props.readonly}
         >
           {(close) => (
             <>
               <PopoverItem
-                label="Clear formatting"
+                label={t('spreadsheetEditor.clearFormatting')}
                 icon={<Eraser class="size-4" />}
                 onClick={() => {
                   close();
@@ -639,7 +694,7 @@ function EditingGroup(props: SpreadsheetToolbarProps) {
                 }}
               />
               <PopoverItem
-                label="Clear values"
+                label={t('spreadsheetEditor.clearValues')}
                 onClick={() => {
                   close();
                   props.onCommand('clear-values');
@@ -650,9 +705,9 @@ function EditingGroup(props: SpreadsheetToolbarProps) {
         </RibbonPopover>
       </RibbonStack>
       <RibbonLargeButton
-        label="Find"
-        aria-label="Find and replace"
-        tooltip="Find and replace (⌘/Ctrl F)"
+        label={t('spreadsheetEditor.find')}
+        aria-label={t('spreadsheetEditor.findAndReplace')}
+        tooltip={t('spreadsheetEditor.findAndReplaceTip')}
         icon={<MagnifyingGlass />}
         onClick={() => props.onCommand('find')}
       />
@@ -663,22 +718,25 @@ function EditingGroup(props: SpreadsheetToolbarProps) {
 export function homeTab(props: SpreadsheetToolbarProps): RibbonTab {
   return {
     id: 'home',
-    label: 'Home',
+    label: t('spreadsheetEditor.home'),
     content: () => (
       <>
-        <RibbonGroup label="Clipboard" icon={<Clipboard />}>
+        <RibbonGroup
+          label={t('spreadsheetEditor.clipboard')}
+          icon={<Clipboard />}
+        >
           <RibbonSplitButton
-            label="Paste"
+            label={t('spreadsheetEditor.paste')}
             icon={<Clipboard />}
             disabled={props.readonly}
             onClick={() => props.onCommand('paste')}
-            menuLabel="Paste special"
+            menuLabel={t('spreadsheetEditor.pasteSpecial')}
           >
             {(close) => (
               <>
                 <Show when={!useInRibbonSheet()}>
                   <PopoverItem
-                    label="Paste"
+                    label={t('spreadsheetEditor.paste')}
                     onClick={() => {
                       close();
                       props.onCommand('paste');
@@ -686,7 +744,7 @@ export function homeTab(props: SpreadsheetToolbarProps): RibbonTab {
                   />
                 </Show>
                 <PopoverItem
-                  label="Paste values only"
+                  label={t('spreadsheetEditor.pasteValuesOnly')}
                   onClick={() => {
                     close();
                     props.onCommand('paste-values');

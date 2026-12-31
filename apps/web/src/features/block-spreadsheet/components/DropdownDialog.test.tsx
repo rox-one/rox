@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import {
   cleanup,
   fireEvent,
@@ -5,8 +6,18 @@ import {
   screen,
   waitFor,
 } from '@solidjs/testing-library';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { DropdownDialog, type DropdownDialogState } from './DropdownDialog';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 // App hotkey registries are outside this dialog fixture.
 
