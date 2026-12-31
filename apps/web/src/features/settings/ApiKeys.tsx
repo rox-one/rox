@@ -315,10 +315,11 @@ function CreateApiKeyDialog(props: {
   const [expirationError, setExpirationError] = createSignal<string>();
   let nameInputRef: HTMLInputElement | undefined;
 
-  const expirationOptions = USER_API_KEY_EXPIRATION_OPTIONS.map((option) => ({
-    id: option.id,
-    name: option.name,
-  }));
+  const expirationOptions = () =>
+    USER_API_KEY_EXPIRATION_OPTIONS.map((option) => ({
+      id: option.id,
+      name: option.name,
+    }));
 
   const expirationPreview = createMemo(() => {
     const preset = expirationPreset();
@@ -451,7 +452,7 @@ function CreateApiKeyDialog(props: {
                   </span>
                   <SettingsSelect
                     label={t('settingsApiKeys.expiration')}
-                    options={expirationOptions}
+                    options={expirationOptions()}
                     value={expirationPreset()}
                     disabled={props.pending}
                     onChange={(id) => {

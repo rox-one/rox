@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import {
   createEffect,
@@ -149,7 +150,7 @@ export function NotificationStack<T>(props: NotificationStackProps<T>) {
               aria-controls={cardsId}
               onClick={() => setExpanded(!expanded())}
             >
-              {expanded() ? 'Show less' : 'Show all'}
+              {expanded() ? t('uiControls.showLess') : t('uiControls.showAll')}
             </Button>
           </Show>
         </div>

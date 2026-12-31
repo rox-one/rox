@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { NATIVE_SESSION_SERVICE_URLS } from '../constant/servers';
 import { isTauri } from './platform';
@@ -43,9 +44,7 @@ export const NATIVE_HTTP_MAX_BODY_BYTES = 64 * 1024 * 1024;
 /** A request body too large for the Tauri HTTP plugin; see above. */
 export class NativeRequestTooLargeError extends Error {
   constructor(readonly bytes: number) {
-    super(
-      'This file is too large to upload from the app. Update Rox, or upload it from your browser.'
-    );
+    super(t('appMessages.uploadAppTooLarge'));
     this.name = 'NativeRequestTooLargeError';
   }
 }

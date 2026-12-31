@@ -259,7 +259,7 @@ async function handleRoutineMention(
   const awaitId = nanoid(21);
   const pending = editor.dispatchCommand(INSERT_AWAIT_NODE_COMMAND, {
     awaitId,
-    text: `Sharing ${routine.name}`,
+    text: t('appMessages.sharingNamed', { name: routine.name }),
   });
   const shared = await Telemetry.span(
     'routine.template.share',

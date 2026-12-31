@@ -1,3 +1,5 @@
+import { t } from '@app/lib/i18n';
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type UserApiKeyExpirationPreset =
@@ -16,12 +18,46 @@ export interface UserApiKeyExpirationOption {
 
 export const USER_API_KEY_EXPIRATION_OPTIONS: readonly UserApiKeyExpirationOption[] =
   [
-    { id: 'none', name: 'No expiration' },
-    { id: '7d', name: '7 days', days: 7 },
-    { id: '30d', name: '30 days', days: 30 },
-    { id: '90d', name: '90 days', days: 90 },
-    { id: '365d', name: '1 year', days: 365 },
-    { id: 'custom', name: 'Custom date' },
+    {
+      id: 'none',
+      get name() {
+        return t('appMessages.expiryNone');
+      },
+    },
+    {
+      id: '7d',
+      get name() {
+        return t('appMessages.days', { count: 7 });
+      },
+      days: 7,
+    },
+    {
+      id: '30d',
+      get name() {
+        return t('appMessages.days', { count: 30 });
+      },
+      days: 30,
+    },
+    {
+      id: '90d',
+      get name() {
+        return t('appMessages.days', { count: 90 });
+      },
+      days: 90,
+    },
+    {
+      id: '365d',
+      get name() {
+        return t('appMessages.oneYear');
+      },
+      days: 365,
+    },
+    {
+      id: 'custom',
+      get name() {
+        return t('appMessages.expiryCustom');
+      },
+    },
   ];
 
 export type ResolvedUserApiKeyExpiration =
@@ -84,12 +120,12 @@ export function resolveUserApiKeyExpiration(
 
   const trimmed = customDate.trim();
   if (trimmed.length === 0) {
-    return { ok: false, error: 'Choose an expiration date' };
+    return { ok: false, error: t('appMessages.expiryChoose') };
   }
 
   const match = DATE_INPUT_RE.exec(trimmed);
   if (!match) {
-    return { ok: false, error: 'Enter a valid expiration date' };
+    return { ok: false, error: t('appMessages.expiryInvalid') };
   }
 
   const year = Number(match[1]);
@@ -103,12 +139,12 @@ export function resolveUserApiKeyExpiration(
     endOfLocalDay.getMonth() !== month - 1 ||
     endOfLocalDay.getDate() !== day
   ) {
-    return { ok: false, error: 'Enter a valid expiration date' };
+    return { ok: false, error: t('appMessages.expiryInvalid') };
   }
 
   const today = formatLocalDateInput(now);
   if (trimmed <= today || endOfLocalDay.getTime() <= now.getTime()) {
-    return { ok: false, error: 'Expiration date must be in the future' };
+    return { ok: false, error: t('appMessages.expiryPast') };
   }
 
   return { ok: true, expiresAt: endOfLocalDay.toISOString() };

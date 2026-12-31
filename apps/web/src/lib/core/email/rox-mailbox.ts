@@ -1,21 +1,50 @@
+import { t } from '@app/lib/i18n';
 import {
   isAllowedHandle,
   mailboxAddress,
   ROX_MAIL_DOMAIN,
 } from '@core/constant/mailbox-handle';
 
-export { ROX_MAIL_DOMAIN, isAllowedHandle, mailboxAddress };
+export { isAllowedHandle, mailboxAddress, ROX_MAIL_DOMAIN };
 
 /** Folders of the first-party mailbox. Inbox stays the default. */
 export const ROX_MAILBOX_FOLDERS = [
   {
     id: 'inbox',
-    name: 'Inbox',
-    detail: 'Default folder. Incoming mail stays here.',
+    get name() {
+      return t('uiControls.folderInbox');
+    },
+    get detail() {
+      return t('uiControls.folderInboxDetail');
+    },
   },
-  { id: 'sent', name: 'Sent', detail: 'Mail sent from this mailbox.' },
-  { id: 'drafts', name: 'Drafts', detail: 'Messages that have not been sent.' },
-  { id: 'archive', name: 'Archive', detail: 'Mail filed out of the inbox.' },
+  {
+    id: 'sent',
+    get name() {
+      return t('uiControls.folderSent');
+    },
+    get detail() {
+      return t('uiControls.folderSentDetail');
+    },
+  },
+  {
+    id: 'drafts',
+    get name() {
+      return t('uiControls.folderDrafts');
+    },
+    get detail() {
+      return t('uiControls.folderDraftsDetail');
+    },
+  },
+  {
+    id: 'archive',
+    get name() {
+      return t('uiControls.folderArchive');
+    },
+    get detail() {
+      return t('uiControls.folderArchiveDetail');
+    },
+  },
 ] as const;
 
 export type RoxMailboxRule = { from: string; tag: string };
@@ -62,7 +91,10 @@ function storage(): Storage | undefined {
 
 function cleanText(value: unknown): string {
   if (typeof value !== 'string') return '';
-  return value.replace(/[\r\n]/g, '').trim().slice(0, MAX_TEXT);
+  return value
+    .replace(/[\r\n]/g, '')
+    .trim()
+    .slice(0, MAX_TEXT);
 }
 
 function parsePreferences(raw: string | null): RoxMailboxPreferences {
@@ -119,5 +151,5 @@ export function writeRoxMailboxPreferences(
 /** Why a typed mailbox name cannot be used, or undefined when it can. */
 export function mailboxNameError(value: string): string | undefined {
   if (value.length === 0 || isAllowedHandle(value)) return undefined;
-  return 'Use 3–32 lowercase letters, numbers, dots, underscores, or hyphens. Reserved names, leading or trailing dots, and repeated dots are not allowed.';
+  return t('uiControls.mailboxNameRules');
 }

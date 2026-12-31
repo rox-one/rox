@@ -1,8 +1,9 @@
+import { t } from '@app/lib/i18n';
 import PaperPlaneRight from '@icon/system/regular/paper-plane-right.svg';
 import { cn, Spinner } from '@ui';
 import { createSignal, onMount } from 'solid-js';
 
-const defaultPlaceholder = 'Generate with AI...';
+const defaultPlaceholder = () => t('appMessages.aiGeneratePlaceholder');
 
 type InlineInputReadyProps = {
   // send message to chat
@@ -56,7 +57,7 @@ export function InlineInputReady(props: InlineInputReadyProps) {
         onSubmit={(e) => e.preventDefault()}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        placeholder={props?.options?.placeholderText ?? defaultPlaceholder}
+        placeholder={props?.options?.placeholderText ?? defaultPlaceholder()}
         onInput={(e) => {
           setInputVal(e.currentTarget.value);
           e.target.style.height = 'auto';
@@ -111,7 +112,7 @@ export function InlineInputLoading(props: InlineInputLoadingProps) {
         class="flex resize-none rounded-md w-full p-1 text-sm max-h-[800px] overflow-hidden select-none"
         disabled
         rows={props?.options?.defaultLines ?? 1}
-        placeholder={props?.options?.placeholderText ?? defaultPlaceholder}
+        placeholder={props?.options?.placeholderText ?? defaultPlaceholder()}
       />
       <div class="flex items-center justify-center py-1">
         <Spinner motion="thinking" class="text-accent" />
@@ -127,7 +128,7 @@ export function InlineInputDisabled(props: InlineInputLoadingProps) {
         class="flex resize-none rounded-md w-full p-1 text-sm max-h-[800px] overflow-hidden select-none"
         disabled
         rows={props?.options?.defaultLines ?? 1}
-        placeholder={props?.options?.placeholderText ?? defaultPlaceholder}
+        placeholder={props?.options?.placeholderText ?? defaultPlaceholder()}
       />
       <div
         class="text-ink-extra-muted bg-transparent rounded-full flex flex-col justify-center items-center py-1"

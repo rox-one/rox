@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { channelChoices } from '../../constant/model-channels';
 import { modelProvider } from '../ProviderIcon';
 
@@ -91,6 +92,13 @@ const PROVIDER_PATTERNS: [RegExp, string][] = [
   [/^muse\b/, 'Muse'],
   [/^cursor\b/, 'Cursor'],
 ];
+
+/** What people read for a provider group; its label stays the sort key. */
+export function modelProviderName(label: string): string {
+  if (label === 'Automatic') return t('uiControls.modelsAutomatic');
+  if (label === 'Other models') return t('uiControls.modelsOther');
+  return label;
+}
 
 /** Model authors, independent of the gateway serving a routed model. */
 export function modelProviderLabel(option: CatalogModelOption): string {

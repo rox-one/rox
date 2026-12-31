@@ -1304,7 +1304,7 @@ export function RecipientSelector<K extends CombinedRecipientKind>(
           </Layer>
         </Combobox.Portal>
         <Combobox.ErrorMessage class="text-xs text-failure mt-1">
-          *At least one participant is required
+          {t('uiControls.participantRequired')}
         </Combobox.ErrorMessage>
       </Combobox>
     </Layer>

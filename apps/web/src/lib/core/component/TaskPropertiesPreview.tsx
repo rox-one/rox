@@ -207,11 +207,14 @@ function TaskPropertiesPreviewContent(
                 aria-hidden={false}
                 class="size-4 text-ink-muted"
                 role="img"
-                aria-label="Task status unavailable"
+                aria-label={t('uiControls.taskStatusUnavailable')}
               />
             }
           >
-            <Skeleton.Root label="Loading task status" class="size-4 shrink-0">
+            <Skeleton.Root
+              label={t('uiControls.taskStatusLoading')}
+              class="size-4 shrink-0"
+            >
               <Skeleton.Circle size={4} />
             </Skeleton.Root>
           </Show>
@@ -269,10 +272,10 @@ function TaskPropertiesPreviewContent(
                           />
                         </span>
                         <span class="sr-only">
-                          Task status:{' '}
+                          {t('appMessages.taskStatusLabel')}{' '}
                           <PropertyUI.Text
                             property={shown()}
-                            fallback="Not started"
+                            fallback={t('uiControls.notStarted')}
                           />
                           <Show
                             when={

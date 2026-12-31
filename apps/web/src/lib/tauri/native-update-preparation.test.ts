@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createNativeUpdatePreparation } from './native-update-preparation';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('native restart preparation', () => {
   it('awaits pending editor saves before flushing local persistence', async () => {

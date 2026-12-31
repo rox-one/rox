@@ -3,6 +3,7 @@
  * list, revoke), the public welcome page (resolve), and the signup handoff
  * (redeem, then the offer the plan step shows).
  */
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
@@ -59,7 +60,7 @@ export function useCreateGtmInviteLinkMutation(
           fireAndForget(invalidateGtmInviteLinks(), 'gtm-invite');
         },
         onError: (error) => {
-          toast.failure(error.message || "Couldn't create the invite link");
+          toast.failure(error.message || t('appMessages.gtmLinkFailed'));
         },
       },
       callbacks
@@ -86,7 +87,7 @@ export function useRevokeGtmInviteLinkMutation(
           fireAndForget(invalidateGtmInviteLinks(), 'gtm-invite');
         },
         onError: (error) => {
-          toast.failure(error.message || "Couldn't revoke the invite link");
+          toast.failure(error.message || t('appMessages.gtmLinkRevokeFailed'));
         },
       },
       callbacks

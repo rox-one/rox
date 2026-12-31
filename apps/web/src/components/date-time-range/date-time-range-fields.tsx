@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import { ToggleSwitch } from '@ui/components/ToggleSwitch';
 import { cn } from '@ui/utils/classname';
@@ -63,7 +64,7 @@ export function DateTimeRangeFields(props: DateTimeRangeFieldsProps) {
           <DateTimeRange.Start />
           <ArrowRightIcon
             aria-hidden={false}
-            aria-label={props.labels?.to ?? 'to'}
+            aria-label={props.labels?.to ?? t('uiControls.rangeTo')}
             class={cn(
               'size-3.5 shrink-0 text-ink-extra-muted',
               props.invalid && 'text-failure'
@@ -80,7 +81,7 @@ export function DateTimeRangeFields(props: DateTimeRangeFieldsProps) {
                   disabled={props.allDayDisabled}
                   onChange={onChange()}
                   size="sm"
-                  label="All day"
+                  label={t('uiControls.allDay')}
                   labelClass="whitespace-nowrap text-xs text-ink-muted"
                 />
               )}

@@ -1,6 +1,7 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { createRoot } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RESTART_BLOCKED_MESSAGE } from './native-update-preparation';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { restartBlockedMessage } from './native-update-preparation';
 
 const native = vi.hoisted(() => ({
   listeners: new Map<string, () => void>(),
@@ -42,6 +43,8 @@ import {
   type NativeUpdateStatus,
   nativeUpdateDescription,
 } from './native-updates';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const DISABLED: NativeUpdateStatus = { status: 'Disabled' };
 const IDLE: NativeUpdateStatus = { status: 'Idle' };
@@ -220,7 +223,7 @@ it('neither stages nor restarts while a call or upload blocks the restart', asyn
 
   expect(native.stage).not.toHaveBeenCalled();
   expect(native.calls).not.toContain('restart_native_update');
-  expect(native.toastFailure).toHaveBeenCalledWith(RESTART_BLOCKED_MESSAGE);
+  expect(native.toastFailure).toHaveBeenCalledWith(restartBlockedMessage());
   dispose();
 });
 
@@ -239,6 +242,6 @@ it('does not restart when a call starts while the bundle downloads', async () =>
   await updates.restart();
 
   expect(native.calls).not.toContain('restart_native_update');
-  expect(native.toastFailure).toHaveBeenCalledWith(RESTART_BLOCKED_MESSAGE);
+  expect(native.toastFailure).toHaveBeenCalledWith(restartBlockedMessage());
   dispose();
 });

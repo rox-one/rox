@@ -805,8 +805,8 @@ export const organise = {
       trigger: 'Block Sender',
       source: ['src/lib/queries/email/thread.ts'],
       toasts: [
-        'src/lib/queries/email/thread.ts#Sender block queued',
-        'src/lib/queries/email/thread.ts#Sender unblock queued',
+        'src/lib/queries/email/thread.ts#appMessages.senderBlockQueued',
+        'src/lib/queries/email/thread.ts#appMessages.senderUnblockQueued',
       ],
     },
     {
@@ -817,8 +817,8 @@ export const organise = {
       trigger: 'block or its Undo fails',
       source: ['src/lib/queries/email/thread.ts'],
       toasts: [
-        'src/lib/queries/email/thread.ts#Failed to block sender',
-        'src/lib/queries/email/thread.ts#Failed to unblock sender',
+        'src/lib/queries/email/thread.ts#appMessages.senderBlockFailed',
+        'src/lib/queries/email/thread.ts#appMessages.senderUnblockFailed',
       ],
     },
     {
@@ -830,9 +830,8 @@ export const organise = {
       trigger: 'Sender → Signal/Noise',
       source: ['src/lib/queries/email/thread.ts'],
       toasts: [
-        // biome-ignore lint/suspicious/noTemplateCurlyInString: the toast's key as the source spells it
-        'src/lib/queries/email/thread.ts#Sender marked as ${label}',
-        'src/lib/queries/email/thread.ts#Sender filter removed',
+        'src/lib/queries/email/thread.ts#appMessages.markedSignal',
+        'src/lib/queries/email/thread.ts#appMessages.senderFilterRemoved',
       ],
     },
     {
@@ -843,9 +842,8 @@ export const organise = {
       trigger: 'sender filter or its Undo fails',
       source: ['src/lib/queries/email/thread.ts'],
       toasts: [
-        // biome-ignore lint/suspicious/noTemplateCurlyInString: the toast's key as the source spells it
-        'src/lib/queries/email/thread.ts#Failed to mark sender as ${label}',
-        'src/lib/queries/email/thread.ts#Failed to undo',
+        'src/lib/queries/email/thread.ts#appMessages.markSignalFailed',
+        'src/lib/queries/email/thread.ts#appMessages.undoFailed',
       ],
     },
     {

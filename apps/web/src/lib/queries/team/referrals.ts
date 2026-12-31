@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@rox-one/observability';
@@ -46,12 +47,12 @@ export function useSendReferralInvitesMutation() {
     mutationFn: sendReferralInvites,
     onSuccess: ({ sent, failed }: ReferralInvitesResult) => {
       if (sent.length > 0) {
-        toast.success(
-          sent.length === 1 ? 'Invite sent' : `${sent.length} invites sent`
-        );
+        toast.success(t('appMessages.invitesSent', { count: sent.length }));
       }
       if (failed.length > 0) {
-        toast.failure(`Couldn't invite ${failed.join(', ')}`);
+        toast.failure(
+          t('appMessages.inviteFailed', { people: failed.join(', ') })
+        );
       }
     },
   }));

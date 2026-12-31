@@ -6,7 +6,9 @@
 export function AgentOfflineBadge(props: { label?: string }) {
   return (
     <span class="inline-flex shrink-0 items-center rounded-sm bg-hover px-1.5 py-0.5 text-[10px] font-medium leading-none text-ink-muted">
-      {props.label ?? 'Offline'}
+      {props.label ?? t('uiControls.agentOffline')}
     </span>
   );
 }
+
+import { t } from '@app/lib/i18n';

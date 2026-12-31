@@ -163,7 +163,7 @@ export async function insertNewDatabase(
     editor.update(() => {
       const placeholder = $createAwaitNode({
         awaitId: nanoid(),
-        text: 'Creating database…',
+        text: t('uiControls.creatingDatabase'),
       });
       $insertNodes([placeholder]);
       placeholderKey = placeholder.getKey();

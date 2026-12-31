@@ -29,6 +29,7 @@ import {
   type CatalogModelOption,
   matchesModelQuery,
   modelProviderLabel,
+  modelProviderName,
 } from './modelCatalog';
 
 type ModelCatalogPickerProps = {
@@ -606,7 +607,7 @@ export function ModelCatalogMenu(
               <For each={catalog().providers}>
                 {(provider) => (
                   <ModelList
-                    label={provider.label}
+                    label={modelProviderName(provider.label)}
                     options={provider.options}
                     value={props.value}
                     disabled={props.disabled}
@@ -629,7 +630,7 @@ export function ModelCatalogMenu(
               <Row
                 option={option}
                 onClose={props.onClose}
-                hint={modelProviderLabel(option)}
+                hint={modelProviderName(modelProviderLabel(option))}
                 selected={option.id === props.value}
                 disabled={props.disabled}
                 onSelect={() => props.onSelect(option.id)}

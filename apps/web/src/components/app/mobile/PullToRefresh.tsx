@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { RoxMark } from '@core/component/RoxMark';
 import { toast } from '@core/component/Toast/Toast';
 import { hapticImpact } from '@core/mobile/haptics';
@@ -120,12 +121,12 @@ export function PullToRefresh(props: {
         // quiet unless the native monitor is certain there is no path out
         // — that case is indistinguishable from success otherwise.
         if (outcome === 'failed') {
-          toast.failure('Failed to refresh');
+          toast.failure(t('appMessages.refreshFailed'));
         } else if (
           outcome === 'pending' &&
           nativeNetworkStatus() === 'offline'
         ) {
-          toast.failure("You're offline");
+          toast.failure(t('appMessages.offline'));
         }
         retract();
       }),

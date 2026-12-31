@@ -152,7 +152,7 @@ export function EntityLoadGate<Data>(props: EntityLoadGateProps<Data>) {
       <Switch
         fallback={
           <div class="flex flex-col items-center justify-center h-full text-lg">
-            Sorry, an unexpected error has occurred.
+            {t('uiControls.unexpectedError')}
           </div>
         }
       >

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { throwOnErr } from '@core/util/result';
 import { authServiceClient } from '@service-auth/client';
@@ -59,7 +60,7 @@ export function useCreateTeamInviteLinkMutation(
         onSuccess: (token, { teamId }) => setTeamInviteLink(teamId, token),
         onError: (error) => {
           console.error('Failed to create team invite link', error);
-          toast.failure('Failed to create invite link');
+          toast.failure(t('appMessages.inviteLinkFailed'));
         },
       },
       callbacks
@@ -83,7 +84,7 @@ export function useDeleteTeamInviteLinkMutation(
         },
         onError: (error) => {
           console.error('Failed to turn off team invite link', error);
-          toast.failure('Failed to turn off invite link');
+          toast.failure(t('appMessages.inviteLinkOffFailed'));
         },
       },
       callbacks

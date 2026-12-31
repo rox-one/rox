@@ -1,5 +1,6 @@
 import { documentCommentLocation } from '@app/features/notifications/document-comment-location';
 import { openProject } from '@app/features/projects/open-project';
+import { t } from '@app/lib/i18n';
 import {
   callDetailSearch,
   callDetailSearchCodec,
@@ -15,13 +16,13 @@ import { getDisplayNameParts, tryRoxId } from '@core/user';
 import { compareDateDesc, type DateValue } from '@core/util/date';
 import { useSplitNavigationHandler } from '@core/util/useSplitNavigationHandler';
 import { formatRelativeTimestamp } from '@entity';
-import { Telemetry } from '@rox-one/observability';
 import {
   isAccessiblePreviewItem,
   type PreviewItem,
   useItemPreview,
 } from '@queries/preview';
 import { useAttachmentReferencesQuery } from '@queries/storage/attachment-references';
+import { Telemetry } from '@rox-one/observability';
 import type { ItemType } from '@service-storage/client';
 import type { ApiAttachmentCommentReference as CommentReference } from '@service-storage/generated/schemas/apiAttachmentCommentReference';
 import type { ApiAttachmentEntityReference as EntityReference } from '@service-storage/generated/schemas/apiAttachmentEntityReference';
@@ -329,7 +330,7 @@ export function References(props: ReferenceProps) {
         )
         .with('document', () => {
           if (!isAccessiblePreviewItem(parent) || parent.type !== 'document') {
-            toast.failure('Failed to open reference');
+            toast.failure(t('appMessages.referenceOpenFailed'));
             return;
           }
           const location = documentCommentLocation(messageId, {
@@ -361,7 +362,7 @@ export function References(props: ReferenceProps) {
             }
           )
         )
-        .otherwise(() => toast.failure('Failed to open reference'));
+        .otherwise(() => toast.failure(t('appMessages.referenceOpenFailed')));
     }
   );
 
@@ -397,7 +398,7 @@ export function References(props: ReferenceProps) {
         blockId: item.id,
       });
     } else {
-      toast.failure('Failed to open reference');
+      toast.failure(t('appMessages.referenceOpenFailed'));
     }
   };
 
@@ -413,7 +414,7 @@ export function References(props: ReferenceProps) {
       when={sortedReferences().length > 0}
       fallback={
         <div class="py-8 text-ink-muted text-sm text-center">
-          No references found
+          {t('uiControls.noReferences')}
         </div>
       }
     >
@@ -460,7 +461,7 @@ export function References(props: ReferenceProps) {
             }
             return (
               <div class="px-3 py-2 text-xs text-failure">
-                Unknown reference type
+                {t('uiControls.unknownReference')}
               </div>
             );
           }}

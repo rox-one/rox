@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { type ErrorResponseHandler, statusError } from '@core/util/safeFetch';
@@ -77,7 +78,7 @@ const sessionError: ErrorResponseHandler<never> = async (response) => {
     code: response.status === 401 ? 'UNAUTHORIZED' : 'HTTP_ERROR',
     message:
       message === 'repository is not available to this user'
-        ? 'Connect GitHub to Rox with access to the selected repository, or choose a repository your Rox account can access.'
+        ? t('appMessages.connectGithubRepo')
         : message || `Agent request failed (HTTP ${response.status}).`,
   };
 };

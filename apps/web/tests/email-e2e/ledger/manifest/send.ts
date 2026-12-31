@@ -1457,7 +1457,7 @@ export const send = {
       state: 'toast: Failed to save draft',
       trigger: 'the queued draft save was refused or could not be queued',
       source: ['src/lib/queries/email/draft-queue.ts'],
-      toasts: ['src/lib/queries/email/draft-queue.ts#message'],
+      toasts: ['src/lib/queries/email/draft-queue.ts#t(notice)'],
     },
     {
       id: 'STC-099',
@@ -1725,7 +1725,7 @@ export const send = {
       trigger: 'attachment upload to storage rejected',
       source: ['src/lib/queries/email/attachment.ts'],
       toasts: [
-        'src/lib/queries/email/attachment.ts#Failed to save attachments',
+        'src/lib/queries/email/attachment.ts#appMessages.attachmentsSaveFailed',
       ],
     },
     {

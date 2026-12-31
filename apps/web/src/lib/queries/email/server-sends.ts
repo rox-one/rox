@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { anyAbortSignal } from '@core/util/abort-signal';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { readPendingEmailSends } from '@service-storage/email-send';
@@ -105,10 +106,7 @@ function createServerSendObserver(accountId: string) {
       failed = false;
     } catch {
       failed = true;
-      if (!disposed)
-        setError(
-          'Could not refresh server delivery status. Previously confirmed sends are preserved.'
-        );
+      if (!disposed) setError(t('appMessages.sendsRefreshFailed'));
     } finally {
       running = undefined;
       // A hidden tab reads again when it is shown, not on a timer.

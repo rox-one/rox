@@ -1,4 +1,5 @@
 import { decodeBase64Utf8 } from '@app/features/email-compose/core/decode-base64';
+import { t } from '@app/lib/i18n';
 import { cancelEmailSend } from '@service-storage/email-send';
 import { publishDraftRestoration } from './draft-lifecycle-events';
 import { restoreSendWorkingCopy } from './send-draft-lifecycle';
@@ -29,8 +30,8 @@ export async function cancelServerEmailSend(row: ServerEmailSend) {
     await refreshServerEmailSends();
     throw new Error(
       result.status === 'DELIVERY_UNCONFIRMED'
-        ? 'Delivery is unconfirmed. Check sent mail before taking further action.'
-        : 'Delivery has already started; cancellation was too late.'
+        ? t('appMessages.cancelUnconfirmed')
+        : t('appMessages.cancelTooLate')
     );
   }
   const message = result.message;

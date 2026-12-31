@@ -39,7 +39,7 @@ function _NotificationsButton(props: {
           drawerControl.isOpen() &&
             'bg-accent/20 hover:bg-accent/30 text-accent'
         )}
-        tooltip="View notifications"
+        tooltip={t('uiControls.viewNotifications')}
         onClick={() => {
           props.onOpenChange?.(!drawerControl.isOpen());
           drawerControl.toggle();
@@ -72,9 +72,11 @@ export function NotificationsDrawer(props: {
   );
   const title = () => (
     <>
-      Notifications
+      {t('uiControls.notifications')}
       <span class="text-ink-extra-muted">
-        {unreadCount() > 0 ? ` - ${unreadCount()} unread` : ''}
+        {unreadCount() > 0
+          ? ` - ${t('uiControls.unreadCount', { count: unreadCount() })}`
+          : ''}
       </span>
     </>
   );

@@ -73,7 +73,7 @@ export function StatusColorChoices(props: {
     ...COLOR_PALETTE.map((entry) => ({
       value: entry.color,
       color: entry.color,
-      name: entry.name,
+      name: t(`appearance.${entry.key}`),
     })),
   ];
   return (

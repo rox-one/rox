@@ -3,13 +3,13 @@ import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
-import { Telemetry } from '@rox-one/observability';
 import { fetchEmailConnectionProviders } from '@queries/auth/outlook-link';
 import { invalidateUserInfo } from '@queries/auth/user-info';
 import { invalidateCalendarViews } from '@queries/calendar/sync';
 import { queryClient } from '@queries/client';
 import { revalidateMailFolderLists } from '@queries/soup/graphql/mail-list-revalidation';
 import { invalidateAllSoup } from '@queries/soup/normalized-cache';
+import { Telemetry } from '@rox-one/observability';
 import { emailClient } from '@service-email/client';
 import type { ListLinksResponse } from '@service-email/generated/schemas';
 import { type Query, useMutation, useQuery } from '@tanstack/solid-query';
@@ -439,7 +439,7 @@ export function useRemoveInboxMutation(callbacks?: RemoveInboxCallbacks) {
             if (removed.rox_id === owner.userId) {
               rememberInboxRemoval(queryClient, owner, removed);
             } else {
-              toast.success('Inbox removed');
+              toast.success(t('appMessages.inboxRemoved'));
             }
           }
           // The server now reports an owned inbox as removing until its

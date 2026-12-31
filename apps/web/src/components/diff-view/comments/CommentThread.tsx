@@ -65,7 +65,7 @@ function Reply(props: { onClick: () => void }) {
       class="self-start"
       onClick={() => props.onClick()}
     >
-      Reply
+      {t('uiControls.reply')}
     </Button>
   );
 }
@@ -112,7 +112,7 @@ function Composer(props: {
           {props.hint}
         </span>
         <Button variant="ghost" size="sm" onClick={() => props.onCancel()}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           variant="primary"

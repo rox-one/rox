@@ -32,6 +32,7 @@ import agentsView from './ru/agents-view';
 import aiStudio from './ru/ai-studio';
 import aiToolRows from './ru/ai-tool-rows';
 import aiUsage from './ru/ai-usage';
+import appMessages from './ru/app-messages';
 import appearance from './ru/appearance';
 import artifacts from './ru/artifacts';
 import bookingPage from './ru/booking-page';
@@ -215,6 +216,7 @@ import themeNames from './ru/theme-names';
 import timeTracking from './ru/time-tracking';
 import tokenUsage from './ru/token-usage';
 import tutorials from './ru/tutorials';
+import uiControls from './ru/ui-controls';
 import unsentEdits from './ru/unsent-edits';
 import userCard from './ru/user-card';
 import video from './ru/video';
@@ -223,6 +225,7 @@ import workspaceLayouts from './ru/workspace-layouts';
 export default {
   accessRequests,
   agentReviews,
+  appMessages,
   callControls,
   canvasEditor,
   chatTools,
@@ -428,6 +431,7 @@ export default {
   themeNames,
   timeTracking,
   tutorials,
+  uiControls,
   unsentEdits,
   userCard,
   video,

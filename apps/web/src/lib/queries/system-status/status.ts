@@ -3,6 +3,7 @@
  * by `system_status` websocket broadcasts, plus the staff dashboard's history
  * and setter.
  */
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { throwOnErr } from '@core/util/result';
 import { authServiceClient } from '@service-auth/client';
@@ -141,7 +142,7 @@ export function useSetSystemStatusMutation() {
       queryClient.invalidateQueries({ queryKey: systemStatusKeys._def });
     },
     onError: (error: Error) => {
-      toast.failure(error.message || "Couldn't update the status");
+      toast.failure(error.message || t('appMessages.statusUpdateFailed'));
     },
   }));
 }

@@ -1,9 +1,10 @@
 import { DraftTransferAborted } from '@app/features/email-compose/context/compose-capabilities';
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ThrownResultError, throwOnErr } from '@core/util/result';
 import { sleep } from '@core/util/sleep';
-import { type Span, Telemetry } from '@rox-one/observability';
 import { invalidateAllSoup } from '@queries/soup/cache';
+import { type Span, Telemetry } from '@rox-one/observability';
 import { emailClient } from '@service-email/client';
 import type {
   ApiDraftInput,
@@ -150,10 +151,9 @@ export function transferEmailDraft(input: TransferEmailDraftInput) {
       );
       if (!recovery.committed) {
         span.error('Draft transfer aborted');
-        throw new DraftTransferAborted(
-          'The inbox change did not complete. Your original draft is preserved; you can edit it and try again.',
-          { cause: originalError }
-        );
+        throw new DraftTransferAborted(t('appMessages.draftTransferAborted'), {
+          cause: originalError,
+        });
       }
       span.setAttr('email.draft_transfer.committed_by', 'recovery');
       result = recovery.committed;

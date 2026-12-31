@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
 import CaretRight from '@icon/system/regular/caret-right.svg';
@@ -93,8 +94,8 @@ function List(props: ComponentProps<typeof Tabs.List>) {
       <Show when={left() || right()}>
         <Button
           variant="ghost"
-          aria-label="Scroll tabs left"
-          tooltip="Scroll tabs left"
+          aria-label={t('uiControls.scrollTabsLeft')}
+          tooltip={t('uiControls.scrollTabsLeft')}
           size="icon-sm"
           class="shrink-0"
           disabled={!left()}
@@ -149,8 +150,8 @@ function List(props: ComponentProps<typeof Tabs.List>) {
       <Show when={left() || right()}>
         <Button
           variant="ghost"
-          aria-label="Scroll tabs right"
-          tooltip="Scroll tabs right"
+          aria-label={t('uiControls.scrollTabsRight')}
+          tooltip={t('uiControls.scrollTabsRight')}
           size="icon-sm"
           class="shrink-0"
           disabled={!right()}

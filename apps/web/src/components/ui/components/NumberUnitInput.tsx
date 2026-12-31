@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Minus from '@icon/system/regular/minus.svg';
 import Plus from '@icon/system/regular/plus.svg';
 import { NumberField as KobalteNumberField } from '@kobalte/core/number-field';
@@ -124,8 +125,8 @@ function IncrementTrigger(props: NumberUnitInputIncrementProps) {
       as={StepButton}
       type="button"
       size="icon-md"
-      aria-label="Increase value"
-      tooltip="Increase value"
+      aria-label={t('uiControls.increaseValue')}
+      tooltip={t('uiControls.increaseValue')}
       {...rest}
     >
       {local.children ?? <Plus class="size-3.5" />}
@@ -140,8 +141,8 @@ function DecrementTrigger(props: NumberUnitInputDecrementProps) {
       as={StepButton}
       type="button"
       size="icon-md"
-      aria-label="Decrease value"
-      tooltip="Decrease value"
+      aria-label={t('uiControls.decreaseValue')}
+      tooltip={t('uiControls.decreaseValue')}
       {...rest}
     >
       {local.children ?? <Minus class="size-3.5" />}

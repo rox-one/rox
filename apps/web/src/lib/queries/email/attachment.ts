@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import {
   nativeUploadChecksum,
@@ -83,9 +84,7 @@ export async function completeDraftAttachment(input: {
       )
     );
   } catch (error) {
-    toast.failure(
-      'Attachment upload is unfinished. Retry the upload or remove the file.'
-    );
+    toast.failure(t('appMessages.attachmentUploadUnfinished'));
     throw error;
   }
 }
@@ -141,7 +140,7 @@ export const useUploadDraftAttachmentsMutation = (
             if (uploaded.isErr()) {
               const uploadError = uploaded.error[0] ?? {
                 code: 'SERVER_ERROR',
-                message: 'Upload failed',
+                message: t('appMessages.uploadFailedShort'),
               };
               throw new UploadDraftAttachmentError(
                 uploadError.message,
@@ -190,7 +189,7 @@ export const useUploadDraftAttachmentsMutation = (
               console.error('Unable to remove draft attachment after failure');
             }
           }
-          toast.failure('Failed to save attachments');
+          toast.failure(t('appMessages.attachmentsSaveFailed'));
         },
       },
       callbacks
@@ -226,7 +225,7 @@ export const useRemoveDraftAttachmentMutation = (
     ...withCallbacks<void, Error, RemoveDraftAttachmentParams>(
       {
         onError() {
-          toast.failure('Failed to remove draft attachment');
+          toast.failure(t('appMessages.draftAttachmentRemoveFailed'));
         },
       },
       callbacks
@@ -264,7 +263,7 @@ export const useAddForwardedAttachmentsMutation = (
     ...withCallbacks<void, Error, AddForwardedAttachmentsParams>(
       {
         onError() {
-          toast.failure('Failed to add forwarded attachments');
+          toast.failure(t('appMessages.forwardedAttachmentsFailed'));
         },
       },
       callbacks
@@ -305,7 +304,7 @@ export const useRemoveForwardedAttachmentMutation = (
     ...withCallbacks<void, Error, RemoveForwardedAttachmentParams>(
       {
         onError() {
-          toast.failure('Failed to remove forwarded attachment');
+          toast.failure(t('appMessages.forwardedAttachmentRemoveFailed'));
         },
       },
       callbacks

@@ -1,6 +1,15 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal, Show } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 /** Targets resolve again once refs are inserted; let that settle. */
 const settle = () => Promise.resolve();
@@ -13,6 +22,8 @@ import {
   tourTarget,
   useTour,
 } from '.';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const T = defineTourTargets('test', [
   'first',

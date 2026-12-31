@@ -683,7 +683,9 @@ function CreateTagFlow(props: {
                 }}
               >
                 <TagDot color={option.color} />
-                <span class="min-w-0 flex-1 truncate">{option.name}</span>
+                <span class="min-w-0 flex-1 truncate">
+                  {t(`appearance.${option.key}`)}
+                </span>
               </button>
             </ScrollIntoViewOnSelect>
           )}

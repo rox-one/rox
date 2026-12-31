@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { TRACE_PARENT_CONTEXT_KEY } from '@app/lib/urql-solid/trace-parent-exchange';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
@@ -13,8 +14,8 @@ import {
   selectRecords,
 } from '@graphql-cache/index';
 import type { MutationSettlement } from '@graphql-cache/protocol';
-import type { Span } from '@rox-one/observability';
 import { queryAccountSession } from '@queries/auth/account-scope';
+import type { Span } from '@rox-one/observability';
 import type { CalendarEvent } from '@service-calendar/generated/schemas/calendarEvent';
 import { CalendarMutationErrorCode } from '@service-calendar/generated/schemas/calendarMutationErrorCode';
 import type { CalendarOccurrenceItem } from '@service-storage/generated/schemas/calendarOccurrenceItem';
@@ -628,7 +629,7 @@ function refusalOf(error: string, code: string | undefined) {
   const message =
     code && SERVER_ERROR_CODES.has(code)
       ? first.replace(/^\[(GraphQL|Network)\] /, '')
-      : 'It didn’t go through. Try again.';
+      : t('appMessages.calendarTryAgain');
   return new CalendarMutationError(message, code, false);
 }
 

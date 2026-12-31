@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { buildChannelMessageListMeta } from '@channel/Channel/message-list-meta';
 import type { InputSnapshot } from '@channel/Input/types';
 import type { ChannelMessageListMeta } from '@channel/Message/list-meta';
@@ -130,7 +131,7 @@ export function Discussion(props: {
           ) : (
             <CaretRight class="size-3" />
           )}
-          <span class="text-xs">Discussion</span>
+          <span class="text-xs">{t('common.discussion')}</span>
         </button>
         <div class="flex-1 border-t border-edge-muted" />
       </div>
@@ -191,7 +192,7 @@ export function DiscussionComposer(props: {
   return (
     <Show when={source.canEdit()}>
       <DiscussionInput
-        input={{ mode: 'channel', placeholder: 'Leave a comment...' }}
+        input={{ mode: 'channel', placeholder: t('uiControls.leaveComment') }}
         collapsible={props.collapsible}
         blurOnSend={props.blurOnSend}
         onSend={handleCreateThread}
@@ -246,7 +247,7 @@ export function DiscussionThreadView(props: {
         await navigator.clipboard.writeText(url);
         return true;
       } catch {
-        toast.failure('Could not copy link');
+        toast.failure(t('appMessages.copyLinkFailed'));
         return false;
       }
     };
@@ -279,7 +280,7 @@ export function DiscussionThreadView(props: {
                 toast.failure(
                   error instanceof Error
                     ? error.message
-                    : 'Unable to delete comment.'
+                    : t('appMessages.commentDeleteFailed')
                 );
               }
             }
@@ -352,7 +353,7 @@ export function DiscussionThreadView(props: {
                       ) ?? null
                     }
                     onClick={() => setIsReplying(true)}
-                    aria-label="Reply"
+                    aria-label={t('uiControls.reply')}
                   />
                 </Thread.ActionsFooter>
               </Show>
@@ -405,7 +406,10 @@ export function DiscussionThreadView(props: {
                             <ThreadReplyInputConnector rail="thread" />
                           </Show>
                           <DiscussionInput
-                            input={{ mode: 'reply', placeholder: 'Reply...' }}
+                            input={{
+                              mode: 'reply',
+                              placeholder: t('uiControls.replyPlaceholder'),
+                            }}
                             onSend={handleReply}
                             onClose={() => {
                               setIsReplying(false);
@@ -430,7 +434,7 @@ export function DiscussionThreadView(props: {
                             ) ?? null
                           }
                           onClick={() => setIsReplying(true)}
-                          aria-label="Reply"
+                          aria-label={t('uiControls.reply')}
                         />
                       </Thread.ActionsFooter>
                     </Show>
@@ -501,7 +505,7 @@ function DiscussionMessageView(props: {
               <DiscussionInput
                 input={{
                   mode: 'channel',
-                  placeholder: 'Edit comment...',
+                  placeholder: t('uiControls.editComment'),
                   value: props.comment.text,
                 }}
                 onSend={props.onEditSave}

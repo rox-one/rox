@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 
@@ -6,7 +7,7 @@ export class DictationCapacityError extends Error {
   readonly code = 'DICTATION_CAPACITY';
 
   constructor(readonly retryAfterMs: number) {
-    super('Dictation is busy. Please try again shortly.');
+    super(t('appMessages.dictationBusy'));
     this.name = 'DictationCapacityError';
   }
 }
@@ -40,13 +41,13 @@ export function transcribeDictation(
         if (response.status === 429) {
           return {
             code: 'DICTATION_RATE_LIMITED',
-            message: 'Dictation limit reached. Please try again later.',
+            message: t('appMessages.dictationLimit'),
           };
         }
         return {
           code: 'HTTP_ERROR',
           // The panel offers the retry beside this text.
-          message: 'Transcription failed.',
+          message: t('appMessages.dictationFailed'),
         };
       },
     }

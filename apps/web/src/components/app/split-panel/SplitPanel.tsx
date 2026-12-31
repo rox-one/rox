@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { TOKENS } from '@core/hotkey/tokens';
 import CaretLeftIcon from '@icon/system/regular/caret-left.svg';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
@@ -173,7 +174,7 @@ function BackButton(props: SplitControlButtonProps) {
     'type',
     'variant',
   ]);
-  const label = () => local['aria-label'] ?? 'Go back';
+  const label = () => local['aria-label'] ?? t('uiControls.goBack');
 
   return (
     <Button
@@ -212,7 +213,7 @@ function ForwardButton(props: SplitControlButtonProps) {
     'type',
     'variant',
   ]);
-  const label = () => local['aria-label'] ?? 'Go forward';
+  const label = () => local['aria-label'] ?? t('uiControls.goForward');
 
   return (
     <Button
@@ -252,7 +253,7 @@ function CloseButton(props: SplitControlButtonProps) {
     'type',
     'variant',
   ]);
-  const label = () => local['aria-label'] ?? 'Close';
+  const label = () => local['aria-label'] ?? t('common.close');
 
   return (
     <Show

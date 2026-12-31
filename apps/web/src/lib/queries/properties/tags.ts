@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useIsAuthenticated } from '@core/auth';
 import { toast } from '@core/component/Toast/Toast';
 import { createLiveQuery } from '@graphql-cache/solid/create-live-query';
@@ -139,7 +140,7 @@ export function useEnsureTagSetMutation(
       onError(error) {
         if (quietEnsureFailure(error)) return;
         console.error('Failed to provision tag set', error);
-        toast.failure('Failed to set up tags');
+        toast.failure(t('appMessages.tagsSetupFailed'));
       },
     },
     callbacks
@@ -152,7 +153,7 @@ type UpdatePropertyOptionParams = {
   body: UpdatePropertyOptionRequest;
 };
 
-const updateLabelFailed = () => toast.failure('Failed to update label');
+const updateLabelFailed = () => toast.failure(t('appMessages.tagUpdateFailed'));
 
 /** Rename / recolor a label in place. The option id is preserved so the change propagates. */
 export function useUpdatePropertyOptionMutation(
@@ -198,7 +199,7 @@ export function nextTagDisplayOrder(set: Pick<TagSetResponse, 'options'>) {
   );
 }
 
-const createTagFailed = () => toast.failure('Failed to create tag');
+const createTagFailed = () => toast.failure(t('appMessages.tagCreateFailed'));
 
 /**
  * Create a tag in the caller's personal or team set. Resolves with the tag
@@ -248,7 +249,7 @@ type DeletePropertyOptionParams = {
   optionId: string;
 };
 
-const deleteLabelFailed = () => toast.failure('Failed to delete label');
+const deleteLabelFailed = () => toast.failure(t('appMessages.tagDeleteFailed'));
 
 /** Delete a label. */
 export function useDeletePropertyOptionMutation(
@@ -295,7 +296,7 @@ export function usePromoteTagMutation(
         // into the "replace with the team label?" confirmation.
         if (parseTagNameConflict(error)) return;
         console.error('Failed to share label with team', error);
-        toast.failure('Failed to share label with team');
+        toast.failure(t('appMessages.tagShareFailed'));
       },
     },
     callbacks
@@ -321,7 +322,7 @@ export function useMergeTagMutation(
     {
       onError(error) {
         console.error('Failed to replace label with the team label', error);
-        toast.failure('Failed to replace label');
+        toast.failure(t('appMessages.tagReplaceFailed'));
       },
     },
     callbacks

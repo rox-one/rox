@@ -3,6 +3,7 @@ import {
   appearanceColor,
   type EntityAppearance,
 } from '@app/features/entity-appearance/core/appearance';
+import { t } from '@app/lib/i18n';
 import {
   IsometricGlyphSvg,
   resolveIsometricGlyphKey,
@@ -177,7 +178,9 @@ export const ENTITY_ICON_CONFIGS: Record<EntityWithValidIcon, IconConfig> = {
     boldIcon: BookmarkSimpleBold,
     foreground: 'text-current',
     background: 'bg-ink/20',
-    prettyName: 'Saved view',
+    get prettyName() {
+      return t('uiControls.kindSavedView');
+    },
   },
   // A chat glyph until the provider is known; see `providerIcon`.
   external_chat: {
@@ -185,161 +188,207 @@ export const ENTITY_ICON_CONFIGS: Record<EntityWithValidIcon, IconConfig> = {
     boldIcon: ChatsCircleBold,
     foreground: 'text-communication',
     background: 'bg-communication/20',
-    prettyName: 'External chat',
+    get prettyName() {
+      return t('uiControls.kindExternalChat');
+    },
   },
   document: {
     icon: File,
     boldIcon: FileBold,
     foreground: 'text-note',
     background: 'bg-note/20',
-    prettyName: 'Document',
+    get prettyName() {
+      return t('uiControls.kindDocument');
+    },
   },
   call: {
     icon: PhoneCall,
     boldIcon: PhoneCallBold,
     foreground: 'text-communication',
     background: 'bg-communication/20',
-    prettyName: 'Call',
+    get prettyName() {
+      return t('uiControls.kindCall');
+    },
   },
   calendar: {
     icon: Calendar,
     boldIcon: CalendarBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Calendar',
+    get prettyName() {
+      return t('uiControls.kindCalendar');
+    },
   },
   canvas: {
     icon: Shapes,
     boldIcon: ShapesBold,
     foreground: 'text-canvas',
     background: 'bg-canvas/20',
-    prettyName: 'Canvas',
+    get prettyName() {
+      return t('uiControls.kindCanvas');
+    },
   },
   spreadsheet: {
     icon: Spreadsheet,
     boldIcon: SpreadsheetBold,
     foreground: 'text-success',
     background: 'bg-success/20',
-    prettyName: 'Spreadsheet',
+    get prettyName() {
+      return t('uiControls.kindSpreadsheet');
+    },
   },
   pptx: {
     icon: Presentation,
     boldIcon: PresentationBold,
     foreground: 'text-orange',
     background: 'bg-orange/20',
-    prettyName: 'Presentation',
+    get prettyName() {
+      return t('uiControls.kindPresentation');
+    },
   },
   psd: {
     icon: PaintBrushBroad,
     boldIcon: PaintBrushBroadBold,
     foreground: 'text-blue',
     background: 'bg-blue/20',
-    prettyName: 'Photoshop file',
+    get prettyName() {
+      return t('uiControls.kindPhotoshopFile');
+    },
   },
   artifact: {
     icon: AppWindow,
     boldIcon: AppWindowBold,
     foreground: 'text-accent',
     background: 'bg-accent/20',
-    prettyName: 'Artifact',
+    get prettyName() {
+      return t('uiControls.kindArtifact');
+    },
   },
   fig: {
     icon: FigmaLogo,
     boldIcon: FigmaLogoBold,
     foreground: 'text-violet',
     background: 'bg-violet/20',
-    prettyName: 'Figma file',
+    get prettyName() {
+      return t('uiControls.kindFigmaFile');
+    },
   },
   ai: {
     icon: PenNib,
     boldIcon: PenNibBold,
     foreground: 'text-amber',
     background: 'bg-amber/20',
-    prettyName: 'Illustrator file',
+    get prettyName() {
+      return t('uiControls.kindIllustratorFile');
+    },
   },
   database: {
     icon: Database,
     boldIcon: DatabaseBold,
     foreground: 'text-code',
     background: 'bg-code/20',
-    prettyName: 'Database',
+    get prettyName() {
+      return t('uiControls.kindDatabase');
+    },
   },
   database_row: {
     icon: Rows,
     boldIcon: Rows,
     foreground: 'text-code',
     background: 'bg-code/20',
-    prettyName: 'Database row',
+    get prettyName() {
+      return t('uiControls.kindDatabaseRow');
+    },
   },
   form: {
     icon: ClipboardText,
     boldIcon: ClipboardTextBold,
     foreground: 'text-form',
     background: 'bg-form/20',
-    prettyName: 'Form',
+    get prettyName() {
+      return t('uiControls.kindForm');
+    },
   },
   html: {
     icon: FileHtml,
     boldIcon: FileHtmlBold,
     foreground: 'text-html',
     background: 'bg-html/20',
-    prettyName: 'Webpage',
+    get prettyName() {
+      return t('uiControls.kindWebpage');
+    },
   },
   channel: {
     icon: HashStraight,
     boldIcon: HashStraightBold,
     foreground: 'text-communication',
     background: 'bg-communication/20',
-    prettyName: 'Channel',
+    get prettyName() {
+      return t('uiControls.kindChannel');
+    },
   },
   public: {
     icon: GlobeIcon,
     boldIcon: GlobeIconBold,
     foreground: 'text-communication',
     background: 'bg-communication/20',
-    prettyName: 'Public Channel',
+    get prettyName() {
+      return t('uiControls.kindPublicChannel');
+    },
   },
   organization: {
     icon: Building,
     boldIcon: BuildingBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Organization',
+    get prettyName() {
+      return t('uiControls.kindOrganization');
+    },
   },
   private: {
     icon: LockSimple,
     boldIcon: LockSimple,
     foreground: 'text-communication',
     background: 'bg-communication/20',
-    prettyName: 'Private Channel',
+    get prettyName() {
+      return t('uiControls.kindPrivateChannel');
+    },
   },
   direct_message: {
     icon: Users,
     boldIcon: UsersBold,
     foreground: 'text-communication',
     background: 'bg-communication/20',
-    prettyName: 'Direct Message',
+    get prettyName() {
+      return t('uiControls.kindDirectMessage');
+    },
   },
   team: {
     icon: UsersThree,
     boldIcon: UsersThreeBold,
     foreground: 'text-communication',
     background: 'bg-communication/20',
-    prettyName: 'Team Channel',
+    get prettyName() {
+      return t('uiControls.kindTeamChannel');
+    },
   },
   email: {
     icon: Email,
     boldIcon: EmailBold,
     foreground: 'text-email',
     background: 'bg-email/20',
-    prettyName: 'Email',
+    get prettyName() {
+      return t('uiControls.kindEmail');
+    },
   },
   code: {
     icon: Code,
     boldIcon: CodeBold,
     foreground: 'text-code',
     background: 'bg-code/20',
-    prettyName: 'Code',
+    get prettyName() {
+      return t('uiControls.kindCode');
+    },
   },
   csv: {
     icon: FileCsv,
@@ -360,217 +409,279 @@ export const ENTITY_ICON_CONFIGS: Record<EntityWithValidIcon, IconConfig> = {
     boldIcon: FileBold,
     foreground: 'text-note',
     background: 'bg-note/20',
-    prettyName: 'Note',
+    get prettyName() {
+      return t('uiControls.kindNote');
+    },
   },
   image: {
     icon: FileImage,
     boldIcon: FileImageBold,
     foreground: 'text-image',
     background: 'bg-image/20',
-    prettyName: 'Image',
+    get prettyName() {
+      return t('uiControls.kindImage');
+    },
   },
   write: {
     icon: FileDoc,
     boldIcon: FileDocBold,
     foreground: 'text-write',
     background: 'bg-write/20',
-    prettyName: 'Document',
+    get prettyName() {
+      return t('uiControls.kindDocument');
+    },
   },
   chat: {
     icon: Sparkle,
     boldIcon: SparkleBold,
     foreground: 'text-chat',
     background: 'bg-chat/20',
-    prettyName: 'Chat',
+    get prettyName() {
+      return t('uiControls.kindChat');
+    },
   },
   project: {
     icon: Folder,
     boldIcon: FolderBold,
     foreground: 'text-folder',
     background: 'bg-folder/20',
-    prettyName: 'Folder',
+    get prettyName() {
+      return t('uiControls.kindFolder');
+    },
   },
   sharedProject: {
     icon: FolderUser,
     boldIcon: FolderUserBold,
     foreground: 'text-folder',
     background: 'bg-folder/20',
-    prettyName: 'Shared Folder',
+    get prettyName() {
+      return t('uiControls.kindSharedFolder');
+    },
   },
   unknown: {
     icon: FileDashed,
     boldIcon: FileDashedBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'File',
+    get prettyName() {
+      return t('uiControls.kindFile');
+    },
   },
   files: {
     icon: Files,
     boldIcon: FilesBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Files',
+    get prettyName() {
+      return t('uiControls.kindFiles');
+    },
   },
   archive: {
     icon: FileArchive,
     boldIcon: FileArchiveBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Archive',
+    get prettyName() {
+      return t('uiControls.kindArchive');
+    },
   },
   video: {
     icon: FileVideo,
     boldIcon: FileVideoBold,
     foreground: 'text-video',
     background: 'bg-video/20',
-    prettyName: 'Video',
+    get prettyName() {
+      return t('uiControls.kindVideo');
+    },
   },
   contact: {
     icon: AddressBook,
     boldIcon: AddressBookBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Contact',
+    get prettyName() {
+      return t('uiControls.kindContact');
+    },
   },
   default: {
     icon: FileDashed,
     boldIcon: FileDashedBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'File',
+    get prettyName() {
+      return t('uiControls.kindFile');
+    },
   },
   emailRead: {
     icon: EmailRead,
     boldIcon: EmailReadBold,
     foreground: 'text-ink-extra-muted',
     background: 'bg-ink-extra-muted/20',
-    prettyName: 'Read Email',
+    get prettyName() {
+      return t('uiControls.kindReadEmail');
+    },
   },
   emailInvite: {
     icon: Calendar,
     boldIcon: CalendarBold,
     foreground: 'text-calendar',
     background: 'bg-calendar/20',
-    prettyName: 'Calendar Invite',
+    get prettyName() {
+      return t('uiControls.kindCalendarInvite');
+    },
   },
   githubPullRequest: {
     icon: GitPullRequest,
     boldIcon: GitPullRequestBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'GitHub Pull Request',
+    get prettyName() {
+      return t('uiControls.kindGitHubPullRequest');
+    },
   },
   githubPullRequestOpen: {
     icon: GitPullRequest,
     boldIcon: GitPullRequestBold,
     foreground: 'text-success',
     background: 'bg-success/20',
-    prettyName: 'Open Pull Request',
+    get prettyName() {
+      return t('uiControls.kindOpenPullRequest');
+    },
   },
   githubPullRequestMerged: {
     icon: GitMerge,
     boldIcon: GitMergeBold,
     foreground: 'text-note',
     background: 'bg-note/20',
-    prettyName: 'Merged Pull Request',
+    get prettyName() {
+      return t('uiControls.kindMergedPullRequest');
+    },
   },
   githubPullRequestClosed: {
     icon: GitPullRequest,
     boldIcon: GitPullRequestBold,
     foreground: 'text-failure',
     background: 'bg-failure/20',
-    prettyName: 'Closed Pull Request',
+    get prettyName() {
+      return t('uiControls.kindClosedPullRequest');
+    },
   },
   githubPullRequestDraft: {
     icon: GitPullRequest,
     boldIcon: GitPullRequestBold,
     foreground: 'text-ink-muted',
     background: 'bg-ink-muted/20',
-    prettyName: 'Draft Pull Request',
+    get prettyName() {
+      return t('uiControls.kindDraftPullRequest');
+    },
   },
   pr: {
     icon: GitPullRequest,
     boldIcon: GitPullRequestBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Pull Request',
+    get prettyName() {
+      return t('uiControls.kindPullRequest');
+    },
   },
   agent: {
     icon: Sparkle,
     boldIcon: SparkleBold,
     foreground: 'text-chat',
     background: 'bg-chat/20',
-    prettyName: 'Agent',
+    get prettyName() {
+      return t('uiControls.kindAgent');
+    },
   },
   task: {
     icon: ListChecks,
     boldIcon: ListChecksBold,
     foreground: 'text-task',
     background: 'bg-task/20',
-    prettyName: 'Task',
+    get prettyName() {
+      return t('uiControls.kindTask');
+    },
   },
   initiative: {
     icon: ProjectIcon,
     boldIcon: ProjectIcon,
     foreground: 'text-task',
     background: 'bg-task/20',
-    prettyName: 'Project',
+    get prettyName() {
+      return t('uiControls.kindProject');
+    },
   },
   snippet: {
     icon: BracketsCurly,
     boldIcon: BracketsCurlyBold,
     foreground: 'text-snippet',
     background: 'bg-snippet/20',
-    prettyName: 'Snippet',
+    get prettyName() {
+      return t('uiControls.kindSnippet');
+    },
   },
   slides: {
     icon: SlidesIcon,
     boldIcon: SlidesIcon,
     foreground: 'text-pink',
     background: 'bg-pink/20',
-    prettyName: 'Deck',
+    get prettyName() {
+      return t('uiControls.kindDeck');
+    },
   },
   skill: {
     icon: Blueprint,
     boldIcon: BlueprintBold,
     foreground: 'text-chat',
     background: 'bg-chat/20',
-    prettyName: 'Skill',
+    get prettyName() {
+      return t('uiControls.kindSkill');
+    },
   },
   routine: {
     icon: ClockClockwise,
     boldIcon: ClockClockwiseBold,
     foreground: 'text-chat',
     background: 'bg-chat/20',
-    prettyName: 'Routine',
+    get prettyName() {
+      return t('uiControls.kindRoutine');
+    },
   },
   crm_company: {
     icon: BuildingOffice,
     boldIcon: BuildingOfficeBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Company',
+    get prettyName() {
+      return t('uiControls.kindCompany');
+    },
   },
   company: {
     icon: BuildingOffice,
     boldIcon: BuildingOfficeBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Company',
+    get prettyName() {
+      return t('uiControls.kindCompany');
+    },
   },
   pipeline: {
     icon: Table,
     boldIcon: TableBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Pipeline',
+    get prettyName() {
+      return t('uiControls.kindPipeline');
+    },
   },
   reminder: {
     icon: BellSimple,
     boldIcon: BellSimpleBold,
     foreground: 'text-default',
     background: 'bg-default/20',
-    prettyName: 'Reminder',
+    get prettyName() {
+      return t('uiControls.kindReminder');
+    },
   },
 };
 
@@ -803,7 +914,7 @@ function providerIcon(
     ...config,
     icon: identity.icon,
     boldIcon: identity.boldIcon,
-    prettyName: `${identity.label} chat`,
+    prettyName: t('uiControls.kindProviderChat', { provider: identity.label }),
   };
 }
 

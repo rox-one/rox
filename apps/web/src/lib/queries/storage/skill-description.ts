@@ -42,7 +42,7 @@ async function saveSkillDescription(documentId: string, description: string) {
   });
   if (result.isErr())
     throw new Error(
-      result.error[0]?.message ?? 'Failed to save skill description'
+      result.error[0]?.message ?? t('appMessages.skillDescriptionFailed')
     );
   return result.value.description ?? undefined;
 }

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ConfirmDrawer } from '@components/app/mobile/ConfirmDrawer';
 import { isMobile } from '@core/mobile/isMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -99,7 +100,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
                   props.onCancel ? props.onCancel() : props.onOpenChange(false)
                 }
               >
-                {props.cancelLabel ?? 'Cancel'}
+                {props.cancelLabel ?? t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -108,7 +109,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
                 loading={confirmPending()}
                 onClick={props.onConfirm}
               >
-                {props.confirmLabel ?? 'Confirm'}
+                {props.confirmLabel ?? t('uiControls.confirm')}
               </Button>
             </ActionDialogShell.Footer>
           </ActionDialogShell>

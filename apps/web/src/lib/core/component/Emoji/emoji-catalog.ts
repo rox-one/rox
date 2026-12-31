@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import GithubShortcodes from 'emojibase-data/en/shortcodes/github.json';
 import EmojiLib from 'emojilib';
 import { match } from 'ts-pattern';
@@ -51,9 +52,24 @@ const EMOJI_BY_CHAR = new Map(
   ORDERED_EMOJI_DATA.map((entry) => [entry.emoji, entry])
 );
 
+const GROUP_NAMES: Partial<Record<string, TranslationKey>> = {
+  'Smileys & Emotion': 'uiControls.emojiSmileys',
+  'People & Body': 'uiControls.emojiPeople',
+  'Animals & Nature': 'uiControls.emojiAnimals',
+  'Food & Drink': 'uiControls.emojiFood',
+  'Travel & Places': 'uiControls.emojiTravel',
+  Activities: 'uiControls.emojiActivities',
+  Objects: 'uiControls.emojiObjects',
+  Symbols: 'uiControls.emojiSymbols',
+  Flags: 'uiControls.emojiFlags',
+};
+
 const EMOJI_DATA_GROUPED = GroupedEmojiData.map((group) => {
+  const nameKey = GROUP_NAMES[group.name];
   return {
-    name: group.name,
+    get name() {
+      return nameKey ? t(nameKey) : group.name;
+    },
     emojis: group.emojis.map(
       ({ emoji }) => EMOJI_BY_CHAR.get(emoji) ?? buildEmoji(emoji)
     ),
@@ -189,5 +205,8 @@ export function emojiGroups(): { name: string; emojis: SimpleEmoji[] }[] {
   if (frequent.length === 0) {
     return EMOJI_DATA_GROUPED;
   }
-  return [{ name: 'Frequently used', emojis: frequent }, ...EMOJI_DATA_GROUPED];
+  return [
+    { name: t('uiControls.frequentlyUsed'), emojis: frequent },
+    ...EMOJI_DATA_GROUPED,
+  ];
 }

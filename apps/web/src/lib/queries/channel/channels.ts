@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
@@ -168,12 +169,12 @@ export function usePatchChannelMutation(callbacks?: PatchChannelCallbacks) {
           }
           // The auto-join switch shows its own state.
           if (vars.convert_to_team_channel === true) {
-            toast.success('Channel converted to a team channel');
+            toast.success(t('appMessages.channelConvertedToTeam'));
           }
         },
         onError: (error) => {
           console.error('failed to update channel settings', error);
-          toast.failure('Failed to update channel settings');
+          toast.failure(t('appMessages.channelSettingsFailed'));
         },
         onSettled: (_data, _error, variables, _result, context) => {
           if (isCurrentQueryAccount(mutationQueryAccount(context)))

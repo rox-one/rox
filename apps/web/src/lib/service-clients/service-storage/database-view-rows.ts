@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ViewQuery } from '@core/database-sql/generated/types';
 import { abortedBy } from '@core/util/abort-signal';
 import { isTauri } from '@core/util/platform';
@@ -179,7 +180,7 @@ export function databaseViewQueryInput(
   if (filter === undefined)
     return err({
       kind: 'fetch',
-      message: 'This view uses a filter this version of the app cannot send.',
+      message: t('appMessages.rowsFilterUnsupported'),
     });
   return ok({
     filter,
@@ -256,14 +257,14 @@ export function readDatabaseViewPage(
     })
   ).andThen((settled): Result<DatabaseViewPage, DatabaseViewPageFailure> => {
     if (settled.kind === 'aborted')
-      return err({ kind: 'fetch', message: 'The read was cancelled.' });
+      return err({ kind: 'fetch', message: t('appMessages.rowsCancelled') });
     if (settled.kind === 'ended')
-      return err({ kind: 'fetch', message: 'The read ended without rows.' });
+      return err({ kind: 'fetch', message: t('appMessages.rowsEmptyRead') });
     const { data, error } = settled.result;
     if (error || !data)
       return err({
         kind: 'fetch',
-        message: error?.message ?? 'This view is not cached.',
+        message: error?.message ?? t('appMessages.rowsNotCached'),
         stale: error?.graphQLErrors.some(
           (error) => error.extensions.code === 'DATABASE_VIEW_STALE'
         ),

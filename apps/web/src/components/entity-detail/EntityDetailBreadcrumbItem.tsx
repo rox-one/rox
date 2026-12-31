@@ -1,5 +1,6 @@
 import { ViewBreadcrumbs } from '@app/components/view-shell';
 import type { EntityAppearance } from '@app/features/entity-appearance/core/appearance';
+import { t } from '@app/lib/i18n';
 import { ChannelTitleIcon } from '@channel/components/ChannelTopIcon';
 import { useSplitDisplayName } from '@components/app/split-layout/layoutUtils';
 import {
@@ -35,16 +36,16 @@ function fallbackBreadcrumbName(target: EntityDetailTarget) {
   if (target.fallbackName) return target.fallbackName;
 
   if (target.type === 'document' && target.subType?.type === 'task') {
-    return 'New Task';
+    return t('uiControls.newTask');
   }
   if (
     target.type === 'channel' ||
     target.type === 'channel_message' ||
     target.type === 'channel_thread'
   ) {
-    return 'Channel';
+    return t('uiControls.channel');
   }
-  return 'Untitled';
+  return t('common.untitled');
 }
 
 function BreadcrumbItem(props: {

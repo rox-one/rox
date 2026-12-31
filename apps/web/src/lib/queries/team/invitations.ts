@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
@@ -47,12 +48,12 @@ export function useJoinTeamMutation(callbacks?: JoinTeamCallbacks) {
         onSuccess: () => {
           invalidateAfterJoiningTeam();
           fireAndForget(invalidateUserInvites(), 'team-invitations');
-          toast.success('Joined team');
+          toast.success(t('appMessages.teamJoined'));
         },
 
         onError: (error, _vars, context) => {
           console.error('Failed to join team', error);
-          toast.failure('Failed to join team');
+          toast.failure(t('appMessages.teamJoinFailed'));
 
           if (context?.previousInvites) {
             queryClient.setQueryData(
@@ -100,7 +101,7 @@ export function useRejectInvitationMutation(
 
         onError: (error, _vars, context) => {
           console.error('Failed to reject invitation', error);
-          toast.failure('Failed to reject invitation');
+          toast.failure(t('appMessages.invitationRejectFailed'));
 
           if (context?.previousInvites) {
             queryClient.setQueryData(

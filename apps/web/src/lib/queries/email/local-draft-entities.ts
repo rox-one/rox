@@ -1,4 +1,5 @@
 import type { LocalDraft } from '@app/features/email-compose/core/local-draft';
+import { t } from '@app/lib/i18n';
 import type { EmailEntity } from '@entity';
 
 /**
@@ -59,8 +60,8 @@ export function localDraftEntities(
         draft.status === 'failed' ||
         draft.status === 'unconfirmed' ||
         draft.status === 'delete-failed'
-          ? 'Saved on this device · Not synced'
-          : 'Saved on this device',
+          ? t('appMessages.draftSavedNotSynced')
+          : t('appMessages.draftSaved'),
     });
   }
   return [...rows.values()];

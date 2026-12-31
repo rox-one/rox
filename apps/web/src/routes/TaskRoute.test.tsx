@@ -2,11 +2,20 @@
  * @vitest-environment jsdom
  */
 
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { err, ok } from 'neverthrow';
 import type { JSX } from 'solid-js';
 import { render } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 const DOCUMENT_ID = '019f148f-2a38-7f56-8944-ee118e48d27c';
 
@@ -43,6 +52,8 @@ vi.mock('@ui', () => ({
 }));
 
 import { TaskRoute } from './TaskRoute';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 let dispose: (() => void) | undefined;
 

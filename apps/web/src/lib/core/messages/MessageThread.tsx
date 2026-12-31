@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { createChannelMessageActions } from '@channel/Channel/create-channel-message-actions';
 import { createDeleteMessageConfirmation } from '@channel/Channel/create-delete-message-confirmation';
 import { createMessageEditor } from '@channel/Channel/create-message-editor';
@@ -110,7 +111,7 @@ export function MessageThread(
       fireAndForget(
         reportGuestMutation(
           transport.remove({ parent: input.parent, id: input.messageID }),
-          'Failed to delete message'
+          t('appMessages.messageDeleteFailed')
         ),
         'message-thread'
       );
@@ -132,7 +133,7 @@ export function MessageThread(
               id: input.messageID,
               content: input.content,
             }),
-            'Failed to update message'
+            t('appMessages.messageUpdateFailed')
           ),
           'message-thread'
         );
@@ -174,7 +175,7 @@ export function MessageThread(
               emoji: input.emoji,
               add: true,
             }),
-            'Failed to add reaction'
+            t('appMessages.reactionAddFailed')
           ),
           'message-thread'
         );
@@ -192,7 +193,7 @@ export function MessageThread(
               emoji: input.emoji,
               add: false,
             }),
-            'Failed to remove reaction'
+            t('appMessages.reactionRemoveFailed')
           ),
           'message-thread'
         );
@@ -215,7 +216,7 @@ export function MessageThread(
   registerHotkey({
     scopeId,
     hotkey: 'enter',
-    description: 'Reply to comment',
+    description: () => t('uiControls.replyToComment'),
     condition: () =>
       !!props.keyboardActive &&
       props.canWrite &&
@@ -365,8 +366,8 @@ export function MessageThreadById(
             }
           >
             {missing()
-              ? 'This thread is unavailable.'
-              : 'Could not load thread.'}
+              ? t('uiControls.threadUnavailable')
+              : t('uiControls.threadLoadFailed')}
           </MessageLoadError>
         </Show>
       }

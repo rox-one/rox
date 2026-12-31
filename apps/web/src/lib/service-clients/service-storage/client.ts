@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   PdfCoParseSchema as CoParseSchema,
   type PdfCoParse as ICoParse,
@@ -1788,7 +1789,7 @@ export const storageServiceClient = {
         return err([
           {
             code: 'INVALID_RESPONSE' as const,
-            message: 'The server does not support native spreadsheets yet.',
+            message: t('appMessages.nativeSheetsUnsupported'),
           },
         ]);
       }

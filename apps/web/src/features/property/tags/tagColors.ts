@@ -4,7 +4,9 @@ export const TAG_COLORS = COLOR_PALETTE.map(({ color }) => color);
 
 export const DEFAULT_TAG_COLOR: string = COLOR_PALETTE[11].color;
 
-export const TAG_COLOR_OPTIONS = COLOR_PALETTE.map(({ color, name }) => ({
+/** `name` is the English name the tag tools use; people read `appearance.<key>`. */
+export const TAG_COLOR_OPTIONS = COLOR_PALETTE.map(({ key, color, name }) => ({
+  key,
   color,
   name,
 }));

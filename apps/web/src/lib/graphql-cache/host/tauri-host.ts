@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { MutationInspection } from '../protocol';
 
 /**
@@ -240,18 +241,13 @@ function withRequestDeadline<T>(
   return Promise.race([operation, deadline]).finally(() => clearTimeout(timer));
 }
 
-const DRAFTS_NEED_UPDATE =
-  'Update Rox to sync drafts saved on this device. Your queued drafts are preserved until the app is updated.';
-const CACHE_NEEDS_UPDATE =
-  'Update Rox to use the local cache on this device. Until the app is updated, drafts saved here do not sync, and queued drafts are preserved.';
-
 /**
  * The installed native app is older than this OTA bundle and lacks a cache
  * command it needs. OTA updates cannot add Rust commands, so only an app
  * update helps; the bundle runs uncached until then.
  */
 export class NativeCacheUpgradeRequiredError extends Error {
-  constructor(message: string = DRAFTS_NEED_UPDATE) {
+  constructor(message: string = t('appMessages.draftsNeedUpdate')) {
     super(message);
     this.name = 'NativeCacheUpgradeRequiredError';
   }
@@ -747,7 +743,9 @@ export function createTauriCacheHost(options: TauriHostOptions): CacheHost {
       );
     } catch (error) {
       if (isMissingCommand(error, INIT_COMMAND)) {
-        throw new NativeCacheUpgradeRequiredError(CACHE_NEEDS_UPDATE);
+        throw new NativeCacheUpgradeRequiredError(
+          t('appMessages.cacheNeedsUpdate')
+        );
       }
       throw error;
     }
@@ -765,7 +763,9 @@ export function createTauriCacheHost(options: TauriHostOptions): CacheHost {
       await span.run(currentAuthority);
     } catch (error) {
       if (isMissingCommand(error, 'graphql_cache_current_authority')) {
-        throw new NativeCacheUpgradeRequiredError(CACHE_NEEDS_UPDATE);
+        throw new NativeCacheUpgradeRequiredError(
+          t('appMessages.cacheNeedsUpdate')
+        );
       }
       throw error;
     }

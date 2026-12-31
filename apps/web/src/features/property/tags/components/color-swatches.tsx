@@ -28,11 +28,11 @@ export function ColorSwatches(props: {
     >
       <For each={TAG_COLOR_OPTIONS}>
         {(option) => (
-          <Tooltip label={option.name}>
+          <Tooltip label={t(`appearance.${option.key}`)}>
             <button
               type="button"
               role="radio"
-              aria-label={option.name}
+              aria-label={t(`appearance.${option.key}`)}
               aria-checked={selected() === option.color}
               disabled={props.disabled}
               onClick={() => props.onChange(option)}

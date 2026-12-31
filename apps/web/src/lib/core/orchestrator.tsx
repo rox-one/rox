@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { Location } from '@solidjs/router';
 import type { Mutex } from 'async-mutex';
 import {
@@ -484,7 +485,7 @@ export function createBlockOrchestrator(): BlockOrchestrator {
       if (mounted) {
         return (
           <div class="flex size-full items-center justify-center text-sm text-ink-muted">
-            Content already open.
+            {t('uiControls.contentAlreadyOpen')}
           </div>
         );
       }

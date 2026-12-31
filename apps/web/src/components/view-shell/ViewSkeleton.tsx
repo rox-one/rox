@@ -95,7 +95,7 @@ function Sidebar(props: {
       {props.children ?? (
         <ViewSidebar.Content class="overflow-hidden">
           <Rows
-            label={`Loading ${props.title}`}
+            label={t('uiControls.loadingNamed', { title: props.title })}
             class="gap-(--sidebar-row-gap)"
           />
         </ViewSidebar.Content>
@@ -183,7 +183,14 @@ function Main(props: {
         )}
       </Show>
       {props.children ?? (
-        <Rows label={`Loading ${props.title ?? 'view'}`} class="px-2" />
+        <Rows
+          label={
+            props.title
+              ? t('uiControls.loadingNamed', { title: props.title })
+              : t('uiControls.loadingView')
+          }
+          class="px-2"
+        />
       )}
     </ViewShell.Main>
   );

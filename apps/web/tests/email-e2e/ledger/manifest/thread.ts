@@ -1166,7 +1166,7 @@ export const thread = {
       trigger: 'save a reply draft while an attachment upload is unfinished',
       source: [ATTACHMENT_QUERIES],
       toasts: [
-        'src/lib/queries/email/attachment.ts#Attachment upload is unfinished. Retry the upload or remove the file.',
+        'src/lib/queries/email/attachment.ts#appMessages.attachmentUploadUnfinished',
       ],
     },
     {
@@ -1177,7 +1177,7 @@ export const thread = {
       trigger: 'saving draft attachments fails',
       source: [ATTACHMENT_QUERIES],
       toasts: [
-        'src/lib/queries/email/attachment.ts#Failed to save attachments',
+        'src/lib/queries/email/attachment.ts#appMessages.attachmentsSaveFailed',
       ],
     },
     {
@@ -1188,7 +1188,7 @@ export const thread = {
       trigger: 'removing an attachment from a draft fails',
       source: [ATTACHMENT_QUERIES],
       toasts: [
-        'src/lib/queries/email/attachment.ts#Failed to remove draft attachment',
+        'src/lib/queries/email/attachment.ts#appMessages.draftAttachmentRemoveFailed',
       ],
     },
     {
@@ -1199,7 +1199,7 @@ export const thread = {
       trigger: 'forwarding a message when attaching its files fails',
       source: [ATTACHMENT_QUERIES],
       toasts: [
-        'src/lib/queries/email/attachment.ts#Failed to add forwarded attachments',
+        'src/lib/queries/email/attachment.ts#appMessages.forwardedAttachmentsFailed',
       ],
     },
     {
@@ -1210,7 +1210,7 @@ export const thread = {
       trigger: 'removing a forwarded attachment from a draft fails',
       source: [ATTACHMENT_QUERIES],
       toasts: [
-        'src/lib/queries/email/attachment.ts#Failed to remove forwarded attachment',
+        'src/lib/queries/email/attachment.ts#appMessages.forwardedAttachmentRemoveFailed',
       ],
     },
     // SL-36

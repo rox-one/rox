@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { URL_PARAMS as MD_URL_PARAMS } from '@block-md/constants';
 import {
   AssignAgentsMenu,
@@ -142,7 +143,10 @@ export function ThreadBody(props: ThreadBodyProps) {
               parent={parent()}
               flat={props.flatComposer}
               onReady={setDraftInput}
-              input={{ mode: 'reply', placeholder: 'Leave a comment...' }}
+              input={{
+                mode: 'reply',
+                placeholder: t('uiControls.leaveComment'),
+              }}
               onClose={() => context.setActiveThread(null)}
               onEscape={() => context.setActiveThread(null)}
               onSend={async (snapshot) => {
@@ -198,7 +202,7 @@ export function ThreadBody(props: ThreadBodyProps) {
           <Show when={resolved()}>
             <div class="mt-1 flex items-center gap-1.5 text-xs text-success">
               <CheckCircle class="size-3.5 shrink-0" />
-              <span class="flex-1">Resolved</span>
+              <span class="flex-1">{t('uiControls.resolved')}</span>
               <Show when={context.canComment()}>
                 <Button
                   size="xs"
@@ -206,7 +210,7 @@ export function ThreadBody(props: ThreadBodyProps) {
                   onClick={() => setResolved(false)}
                 >
                   <ArrowCounterClockwise class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-                  Reopen
+                  {t('uiControls.reopen')}
                 </Button>
               </Show>
             </div>
@@ -224,7 +228,7 @@ export function ThreadBody(props: ThreadBodyProps) {
                 }}
               >
                 <Check class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-                Resolve
+                {t('uiControls.resolve')}
               </Button>
             </div>
           </Show>
@@ -245,7 +249,7 @@ function ResolvedThreadSummary(props: { comment: Root; onOpen: () => void }) {
     <button
       type="button"
       class="flex w-full min-w-0 items-center gap-2 rounded-lg px-1 py-0.5 text-left text-xs text-ink-extra-muted hover:bg-hover"
-      aria-label="Show resolved comment"
+      aria-label={t('uiControls.showResolved')}
       onClick={(e) => {
         e.stopPropagation();
         props.onOpen();

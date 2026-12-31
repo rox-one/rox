@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { startUiOperation } from '@app/observability/ui-operation';
 import { usePreference } from '@app/preferences/use-preference';
 import {
@@ -506,7 +507,7 @@ function Root(props: ViewShellRootProps) {
       hotkey: 'cmd+.',
       hotkeyToken: TOKENS.workspace.toggleNavigation,
       scopeId: panel.splitHotkeyScope,
-      description: 'Toggle navigation',
+      description: () => t('uiControls.toggleNavigation'),
       condition: () => panel.isPanelActive() && value.aside.canCollapse(),
       runWithInputFocused: true,
       keyDownHandler: () => {
@@ -726,7 +727,7 @@ function AsideHost(props: JSX.HTMLAttributes<HTMLDivElement>) {
         >
           <button
             type="button"
-            aria-label="Close navigation backdrop"
+            aria-label={t('uiControls.closeNavigation')}
             class="absolute inset-0 bg-modal-overlay"
             onClick={ws.aside.collapse}
           />

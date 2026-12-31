@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isPlatform } from '@core/util/platform';
 import { makePersisted } from '@solid-primitives/storage';
 import { Button, Dialog, Surface } from '@ui';
@@ -47,16 +48,15 @@ export function IpadUnsupportedDialog() {
           <div class="flex flex-col gap-4 px-4 py-5">
             <div class="flex flex-col gap-2">
               <Dialog.Title class="text-lg font-semibold text-ink">
-                Optimized for iPhone
+                {t('uiControls.ipadTitle')}
               </Dialog.Title>
               <Dialog.Description class="text-sm leading-5 text-ink-extra-muted">
-                The Rox iOS app is currently built for iPhone. Some parts of the
-                app may feel off on iPad. Full iPad support coming soon.
+                {t('uiControls.ipadDetail')}
               </Dialog.Description>
             </div>
             <div class="flex justify-end">
               <Dialog.CloseButton as={Button} variant="secondary" size="sm">
-                Got it
+                {t('uiControls.gotIt')}
               </Dialog.CloseButton>
             </div>
           </div>

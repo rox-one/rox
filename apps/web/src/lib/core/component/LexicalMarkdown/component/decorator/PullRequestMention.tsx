@@ -416,10 +416,18 @@ function PullRequestPreviewBody(props: { id: string; fallbackLabel?: string }) {
                 {(checks) => (
                   <PreviewStat class="ml-auto">
                     <Show when={checks().passed}>
-                      <span class="text-success">{`${checks().passed} passed`}</span>
+                      <span class="text-success">
+                        {t('uiControls.checksPassed', {
+                          passed: checks().passed ?? 0,
+                        })}
+                      </span>
                     </Show>
                     <Show when={checks().failed}>
-                      <span class="text-failure">{`${checks().failed} failed`}</span>
+                      <span class="text-failure">
+                        {t('uiControls.checksFailed', {
+                          failed: checks().failed ?? 0,
+                        })}
+                      </span>
                     </Show>
                   </PreviewStat>
                 )}

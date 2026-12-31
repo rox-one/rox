@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { safeFetch } from '@core/util/safeFetch';
@@ -159,8 +160,7 @@ export const callServiceClient = {
               if (body?.message === 'Bad request: Invalid channel ID format')
                 return {
                   code: 'MEETINGS_UNAVAILABLE',
-                  message:
-                    'Quick and scheduled calls are not available on this server yet.',
+                  message: t('appMessages.callsUnavailable'),
                 };
             }
             return {

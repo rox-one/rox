@@ -126,7 +126,7 @@ function Header(
             <Show when={!isTouchDevice() && local.search}>
               <Control
                 ref={searchButton}
-                aria-label={local.searchLabel ?? 'Search'}
+                aria-label={local.searchLabel ?? t('common.search')}
                 aria-expanded={searchOpen()}
                 onClick={toggleSearch}
               >
