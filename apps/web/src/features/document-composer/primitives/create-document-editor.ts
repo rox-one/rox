@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { buildConfig } from '@core/component/LexicalMarkdown/builder/MarkdownConfigBuilder';
 import type { MentionLinkResolver } from '@core/component/LexicalMarkdown/plugins/text-paste/textPastePlugin';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -20,7 +21,9 @@ export function createDocumentEditor(options: {
   const tags = options.tags;
   if (tags)
     editor.withTags({
-      applyTargetLabel: 'Document',
+      get applyTargetLabel() {
+        return t('noteEditor.document');
+      },
       isApplied: (tag) => tags.isApplied(tag.optionId),
       onCreate: (tag) => {
         fireAndForget(

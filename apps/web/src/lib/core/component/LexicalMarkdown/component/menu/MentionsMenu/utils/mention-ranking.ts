@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { EntityBucket } from '@core/context/quickAccess';
 import {
   createFreshSearch,
@@ -52,8 +53,9 @@ export const MENTION_RANKING_CONFIG: Record<
 function getMentionName(item: MentionItem): string {
   if (item.kind === 'date') return item.data.displayText;
   if (item.kind === 'group') return item.data.groupAlias;
-  if (item.kind === 'bookingLink' || item.kind === 'calendarEvent')
-    return item.data.title;
+  if (item.kind === 'bookingLink') return item.data.title;
+  if (item.kind === 'calendarEvent')
+    return item.data.title || t('noteEditor.untitledEvent');
   if (
     item.kind === 'externalChat' ||
     item.kind === 'routine' ||
@@ -62,7 +64,7 @@ function getMentionName(item: MentionItem): string {
     return item.data.name;
   if (item.kind === 'extension') return item.data.label;
   if (item.kind === 'databaseRow') {
-    return `${item.data.title || 'Untitled row'} ${item.data.databaseName} ${item.data.tableName}`;
+    return `${item.data.title || t('noteEditor.untitledRow')} ${item.data.databaseName} ${item.data.tableName}`;
   }
   return item.searchText;
 }
@@ -70,7 +72,8 @@ function getMentionName(item: MentionItem): string {
 /** Entity and user search text can add emails or aliases after the name. */
 function getMentionDisplayName(item: MentionItem): string {
   if (item.kind === 'entity' || item.kind === 'user') return item.data.name;
-  if (item.kind === 'databaseRow') return item.data.title || 'Untitled row';
+  if (item.kind === 'databaseRow')
+    return item.data.title || t('noteEditor.untitledRow');
   return getMentionName(item);
 }
 

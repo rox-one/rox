@@ -9,10 +9,12 @@
  * mentions and trailing `!` markers. Filters persist on the list node and dim
  * excluded items in place.
  */
+
 import {
   ListFilterDropdown,
   type ListFilterGroup,
 } from '@app/components/view-shell';
+import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import {
   isTaskEntity,
@@ -247,7 +249,7 @@ export function TaskListBar(props: {
     (): ListFilterGroup<TaskListFilterGroupId, string>[] => [
       {
         id: 'status',
-        label: 'Status',
+        label: t('noteEditor.status'),
         options: STATUS_ORDER.map((status) => ({
           id: status,
           label: STATUS_LABELS[status],
@@ -261,7 +263,7 @@ export function TaskListBar(props: {
       },
       {
         id: 'priority',
-        label: 'Priority',
+        label: t('noteEditor.priority'),
         options: PRIORITY_ORDER.map((priority) => ({
           id: priority,
           label: PRIORITY_LABELS[priority],
@@ -280,8 +282,8 @@ export function TaskListBar(props: {
         ? [
             {
               id: 'assignees' as const,
-              label: 'Assignee',
-              searchPlaceholder: 'Search assignees...',
+              label: t('noteEditor.assignee'),
+              searchPlaceholder: t('noteEditor.searchAssignees'),
               options: [
                 ...assigneeOptions().map((option) => ({
                   id: option.id,
@@ -297,14 +299,14 @@ export function TaskListBar(props: {
                     />
                   ),
                 })),
-                { id: 'unassigned', label: 'Unassigned' },
+                { id: 'unassigned', label: t('noteEditor.unassigned') },
               ],
             },
           ]
         : []),
       {
         id: 'due',
-        label: 'Due date',
+        label: t('noteEditor.dueDate'),
         options: DUE_ORDER.map((due) => ({
           id: due,
           label: DUE_LABELS[due],
@@ -342,7 +344,7 @@ export function TaskListBar(props: {
           )}
         >
           <ListFilterDropdown
-            label="Filter tasks"
+            label={t('noteEditor.filterTasks')}
             open={menuOpen()}
             onOpenChange={setMenuOpen}
             groups={filterGroups()}

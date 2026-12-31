@@ -286,7 +286,7 @@ export default {
   boardUpload: 'Загрузить с устройства',
   boardUploading: 'Изображение загружается',
   boardUploadFailed: 'Не удалось загрузить изображение',
-  boardFull: 'Доска заполнена: {count} элементов',
+  boardFull: 'Доска заполнена: {{count}} элементов',
   outlineActions: 'Действия с блоком',
   outlineEdit: 'Изменить текст',
   outlineInsert: 'Добавить ниже',

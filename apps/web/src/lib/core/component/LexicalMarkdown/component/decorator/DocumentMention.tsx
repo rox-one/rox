@@ -343,7 +343,10 @@ function InlinePreview(props: {
                   data-block-name={props.blockName}
                   data-document-name={props.documentName}
                 >
-                  <Show when={props.documentName} fallback="Unknown">
+                  <Show
+                    when={props.documentName}
+                    fallback={t('noteEditor.unknown')}
+                  >
                     {(name) => name().replaceAll('\n', ' ').trim()}
                   </Show>
                   <MentionAccessories
@@ -438,10 +441,16 @@ function InlinePreview(props: {
         )}
       </Match>
       <Match when={(item() as PreviewItemNoAccess).access === 'no_access'}>
-        <MentionContainer icon={<EyeSlashDuo />} text="No Access" />
+        <MentionContainer
+          icon={<EyeSlashDuo />}
+          text={t('noteEditor.noAccess')}
+        />
       </Match>
       <Match when={(item() as PreviewItemNoAccess).access === 'does_not_exist'}>
-        <MentionContainer icon={<TrashSimple />} text="Deleted" />
+        <MentionContainer
+          icon={<TrashSimple />}
+          text={t('noteEditor.deleted')}
+        />
       </Match>
     </Switch>
   );
@@ -610,14 +619,14 @@ function UnavailableMentionChip(props: {
       fallback={
         <MentionContainer
           icon={<TrashSimple />}
-          text="Deleted"
+          text={t('noteEditor.deleted')}
           collapsed={props.collapsed}
         />
       }
     >
       <MentionContainer
         icon={<EyeSlashDuo />}
-        text="No Access"
+        text={t('noteEditor.noAccess')}
         collapsed={props.collapsed}
       />
     </Show>
@@ -772,7 +781,7 @@ function RoutineLink(props: DocumentMentionProps & { resolvedName?: string }) {
   const name = () =>
     props.documentName?.replaceAll('\n', ' ').trim() ||
     props.resolvedName?.replaceAll('\n', ' ').trim() ||
-    'Routine';
+    t('noteEditor.routine');
   const open = (event: MouseEvent | KeyboardEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -826,7 +835,7 @@ function DatabaseOnlyMention(props: DocumentMentionProps) {
     );
   const detail = useDatabaseDetailQuery(() => props.documentId);
   const name = () =>
-    detail.isSuccess ? detail.data.database.name : 'Database';
+    detail.isSuccess ? detail.data.database.name : t('noteEditor.database');
   const unavailable = (): PreviewItemNoAccess['access'] | undefined => {
     if (!detail.isError) return;
     const error = detail.error;
@@ -858,7 +867,7 @@ function DatabaseOnlyMention(props: DocumentMentionProps) {
           <EntityMentionLink
             documentId={props.documentId}
             blockName="database"
-            name={name() || 'Database'}
+            name={name() || t('noteEditor.database')}
             icon={
               <EntityIcon
                 targetType="database"
@@ -904,8 +913,8 @@ function DatabaseOnlyMention(props: DocumentMentionProps) {
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label="Expand database"
-          tooltip="Expand database"
+          aria-label={t('noteEditor.expandDatabase')}
+          tooltip={t('noteEditor.expandDatabase')}
           on:mousedown={(event) => event.preventDefault()}
           on:click={expand}
         >
@@ -965,12 +974,15 @@ function DatabaseRowLinkMention(
   const isAuthorizing = () => !rowPreview() && detail.isPending;
   const displayName = () => {
     const row = rowPreview();
-    if (row) return row.name.replaceAll('\n', ' ').trim() || 'Untitled row';
+    if (row)
+      return (
+        row.name.replaceAll('\n', ' ').trim() || t('noteEditor.untitledRow')
+      );
     const fallback = detail.isSuccess
       ? detail.data.database.name?.replaceAll('\n', ' ').trim() ||
         props.documentName?.replaceAll('\n', ' ').trim()
       : '';
-    return fallback || 'Database';
+    return fallback || t('noteEditor.database');
   };
   const appearance = () =>
     rowPreview()?.appearance ??
@@ -1133,7 +1145,8 @@ function DatabaseRowMention(props: DocumentMentionProps) {
       <Match when={matches(item(), isDatabaseRowPreviewItem)}>
         {(row) => {
           const displayName = () =>
-            row().name.replaceAll('\n', ' ').trim() || 'Untitled row';
+            row().name.replaceAll('\n', ' ').trim() ||
+            t('noteEditor.untitledRow');
           const contextLabel = () =>
             databaseRowContextLabel(row().databaseName, row().tableName);
           return (
@@ -1226,7 +1239,7 @@ function FormMention(props: DocumentMentionProps) {
         <EntityMentionLink
           documentId={props.documentId}
           blockName="form"
-          name={name() || 'Form'}
+          name={name() || t('noteEditor.form')}
           icon={
             <EntityIcon
               targetType="form"
@@ -1286,7 +1299,7 @@ function ExternalChatMention(props: DocumentMentionProps) {
         <EntityMentionLink
           documentId={props.documentId}
           blockName="external_chat"
-          name={name() || 'External chat'}
+          name={name() || t('noteEditor.externalChat')}
           icon={
             <EntityIcon
               targetType="external_chat"
@@ -1382,10 +1395,10 @@ export function DocumentMentionStatic(props: DocumentMentionProps) {
     );
   }
   const name = () => {
-    if (props.blockName === 'database') return 'Database';
+    if (props.blockName === 'database') return t('noteEditor.database');
     const trimmed = props.documentName?.replaceAll('\n', ' ').trim();
     if (props.blockName === 'routine' || props.blockName === 'automation') {
-      return trimmed || 'Routine';
+      return trimmed || t('noteEditor.routine');
     }
     return trimmed;
   };
@@ -1766,7 +1779,10 @@ function DocumentMentionInner(props: DocumentMentionProps) {
                 </Match>
               </Switch>
             </span>
-            <MentionTooltip show={isSelectedAsNode()} text="Open" />
+            <MentionTooltip
+              show={isSelectedAsNode()}
+              text={t('noteEditor.open')}
+            />
           </span>
         }
         content={

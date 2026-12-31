@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 export type ActivitySession = {
   userId: string;
   startMs: number;
@@ -48,28 +49,35 @@ const ACTIVITY_TIERS = [
   { boundaryMs: 2 * YEAR_MS, maxActiveSpanMs: MONTH_MS },
 ] as const;
 
+/** “3 days ago”, “yesterday”, “last week”, in the interface language. */
+function relative(value: number, unit: Intl.RelativeTimeFormatUnit) {
+  return new Intl.RelativeTimeFormat(formatLocale(), {
+    numeric: 'auto',
+  }).format(-value, unit);
+}
+
 function activityLabel(endMs: number, nowMs: number) {
   const ageMs = Math.max(0, nowMs - endMs);
-  if (ageMs < MINUTE_MS) return 'just now';
+  if (ageMs < MINUTE_MS) return t('noteEditor.justNow');
   if (ageMs < HOUR_MS) {
     const minutes = Math.max(1, Math.floor(ageMs / MINUTE_MS));
-    return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`;
+    return relative(minutes, 'minute');
   }
   if (ageMs < DAY_MS) {
     const hours = Math.max(1, Math.floor(ageMs / HOUR_MS));
-    return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+    return relative(hours, 'hour');
   }
   if (ageMs < WEEK_MS) {
     const days = Math.max(1, Math.floor(ageMs / DAY_MS));
-    return days === 1 ? 'yesterday' : `${days} days ago`;
+    return relative(days, 'day');
   }
   const weeks = Math.max(1, Math.floor(ageMs / WEEK_MS));
   if (ageMs < 8 * WEEK_MS) {
-    return weeks === 1 ? 'last week' : `${weeks} weeks ago`;
+    return relative(weeks, 'week');
   }
 
   const date = new Date(endMs);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(formatLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

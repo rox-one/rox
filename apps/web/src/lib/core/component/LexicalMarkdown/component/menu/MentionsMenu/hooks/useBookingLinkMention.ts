@@ -3,6 +3,7 @@ import type {
   SchedulingProfile,
 } from '@app/features/scheduling/core/types';
 import { schedulingKeys } from '@app/features/scheduling/queries/keys';
+import { t } from '@app/lib/i18n';
 import { throwOnErr } from '@core/util/result';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import { schedulingClient } from '@service-email/scheduling';
@@ -68,7 +69,10 @@ export function useBookingLinkMention(options: UseBookingLinkMentionOptions) {
     if (!shouldFetch()) return [];
     if (!personal.isSuccess) return [];
 
-    const personalLinks = profileBookingLinks(personal.data, 'Personal');
+    const personalLinks = profileBookingLinks(
+      personal.data,
+      t('noteEditor.personal')
+    );
 
     const teamLinks =
       teamName() && teamProfile.isSuccess

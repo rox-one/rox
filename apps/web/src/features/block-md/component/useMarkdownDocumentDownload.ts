@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { getSaveState } from '@core/component/LexicalMarkdown/utils';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -56,7 +57,7 @@ export function useCopyDocumentAsMarkdown() {
       return true;
     } catch (error) {
       console.error('Failed to copy markdown', error);
-      toast.failure('Failed to copy markdown');
+      toast.failure(t('noteEditor.markdownNotCopied'));
       return false;
     }
   });

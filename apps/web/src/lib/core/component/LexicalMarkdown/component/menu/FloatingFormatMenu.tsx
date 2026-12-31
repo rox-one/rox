@@ -89,8 +89,22 @@ type InlineOption = {
 
 // Bold/italic always get their own buttons (cmd+b/i via Lexical rich text).
 const PrimaryInlineOptions: InlineOption[] = [
-  { format: 'bold', icon: TextBold, label: 'Bold', shortcut: 'cmd+b' },
-  { format: 'italic', icon: TextItalic, label: 'Italic', shortcut: 'cmd+i' },
+  {
+    format: 'bold',
+    icon: TextBold,
+    get label() {
+      return t('noteEditor.bold');
+    },
+    shortcut: 'cmd+b',
+  },
+  {
+    format: 'italic',
+    icon: TextItalic,
+    get label() {
+      return t('noteEditor.italic');
+    },
+    shortcut: 'cmd+i',
+  },
 ];
 
 // Markdown-safe inline formats, shown in the "..." menu. Shortcuts mirror the
@@ -99,14 +113,25 @@ const MoreInlineOptions: InlineOption[] = [
   {
     format: 'strikethrough',
     icon: TextStriketrough,
-    label: 'Strikethrough',
+    get label() {
+      return t('noteEditor.strikethrough');
+    },
     shortcut: 'shift+cmd+x',
   },
-  { format: 'code', icon: TextCode, label: 'Inline code', shortcut: 'cmd+e' },
+  {
+    format: 'code',
+    icon: TextCode,
+    get label() {
+      return t('noteEditor.inlineCode');
+    },
+    shortcut: 'cmd+e',
+  },
   {
     format: 'highlight',
     icon: TextHighlight,
-    label: 'Highlight',
+    get label() {
+      return t('noteEditor.highlight');
+    },
     shortcut: 'shift+cmd+h',
   },
 ];
@@ -117,11 +142,25 @@ const ExtendedInlineOptions: InlineOption[] = [
   {
     format: 'underline',
     icon: TextUnderline,
-    label: 'Underline',
+    get label() {
+      return t('noteEditor.underline');
+    },
     shortcut: 'cmd+u',
   },
-  { format: 'superscript', icon: TextSuper, label: 'Superscript' },
-  { format: 'subscript', icon: TextSub, label: 'Subscript' },
+  {
+    format: 'superscript',
+    icon: TextSuper,
+    get label() {
+      return t('noteEditor.superscript');
+    },
+  },
+  {
+    format: 'subscript',
+    icon: TextSub,
+    get label() {
+      return t('noteEditor.subscript');
+    },
+  },
 ];
 
 type ElementOption = {
@@ -131,24 +170,78 @@ type ElementOption = {
 };
 
 const HeadingOptions: ElementOption[] = [
-  { format: 'heading1', icon: TextH1, label: 'Heading 1' },
-  { format: 'heading2', icon: TextH2, label: 'Heading 2' },
-  { format: 'heading3', icon: TextH3, label: 'Heading 3' },
+  {
+    format: 'heading1',
+    icon: TextH1,
+    get label() {
+      return t('slashMenu.heading1');
+    },
+  },
+  {
+    format: 'heading2',
+    icon: TextH2,
+    get label() {
+      return t('slashMenu.heading2');
+    },
+  },
+  {
+    format: 'heading3',
+    icon: TextH3,
+    get label() {
+      return t('slashMenu.heading3');
+    },
+  },
 ];
 
 const ListOptions: ElementOption[] = [
-  { format: 'list-bullet', icon: ListBullets, label: 'Bullet List' },
-  { format: 'list-number', icon: ListNumbers, label: 'Numbered List' },
-  { format: 'list-check', icon: ListChecks, label: 'Checklist' },
+  {
+    format: 'list-bullet',
+    icon: ListBullets,
+    get label() {
+      return t('slashMenu.bulletList');
+    },
+  },
+  {
+    format: 'list-number',
+    icon: ListNumbers,
+    get label() {
+      return t('slashMenu.numberedList');
+    },
+  },
+  {
+    format: 'list-check',
+    icon: ListChecks,
+    get label() {
+      return t('slashMenu.checklist');
+    },
+  },
 ];
 
 // The full block-style list, surfaced through the single "Text" dropdown.
 const BlockOptions: ElementOption[] = [
-  { format: 'paragraph', icon: TextT, label: 'Body' },
+  {
+    format: 'paragraph',
+    icon: TextT,
+    get label() {
+      return t('noteEditor.body');
+    },
+  },
   ...HeadingOptions,
   ...ListOptions,
-  { format: 'code', icon: CodeBlock, label: 'Code' },
-  { format: 'quote', icon: Quote, label: 'Quote' },
+  {
+    format: 'code',
+    icon: CodeBlock,
+    get label() {
+      return t('slashMenu.code');
+    },
+  },
+  {
+    format: 'quote',
+    icon: Quote,
+    get label() {
+      return t('slashMenu.quote');
+    },
+  },
 ];
 
 export function FloatingFormatMenu(props: {
@@ -298,7 +391,7 @@ export function FloatingFormatMenu(props: {
         <Dropdown.Trigger
           variant="ghost"
           size="icon-sm"
-          tooltip="More formatting"
+          tooltip={t('noteEditor.moreFormatting')}
           tabIndex={-1}
         >
           <DotsThreeLarge class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
@@ -324,7 +417,9 @@ export function FloatingFormatMenu(props: {
       const active = BlockOptions.filter((option) =>
         selection()?.elementsInRange?.has(option.format)
       );
-      return active.length === 1 ? active[0].label : 'Text';
+      return active.length === 1
+        ? active[0].label
+        : t('noteEditor.textStyleFallback');
     };
     return (
       <Dropdown open={open()} onOpenChange={setOpen}>
@@ -332,7 +427,7 @@ export function FloatingFormatMenu(props: {
           variant="ghost"
           size="sm"
           class="gap-1"
-          tooltip="Text style"
+          tooltip={t('noteEditor.textStyle')}
           tabIndex={-1}
         >
           {currentLabel()}

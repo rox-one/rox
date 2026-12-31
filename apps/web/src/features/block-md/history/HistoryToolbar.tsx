@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { toast } from '@core/component/Toast/Toast';
 import { formatDate } from '@core/util/date';
@@ -36,7 +37,7 @@ export function HistoryToolbar(props: { onClose: () => void }) {
       insertSplit({ type: 'md', id: copied.documentId }, 'fork');
       history.exit();
     } catch {
-      toast.failure('Failed to fork document');
+      toast.failure(t('noteEditor.forkFailed'));
     }
   };
 
@@ -47,15 +48,15 @@ export function HistoryToolbar(props: { onClose: () => void }) {
         variant="ghost"
         size="icon-sm"
         onClick={props.onClose}
-        aria-label="Close history"
+        aria-label={t('noteEditor.closeHistory')}
       >
         <XIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
       </Button>
       <div class="min-w-0 flex-1">
-        <h2 class="text-sm font-medium">Document history</h2>
+        <h2 class="text-sm font-medium">{t('noteEditor.documentHistory')}</h2>
         <div class="truncate text-xs text-ink-muted">
           {history.isLive()
-            ? 'Current version'
+            ? t('noteEditor.currentVersion')
             : formatDate(history.selectedAt()!, { showTime: true })}
         </div>
       </div>
@@ -65,7 +66,7 @@ export function HistoryToolbar(props: { onClose: () => void }) {
         onClick={() => history.enter()}
         disabled={history.isLive()}
       >
-        Current version
+        {t('noteEditor.currentVersion')}
       </Button>
       <Button
         variant="secondary"
@@ -79,7 +80,9 @@ export function HistoryToolbar(props: { onClose: () => void }) {
         }
       >
         <GitFork class="size-3.5 shrink-0" />
-        {forkDocument.isPending ? 'Forking…' : 'Fork'}
+        {forkDocument.isPending
+          ? t('noteEditor.forking')
+          : t('noteEditor.fork')}
       </Button>
     </div>
   );

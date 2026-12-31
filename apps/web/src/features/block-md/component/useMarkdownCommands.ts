@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ACTIONS } from '@core/component/LexicalMarkdown/plugins/actions/actions';
 import { createHotkeyGroup, registerHotkey } from '@core/hotkey/hotkeys';
 import type { HotkeyToken } from '@core/hotkey/tokens';
@@ -31,55 +32,71 @@ const INLINE_FORMATS: InlineFormatDef[] = [
   {
     token: TOKENS.md.bold,
     format: 'bold',
-    description: 'Bold',
+    get description() {
+      return t('noteEditor.bold');
+    },
     icon: TextBold,
     hotkey: 'cmd+b',
   },
   {
     token: TOKENS.md.italic,
     format: 'italic',
-    description: 'Italic',
+    get description() {
+      return t('noteEditor.italic');
+    },
     icon: TextItalic,
     hotkey: 'cmd+i',
   },
   {
     token: TOKENS.md.underline,
     format: 'underline',
-    description: 'Underline',
+    get description() {
+      return t('noteEditor.underline');
+    },
     icon: TextUnderline,
     hotkey: 'cmd+u',
   },
   {
     token: TOKENS.md.strikethrough,
     format: 'strikethrough',
-    description: 'Strikethrough',
+    get description() {
+      return t('noteEditor.strikethrough');
+    },
     icon: TextStrikethrough,
     hotkey: 'shift+cmd+x',
   },
   {
     token: TOKENS.md.highlight,
     format: 'highlight',
-    description: 'Highlight',
+    get description() {
+      return t('noteEditor.highlight');
+    },
     icon: TextHighlight,
     hotkey: 'shift+cmd+h',
   },
   {
     token: TOKENS.md.inlineCode,
     format: 'code',
-    description: 'Inline code',
+    get description() {
+      return t('noteEditor.inlineCode');
+    },
     icon: TextCode,
     hotkey: 'cmd+e',
   },
   {
     token: TOKENS.md.superscript,
     format: 'superscript',
-    description: 'Superscript',
+    get description() {
+      return t('noteEditor.superscript');
+    },
     icon: TextSuper,
   },
   {
     token: TOKENS.md.subscript,
     format: 'subscript',
-    description: 'Subscript',
+    get description() {
+      return t('noteEditor.subscript');
+    },
     icon: TextSub,
   },
 ];
@@ -139,7 +156,7 @@ export function registerMarkdownCommands(
       ...shared,
       hotkeyToken: def.token,
       hotkey: def.hotkey,
-      description: def.description,
+      description: () => def.description,
       icon: def.icon,
       proxiedHotkey: !!def.hotkey,
       keyDownHandler: () => {

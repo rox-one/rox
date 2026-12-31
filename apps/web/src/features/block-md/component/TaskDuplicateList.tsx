@@ -119,7 +119,7 @@ function SimilarTasksInner(props: {
             )}
           />
           <CopyIcon class="size-3.5 shrink-0" />
-          <span>Similar Tasks</span>
+          <span>{t('noteEditor.similarTasks')}</span>
         </button>
         <Show when={expanded()}>
           <TagSetsQueryProvider>

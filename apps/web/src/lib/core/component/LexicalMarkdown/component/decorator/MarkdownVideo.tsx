@@ -49,10 +49,18 @@ import { ResizeHandle } from './ResizeHandle';
 type VideoState = 'loading' | 'ok' | 'error';
 
 const VideoErrors = {
-  UNAUTHORIZED: 'You do not have access to this video.',
-  MISSING: 'This video does not exist.',
-  GONE: 'This video has been deleted.',
-  FALLBACK: 'This video could not be found.',
+  get UNAUTHORIZED() {
+    return t('noteEditor.videoNoAccess');
+  },
+  get MISSING() {
+    return t('noteEditor.videoMissing');
+  },
+  get GONE() {
+    return t('noteEditor.videoDeleted');
+  },
+  get FALLBACK() {
+    return t('noteEditor.videoNotFound');
+  },
 } as const;
 type VideoError = keyof typeof VideoErrors;
 
@@ -206,7 +214,7 @@ export function MarkdownVideo(props: VideoDecoratorProps) {
           ([key]) => {
             if (key !== props.key) return false;
             setUploading(false);
-            toast.failure('Failed to upload video');
+            toast.failure(t('noteEditor.videoUploadFailed'));
             return true;
           },
           COMMAND_PRIORITY_LOW
@@ -359,7 +367,7 @@ export function MarkdownVideo(props: VideoDecoratorProps) {
         <Show when={uploading() && state() !== 'error'}>
           <div class="absolute flex gap-2 top-2 left-2 justify-center items-center p-2">
             <Spinner size="sm" decorative />
-            Saving Video...
+            {t('noteEditor.videoSaving')}
           </div>
         </Show>
 

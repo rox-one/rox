@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { peerAuthorId } from './author';
 import { SYSTEM_AUTHOR_ID, userLabel } from './utils';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('peerAuthorId', () => {
   it('attributes a peer an agent registered to the agent', () => {

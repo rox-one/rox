@@ -1,4 +1,5 @@
 import { DocumentOutline } from '@app/components/DocumentOutline';
+import { t } from '@app/lib/i18n';
 import {
   FOLDED_BLOCK_CLASS,
   REVEAL_NODE_COMMAND,
@@ -263,7 +264,7 @@ export function MarkdownOutline(props: {
 
   return (
     <DocumentOutline
-      label="Document outline"
+      label={t('noteEditor.documentOutline')}
       items={props.outline.headings()}
       activeKeys={visibleHeadingKeys()}
       viewportHeight={viewportCenter() * 2}

@@ -114,6 +114,7 @@ import mobile from './ru/mobile';
 import modelPicker from './ru/model-picker';
 import myBots from './ru/my-bots';
 import nav from './ru/nav';
+import noteEditor from './ru/note-editor';
 import notificationText from './ru/notification-text';
 import notificationsInbox from './ru/notifications-inbox';
 import officeTools from './ru/office-tools';
@@ -214,6 +215,7 @@ export default {
   crmExtra,
   fileViewers,
   formEditor,
+  noteEditor,
   officeTools,
   presentationEditor,
   presentationShapes,

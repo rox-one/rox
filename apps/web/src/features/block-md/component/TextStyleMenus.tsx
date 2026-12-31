@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { TextStyleState } from '@core/component/LexicalMarkdown/plugins/text-style/textStyle';
 import {
   SET_ALIGNMENT_COMMAND,
@@ -45,13 +46,27 @@ export type MenuFocus = {
 };
 
 const COLOR_LABELS: Record<TextColorToken | HighlightColorToken, string> = {
-  gray: 'Gray',
-  red: 'Red',
-  yellow: 'Yellow',
-  green: 'Green',
-  blue: 'Blue',
-  pink: 'Pink',
-  purple: 'Purple',
+  get gray() {
+    return t('noteEditor.gray');
+  },
+  get red() {
+    return t('noteEditor.red');
+  },
+  get yellow() {
+    return t('noteEditor.yellow');
+  },
+  get green() {
+    return t('noteEditor.green');
+  },
+  get blue() {
+    return t('noteEditor.blue');
+  },
+  get pink() {
+    return t('noteEditor.pink');
+  },
+  get purple() {
+    return t('noteEditor.purple');
+  },
 };
 
 /** The yellow highlight has no stored style value; its swatch still needs one. */
@@ -117,8 +132,8 @@ export function ColorMenu(props: TextStyleMenuProps) {
       <Dropdown.Trigger
         variant="ghost"
         size="sm"
-        aria-label="Text color and highlight"
-        tooltip={{ content: 'Color', shortcut: 'shift+cmd+h' }}
+        aria-label={t('noteEditor.textColor')}
+        tooltip={{ content: t('noteEditor.color'), shortcut: 'shift+cmd+h' }}
         disabled={props.disabled}
         class="gap-0.5 px-1.5"
       >
@@ -140,9 +155,11 @@ export function ColorMenu(props: TextStyleMenuProps) {
         {...props.focus}
       >
         <Dropdown.Group>
-          <Dropdown.GroupLabel>Text</Dropdown.GroupLabel>
+          <Dropdown.GroupLabel>
+            {t('noteEditor.textStyleFallback')}
+          </Dropdown.GroupLabel>
           <ColorRow
-            label="Default"
+            label={t('noteEditor.colorDefault')}
             checked={color() === null}
             swatch={<Swatch class="bg-ink" />}
             onSelect={() => setColor(null)}
@@ -159,9 +176,11 @@ export function ColorMenu(props: TextStyleMenuProps) {
           </For>
         </Dropdown.Group>
         <Dropdown.Group>
-          <Dropdown.GroupLabel>Highlight</Dropdown.GroupLabel>
+          <Dropdown.GroupLabel>
+            {t('noteEditor.highlightColor')}
+          </Dropdown.GroupLabel>
           <ColorRow
-            label="None"
+            label={t('noteEditor.colorNone')}
             checked={highlight() === null}
             swatch={<Swatch class="border border-ink/30" />}
             onSelect={() => setHighlight(null)}
@@ -190,14 +209,30 @@ type AlignOption = {
 };
 
 const ALIGN_OPTIONS: AlignOption[] = [
-  { value: 'left', label: 'Left', icon: AlignLeft, shortcut: 'shift+cmd+l' },
+  {
+    value: 'left',
+    get label() {
+      return t('noteEditor.alignLeft');
+    },
+    icon: AlignLeft,
+    shortcut: 'shift+cmd+l',
+  },
   {
     value: 'center',
-    label: 'Center',
+    get label() {
+      return t('noteEditor.alignCenter');
+    },
     icon: AlignCenter,
     shortcut: 'shift+cmd+e',
   },
-  { value: 'right', label: 'Right', icon: AlignRight, shortcut: 'shift+cmd+r' },
+  {
+    value: 'right',
+    get label() {
+      return t('noteEditor.alignRight');
+    },
+    icon: AlignRight,
+    shortcut: 'shift+cmd+r',
+  },
 ];
 
 /**
@@ -214,9 +249,11 @@ export function AlignMenu(props: TextStyleMenuProps) {
       <Dropdown.Trigger
         variant="ghost"
         size="sm"
-        aria-label="Align"
+        aria-label={t('noteEditor.align')}
         tooltip={{
-          content: `Align ${current().label.toLowerCase()}`,
+          content: t('noteEditor.alignCurrent', {
+            side: current().label.toLowerCase(),
+          }),
           shortcut: current().shortcut,
         }}
         disabled={props.disabled || alignment() === null}

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { type PortalScope, ScopedPortal } from '@core/component/ScopedPortal';
 import { MenuScrollArea } from '@core/component/ScrollArea';
 import clickOutside from '@core/directive/clickOutside';
@@ -324,8 +325,8 @@ export function FloatingGifMenu(
                 readOnly={uploading()}
                 value={searchTerm()}
                 onInput={(event) => updateSearch(event.currentTarget.value)}
-                placeholder="Search KLIPY"
-                aria-label="Search GIFs"
+                placeholder={t('noteEditor.searchKlipy')}
+                aria-label={t('noteEditor.searchGifs')}
               />
               <InputGroup.Addon align="inline-start">
                 <MagnifyingGlassIcon aria-hidden="true" />
@@ -339,19 +340,19 @@ export function FloatingGifMenu(
               <Switch>
                 <Match when={gifs.error}>
                   <div class="flex h-full flex-col items-center justify-center gap-1 text-sm text-ink-muted">
-                    Couldn't load GIFs
+                    {t('noteEditor.gifsFailed')}
                     <button
                       type="button"
                       class="text-xs text-accent"
                       onClick={() => refetch()}
                     >
-                      Try again
+                      {t('noteEditor.tryAgain')}
                     </button>
                   </div>
                 </Match>
                 <Match when={gifs.loading && gifList().length === 0}>
                   <Skeleton.Root
-                    label="Loading GIFs"
+                    label={t('noteEditor.loadingGifs')}
                     class="grid grid-cols-2 auto-rows-28 gap-1.5 p-1"
                   >
                     <Skeleton.Box class="size-full" />
@@ -362,7 +363,7 @@ export function FloatingGifMenu(
                 </Match>
                 <Match when={gifList().length === 0}>
                   <div class="flex h-full items-center justify-center text-sm text-ink-muted">
-                    No GIFs found
+                    {t('noteEditor.noGifs')}
                   </div>
                 </Match>
                 <Match when={true}>
@@ -402,14 +403,14 @@ export function FloatingGifMenu(
 
             <div class="flex items-center justify-between gap-2 px-1">
               <div class="text-xs text-ink-muted" aria-live="polite">
-                <Show when={uploading()}>Uploading GIF…</Show>
+                <Show when={uploading()}>{t('noteEditor.gifUploading')}</Show>
                 <Show when={uploadError()}>
-                  <span role="alert">Couldn't insert GIF. Try again.</span>
+                  <span role="alert">{t('noteEditor.gifNotInserted')}</span>
                 </Show>
               </div>
               <PoweredByKlipy
                 class="h-2.5 w-auto text-ink-extra-muted"
-                aria-label="Powered by KLIPY"
+                aria-label={t('noteEditor.klipy')}
               />
             </div>
           </Surface>

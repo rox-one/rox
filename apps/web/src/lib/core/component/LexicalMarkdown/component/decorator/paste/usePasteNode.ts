@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import {
   $convertPasteToText,
@@ -55,7 +56,7 @@ export function usePasteNode(props: PasteNodeDecoratorProps) {
       return true;
     } catch (e) {
       console.error('Failed to copy pasted text to clipboard', e);
-      toast.failure('Could not copy text');
+      toast.failure(t('noteEditor.textNotCopied'));
       return false;
     }
   };

@@ -1,4 +1,5 @@
 import type { TemplateContents } from '@app/features/templates/core/contents';
+import { t } from '@app/lib/i18n';
 import type { createTaskComposerProperties } from '@block-md/util/taskComposerProperties';
 import { buildConfig } from '@core/component/LexicalMarkdown/builder/MarkdownConfigBuilder';
 import { $removeNodeAndRestoreSelection } from '@core/component/LexicalMarkdown/plugins/shared/removeNodeAndRestoreSelection';
@@ -69,7 +70,9 @@ export function createTaskBodyEditor(options: {
     .withAppLinkResolver(options.resolveAppLink)
     .withMentions()
     .withTags({
-      applyTargetLabel: 'Task',
+      get applyTargetLabel() {
+        return t('noteEditor.task');
+      },
       isApplied: (tag) => options.tags.isApplied(tag.optionId),
       onCreate: (tag) =>
         fireAndForget(

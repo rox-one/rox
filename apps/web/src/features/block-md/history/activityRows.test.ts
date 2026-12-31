@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { type ActivitySession, buildActivityRows } from './activityRows';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;

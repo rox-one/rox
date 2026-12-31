@@ -76,9 +76,9 @@ export function HistoryOverlay(props: {
   };
 
   const authorTagLabel = (name: string, status: DiffStatus | undefined) => {
-    if (status === 'delete') return `Deleted by ${name}`;
-    if (status === 'insert') return `Added by ${name}`;
-    return `Edited by ${name}`;
+    if (status === 'delete') return t('noteEditor.deletedBy', { name });
+    if (status === 'insert') return t('noteEditor.addedBy', { name });
+    return t('noteEditor.editedBy', { name });
   };
 
   return (

@@ -40,7 +40,7 @@ export function HistoryWorkspace(props: ParentProps) {
       </div>
       <Show when={visible()}>
         <section
-          aria-label="Document history"
+          aria-label={t('noteEditor.documentHistory')}
           tabIndex={-1}
           class="absolute inset-0 z-modal flex min-h-0 min-w-0 flex-col bg-panel text-ink motion-safe:animate-[dialog-overlay-open_100ms_ease-out]"
           onKeyDown={(event) => {
@@ -58,7 +58,7 @@ export function HistoryWorkspace(props: ParentProps) {
                 <ScrollArea.Viewport
                   tabIndex={0}
                   role="region"
-                  aria-label="Version preview"
+                  aria-label={t('noteEditor.versionPreview')}
                   class="h-full flex-auto outline-none focus-visible:ring focus-visible:ring-inset focus-visible:ring-accent"
                 >
                   <div>
@@ -80,7 +80,7 @@ export function HistoryWorkspace(props: ParentProps) {
               </ScrollArea.Root>
             </section>
             <aside
-              aria-label="History timeline and sessions"
+              aria-label={t('noteEditor.historyTimeline')}
               class="flex min-h-0 w-80 max-w-[45%] shrink-0 flex-col border-l border-edge-muted"
             >
               <Show
@@ -99,19 +99,22 @@ export function HistoryWorkspace(props: ParentProps) {
                   when={!history.error()}
                   fallback={
                     <p role="alert" class="p-4 text-sm text-ink-muted">
-                      Couldn't load history. Close and reopen history to try
-                      again.
+                      {t('noteEditor.historyFailed')}
                     </p>
                   }
                 >
                   <Show
                     when={history.sessions().length > 0}
                     fallback={
-                      <p class="p-4 text-sm text-ink-muted">No history yet</p>
+                      <p class="p-4 text-sm text-ink-muted">
+                        {t('noteEditor.historyEmpty')}
+                      </p>
                     }
                   >
                     <div class="shrink-0 border-b border-edge-muted p-4 pb-6">
-                      <h3 class="mb-4 text-xs text-ink-muted">Timeline</h3>
+                      <h3 class="mb-4 text-xs text-ink-muted">
+                        {t('noteEditor.timeline')}
+                      </h3>
                       <HistoryScrubber compact />
                     </div>
                     <div class="min-h-0 flex-1">
@@ -120,7 +123,7 @@ export function HistoryWorkspace(props: ParentProps) {
                           <div>
                             <div class="p-3">
                               <h3 class="px-2 text-xs text-ink-muted">
-                                Sessions
+                                {t('noteEditor.sessions')}
                               </h3>
                               <HistorySessionList
                                 sessions={history.sessions()}

@@ -92,7 +92,9 @@ export function useMarkdownDocumentTools() {
       ? ([
           {
             group: 'sharing' as const,
-            label: 'Copy Branch Name',
+            get label() {
+              return t('noteEditor.copyBranchName');
+            },
             icon: GitBranch,
             action: copyBranchName,
             copy: true,
@@ -103,7 +105,9 @@ export function useMarkdownDocumentTools() {
       ? ([
           {
             group: 'sharing' as const,
-            label: 'Copy as markdown',
+            get label() {
+              return t('noteEditor.copyAsMarkdown');
+            },
             icon: Copy,
             action: copyAsMarkdown,
             copy: true,
@@ -112,7 +116,9 @@ export function useMarkdownDocumentTools() {
       : []),
     {
       group: 'file',
-      label: 'Download',
+      get label() {
+        return t('noteEditor.download');
+      },
       icon: Download,
       action: downloadAsMarkdownText,
     },
@@ -123,7 +129,7 @@ export function useMarkdownDocumentTools() {
   const actions = {
     history: {
       group: 'file',
-      label: 'History',
+      label: () => t('noteEditor.history'),
       icon: ClockCounterClockwise,
       condition: () => isFeatureEnabled(enableHistoryComponent),
       action: () => history.enter(),
@@ -162,12 +168,12 @@ export function useMarkdownDocumentTools() {
       action: () => setMarkdownGuideMode((guide) => !guide),
     },
     askMacro: {
-      label: 'Ask Rox',
+      label: () => t('entityActions.askRox'),
       icon: ChatWithAgentIcon,
       action: () => openChatWithAgent(chatEntity()),
     },
     codeActions: {
-      label: 'Code Actions',
+      label: () => t('noteEditor.codeActions'),
       icon: TerminalWindowIcon,
       action: () => {},
       condition: () => isTask,
@@ -175,7 +181,7 @@ export function useMarkdownDocumentTools() {
     },
     share: {
       group: 'sharing',
-      label: 'Share',
+      label: () => t('noteEditor.shareDocument'),
       icon: IconLink,
       action: openShare,
       focusTarget: getShareDrawerRecipientInput,

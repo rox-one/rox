@@ -16,11 +16,11 @@ import {
 } from '@core/messages/message-transport';
 import { getDisplayName, tryRoxId } from '@core/user';
 import { openInNewSplitForMention } from '@core/util/openInNewSplit';
-import type { ReplyTargetDecoratorProps } from '@rox-one/lexical-core';
 import { useBotsQuery } from '@queries/bots/bots';
 import { useChannelBotsQuery } from '@queries/channel/channel-bots';
 import { getBotDisplayName } from '@queries/messages/message-sender';
 import { useDocumentMetadataQuery } from '@queries/storage/document-metadata';
+import type { ReplyTargetDecoratorProps } from '@rox-one/lexical-core';
 import { createCallback } from '@solid-primitives/rootless';
 import { Skeleton } from '@ui/components/Skeleton';
 import { Show, useContext } from 'solid-js';
@@ -160,7 +160,10 @@ export function ReplyTarget(props: ReplyTargetDecoratorProps) {
         </Show>
       }
       text={props.displayText}
-      ariaLabel={`Replying to ${senderName()}: ${props.displayText}`}
+      ariaLabel={t('noteEditor.replyingToPerson', {
+        name: senderName(),
+        text: props.displayText,
+      })}
       disabled={!target()}
       onClick={openTarget}
       buttonAttrs={{

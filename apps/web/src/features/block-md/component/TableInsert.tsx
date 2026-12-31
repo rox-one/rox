@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { INSERT_TABLE_COMMAND } from '@lexical/table';
 import { createCallback } from '@solid-primitives/rootless';
 import { Button } from '@ui';
@@ -165,7 +166,7 @@ export function TableInsert(
           disabled={!rows() || !cols()}
           onClick={() => handleInsertTable(rows() ?? 0, cols() ?? 0)}
         >
-          Insert Table
+          {t('noteEditor.insertTable')}
         </Button>
       </div>
     </div>

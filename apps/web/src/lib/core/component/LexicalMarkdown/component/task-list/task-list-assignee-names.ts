@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { canonicalContactUserId } from '@queries/contacts/contact-user-id';
 import { MAX_CONTACT_LOOKUP } from '@queries/contacts/lookup';
 import { createContactResolution } from '@queries/contacts/lookup-query';
@@ -50,5 +51,6 @@ export function useTaskListAssigneeNames(
           .map((user) => [user.id, user.name ?? user.email])
       )
   );
-  return (id: string) => names().get(id.toLowerCase()) ?? 'Unknown';
+  return (id: string) =>
+    names().get(id.toLowerCase()) ?? t('noteEditor.unknownPerson');
 }

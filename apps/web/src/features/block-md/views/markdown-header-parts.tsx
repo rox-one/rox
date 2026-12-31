@@ -1,4 +1,5 @@
 import { AskMacroButton } from '@app/features/chat/ChatWithAgentButton';
+import { t } from '@app/lib/i18n';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
 import { SidePanel } from '@components/app/side-panel';
 import { Show } from 'solid-js';
@@ -20,7 +21,7 @@ export function MarkdownHeaderActions() {
         <Show when={kind() === 'task'}>
           <DispatchAgentButton showPrimaryLabel />
         </Show>
-        <HeaderActionGroup label="Actions">
+        <HeaderActionGroup label={t('noteEditor.actions')}>
           <AskMacroButton
             grouped
             entity={{

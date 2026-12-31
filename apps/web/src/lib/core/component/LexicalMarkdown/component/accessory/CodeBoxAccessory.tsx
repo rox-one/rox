@@ -302,10 +302,12 @@ export function CodeBoxAccessory(props: {
             <div class="flex items-center h-full">
               <Show when={showPreviewToggle()}>
                 <div class="flex items-center gap-2 mr-2">
-                  <div class="text-xs text-ink-extra-muted/50">Preview</div>
+                  <div class="text-xs text-ink-extra-muted/50">
+                    {t('noteEditor.preview')}
+                  </div>
                   <ToggleSwitch
                     size="sm"
-                    label="Preview"
+                    label={t('noteEditor.preview')}
                     labelClass="sr-only"
                     checked={isPreviewMode()}
                     onChange={(enabled) => {
@@ -320,7 +322,7 @@ export function CodeBoxAccessory(props: {
                   variant="ghost"
                   size="icon-sm"
                   class="text-ink-extra-muted/50 hover:text-failure h-full"
-                  tooltip="Delete Code"
+                  tooltip={t('noteEditor.deleteCode')}
                   on:click={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
@@ -334,7 +336,7 @@ export function CodeBoxAccessory(props: {
                 variant="ghost"
                 size="icon-sm"
                 class="text-ink-extra-muted/50 h-full"
-                tooltip="Copy Code"
+                tooltip={t('noteEditor.copyCode')}
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
@@ -408,13 +410,13 @@ function SvgPreview(props: { svgContent: () => string; overlay?: boolean }) {
       <Switch
         fallback={
           <div class="flex items-center justify-center h-full text-failure text-sm">
-            Invalid SVG content
+            {t('noteEditor.svgInvalid')}
           </div>
         }
       >
         <Match when={!props.svgContent().trim()}>
           <div class="flex items-center justify-center h-full text-ink-extra-muted/50 text-sm">
-            No SVG content
+            {t('noteEditor.svgEmpty')}
           </div>
         </Match>
         <Match when={svgImageUrl(props.svgContent(), textColor())}>
@@ -423,7 +425,7 @@ function SvgPreview(props: { svgContent: () => string; overlay?: boolean }) {
               <div class="size-full flex items-center justify-center min-h-0">
                 <img
                   src={url()}
-                  alt="SVG preview"
+                  alt={t('noteEditor.svgPreview')}
                   class="block m-auto max-w-full max-h-full"
                 />
               </div>
@@ -481,10 +483,12 @@ export const StaticCodeBoxAccessory = (props: {
         <div class="flex gap-2 items-center">
           <Show when={showPreviewToggle()}>
             <div class="flex items-center gap-2">
-              <div class={cn('text-xs', textColor())}>Preview</div>
+              <div class={cn('text-xs', textColor())}>
+                {t('noteEditor.preview')}
+              </div>
               <ToggleSwitch
                 size="sm"
-                label="Preview"
+                label={t('noteEditor.preview')}
                 labelClass="sr-only"
                 checked={isPreviewMode()}
                 onChange={setIsPreviewMode}
@@ -495,7 +499,7 @@ export const StaticCodeBoxAccessory = (props: {
             variant="ghost"
             size="icon-sm"
             class="text-ink-extra-muted/50 h-full"
-            tooltip="Copy Code"
+            tooltip={t('noteEditor.copyCode')}
             onClick={(e) => {
               e.stopPropagation();
               e.preventDefault();

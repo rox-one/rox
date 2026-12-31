@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { isMacroAgentId, ROX_AGENT_NAME } from '@core/constant/macroAgent';
 import { getDisplayName, getShownEmail, tryRoxId } from '@core/user';
 import { getHashedPaletteColor } from '@ui/utils/palette';
@@ -24,18 +25,20 @@ export function aiAuthorOnBehalfOf(authorId: string): string | undefined {
 }
 
 export function userLabel(userId: string): string {
-  if (userId === 'unknown') return 'Unknown';
+  if (userId === 'unknown') return t('noteEditor.unknownAuthor');
   if (userId === SYSTEM_AUTHOR_ID) return ROX_AGENT_NAME;
   const onBehalfOf = aiAuthorOnBehalfOf(userId);
-  if (onBehalfOf !== undefined) return `${userLabel(onBehalfOf)} (AI)`;
-  if (isMacroAgentId(userId)) return `${ROX_AGENT_NAME} (AI)`;
+  if (onBehalfOf !== undefined)
+    return t('noteEditor.aiAuthor', { name: userLabel(onBehalfOf) });
+  if (isMacroAgentId(userId))
+    return t('noteEditor.aiAuthor', { name: ROX_AGENT_NAME });
   const id = tryRoxId(userId);
   if (!id) return userId;
   return getShownEmail(id) ?? getDisplayName(id);
 }
 
 export function formatTimestamp(at: Date): string {
-  return at.toLocaleString(undefined, {
+  return at.toLocaleString(formatLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -46,10 +49,12 @@ export function formatTimestamp(at: Date): string {
 
 export function humanizeDuration(ms: number): string {
   const d = ms / 86_400_000;
-  if (d >= 1) return `${Math.round(d)}d`;
+  if (d >= 1) return t('noteEditor.gapDays', { count: Math.round(d) });
   const h = ms / 3_600_000;
-  if (h >= 1) return `${Math.round(h)}h`;
-  return `${Math.max(1, Math.round(ms / 60_000))}m`;
+  if (h >= 1) return t('noteEditor.gapHours', { count: Math.round(h) });
+  return t('noteEditor.gapMinutes', {
+    count: Math.max(1, Math.round(ms / 60_000)),
+  });
 }
 
 export {

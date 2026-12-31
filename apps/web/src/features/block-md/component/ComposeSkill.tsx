@@ -49,7 +49,6 @@ import {
   untrack,
 } from 'solid-js';
 import { EditorSystemMessage } from './EditorSystemMessage';
-import { SKILL_DESCRIPTION_PLACEHOLDER } from './SkillDescriptionField';
 
 function composerTitleNavigationPlugin(
   bodyEditor: Accessor<LexicalEditor | undefined>
@@ -180,7 +179,7 @@ function ComposeSkillTitleEditor(props: {
       />
       <Show when={showPlaceholder()}>
         <div class="pointer-events-none absolute top-1.5 text-xl font-medium text-ink-placeholder">
-          New skill
+          {t('noteEditor.newSkill')}
         </div>
       </Show>
     </div>
@@ -239,11 +238,11 @@ export function ComposeSkill(props: ComposeSkillProps) {
       await navigator.clipboard.writeText(url);
       linkCopied = true;
     } catch {
-      toast.failure('Failed to copy link to clipboard');
+      toast.failure(t('noteEditor.clipboardFailed'));
     }
 
-    toast.success('Skill created', {
-      subtext: linkCopied ? 'Link copied' : undefined,
+    toast.success(t('noteEditor.skillCreated'), {
+      subtext: linkCopied ? t('noteEditor.linkCopied') : undefined,
       dismissStyle: 'icon',
       actions: [
         {
@@ -291,7 +290,7 @@ export function ComposeSkill(props: ComposeSkillProps) {
     setIsCreating(false);
 
     if (!documentId) {
-      toast.failure('Failed to create Skill');
+      toast.failure(t('noteEditor.skillNotCreated'));
       return null;
     }
 
@@ -310,7 +309,7 @@ export function ComposeSkill(props: ComposeSkillProps) {
     if (isCreating()) return;
 
     if (!title().trim()) {
-      setErrorMessage('Please give this skill a name');
+      setErrorMessage(t('noteEditor.skillNeedsName'));
       return;
     }
     const descriptionProblem = skillDescriptionProblem(description());
@@ -350,7 +349,7 @@ export function ComposeSkill(props: ComposeSkillProps) {
   };
 
   onMount(() => {
-    splitPanel.handle.setDisplayName('New skill');
+    splitPanel.handle.setDisplayName(t('noteEditor.newSkill'));
     const container = containerRef();
     if (container) {
       attachHotkeys(container);
@@ -360,7 +359,7 @@ export function ComposeSkill(props: ComposeSkillProps) {
   registerHotkey({
     hotkey: 'cmd+enter',
     scopeId: composeHotkeyScope,
-    description: 'Create skill',
+    description: () => t('noteEditor.createSkillCommand'),
     keyDownHandler: () => {
       handleCreateSkill().catch((error) =>
         Telemetry.error(error, { surface: 'compose-skill' })
@@ -404,7 +403,7 @@ export function ComposeSkill(props: ComposeSkillProps) {
               onMouseDown={handleContinueInSplit}
               disabled={isCreating()}
               tabIndex={-1}
-              tooltip="Continue editing in split"
+              tooltip={t('noteEditor.continueInSplit')}
               size="icon-sm"
             >
               <ArrowsOutIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
@@ -416,7 +415,7 @@ export function ComposeSkill(props: ComposeSkillProps) {
             variant="ghost"
             onMouseDown={handleClose}
             tabIndex={-1}
-            tooltip="Close"
+            tooltip={t('noteEditor.close')}
             size="icon-sm"
           >
             <XIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
@@ -444,8 +443,8 @@ export function ComposeSkill(props: ComposeSkillProps) {
             variant="bare"
             size="sm"
             class="px-0 text-sm text-ink-muted"
-            aria-label="When to use this skill"
-            placeholder={SKILL_DESCRIPTION_PLACEHOLDER}
+            aria-label={t('noteEditor.skillWhen')}
+            placeholder={t('noteEditor.skillWhenPlaceholder')}
             maxLength={300}
             value={description()}
             disabled={isCreating()}
@@ -469,7 +468,9 @@ export function ComposeSkill(props: ComposeSkillProps) {
                 <MarkdownShell
                   config={editorConfig}
                   initialValue={props.initialContent || undefined}
-                  placeholder={props.placeholder ?? 'Add instructions...'}
+                  placeholder={
+                    props.placeholder ?? t('noteEditor.addInstructions')
+                  }
                   portalScope={portalScope()}
                 />
               </div>
@@ -499,7 +500,7 @@ export function ComposeSkill(props: ComposeSkillProps) {
           variant="secondary"
           class="gap-3"
         >
-          Create Skill
+          {t('noteEditor.createSkill')}
           <Hotkey shortcut="cmd+enter" theme="current" />
         </Button>
       </div>

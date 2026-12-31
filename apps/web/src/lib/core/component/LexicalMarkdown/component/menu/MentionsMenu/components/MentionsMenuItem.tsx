@@ -1,5 +1,5 @@
 import { supportsEntityAppearance } from '@app/features/entity-appearance/core/appearance';
-import { DEFAULT_LANGUAGE } from '@app/lib/i18n';
+import { interfaceLanguage, t } from '@app/lib/i18n';
 import { AgentOfflineBadge } from '@core/component/AgentOfflineBadge';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { TaskStatusIcon } from '@core/component/TaskStatusIcon';
@@ -69,15 +69,15 @@ export function MentionsMenuItem(props: {
         detail: data.name && data.name !== data.email ? data.email : undefined,
       }))
       .with({ kind: 'agentSession' }, ({ data }) => ({
-        name: data.name || 'Agent session',
+        name: data.name || t('noteEditor.agentSession'),
         detail: data.bot?.name ? `@${data.bot.name}` : undefined,
       }))
       .with({ kind: 'bookingLink' }, ({ data }) => ({
         name: data.title,
-        detail: `${formatDuration(data.durationMinutes, DEFAULT_LANGUAGE)} · ${data.owner}`,
+        detail: `${formatDuration(data.durationMinutes, interfaceLanguage())} · ${data.owner}`,
       }))
       .with({ kind: 'calendarEvent' }, ({ data }) => ({
-        name: data.title,
+        name: data.title || t('noteEditor.untitledEvent'),
         detail: data.when,
       }))
       .with({ kind: 'extension' }, ({ data }) => ({
@@ -86,7 +86,7 @@ export function MentionsMenuItem(props: {
       }))
 
       .with({ kind: 'databaseRow' }, ({ data }) => ({
-        name: data.title || 'Untitled row',
+        name: data.title || t('noteEditor.untitledRow'),
         detail:
           [data.databaseName, data.tableName].filter(Boolean).join(' · ') ||
           undefined,
@@ -227,7 +227,7 @@ export function MentionsMenuItem(props: {
         </span>
         <Show when={isBotMentionItem(props.item)}>
           <span class="inline-flex shrink-0 items-center rounded-sm bg-hover px-1.5 py-0.5 text-[10px] font-medium leading-none text-ink-muted">
-            Agent
+            {t('noteEditor.agent')}
           </span>
         </Show>
         <Show when={props.offline}>

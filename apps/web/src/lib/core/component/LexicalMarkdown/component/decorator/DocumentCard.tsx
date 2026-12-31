@@ -529,7 +529,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
       return true;
     } catch (e) {
       console.error(e);
-      toast.failure('Could not copy link');
+      toast.failure(t('noteEditor.linkNotCopied'));
       return false;
     }
   };
@@ -559,9 +559,19 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
   // A poll's body keeps the height reserved for it until its form loads.
   const pollBody = () =>
     props.blockName === 'form' ? pollBodyHeight(props.previewData) : undefined;
-  const cardNoun = () => {
-    if (pollBody()) return 'poll';
-    return props.blockName === 'form' ? 'form' : 'item';
+  const unavailableText = (access: 'no_access' | 'does_not_exist') => {
+    const denied = access === 'no_access';
+    if (pollBody())
+      return t(
+        denied ? 'noteEditor.cardNoAccessPoll' : 'noteEditor.cardDeletedPoll'
+      );
+    if (props.blockName === 'form')
+      return t(
+        denied ? 'noteEditor.cardNoAccessForm' : 'noteEditor.cardDeletedForm'
+      );
+    return t(
+      denied ? 'noteEditor.cardNoAccessItem' : 'noteEditor.cardDeletedItem'
+    );
   };
 
   const [previewBoxHeight, setPreviewBoxHeight] = createSignal(
@@ -683,7 +693,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                   <Dropdown.Item onSelect={convertToMention}>
                     <Minimize class="size-4 shrink-0" />
                     <span class="flex-1 truncate">
-                      Convert to Inline Mention
+                      {t('noteEditor.toInlineMention')}
                     </span>
                   </Dropdown.Item>
                 </Show>
@@ -699,7 +709,9 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                   icon={<LinkIcon class="size-4" />}
                   onCopy={handleCopy}
                 >
-                  <span class="flex-1 truncate">Copy Link</span>
+                  <span class="flex-1 truncate">
+                    {t('noteEditor.copyLinkMenu')}
+                  </span>
                 </Dropdown.CopyItem>
                 <Show when={props.blockName === 'task'}>
                   <Dropdown.CopyItem
@@ -708,13 +720,17 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                       copyBranchNameToClipboard(props.item.id, { silent: true })
                     }
                   >
-                    <span class="flex-1 truncate">Copy Branch Name</span>
+                    <span class="flex-1 truncate">
+                      {t('noteEditor.copyBranchName')}
+                    </span>
                   </Dropdown.CopyItem>
                 </Show>
                 <Show when={!isSplitAlreadyOpen()}>
                   <Dropdown.Item onSelect={openInNewSplit}>
                     <SplitIcon class="size-4 shrink-0" />
-                    <span class="flex-1 truncate">Open in New Split</span>
+                    <span class="flex-1 truncate">
+                      {t('noteEditor.openInSplit')}
+                    </span>
                   </Dropdown.Item>
                 </Show>
               </Dropdown.Group>
@@ -722,7 +738,9 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                 <Dropdown.Group>
                   <Dropdown.Item onSelect={deleteCard}>
                     <TrashSimple class="size-4 shrink-0" />
-                    <span class="flex-1 truncate">Delete</span>
+                    <span class="flex-1 truncate">
+                      {t('noteEditor.delete')}
+                    </span>
                   </Dropdown.Item>
                 </Dropdown.Group>
               </Show>
@@ -875,9 +893,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
               role="status"
               class="flex flex-1 items-center justify-center p-4 text-sm text-ink-muted"
             >
-              {item().access === 'no_access'
-                ? `You don’t have access to this ${cardNoun()}`
-                : `This ${cardNoun()} was deleted`}
+              {unavailableText(item().access)}
             </div>
           )}
         </Match>

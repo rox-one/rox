@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DatePicker } from '@core/component/DatePicker';
 import {
   formatMentionLabel,
@@ -136,7 +137,7 @@ export function DateMention(props: DateMentionDecoratorProps) {
         >
           {displayFormat()}
         </span>
-        <MentionTooltip show={isSelectedAsNode()} text="Edit" />
+        <MentionTooltip show={isSelectedAsNode()} text={t('noteEditor.edit')} />
       </span>
 
       <Show when={hovered() && !datePickerOpen()}>

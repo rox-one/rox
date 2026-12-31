@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useMutationState } from '@tanstack/solid-query';
 import { Button } from '@ui';
 import { For, Show } from 'solid-js';
@@ -22,15 +23,17 @@ export function RecoverTaskDrafts(props: {
   return (
     <Show when={props.drafts.length > 0}>
       <div class="border-b border-edge-muted p-3 text-sm">
-        <p>
-          Unconfirmed task drafts are saved on this device. Check Tasks before
-          retrying; a request may have reached the server.
-        </p>
+        <p>{t('noteEditor.draftsNotice')}</p>
         <For each={props.drafts}>
           {(draft) => {
             let text: HTMLSpanElement | undefined;
             const label = () =>
-              `${pending().includes(draft.id) ? 'Creating: ' : 'Recover: '}${draft.draft.title || 'Untitled task'}`;
+              t(
+                pending().includes(draft.id)
+                  ? 'noteEditor.draftCreating'
+                  : 'noteEditor.draftRecover',
+                { title: draft.draft.title || t('noteEditor.untitledTask') }
+              );
             return (
               <Button
                 variant="secondary"

@@ -2,6 +2,7 @@ import {
   QuestionCardSkeleton,
   ValueSkeleton,
 } from '@app/features/database-query/components/answer-skeleton';
+import { t } from '@app/lib/i18n';
 import { lazy } from '@core/util/lazy';
 import {
   $createDatabaseQueryNode,
@@ -165,7 +166,9 @@ export function DatabaseQuery(props: DatabaseQueryDecoratorProps) {
       }
     >
       <QuestionCardSkeleton
-        title={props.title || props.chart?.title || 'Database answer'}
+        title={
+          props.title || props.chart?.title || t('noteEditor.databaseAnswer')
+        }
         displayMode={props.displayMode}
         height={props.height}
         resizable={canEdit()}
@@ -192,7 +195,7 @@ export function DatabaseQuery(props: DatabaseQueryDecoratorProps) {
   );
   const placeholder = () => (
     <span class="mx-0.5 rounded border border-edge-muted bg-hover px-1.5 py-0.5 text-sm text-ink">
-      {props.title || props.chart?.title || 'Database answer'}
+      {props.title || props.chart?.title || t('noteEditor.databaseAnswer')}
     </span>
   );
   return (

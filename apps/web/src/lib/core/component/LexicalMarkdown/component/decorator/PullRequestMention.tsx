@@ -175,7 +175,7 @@ function pullRequestParts(
 }
 
 function fallbackLabel(label: string | undefined): string {
-  return label || 'Pull request';
+  return label || t('noteEditor.pullRequest');
 }
 
 function PullRequestStatusIcon(props: { status: string }) {
@@ -811,7 +811,10 @@ export function PullRequestMention(props: PullRequestMentionDecoratorProps) {
             >
               <PullRequestMentionContent {...props} />
             </span>
-            <MentionTooltip show={isSelectedAsNode()} text="Open" />
+            <MentionTooltip
+              show={isSelectedAsNode()}
+              text={t('noteEditor.open')}
+            />
           </span>
         }
         content={

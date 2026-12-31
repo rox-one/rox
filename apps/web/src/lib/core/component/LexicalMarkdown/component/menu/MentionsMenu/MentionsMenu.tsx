@@ -588,7 +588,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       return [
         {
           id: 'all',
-          label: 'All',
+          label: t('noteEditor.mentionAll'),
           windowKey: peopleWindowKey,
           getData: mobileAllItems,
           // Everything below the people waits with them.
@@ -647,8 +647,8 @@ function MentionsMenuInner(props: MentionsMenuProps) {
         windowKey: peopleWindowKey,
         label:
           props.includeGroups !== false && groups().length > 0
-            ? 'People & Groups'
-            : 'People',
+            ? t('noteEditor.peopleAndGroups')
+            : t('noteEditor.people'),
         getData: mentionUsers,
         getFullCount: () => mentionUsers().length,
         hasMore: userMention.hasMore,
@@ -661,13 +661,13 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'bookingLinks',
-        label: 'Booking Links',
+        label: t('noteEditor.bookingLinks'),
         getData: bookingLinks,
         getFullCount: () => bookingLinks().length,
       },
       {
         id: 'documents',
-        label: 'Documents, Agents, & Tasks',
+        label: t('noteEditor.documentsAgentsTasks'),
         getData: () => docs() ?? [],
         getFullCount: docsMention.totalCount,
         hasMore: docsMention.hasMore,
@@ -676,13 +676,13 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'databaseRows',
-        label: 'Database rows',
+        label: t('noteEditor.databaseRows'),
         getData: databaseRows,
         getFullCount: () => databaseRows().length,
       },
       {
         id: 'channels',
-        label: 'Channels',
+        label: t('noteEditor.channels'),
         getData: () => channels() ?? [],
         getFullCount: channelsMention.totalCount,
         hasMore: channelsMention.hasMore,
@@ -691,19 +691,19 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'externalChats',
-        label: 'WhatsApp chats',
+        label: t('noteEditor.whatsappChats'),
         getData: externalChats,
         getFullCount: () => externalChats().length,
       },
       {
         id: 'routines',
-        label: 'Routines',
+        label: t('noteEditor.routines'),
         getData: routines,
         getFullCount: () => routines().length,
       },
       {
         id: 'agentSessions',
-        label: 'Recent agent sessions',
+        label: t('noteEditor.recentSessions'),
         getData: agentSessions,
         getFullCount: () => agentSessions().length,
       },
@@ -726,7 +726,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'emails',
-        label: 'Emails',
+        label: t('noteEditor.emails'),
         getData: () => emails() ?? [],
         getFullCount: totalEmailCount,
         hasMore: hasMoreEmails,
@@ -735,13 +735,13 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'calendarEvents',
-        label: 'Calendar events',
+        label: t('noteEditor.calendarEvents'),
         getData: calendarEvents,
         getFullCount: () => calendarEvents().length,
       },
       {
         id: 'dates',
-        label: 'Dates',
+        label: t('noteEditor.dates'),
         getData: () => dates() ?? [],
         getFullCount: () => dates()?.length ?? 0,
       },
@@ -750,7 +750,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
     if (props.showOpenTabs) {
       buckets.unshift({
         id: 'openTabs',
-        label: 'Open Tabs',
+        label: t('noteEditor.openTabs'),
         getData: () => openTabs() ?? [],
         getFullCount: () => openTabs()?.length ?? 0,
       });
@@ -1008,9 +1008,9 @@ function MentionsMenuInner(props: MentionsMenuProps) {
 
   const viewAllCategoryLabel = () => {
     const mode = controller.viewAllMode();
-    if (!mode) return 'Items';
+    if (!mode) return t('noteEditor.items');
     const bucket = bucketConfigs().find((b) => b.id === mode);
-    if (!bucket) return 'Items';
+    if (!bucket) return t('noteEditor.items');
     return `${bucket.label} (${bucket.getFullCount()})`;
   };
 
@@ -1233,7 +1233,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
                       <div class="p-0.5 px-1 -my-2 bg-surface text-ink border border-edge-muted rounded-xs text-xs">
                         ←
                       </div>
-                      Back to everything
+                      {t('noteEditor.backToAll')}
                     </button>
                   </div>
                 </div>

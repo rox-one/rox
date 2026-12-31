@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { tryOpenGithubPullRequestExternally } from '@app/preferences/github-pull-request-open';
 import { GithubPullRequestStatusIcon } from '@components/app/side-panel';
 import { useSplitLayout } from '@components/app/split-layout/layout';
@@ -38,7 +38,7 @@ function hasLineChanges(pr: GithubPullRequest): boolean {
 }
 
 function formatLineCount(value: number | null | undefined): string {
-  return (value ?? 0).toLocaleString();
+  return (value ?? 0).toLocaleString(formatLocale());
 }
 
 function lineChangesLabel(pr: GithubPullRequest): string | undefined {
@@ -136,7 +136,9 @@ export function PullRequestPill(props: { pr: GithubPullRequest }): JSX.Element {
         when={foreignEntityId()}
         fallback={
           <a
-            aria-label={`Open GitHub pull request ${pullRequestLabel(props.pr)}`}
+            aria-label={t('noteEditor.openGithubPullRequest', {
+              name: pullRequestLabel(props.pr),
+            })}
             class={PILL_CLASS}
             href={props.pr.url}
             target="_blank"
@@ -149,7 +151,9 @@ export function PullRequestPill(props: { pr: GithubPullRequest }): JSX.Element {
       >
         <button
           type="button"
-          aria-label={`Open pull request ${pullRequestLabel(props.pr)}`}
+          aria-label={t('noteEditor.openPullRequest', {
+            name: pullRequestLabel(props.pr),
+          })}
           class={PILL_CLASS}
           title={pullRequestTitle(props.pr)}
           {...navHandlers}
