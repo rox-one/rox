@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT h.normalized || '@rox.one' AS \"address!\", l.user_profile_id AS id\n            FROM handles h\n            JOIN account_user_links l ON l.account_id = h.account_id\n            WHERE h.normalized = ANY($1)\n              AND h.owner_kind = 'account'\n              AND h.state = 'active'\n            ORDER BY l.is_primary\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "address!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null,
+      false
+    ]
+  },
+  "hash": "ed05433963b97b2729cbc323367b8109a2f61635774c7897ea37ff5f90e66fd0"
+}

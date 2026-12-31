@@ -260,6 +260,14 @@ struct Records {
 }
 
 impl TransferRecords for Records {
+    async fn shown_people(&self, ids: &[String]) -> Result<HashMap<String, String>, TransferError> {
+        Ok(ids
+            .iter()
+            .filter(|id| *id == "macro|jane@example.com")
+            .map(|id| (id.clone(), "jane@rox.one".to_owned()))
+            .collect())
+    }
+
     async fn phone_numbers_enabled(&self) -> Result<bool, CrmError> {
         if self.phone_rollout_unreadable {
             return Err(CrmError::ContactPhonesAvailabilityUnknown);
@@ -910,7 +918,10 @@ async fn an_export_writes_people_as_emails_and_reimports() {
             ("Stage".into(), FieldValue::Labels(vec!["Lead".into()])),
             (
                 "Owner".into(),
-                FieldValue::References(vec!["macro|jane@rox.one".into()]),
+                FieldValue::References(vec![
+                    "macro|jane@example.com".into(),
+                    "macro|guest@example.org".into(),
+                ]),
             ),
             ("Revenue".into(), FieldValue::Number(48000.1234)),
             (
@@ -935,7 +946,7 @@ async fn an_export_writes_people_as_emails_and_reimports() {
     assert_eq!(saved[0].0, "Deals");
     assert_eq!(
         saved[0].1,
-        "Company,Domain,Stage,Owner,Revenue,Proposal,Revenue currency,Contract period\n'=Acme,acme.com,Lead,jane@rox.one,48000.1234,,EUR,2026-11-01T00:00:00Z/2026-11-30T00:00:00Z\n"
+        "Company,Domain,Stage,Owner,Revenue,Proposal,Revenue currency,Contract period\n'=Acme,acme.com,Lead,\"jane@rox.one, guest@example.org\",48000.1234,,EUR,2026-11-01T00:00:00Z/2026-11-30T00:00:00Z\n"
     );
     let table = parse_csv(&saved[0].1).unwrap();
     let rows = record_rows(&table, PipelineRecordType::Company, false).unwrap();

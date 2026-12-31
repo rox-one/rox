@@ -321,6 +321,13 @@ impl CompaniesRepository for InMemoryCompaniesRepo {
         Ok(std::collections::HashMap::new())
     }
 
+    async fn shown_people(
+        &self,
+        _: &[String],
+    ) -> Result<std::collections::HashMap<String, String>, CrmError> {
+        Ok(std::collections::HashMap::new())
+    }
+
     async fn current_member_authority(
         &self,
         _: &str,

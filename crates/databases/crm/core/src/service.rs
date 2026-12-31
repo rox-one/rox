@@ -70,11 +70,19 @@ pub trait CrmService: super::email_privacy::EmailPrivacyService {
         user_id: &str,
     ) -> impl Future<Output = Result<Option<super::companies_repo::CrmMemberAuthority>, CrmError>> + Send;
 
-    /// The account ids behind lowercase sign-in `addresses`, by address. An
-    /// address nobody signs in with is absent.
+    /// The account ids behind lowercase `addresses`, sign-in or Rox ones, by
+    /// address. An address nobody has is absent.
     fn accounts_by_address(
         &self,
         addresses: &[String],
+    ) -> impl Future<Output = Result<std::collections::HashMap<String, String>, CrmError>> + Send;
+
+    /// How others are shown each account in `ids`, by id: its Rox address, or
+    /// the part of its sign-in address before the @ without one. An id no
+    /// account has is absent.
+    fn shown_people(
+        &self,
+        ids: &[String],
     ) -> impl Future<Output = Result<std::collections::HashMap<String, String>, CrmError>> + Send;
 
     /// Current team and effective CRM access for the authenticated viewer.
@@ -1499,6 +1507,14 @@ where
             .await
     }
 
+    #[tracing::instrument(skip_all, fields(people = ids.len()), err)]
+    async fn shown_people(
+        &self,
+        ids: &[String],
+    ) -> Result<std::collections::HashMap<String, String>, CrmError> {
+        self.companies_repository.shown_people(ids).await
+    }
+
     #[tracing::instrument(skip_all, err)]
     async fn current_member_authority(
         &self,
@@ -2661,6 +2677,13 @@ impl CrmService for NoOpCrmService {
     }
 
     async fn accounts_by_address(
+        &self,
+        _: &[String],
+    ) -> Result<std::collections::HashMap<String, String>, CrmError> {
+        Ok(std::collections::HashMap::new())
+    }
+
+    async fn shown_people(
         &self,
         _: &[String],
     ) -> Result<std::collections::HashMap<String, String>, CrmError> {

@@ -4147,6 +4147,13 @@ impl CompaniesRepository for CompaniesRepositoryImpl {
         super::member_access::accounts_by_address(&self.pool, addresses).await
     }
 
+    async fn shown_people(
+        &self,
+        ids: &[String],
+    ) -> Result<std::collections::HashMap<String, String>, CrmError> {
+        super::member_access::shown_people(&self.pool, ids).await
+    }
+
     async fn current_member_authority(
         &self,
         user_id: &str,

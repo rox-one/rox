@@ -239,6 +239,13 @@ pub trait TransferRecords: Send + Sync + 'static {
         domains: &[String],
     ) -> impl Future<Output = Result<std::collections::HashMap<String, Uuid>, TransferError>> + Send;
 
+    /// How others are shown each account in `ids`, by id. An id no account
+    /// has is absent.
+    fn shown_people(
+        &self,
+        ids: &[String],
+    ) -> impl Future<Output = Result<std::collections::HashMap<String, String>, TransferError>> + Send;
+
     /// Create a company named `name` for `domain`.
     fn create_company(
         &self,

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT u.id, COALESCE(shown.address, split_part(u.email, '@', 1)) AS \"shown!\"\n        FROM \"User\" u\n        LEFT JOIN LATERAL (\n            SELECT min(p.address) AS address\n            FROM person_rox_addresses p\n            WHERE p.user_profile_id = u.id\n        ) shown ON TRUE\n        WHERE u.id = ANY($1)\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "shown!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "7f0862e75ddd2733b715f8e82591c33de4d65cf0afbf9d151689c00223cca08c"
+}

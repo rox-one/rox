@@ -98,6 +98,13 @@ impl<Crm: CrmService, Access: EntityAccessService> TransferRecords
             .await?)
     }
 
+    async fn shown_people(
+        &self,
+        ids: &[String],
+    ) -> Result<std::collections::HashMap<String, String>, TransferError> {
+        Ok(self.crm.shown_people(ids).await?)
+    }
+
     async fn create_company(
         &self,
         viewer: &Viewer,
