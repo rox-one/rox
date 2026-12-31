@@ -12,7 +12,7 @@
 #   SMOKE_EMAIL / --email ADDR      account to sign in with (required)
 #   BASE_URL / --base URL           proxy base, default https://localhost:24209
 #   MAILPIT_URL / --mailpit URL     Mailpit API, default http://localhost:24208
-#   CA_CERT / --ca FILE             CA bundle, default <stand>/infra/local/certs/ca.pem
+#   CA_CERT / --ca FILE             CA bundle, default <stand>/infra/local/generated/authority/ca.pem
 #   INTERNAL_CALL_SECRET            shared secret for x-rox-internal-call; read from
 #                                   STAND_ENV when unset
 #   STAND_ENV / --env-file FILE     env file holding INTERNAL_CALL_SECRET,
@@ -36,7 +36,7 @@ SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE_URL="${BASE_URL:-https://localhost:24209}"
 MAILPIT_URL="${MAILPIT_URL:-http://localhost:24208}"
 STAND_DIR="${STAND_DIR:-$(dirname "$(cd "$SELF_DIR/../.." && pwd)")/wt-integration}"
-CA_CERT="${CA_CERT:-$STAND_DIR/infra/local/certs/ca.pem}"
+CA_CERT="${CA_CERT:-$STAND_DIR/infra/local/generated/authority/ca.pem}"
 STAND_ENV="${STAND_ENV:-$STAND_DIR/infra/local/generated/rox/local.generated.env}"
 EMAIL="${SMOKE_EMAIL:-}"
 PROBE_EMAIL="${PROBE_EMAIL:-}"

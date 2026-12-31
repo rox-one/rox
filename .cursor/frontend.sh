@@ -41,7 +41,7 @@ if curl -fsS --max-time 2 "${DEV_URL}" >/dev/null 2>&1; then
   exit 0
 fi
 
-if ! curl -fsS --cacert "${WORKSPACE_ROOT}/infra/local/certs/ca.pem" --max-time 3 "${PROXY_ORIGIN}/auth/health" >/dev/null 2>&1; then
+if ! curl -fsS --cacert "${WORKSPACE_ROOT}/infra/local/generated/authority/ca.pem" --max-time 3 "${PROXY_ORIGIN}/auth/health" >/dev/null 2>&1; then
   echo "cursor-cloud frontend: stack is not running — run: bash .cursor/stack.sh" >&2
   exit 1
 fi
@@ -54,7 +54,7 @@ just apps/web/ensure-agent-fold-wasm
 \cd "${WORKSPACE_ROOT}/apps/web"
 setsid env \
   PORT="${FRONTEND_PORT}" \
-  NODE_EXTRA_CA_CERTS="${WORKSPACE_ROOT}/infra/local/certs/ca.pem" \
+  NODE_EXTRA_CA_CERTS="${WORKSPACE_ROOT}/infra/local/generated/authority/ca.pem" \
   ROX_LOCAL_HOSTNAME="$(hostname)" \
   VITE_LOCAL_SERVERS=ALL \
   VITE_LOCAL_BACKEND_ORIGIN="same-origin" \

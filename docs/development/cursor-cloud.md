@@ -33,7 +33,7 @@ Follow the [run-app skill](../../.agents/skills/run-app/SKILL.md) for the full b
 walkthrough, frontend restarts, and login troubleshooting.
 
 - App: <http://localhost:3000/app>; backend proxy: <https://localhost:8090>
-  (self-signed; trust `infra/local/certs/ca.pem`).
+  (self-signed; trust `infra/local/generated/authority/ca.pem`).
   These URLs are inside the VM, not reachable from the user's laptop.
 - `stack.sh` leaves a healthy backend running. After Rust edits, use `rebuild.sh`:
   it builds Nix binaries and remounts them via `just stack update --binaries-dir`,

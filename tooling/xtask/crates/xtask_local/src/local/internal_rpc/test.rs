@@ -15,8 +15,8 @@ fn openssl(args: &[&str], certificate: &Path) -> std::process::Output {
 #[test]
 fn every_service_gets_a_leaf_of_the_local_ca_naming_it_for_both_ends() {
     let dir = tempfile::tempdir().unwrap();
-    let ca_before = std::fs::read(proxy::ca_pem()).unwrap();
     let issued = issue_into(dir.path()).unwrap();
+    let ca_before = std::fs::read(proxy::ca_pem()).unwrap();
     assert_eq!(
         issued.keys().copied().collect::<Vec<_>>(),
         RpcService::ALL.to_vec()

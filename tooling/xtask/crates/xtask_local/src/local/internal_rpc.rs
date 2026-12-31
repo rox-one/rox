@@ -106,10 +106,10 @@ pub fn certs_dir(instance: &Instance) -> PathBuf {
     instance.artifact_dir().join("internal-rpc")
 }
 
-/// Issue a fresh leaf for every [`RpcService`] under `dir`, keeping the
-/// checked-in CA unchanged. Holds a lock on `dir` throughout, so a concurrent
-/// `gen-compose` or `validate-local-compose` for the same instance can't
-/// replace a key between signing its certificate and reading it back.
+/// Issue a fresh leaf for every [`RpcService`] under `dir`, keeping this
+/// checkout's generated CA unchanged. Holds a lock on `dir` throughout, so a
+/// concurrent `gen-compose` or `validate-local-compose` for the same instance
+/// can't replace a key between signing its certificate and reading it back.
 pub fn issue_into(dir: &Path) -> Result<BTreeMap<RpcService, Credentials>> {
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let lock_path = dir.join("issue.lock");
@@ -117,6 +117,15 @@ pub fn issue_into(dir: &Path) -> Result<BTreeMap<RpcService, Credentials>> {
         File::create(&lock_path).with_context(|| format!("creating {}", lock_path.display()))?;
     lock.lock()
         .with_context(|| format!("locking {}", lock_path.display()))?;
+    let generated = Command::new("bash")
+        .arg(repo_root().join("infra/local/certs/generate.sh"))
+        .output()
+        .context("creating the private local CA")?;
+    ensure!(
+        generated.status.success(),
+        "creating the private local CA: {}",
+        String::from_utf8_lossy(&generated.stderr)
+    );
     let ca_bundle = std::fs::read_to_string(proxy::ca_pem()).context("reading the local CA")?;
     RpcService::ALL
         .into_iter()

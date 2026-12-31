@@ -11,9 +11,11 @@ pub async fn connect_async(
     tokio_tungstenite::tungstenite::handshake::client::Response,
 )> {
     let mut roots = rustls::RootCertStore::empty();
-    roots.add(CertificateDer::from_pem_slice(include_bytes!(
-        "../../../../../infra/local/certs/ca.pem"
-    ))?)?;
+    let ca = std::fs::read(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../infra/local/generated/authority/ca.pem"),
+    )?;
+    roots.add(CertificateDer::from_pem_slice(&ca)?)?;
     let config = rustls::ClientConfig::builder_with_provider(
         rustls::crypto::aws_lc_rs::default_provider().into(),
     )

@@ -15,7 +15,7 @@ markdown subset. Lexical node types are kept in step with the service and
   `services/lexical_service/src/endpoints/notion-snapshot.ts`. Empty optional
   database occurrence arrays stay omitted for existing callers; the importer
   verifies link destinations before `notion_link_delta`.
-- `LexicalClient::new` embeds `infra/local/certs/ca.pem` and trusts it only for
-  `localhost`/`127.0.0.1` over HTTPS.
+- `LexicalClient::new` loads the generated local CA and trusts it only for
+  `localhost`/`127.0.0.1` over HTTPS; Compose supplies the public PEM.
 - The internal-access header (`x-internal-auth-key`) must match what
   `lexical_service` expects; it is not `rox_auth`'s header constant.

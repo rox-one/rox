@@ -6,11 +6,7 @@ import { createServer, resolveConfig } from 'vite';
 import { expect, it } from 'vitest';
 import { devHttps } from './dev-https';
 
-const ca = readFileSync(
-  new URL('../../../infra/local/certs/ca.pem', import.meta.url)
-);
-
-it('serves HTTPS and HMR with the existing CA and detected hostname', async () => {
+it('serves HTTPS and HMR with the generated CA and detected hostname', async () => {
   const hostname = execFileSync('hostname', { encoding: 'utf8' })
     .trim()
     .toLowerCase();
@@ -22,6 +18,12 @@ it('serves HTTPS and HMR with the existing CA and detected hostname', async () =
     optimizeDeps: { noDiscovery: true, include: [] },
     server: { host: '127.0.0.1', port: 0 },
   });
+  const ca = readFileSync(
+    new URL(
+      '../../../infra/local/generated/authority/ca.pem',
+      import.meta.url
+    )
+  );
   try {
     vite.middlewares.use((_req, res) => res.end('frontend'));
     await vite.listen();
@@ -137,6 +139,12 @@ it('keeps the HTTP/2 session when a reload cancels thousands of module requests'
     optimizeDeps: { noDiscovery: true, include: [] },
     server: { host: '127.0.0.1', port: 0 },
   });
+  const ca = readFileSync(
+    new URL(
+      '../../../infra/local/generated/authority/ca.pem',
+      import.meta.url
+    )
+  );
   vite.middlewares.use((_req, res) => {
     setTimeout(() => res.end('module'), 50);
   });

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Issue a machine certificate without replacing the development CA.
+# Issue a machine certificate from this checkout's private development CA.
 set -euo pipefail
 certs_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+authority_dir="$certs_dir/../generated/authority"
 output_dir="${1:?output directory required}"
 host="${2:?hostname required}"
 if [[ ! "$host" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]; then
@@ -9,6 +10,7 @@ if [[ ! "$host" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]; then
   exit 1
 fi
 mkdir -p "$output_dir"
+"$certs_dir/generate.sh" >/dev/null
 
 # Modern clients reject a leaf whose EC key carries explicit curve parameters or a
 # SHA-1 signature. LibreSSL (the macOS default `/usr/bin/openssl`) writes both, so
@@ -34,7 +36,7 @@ openssl_bin="$(resolve_openssl)"
 "$openssl_bin" req -new -sha256 -key "$output_dir/server-key.pem" \
   -out "$output_dir/server.csr" -subj "/CN=$host"
 "$openssl_bin" x509 -req -sha256 -in "$output_dir/server.csr" \
-  -CA "$certs_dir/ca.pem" -CAkey "$certs_dir/ca-key.pem" \
+  -CA "$authority_dir/ca.pem" -CAkey "$authority_dir/ca-key.pem" \
   -set_serial "0x$("$openssl_bin" rand -hex 16)" -days 365 \
   -out "$output_dir/server-leaf.pem" \
   -extfile <(printf '%s\n' \
@@ -56,6 +58,6 @@ if ! "$openssl_bin" x509 -in "$output_dir/server-leaf.pem" -noout -text \
   exit 1
 fi
 
-cat "$output_dir/server-leaf.pem" "$certs_dir/ca.pem" > "$output_dir/server.pem"
+cat "$output_dir/server-leaf.pem" "$authority_dir/ca.pem" > "$output_dir/server.pem"
 chmod 600 "$output_dir/server-key.pem"
 rm -f "$output_dir/server.csr" "$output_dir/server-leaf.pem"

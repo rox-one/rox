@@ -111,8 +111,6 @@
       templateCssFilter =
         path: _type:
         builtins.match ".*/(crates|services)/(.+/)?[^/]+/templates/.*\\.css$" (toString path) != null;
-      # Rust local HTTP clients embed only the public proxy CA, never its keys.
-      localCaFilter = path: _type: pkgs.lib.hasSuffix "/infra/local/certs/ca.pem" (toString path);
       binFilter = path: _type: builtins.match ".*\\.bin$" path != null;
       # agent_git embeds the starter agent across the crate boundary, every
       # file but its installed packages, which are not Cargo sources or
@@ -244,11 +242,7 @@
           let
             rel = pkgs.lib.removePrefix ((toString ../.) + "/") (toString path);
           in
-          (rel == "infra")
-          || (rel == "infra/local")
-          || (rel == "infra/local/certs")
-          || (localCaFilter path type)
-          || (rel == ".sqlx")
+          (rel == ".sqlx")
           || (pkgs.lib.hasPrefix ".sqlx/" rel)
           || (rel == "static_assets")
           || (pkgs.lib.hasPrefix "static_assets/" rel)

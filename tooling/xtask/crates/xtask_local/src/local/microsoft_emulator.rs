@@ -20,7 +20,6 @@ const SEED_FILE: &str = "crates/testing/outlook_emulator/seed.example.yaml";
 /// The development certificate authority inside the container: the stack's
 /// proxy is signed by it, and change notifications are posted to the proxy.
 const AUTHORITY_MOUNT: &str = "/etc/outlook-emulator/ca.pem";
-const AUTHORITY_FILE: &str = "infra/local/certs/ca.pem";
 /// The workers that subscribe mailboxes to change notifications.
 pub const PUBSUB_WORKERS: &str = "email_pubsub_workers";
 /// The OAuth client the services present. The emulator
@@ -105,7 +104,7 @@ pub fn seed_volume() -> String {
 pub fn authority_volume() -> String {
     format!(
         "{}:{AUTHORITY_MOUNT}:ro",
-        repo_root().join(AUTHORITY_FILE).display()
+        super::proxy::ca_pem().display()
     )
 }
 

@@ -4,6 +4,7 @@
 # and calls (serverAuth and clientAuth).
 set -euo pipefail
 certs_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+authority_dir="$certs_dir/../generated/authority"
 output_dir="${1:?output directory required}"
 service="${2:?service name required}"
 if [[ ! "$service" =~ ^[a-z][a-z-]*$ ]]; then
@@ -11,12 +12,13 @@ if [[ ! "$service" =~ ^[a-z][a-z-]*$ ]]; then
   exit 1
 fi
 mkdir -p "$output_dir"
+"$certs_dir/generate.sh" >/dev/null
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \
   -out "$output_dir/private-key.pem"
 openssl req -new -key "$output_dir/private-key.pem" \
   -out "$output_dir/request.csr" -subj "/CN=$service"
 openssl x509 -req -in "$output_dir/request.csr" \
-  -CA "$certs_dir/ca.pem" -CAkey "$certs_dir/ca-key.pem" \
+  -CA "$authority_dir/ca.pem" -CAkey "$authority_dir/ca-key.pem" \
   -set_serial "0x$(openssl rand -hex 16)" -days 365 \
   -out "$output_dir/certificate.pem" \
   -extfile <(printf '%s\n' \
