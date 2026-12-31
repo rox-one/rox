@@ -167,7 +167,7 @@ async fn listing_resolves_stored_stack_ids_in_the_requested_source(pool: PgPool)
         .find(|row| row.foreign_entity_id == anchor)
         .unwrap();
     assert_eq!(
-        anchor_record.metadata["stack"]["items"][1]["macroPrId"],
+        anchor_record.metadata["stack"]["items"][1]["roxPrId"],
         json!(member_in_source.unwrap())
     );
     let member_record = rows
@@ -176,7 +176,7 @@ async fn listing_resolves_stored_stack_ids_in_the_requested_source(pool: PgPool)
         .unwrap();
     assert_eq!(member_record.metadata["stack"]["position"], 2);
     assert_eq!(
-        member_record.metadata["stack"]["items"][1]["macroPrId"],
+        member_record.metadata["stack"]["items"][1]["roxPrId"],
         json!(member_in_source.unwrap())
     );
     let other_rows = repo
@@ -195,12 +195,12 @@ async fn listing_resolves_stored_stack_ids_in_the_requested_source(pool: PgPool)
         .find(|row| row.foreign_entity_id == anchor)
         .unwrap();
     assert_eq!(
-        other_anchor.metadata["stack"]["items"][1]["macroPrId"],
+        other_anchor.metadata["stack"]["items"][1]["roxPrId"],
         json!(member_in_other_source.unwrap())
     );
     assert_ne!(
-        anchor_record.metadata["stack"]["items"][1]["macroPrId"],
-        other_anchor.metadata["stack"]["items"][1]["macroPrId"]
+        anchor_record.metadata["stack"]["items"][1]["roxPrId"],
+        other_anchor.metadata["stack"]["items"][1]["roxPrId"]
     );
     let rows = repo
         .list_pull_requests(
