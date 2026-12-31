@@ -414,7 +414,7 @@ export default {
   shareNounCall: 'звонок',
   shareNounDatabase: 'база данных',
   shareNounForm: 'форма',
-  shareNounRoutine: 'сценарий',
+  shareNounRoutine: 'автоматизация',
   shareNounSnippet: 'сниппет',
   sharePendingRequestOne: '1 запрос доступа',
   sharePendingRequestOther: 'Запросов доступа: {{count}}',

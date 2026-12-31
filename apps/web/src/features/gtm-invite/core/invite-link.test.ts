@@ -2,7 +2,8 @@
  * @vitest-environment jsdom
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@core/util/platform', () => ({ isTauri: () => false }));
 
@@ -17,6 +18,8 @@ import {
   PENDING_INVITE_TOKEN_STORAGE_KEY,
   savePendingInviteToken,
 } from './invite-link';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz012345';
 

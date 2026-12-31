@@ -1,3 +1,4 @@
+import accessRequests from './en/access-requests';
 import accountManager from './en/account-manager';
 import actionFields from './en/action-fields';
 import activity from './en/activity';
@@ -75,6 +76,7 @@ import deviceSignIn from './en/device-sign-in';
 import dictation from './en/dictation';
 import documentEditor from './en/document-editor';
 import documentLoading from './en/document-loading';
+import documentPreview from './en/document-preview';
 import drive from './en/drive';
 import dynamicUiWidgets from './en/dynamic-ui-widgets';
 import emailAccounts from './en/email-accounts';
@@ -84,6 +86,7 @@ import emailMessage from './en/email-message';
 import emailReminder from './en/email-reminder';
 import emailThread from './en/email-thread';
 import emailViews from './en/email-views';
+import emptyLists from './en/empty-lists';
 import entityActions from './en/entity-actions';
 import entityIcons from './en/entity-icons';
 import examples from './en/examples';
@@ -197,10 +200,13 @@ import feedCategories from './en/feed-categories';
 import fileViewers from './en/file-viewers';
 import formEditor from './en/form-editor';
 import githubConnect from './en/github-connect';
+import gtmInvites from './en/gtm-invites';
 import home from './en/home';
 import homeWidgets from './en/home-widgets';
 import imap from './en/imap';
 import importJobs from './en/import-jobs';
+import inboxLink from './en/inbox-link';
+import inboxLinkReturn from './en/inbox-link-return';
 import kb from './en/kb';
 import localRuntime from './en/local-runtime';
 import mailCompose from './en/mail-compose';
@@ -213,6 +219,7 @@ import mercuryTheme from './en/mercury-theme';
 import messageActions from './en/message-actions';
 import messengerBots from './en/messenger-bots';
 import mobile from './en/mobile';
+import mobileOnboarding from './en/mobile-onboarding';
 import modelPicker from './en/model-picker';
 import myBots from './en/my-bots';
 import nav from './en/nav';
@@ -296,6 +303,7 @@ import tasksView from './en/tasks-view';
 import teamAgents from './en/team-agents';
 import teamBotLimits from './en/team-bot-limits';
 import teamConsumption from './en/team-consumption';
+import teamInvites from './en/team-invites';
 import teamJoin from './en/team-join';
 import teamMembers from './en/team-members';
 import teammatePeople from './en/teammate-people';
@@ -310,15 +318,22 @@ import video from './en/video';
 import viewMenus from './en/view-menus';
 import workspaceLayouts from './en/workspace-layouts';
 export default {
+  accessRequests,
   canvasEditor,
   databaseView,
   dateWords,
   documentEditor,
+  documentPreview,
   emailReminder,
   emailMessage,
   crmExtra,
+  emptyLists,
   fileViewers,
   formEditor,
+  gtmInvites,
+  inboxLink,
+  inboxLinkReturn,
+  mobileOnboarding,
   noteEditor,
   notificationSnooze,
   officeTools,
@@ -561,6 +576,7 @@ export default {
   teamAgents,
   teamBotLimits,
   teamConsumption,
+  teamInvites,
   tokenUsage,
   teamJoin,
   teamMembers,

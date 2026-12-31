@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useIsAuthenticated } from '@core/auth';
 import NotFound from '@core/component/AccessErrorViews/NotFound';
 import Unauthorized from '@core/component/AccessErrorViews/Unauthorized';
@@ -43,7 +44,7 @@ export function AccessRequestError(props: { source: SharingSource }) {
             fireAndForget(props.source.refresh(), 'access-requests')
           }
         >
-          Retry
+          {t('common.retry')}
         </Button>
       </div>
     </Show>
@@ -77,7 +78,7 @@ export function AccessDenied(props: {
               when={!props.source.loading()}
               fallback={
                 <Skeleton.Root
-                  label="Loading access requests"
+                  label={t('accessRequests.loading')}
                   class="flex flex-col gap-3"
                 >
                   <Skeleton.Line size="sm" width="2/3" />

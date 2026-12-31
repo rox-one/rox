@@ -11,11 +11,14 @@ import type {
   TranslationParams,
 } from './dictionary';
 import { formatMessage, lookupMessage, pluralForm } from './dictionary';
-import { browserLanguage, DEFAULT_LANGUAGE, Language } from './languages';
+import {
+  browserLanguage,
+  DEFAULT_LANGUAGE,
+  LANGUAGE_STORAGE_KEY,
+  Language,
+} from './languages';
 import en from './locales/en';
 import ru from './locales/ru';
-
-const STORAGE_KEY = 'interface-language-v1';
 
 const storedLanguageSchema = z.enum(Language);
 
@@ -67,7 +70,7 @@ const [language, setLanguage] = makePersistedState(
       restore: () => {
         try {
           const stored = storedLanguageSchema.safeParse(
-            localStorage.getItem(STORAGE_KEY)
+            localStorage.getItem(LANGUAGE_STORAGE_KEY)
           );
           return stored.success ? stored.data : undefined;
         } catch {
@@ -76,7 +79,7 @@ const [language, setLanguage] = makePersistedState(
       },
       write: (value) => {
         try {
-          localStorage.setItem(STORAGE_KEY, value);
+          localStorage.setItem(LANGUAGE_STORAGE_KEY, value);
         } catch {
           // Storage may be unavailable; the language still applies this session.
         }

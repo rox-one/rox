@@ -1,3 +1,9 @@
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGE_STORAGE_KEY,
+} from '@app/lib/i18n/languages';
+import en from '@app/lib/i18n/locales/en/inbox-link-return';
+import ru from '@app/lib/i18n/locales/ru/inbox-link-return';
 import { desktopAppLink } from '@core/auth/desktop-app-link';
 
 /** The browser page a desktop inbox connect returns to, on the web origin. */
@@ -14,28 +20,32 @@ const CALLBACK_KEYS = [
   'provider',
 ];
 
-const CONNECTED_TEXT =
-  'Authorization finished. Return to Rox to finish connecting your inbox.';
-const YANDEX_PENDING_TEXT =
-  'Yandex sign-in returned, but mailbox activation is not yet complete. Return to Rox.';
+type Texts = typeof en;
 
+/**
+ * The page's texts, from its own catalog alone: the browser may be opening Rox
+ * for the first time, and the hand-off should not wait for every translation.
+ */
+function pageTexts(): Texts {
+  let language: string | null = null;
+  try {
+    language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+  } catch {
+    // Blocked storage: the default language.
+  }
+  return (language ?? DEFAULT_LANGUAGE) === 'ru' ? ru : en;
+}
 
-const ERROR_TEXT: Record<string, string> = {
-  cancelled: 'Connection canceled. Return to Rox to continue.',
-  expired:
-    'This sign-in expired before it finished. Return to Rox to connect again.',
-  admin_consent_required:
-    'Your organization requires an IT admin to approve Rox. Return to Rox to continue.',
-  gmail_not_granted:
-    'The email permissions were not granted, so the account was not connected. Return to Rox to try again.',
+const ERROR_TEXT: Record<string, keyof Texts> = {
+  cancelled: 'cancelled',
+  expired: 'expired',
+  admin_consent_required: 'adminConsent',
+  gmail_not_granted: 'emailNotGranted',
 };
 
-const FAILED_TEXT =
-  'The account was not connected. Return to Rox to try again.';
-
 /** Only the table's own codes; the query is anyone's to write. */
-function errorText(error: string): string {
-  return Object.hasOwn(ERROR_TEXT, error) ? ERROR_TEXT[error] : FAILED_TEXT;
+function errorText(error: string): keyof Texts {
+  return Object.hasOwn(ERROR_TEXT, error) ? ERROR_TEXT[error] : 'failed';
 }
 
 /**
@@ -48,11 +58,14 @@ export function mountDesktopInboxLinkReturn(
   root: HTMLElement,
   returnToApp: (href: string) => void = (href) => window.location.assign(href)
 ) {
+  const texts = pageTexts();
+  document.documentElement.lang = texts === ru ? 'ru' : 'en';
+  document.title = texts.title;
   const params = new URLSearchParams(window.location.search);
   history.replaceState(null, '', window.location.pathname);
   const error = params.get('email_link_error');
   if (!error && !params.get('link_id')) {
-    root.textContent = 'This connection link has expired. Start again in Rox.';
+    root.textContent = texts.linkExpired;
     return;
   }
   const callback = new URL(DESKTOP_INBOX_LINK_CALLBACK);
@@ -61,16 +74,20 @@ export function mountDesktopInboxLinkReturn(
     if (value !== null) callback.searchParams.set(key, value);
   }
   const yandex = params.get('provider') === 'yandex';
-  root.textContent = error
-    ? errorText(error)
-    : yandex && params.get('email_link_notice') === 'yandex_activation_pending'
-      ? YANDEX_PENDING_TEXT
-      : yandex && !params.get('token')?.trim()
-        ? FAILED_TEXT
-        : CONNECTED_TEXT;
+  root.textContent =
+    texts[
+      error
+        ? errorText(error)
+        : yandex &&
+            params.get('email_link_notice') === 'yandex_activation_pending'
+          ? 'yandexPending'
+          : yandex && !params.get('token')?.trim()
+            ? 'failed'
+            : 'finished'
+    ];
   const link = document.createElement('a');
   link.href = callback.href;
-  link.textContent = 'Return to Rox';
+  link.textContent = texts.returnToRox;
   root.appendChild(link);
   // Hand back to the app without waiting for a click; the link stays as the
   // fallback when the browser blocks or the person dismisses the prompt.

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useIsAuthenticated } from '@core/auth';
 import { useEmail } from '@core/context/user';
 import NoAccessGraphic from '@design/empty-state-no-access.svg';
@@ -12,7 +13,8 @@ type UnauthorizedMessages = {
 
 /**
  * @description This is the view for when a user tries to access an item that returns a 401 indicating they do not have permission to access it.
- * `noun` names the item when it is not a file, such as an event.
+ * `noun` names the item in the interface language when it is not a file,
+ * such as an event.
  * `compact` is the mention preview card: title and signed-in line only, so a
  * phone sheet does not stretch to the full-page empty state.
  * `messages` words it for a surface that speaks the interface language.
@@ -35,11 +37,16 @@ export default function Unauthorized(
 
   const title = () =>
     props.messages?.title ??
-    `You don't have access to this ${props.noun ?? 'file'}`;
+    t('accessRequests.noAccessTo', {
+      noun: props.noun ?? t('accessRequests.nounFile'),
+    });
   const description = () => {
     const email = currentUserEmail();
     if (!email) return undefined;
-    return props.messages?.signedIn(email) ?? `Signed in as ${email}`;
+    return (
+      props.messages?.signedIn(email) ??
+      t('accessRequests.signedInAs', { email })
+    );
   };
 
   return (

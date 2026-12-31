@@ -80,7 +80,7 @@ export function ChannelAccessDenied(props: {
         <ChannelUnavailable busy={state.refreshing()} onRetry={retry} />
       }
     >
-      <Unauthorized noun="channel">
+      <Unauthorized noun={t('roxAccount.shareNounChannel')}>
         <Show when={authenticated()}>
           <Switch>
             <Match when={state.read().status === 'loading'}>

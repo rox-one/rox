@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { formatLocale, t } from '@app/lib/i18n';
 import { RoxMark } from '@core/component/RoxMark';
 import { toast } from '@core/component/Toast/Toast';
 import { useEmail, useIsAuthenticated } from '@core/context/user';
@@ -30,6 +31,7 @@ import {
   buildInviteLinkUrl,
   describeInviteStatus,
   formatFreeMonths,
+  formatRemaining,
   formatTimeLeft,
   INVITE_PORTAL_ROUTE,
   type InviteStatusTone,
@@ -62,19 +64,18 @@ export function InviteLinksPortal() {
         <header class="flex items-center gap-3">
           <RoxMark class="size-8" />
           <div class="flex flex-col">
-            <h1 class="text-xl font-semibold tracking-tight">Invite links</h1>
-            <p class="text-sm text-ink-muted">
-              Personal signup links for prospects. Each one is good for 48 hours
-              and gives the recipient their first month of Pro free.
-            </p>
+            <h1 class="text-xl font-semibold tracking-tight">
+              {t('gtmInvites.portalTitle')}
+            </h1>
+            <p class="text-sm text-ink-muted">{t('gtmInvites.portalAbout')}</p>
           </div>
         </header>
 
         <Switch>
           <Match when={isAuthenticated() === false}>
             <Gate
-              title="Log in to continue"
-              body="This page is for Rox staff."
+              title={t('gtmInvites.gateTitle')}
+              body={t('gtmInvites.gateBody')}
               action={
                 <Button
                   variant="primary"
@@ -85,15 +86,15 @@ export function InviteLinksPortal() {
                     )
                   }
                 >
-                  Log in
+                  {t('signIn.logIn')}
                 </Button>
               }
             />
           </Match>
           <Match when={isAuthenticated() === true && !isStaff()}>
             <Gate
-              title="Rox staff only"
-              body="Invite links can only be created from a @rox.one account."
+              title={t('gtmInvites.staffOnly')}
+              body={t('gtmInvites.staffOnlyBody')}
             />
           </Match>
           <Match when={isAuthenticated() === true && isStaff()}>
@@ -131,20 +132,20 @@ function PortalBody() {
 
       <section class="flex flex-col gap-3">
         <div class="flex items-center justify-between gap-3">
-          <h2 class="text-base font-semibold">Links</h2>
+          <h2 class="text-base font-semibold">{t('gtmInvites.links')}</h2>
           <div class="flex gap-1 rounded-lg border border-edge p-0.5">
             <FilterButton active={!mine()} onClick={() => setMine(false)}>
-              Everyone's
+              {t('gtmInvites.everyone')}
             </FilterButton>
             <FilterButton active={mine()} onClick={() => setMine(true)}>
-              Mine
+              {t('gtmInvites.mine')}
             </FilterButton>
           </div>
         </div>
         <Switch>
           <Match when={linksQuery.isPending}>
             <Skeleton.Table
-              label="Loading invite links"
+              label={t('gtmInvites.loadingLinks')}
               rows={5}
               columns={4}
               toolbar={false}
@@ -153,12 +154,12 @@ function PortalBody() {
           </Match>
           <Match when={linksQuery.isError}>
             <p class="py-6 text-sm text-failure">
-              Couldn't load invite links — refresh to try again.
+              {t('gtmInvites.loadFailed')}
             </p>
           </Match>
           <Match when={links().length === 0}>
             <p class="rounded-xl border border-dashed border-edge px-4 py-8 text-center text-sm text-ink-muted">
-              No links yet. Create one above and send it along.
+              {t('gtmInvites.empty')}
             </p>
           </Match>
           <Match when={links().length > 0}>
@@ -206,7 +207,7 @@ function Field(props: {
       <span class="text-xs font-medium text-ink-muted">
         {props.label}
         <Show when={!props.required}>
-          <span class="font-normal"> (optional)</span>
+          <span class="font-normal"> {t('gtmInvites.optional')}</span>
         </Show>
       </span>
       <input
@@ -240,7 +241,7 @@ function CreateLinkForm(props: { onCreated: (link: GtmInviteLink) => void }) {
       setRecipientEmail('');
       setNote('');
       fireAndForget(copyLink(link), 'gtm-invite');
-      toast.success(`Link for ${link.firstName} created and copied`);
+      toast.success(t('gtmInvites.created', { name: link.firstName }));
     },
   });
 
@@ -260,34 +261,35 @@ function CreateLinkForm(props: { onCreated: (link: GtmInviteLink) => void }) {
       }}
     >
       <div class="flex flex-col gap-1">
-        <h2 class="text-base font-semibold">New invite link</h2>
+        <h2 class="text-base font-semibold">{t('gtmInvites.newLink')}</h2>
         <p class="text-sm text-ink-muted">
-          The recipient sees "Welcome, {firstName().trim() || 'their name'}" and
-          a Continue button that takes them into signup.
+          {t('gtmInvites.newLinkAbout', {
+            name: firstName().trim() || t('gtmInvites.theirName'),
+          })}
         </p>
       </div>
       <div class="grid gap-4 sm:grid-cols-3">
         <Field
           id="firstName"
-          label="First name"
-          placeholder="Ada"
+          label={t('gtmInvites.firstName')}
+          placeholder={t('gtmInvites.firstNameExample')}
           value={firstName()}
           required
           onInput={setFirstName}
         />
         <Field
           id="recipientEmail"
-          label="Email"
+          label={t('gtmInvites.email')}
           type="email"
           placeholder="ada@company.com"
-          hint="For your own tracking; the link isn't tied to it."
+          hint={t('gtmInvites.emailHint')}
           value={recipientEmail()}
           onInput={setRecipientEmail}
         />
         <Field
           id="note"
-          label="Note"
-          placeholder="Met at the Series A dinner"
+          label={t('gtmInvites.note')}
+          placeholder={t('gtmInvites.noteExample')}
           value={note()}
           onInput={setNote}
         />
@@ -300,7 +302,7 @@ function CreateLinkForm(props: { onCreated: (link: GtmInviteLink) => void }) {
           disabled={!canSubmit()}
         >
           <LinkIcon class="size-4" />
-          {create.isPending ? 'Creating…' : 'Create link'}
+          {create.isPending ? t('gtmInvites.creating') : t('gtmInvites.create')}
         </Button>
       </div>
     </form>
@@ -314,28 +316,32 @@ async function copyLink(link: GtmInviteLink) {
     await navigator.clipboard.writeText(url);
     return true;
   } catch {
-    toast.failure("Couldn't copy — select the link and copy it manually");
+    toast.failure(t('gtmInvites.copyFailed'));
     return false;
   }
 }
 
 function LatestLinkCard(props: { link: GtmInviteLink }) {
   const url = () => buildInviteLinkUrl(props.link.token);
+  const validity = () => {
+    const name = props.link.firstName;
+    const offer = formatFreeMonths(props.link.freeMonths);
+    const time = formatRemaining(props.link.expiresAt);
+    return time
+      ? t('gtmInvites.latest', { name, offer, time })
+      : t('gtmInvites.latestExpired', { name, offer });
+  };
   return (
     <div class="flex flex-col gap-3 rounded-xl border border-accent/40 bg-accent/5 p-5">
       <div class="flex items-center justify-between gap-3">
-        <span class="text-sm font-semibold">
-          Link for {props.link.firstName} ·{' '}
-          {formatFreeMonths(props.link.freeMonths)} · expires in{' '}
-          {formatTimeLeft(props.link.expiresAt).replace(' left', '')}
-        </span>
+        <span class="text-sm font-semibold">{validity()}</span>
         <CopyButton
           variant="secondary"
           size="sm"
           onClick={() => copyLink(props.link)}
           icon={<CopyIcon class="size-4" />}
         >
-          Copy link
+          {t('gtmInvites.copyLink')}
         </CopyButton>
       </div>
       <code class="break-all rounded-lg border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) px-3 py-2 text-xs text-ink select-all">
@@ -345,15 +351,15 @@ function LatestLinkCard(props: { link: GtmInviteLink }) {
   );
 }
 
-const dateTime = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
 function formatDate(value: string | null | undefined): string {
-  return value ? dateTime.format(new Date(value)) : '—';
+  return value
+    ? new Date(value).toLocaleString(formatLocale(), {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : '—';
 }
 
 function StatusPill(props: { status: GtmInviteLink['status'] }) {
@@ -385,13 +391,15 @@ function LinksTable(props: { links: GtmInviteLink[] }) {
       <table class="w-full min-w-200 text-left text-sm">
         <thead class="bg-ink/[0.03] text-xs uppercase tracking-wide text-ink-muted">
           <tr>
-            <th class="px-4 py-2.5 font-medium">Recipient</th>
-            <th class="px-4 py-2.5 font-medium">Status</th>
-            <th class="px-4 py-2.5 font-medium">Sent by</th>
-            <th class="px-4 py-2.5 font-medium">Created</th>
-            <th class="px-4 py-2.5 font-medium">Opens</th>
-            <th class="px-4 py-2.5 font-medium">Signed up</th>
-            <th class="px-4 py-2.5 font-medium">Subscribed</th>
+            <th class="px-4 py-2.5 font-medium">{t('gtmInvites.recipient')}</th>
+            <th class="px-4 py-2.5 font-medium">{t('gtmInvites.status')}</th>
+            <th class="px-4 py-2.5 font-medium">{t('gtmInvites.sentBy')}</th>
+            <th class="px-4 py-2.5 font-medium">{t('gtmInvites.createdAt')}</th>
+            <th class="px-4 py-2.5 font-medium">{t('gtmInvites.opens')}</th>
+            <th class="px-4 py-2.5 font-medium">{t('gtmInvites.signedUp')}</th>
+            <th class="px-4 py-2.5 font-medium">
+              {t('gtmInvites.subscribed')}
+            </th>
             <th class="px-4 py-2.5 font-medium" />
           </tr>
         </thead>
@@ -435,7 +443,9 @@ function LinksTable(props: { links: GtmInviteLink[] }) {
                     <span class="text-ink">{link.openCount}</span>
                     <Show when={link.firstOpenedAt}>
                       <span class="text-xs">
-                        first {formatDate(link.firstOpenedAt)}
+                        {t('gtmInvites.firstOpened', {
+                          date: formatDate(link.firstOpenedAt),
+                        })}
                       </span>
                     </Show>
                   </div>
@@ -476,8 +486,8 @@ function LinksTable(props: { links: GtmInviteLink[] }) {
                       variant="ghost"
                       size="sm"
                       onClick={() => copyLink(link)}
-                      title="Copy link"
-                      aria-label="Copy link"
+                      title={t('gtmInvites.copyLink')}
+                      aria-label={t('gtmInvites.copyLink')}
                       icon={<CopyIcon class="size-4" />}
                     />
                     <Show when={link.status === 'active'}>
@@ -486,7 +496,7 @@ function LinksTable(props: { links: GtmInviteLink[] }) {
                         size="sm"
                         disabled={revoke.isPending}
                         onClick={() => revoke.mutate({ id: link.id })}
-                        title="Revoke link"
+                        title={t('gtmInvites.revoke')}
                       >
                         <XIcon class="size-4" />
                       </Button>

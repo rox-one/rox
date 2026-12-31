@@ -1,4 +1,6 @@
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
+import { EmphasizedText } from '@core/component/EmphasizedText';
 import { getDisplayName, tryRoxId } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useUserInfo } from '@queries/auth';
@@ -178,14 +180,19 @@ export function TeamInviteAcceptance() {
 
 function GoHome() {
   const navigate = useNavigate();
-  return <InviteAction label="Go to Home" onClick={() => navigate('/')} />;
+  return (
+    <InviteAction
+      label={t('teamInvites.goHome')}
+      onClick={() => navigate('/')}
+    />
+  );
 }
 
 function NoInviteId() {
   return (
     <InviteMessage
-      title="Invalid Invite Link"
-      body="This invite link appears to be invalid or incomplete."
+      title={t('teamInvites.incompleteTitle')}
+      body={t('teamInvites.incompleteBody')}
     >
       <GoHome />
     </InviteMessage>
@@ -195,10 +202,10 @@ function NoInviteId() {
 function UnauthenticatedView(props: { onLogin: () => void }) {
   return (
     <InviteMessage
-      title="You've Been Invited"
-      body="Sign in or create an account to view and accept this team invitation."
+      title={t('teamInvites.invitedTitle')}
+      body={t('teamInvites.invitedBody')}
     >
-      <InviteAction label="Sign In to Continue" onClick={props.onLogin} />
+      <InviteAction label={t('teamInvites.signIn')} onClick={props.onLogin} />
     </InviteMessage>
   );
 }
@@ -206,13 +213,13 @@ function UnauthenticatedView(props: { onLogin: () => void }) {
 function AlreadyOnTeam(props: { teamName: string }) {
   return (
     <InviteMessage
-      title={`Already on Team ${props.teamName}`}
+      title={t('teamInvites.alreadyTitle', { team: props.teamName })}
       body={
-        <>
-          You're already a member of{' '}
-          <span class="text-ink">{props.teamName}</span>, so there's nothing
-          more to do here.
-        </>
+        <EmphasizedText
+          text={(em) =>
+            t('teamInvites.alreadyBody', { team: em(props.teamName) })
+          }
+        />
       }
     >
       <GoHome />
@@ -223,13 +230,17 @@ function AlreadyOnTeam(props: { teamName: string }) {
 function InviteNotFound() {
   return (
     <InviteMessage
-      title="Invite Not Found"
-      body="This invitation may have already been accepted, expired, or was sent to a different email address."
+      title={t('teamInvites.notFoundTitle')}
+      body={t('teamInvites.notFoundBody')}
     >
       <GoHome />
     </InviteMessage>
   );
 }
+
+const TEAM_ROLES = ['owner', 'admin', 'member'] as const;
+const isTeamRole = (role: string): role is (typeof TEAM_ROLES)[number] =>
+  TEAM_ROLES.some((known) => known === role);
 
 function InviteDetails(props: {
   teamName: string | undefined;
@@ -240,10 +251,9 @@ function InviteDetails(props: {
   isJoining: boolean;
   isDeclining: boolean;
 }) {
-  const displayTeamName = () => props.teamName ?? 'a team';
   const roleDisplay = () => {
     const role = props.role.toLowerCase();
-    return role.charAt(0).toUpperCase() + role.slice(1);
+    return isTeamRole(role) ? t(`teamMembers.${role}`) : role;
   };
   const isDisabled = () => props.isJoining || props.isDeclining;
 
@@ -251,22 +261,30 @@ function InviteDetails(props: {
 
   return (
     <InviteMessage
-      title={`Join ${displayTeamName()}`}
+      title={
+        props.teamName
+          ? t('teamInvites.joinTitle', { team: props.teamName })
+          : t('teamInvites.joinTitleUnnamed')
+      }
       body={
-        <>
-          <span class="text-ink">{invitedBy()}</span> has invited you to join as
-          a <span class="font-medium text-ink">{roleDisplay()}</span>.
-        </>
+        <EmphasizedText
+          text={(em) =>
+            t('teamInvites.invitedAs', {
+              name: em(invitedBy()),
+              role: em(roleDisplay()),
+            })
+          }
+        />
       }
     >
       <InviteAction
-        label="Accept Invitation"
+        label={t('teamInvites.accept')}
         pending={props.isJoining}
         disabled={isDisabled()}
         onClick={props.onAccept}
       />
       <InviteAction
-        label="Decline"
+        label={t('teamInvites.decline')}
         secondary
         pending={props.isDeclining}
         disabled={isDisabled()}

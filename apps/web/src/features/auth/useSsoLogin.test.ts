@@ -1,6 +1,15 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { RedirectLocation } from '@core/util/authRedirect';
 import { err, ok, ResultAsync } from 'neverthrow';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   nativeMobile: false,
@@ -73,6 +82,8 @@ vi.mock('@service-auth/client', () => ({
 }));
 
 import { useSsoLogin } from './useSsoLogin';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const loginUrl = 'https://localhost:3003/app/login?referral_code=invite';
 /** The return address as the auth service reads it: it URL-decodes the query
@@ -261,7 +272,7 @@ describe('useSsoLogin', () => {
     await useSsoLogin()('google');
 
     expect(mocks.toastFailure).toHaveBeenCalledWith(
-      'Sign-in failed. Please try again.'
+      'Could not sign in. Please try again.'
     );
   });
 
@@ -352,7 +363,7 @@ describe('useSsoLogin', () => {
     expect(mocks.syncLoginStorage).not.toHaveBeenCalled();
     expect(mocks.invalidateAllAfterLogin).not.toHaveBeenCalled();
     expect(mocks.toastFailure).toHaveBeenCalledWith(
-      'Sign-in failed. Please try again.'
+      'Could not sign in. Please try again.'
     );
     expect(mocks.reloadHolds).toBe(0);
   });

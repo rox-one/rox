@@ -186,6 +186,8 @@ export async function anotherDevice(
   const page = await context.newPage();
   await page.addInitScript(() => {
     localStorage.setItem('macro:login', 'true');
+    // The app starts in Russian; these suites name its English texts.
+    localStorage.setItem('interface-language-v1', 'en');
   });
   await keepCalendarPromptClosed(page, mailbox.inbox.linkId);
   const broken = process.env.EMAIL_E2E_BREAK;

@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui';
 import { Show } from 'solid-js';
@@ -36,22 +37,32 @@ export function RequestAccessView(props: {
       >
         <div class="flex flex-col gap-1">
           <span class="font-medium">
-            {composer.pending() ? 'Access requested' : 'Request access'}
+            {composer.pending()
+              ? t('accessRequests.accessRequested')
+              : t('accessRequests.requestAccess')}
           </span>
           <Show when={composer.coolingDown()}>
             <span class="text-xs text-ink-muted">
-              {props.source.state()?.mine?.status === 'denied'
-                ? 'Request denied. You can request again after '
-                : 'You can send another request after '}
-              {new Date(composer.retryAfter()!).toLocaleString()}.
+              {t(
+                props.source.state()?.mine?.status === 'denied'
+                  ? 'accessRequests.deniedUntil'
+                  : 'accessRequests.anotherAfter',
+                {
+                  date: new Date(composer.retryAfter()!).toLocaleString(
+                    formatLocale()
+                  ),
+                }
+              )}
             </span>
           </Show>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center gap-2">
-            <span class="text-xs text-ink-muted">Access level</span>
+            <span class="text-xs text-ink-muted">
+              {t('accessRequests.accessLevel')}
+            </span>
             <AccessLevelSelect
-              label="Requested access level"
+              label={t('accessRequests.requestedLevel')}
               value={composer.level()}
               levels={composer.levels()}
               onChange={composer.setSelected}
@@ -75,9 +86,9 @@ export function RequestAccessView(props: {
           >
             {composer.pending()
               ? composer.unchanged()
-                ? 'Request sent'
-                : 'Change request'
-              : 'Request access'}
+                ? t('accessRequests.requestSent')
+                : t('accessRequests.changeRequest')
+              : t('accessRequests.requestAccess')}
           </Button>
           <Show when={composer.pending()}>
             <Button
@@ -86,7 +97,7 @@ export function RequestAccessView(props: {
               disabled={props.source.busy()}
               onClick={() => fireAndForget(cancel(), 'access-requests')}
             >
-              Cancel request
+              {t('accessRequests.cancelRequest')}
             </Button>
           </Show>
         </div>

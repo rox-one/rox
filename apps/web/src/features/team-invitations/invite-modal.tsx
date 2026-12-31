@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { useReferralCode } from '@core/context/user';
 import { getWebOrigin } from '@core/util/webOrigin';
@@ -43,7 +44,7 @@ export const InviteModal = () => {
     if (!url) return;
     copyReferralUrl(url).catch((error) => {
       Telemetry.error(error, { surface: 'team-invitations' });
-      toast.failure('Failed to copy link');
+      toast.failure(t('teamInvites.copyFailed'));
     });
   };
 
@@ -68,15 +69,12 @@ export const InviteModal = () => {
             <CloseIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
           </Dialog.CloseButton>
           <Dialog.Title as="span" class="text-sm font-medium p-0 m-0">
-            Invite
+            {t('teamInvites.invite')}
           </Dialog.Title>
         </Panel.Header>
 
         <Panel.Body scroll class="p-3 flex flex-col gap-3">
-          <p>
-            Invite friends and teammates to Rox. You'll get $10 of AI credit for
-            each person who signs up.
-          </p>
+          <p>{t('teamInvites.referralBody')}</p>
           <div class="flex flex-col gap-2">
             <textarea
               ref={(el) => {
@@ -94,7 +92,7 @@ export const InviteModal = () => {
 
           <div class="flex justify-end gap-1 pt-2">
             <Button variant="ghost" onClick={handleClose}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={handleSend}
@@ -102,7 +100,7 @@ export const InviteModal = () => {
               disabled={sending() || !parseEmails(value()).length}
               class="font-semibold"
             >
-              {sending() ? 'Sending…' : 'Send Invites'}
+              {sending() ? t('teamInvites.sending') : t('teamInvites.send')}
             </Button>
           </div>
 
@@ -110,7 +108,7 @@ export const InviteModal = () => {
             {(url) => (
               <div class="flex flex-col gap-1.5 pt-3">
                 <p class="text-xs text-ink/50">
-                  Or share your personal referral link:
+                  {t('teamInvites.referralLink')}
                 </p>
                 <div class="flex items-stretch gap-2">
                   <Input
@@ -129,7 +127,7 @@ export const InviteModal = () => {
                     class="font-medium border px-2"
                   >
                     <ClipboardIcon class="size-3" />
-                    {copied() ? 'Copied!' : 'Copy'}
+                    {copied() ? t('teamInvites.copied') : t('teamInvites.copy')}
                   </Button>
                 </div>
               </div>

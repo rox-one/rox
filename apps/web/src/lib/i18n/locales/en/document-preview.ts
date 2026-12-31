@@ -1,0 +1,15 @@
+export default {
+  loading: 'Loading document preview',
+  loadingTaskStatus: 'Loading task status',
+  toEmbed: 'Convert to Embed',
+  toCard: 'Convert to Card View',
+  toText: 'Convert to Plain Text',
+  expand: 'Expand Reference',
+  collapse: 'Collapse Reference',
+  snapshotFrom: 'Snapshot from {{date}}',
+  noteAnnotation: 'Annotation: {{id}}',
+  noteThread: 'Thread',
+  noteMessage: 'Message',
+  noteSnippet: 'Snippet',
+  noteComment: 'Comment',
+};

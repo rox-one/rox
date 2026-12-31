@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { SwipableRowProvider } from '@components/app/mobile/SwipableRow';
 import { touchHandler } from '@core/directive/touchHandler';
@@ -10,7 +11,7 @@ import {
 } from '@entity';
 import CheckIcon from '@icon/system/regular/check.svg';
 import { cn } from '@ui';
-import { createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { SkillsShortcutCallout } from '../onboarding/components/skills-shortcut-callout';
 
 const CURRENT_USER_ID = 'macro|current@example.com';
@@ -45,30 +46,30 @@ const mockEmail = (
 /** A believable inbox for the onboarding preview — a mix of a colleague ask, an
  *  automated notification, a personal note, and a receipt. Purely local mock
  *  data; senders are other people so they render as the row identity. */
-const MOCK_EMAILS: EmailEntity[] = [
+const mockEmails = (): EmailEntity[] => [
   mockEmail(
     'onboarding_email_1',
     9,
-    'Sarah Kim',
+    t('mobileOnboarding.exampleColleague'),
     'sarah.kim@figma.com',
-    'Can you gut-check the launch headline before 3?',
-    'Both options are at the top of the doc — I keep flip-flopping. Marketing wants to schedule the post this afternoon, so a quick yes/no would unblock them.'
+    t('mobileOnboarding.exampleColleagueSubject'),
+    t('mobileOnboarding.exampleColleagueText')
   ),
   mockEmail(
     'onboarding_email_3',
     3 * 60,
-    'Dad',
+    t('mobileOnboarding.exampleFamily'),
     'robert.harlow@gmail.com',
-    'thanksgiving flights',
-    "Found a decent fare out on the 26th, back the 30th. Want me to just book two? The price already jumped $80 since yesterday so don't sit on it."
+    t('mobileOnboarding.exampleFamilySubject'),
+    t('mobileOnboarding.exampleFamilyText')
   ),
   mockEmail(
     'onboarding_email_4',
     22 * 60,
     'Streep',
     'receipts@streep.com',
-    'Receipt from Acme, Inc. — $2,400.00',
-    'Payment of $2,400.00 succeeded. Invoice A1B2-0042, Visa ending 4242. Thanks for your business.'
+    t('mobileOnboarding.exampleReceiptSubject'),
+    t('mobileOnboarding.exampleReceiptText')
   ),
 ];
 
@@ -87,12 +88,15 @@ type DrawerActionGroup = { label?: string; items: DrawerAction[] };
  * network.
  */
 export function OnboardingInbox() {
-  const [emails, setEmails] = createSignal<EmailEntity[]>(MOCK_EMAILS);
+  const [doneIds, setDoneIds] = createSignal<readonly string[]>([]);
+  const examples = createMemo(mockEmails);
+  const emails = createMemo(() =>
+    examples().filter((email) => !doneIds().includes(email.id))
+  );
   const [drawerEmail, setDrawerEmail] = createSignal<EmailEntity | null>(null);
   const [listRef, setListRef] = createSignal<HTMLElement>();
 
-  const markDone = (id: string) =>
-    setEmails((prev) => prev.filter((email) => email.id !== id));
+  const markDone = (id: string) => setDoneIds((prev) => [...prev, id]);
 
   const closeDrawer = () => setDrawerEmail(null);
 
@@ -104,22 +108,32 @@ export function OnboardingInbox() {
       if (email) markDone(email.id);
     };
     return [
-      { items: [{ label: 'Mark done', onClick: removeEmail }] },
       {
         items: [
-          { label: 'Move to folder', onClick: () => {} },
-          { label: 'Copy link', onClick: () => {} },
+          { label: t('mobileOnboarding.markDone'), onClick: removeEmail },
         ],
       },
       {
-        label: 'Sender',
         items: [
-          { label: 'Signal', onClick: () => {} },
-          { label: 'Block sender', onClick: () => {} },
+          { label: t('mobileOnboarding.moveToFolder'), onClick: () => {} },
+          { label: t('mobileOnboarding.copyLink'), onClick: () => {} },
         ],
       },
       {
-        items: [{ label: 'Delete', destructive: true, onClick: removeEmail }],
+        label: t('mobileOnboarding.sender'),
+        items: [
+          { label: t('mobileOnboarding.signal'), onClick: () => {} },
+          { label: t('mobileOnboarding.blockSender'), onClick: () => {} },
+        ],
+      },
+      {
+        items: [
+          {
+            label: t('common.delete'),
+            destructive: true,
+            onClick: removeEmail,
+          },
+        ],
       },
     ];
   };
@@ -128,11 +142,10 @@ export function OnboardingInbox() {
     <div class="flex flex-col gap-4 py-2">
       <header class="flex flex-col gap-2">
         <h1 class="font-[Roboto_Slab_Variable] text-2xl font-[315] tracking-tight text-ink">
-          The Inbox
+          {t('mobileOnboarding.inboxTitle')}
         </h1>
         <p class="font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted">
-          Swipe an email left to mark it done, or press and hold for more
-          actions.
+          {t('mobileOnboarding.inboxBody')}
         </p>
       </header>
 
@@ -152,10 +165,10 @@ export function OnboardingInbox() {
                 fallback={
                   <div class="flex flex-col items-center justify-center gap-1.5 px-4 py-10 text-center">
                     <p class="font-[Inter_Variable] text-sm font-medium text-ink">
-                      Inbox zero
+                      {t('mobileOnboarding.inboxZero')}
                     </p>
                     <p class="font-[Inter_Variable] text-xs font-normal text-ink-muted">
-                      You've cleared every email.
+                      {t('mobileOnboarding.inboxZeroBody')}
                     </p>
                   </div>
                 }
@@ -187,7 +200,7 @@ export function OnboardingInbox() {
         </ListLayoutProvider>
       </ListEntityNoopMetadataProvider>
 
-      <SkillsShortcutCallout locale="en" compact class="mt-1" />
+      <SkillsShortcutCallout compact class="mt-1" />
 
       {/* Long-press action drawer (markup modeled on SoupEntityActionDrawer). */}
       <MobileDrawer
@@ -204,7 +217,7 @@ export function OnboardingInbox() {
       >
         <MobileDrawer.Portal>
           <MobileDrawer.Overlay />
-          <MobileDrawer.Content aria-label="Entity actions">
+          <MobileDrawer.Content aria-label={t('mobileOnboarding.actions')}>
             <MobileDrawer.Handle />
 
             <Show when={drawerEmail()}>

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   authorizeGithub,
   describeGithubConnectError,
@@ -63,13 +64,13 @@ export function OnboardingConnectAccounts() {
     try {
       const linked = await authorizeGithub(
         (callbackUrl) => initGithubLink.mutateAsync(callbackUrl),
-        'Failed to connect GitHub'
+        t('mobileOnboarding.githubFailed')
       );
-      if (linked) toast.success('GitHub connected');
+      if (linked) toast.success(t('mobileOnboarding.githubConnected'));
     } catch (error) {
       console.error('connect github failed', error);
       toast.failure(
-        describeGithubConnectError(error, 'Failed to connect GitHub')
+        describeGithubConnectError(error, t('mobileOnboarding.githubFailed'))
       );
     }
   };
@@ -78,10 +79,10 @@ export function OnboardingConnectAccounts() {
     <div class="flex h-full flex-col gap-6 py-2">
       <header class="flex flex-col gap-2">
         <h1 class="font-[Roboto_Slab_Variable] text-2xl font-[315] tracking-tight text-ink">
-          Connect More Accounts
+          {t('mobileOnboarding.moreTitle')}
         </h1>
         <p class="font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted">
-          Bring extra inboxes and pull requests together in one view.
+          {t('mobileOnboarding.moreBody')}
         </p>
       </header>
       <div class="flex flex-col gap-4">
@@ -94,10 +95,10 @@ export function OnboardingConnectAccounts() {
             onClick={() => fireAndForget(addInbox(), 'add-inbox')}
           >
             <IconGoogle class="size-5" aria-hidden="true" />
-            Connect Another Gmail
+            {t('mobileOnboarding.anotherGmail')}
           </Button>
           <p class="font-[Inter_Variable] text-xs font-normal leading-5 text-ink-muted">
-            Connect multiple accounts to see all your emails in one inbox.
+            {t('mobileOnboarding.anotherGmailBody')}
           </p>
         </div>
 
@@ -112,10 +113,12 @@ export function OnboardingConnectAccounts() {
             onClick={() => fireAndForget(connectGithub(), 'mobile-onboarding')}
           >
             <GithubIcon class="size-5" aria-hidden="true" />
-            {githubLinked() ? 'GitHub Connected' : 'Connect GitHub'}
+            {githubLinked()
+              ? t('mobileOnboarding.githubConnectedButton')
+              : t('mobileOnboarding.connectGithub')}
           </Button>
           <p class="font-[Inter_Variable] text-xs font-normal leading-5 text-ink-muted">
-            Connect GitHub account to see pull requests in your inbox.
+            {t('mobileOnboarding.githubBody')}
           </p>
         </div>
       </div>
@@ -123,7 +126,7 @@ export function OnboardingConnectAccounts() {
       <Show when={hasConnectedAccounts()}>
         <div class="mt-auto pt-2">
           <h2 class="pb-2 text-xs font-medium tracking-wide text-ink-extra-muted uppercase">
-            Connected Accounts
+            {t('mobileOnboarding.connectedAccounts')}
           </h2>
           <div class="flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface-1/80">
             <For each={linksQuery.data?.links ?? []}>
@@ -131,7 +134,9 @@ export function OnboardingConnectAccounts() {
                 <AccountRow
                   icon={<IconGoogle aria-hidden="true" />}
                   label={link.email_address}
-                  badge={link.is_primary ? 'Primary' : undefined}
+                  badge={
+                    link.is_primary ? t('mobileOnboarding.primary') : undefined
+                  }
                 />
               )}
             </For>

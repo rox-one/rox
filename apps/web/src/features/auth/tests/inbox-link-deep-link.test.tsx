@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
 
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, render, waitFor } from '@solidjs/testing-library';
 import { okAsync } from 'neverthrow';
 import type { JSX } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   listen: vi.fn(),
@@ -89,6 +98,8 @@ import {
 } from '@app/routes/routes';
 import { rememberInboxLinkReturn } from '@core/email-link/return-layout';
 import { HashRouter, Router } from '@solidjs/router';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const { EmailLinkCallback } = makeEmailAuthComponents({
   callbackPath: '/email-signup-callback',

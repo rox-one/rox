@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode, throwOnErr } from '@core/util/result';
 import { accessRequestKeys } from '@queries/access-requests/keys';
@@ -145,9 +146,9 @@ export function createSharingSource(
     // A grants error from before losing access no longer applies.
     error: () =>
       mutation.isError
-        ? 'Could not update access. Refresh and try again.'
+        ? t('accessRequests.updateFailed')
         : state.isError || (grantsReadable() && grants.isError)
-          ? 'Could not load access requests.'
+          ? t('accessRequests.loadFailed')
           : undefined,
     async refresh() {
       const { data, error } = await state.refetch();

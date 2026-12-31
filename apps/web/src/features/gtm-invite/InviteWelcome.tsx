@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { NoiseBackground } from '@core/component/NoiseBackground';
 import { RoxMark } from '@core/component/RoxMark';
 import { useIsAuthenticated } from '@core/context/user';
@@ -143,7 +144,10 @@ export function InviteWelcome() {
 
           <Switch>
             <Match when={view().kind === 'loading'}>
-              <Skeleton.Root label="Loading invite" class="flex flex-col gap-3">
+              <Skeleton.Root
+                label={t('gtmInvites.loadingInvite')}
+                class="flex flex-col gap-3"
+              >
                 <Skeleton.Line size="title" width={224} />
                 <Skeleton.Line size="sm" width={320} class="max-w-full" />
                 <Skeleton.Box radius="full" class="mt-2 h-10 w-40" />
@@ -155,15 +159,12 @@ export function InviteWelcome() {
                 <div class="flex flex-col gap-8">
                   <div class="flex flex-col gap-2">
                     <h1 class="text-3xl font-semibold tracking-tight text-ink">
-                      Welcome, {details().firstName}
+                      {t('gtmInvites.welcome', { name: details().firstName })}
                     </h1>
                     <p class="max-w-md text-sm leading-relaxed text-ink-muted">
-                      Your Rox workspace is ready to set up. Bring your email,
-                      docs, and team together in one place — and your{' '}
-                      {details().freeMonths === 1
-                        ? 'first month'
-                        : `first ${details().freeMonths} months`}{' '}
-                      of Pro {details().freeMonths === 1 ? 'is' : 'are'} on us.
+                      {t('gtmInvites.welcomeBody', {
+                        count: details().freeMonths,
+                      })}
                     </p>
                   </div>
                   <div class="flex flex-col gap-3">
@@ -173,11 +174,13 @@ export function InviteWelcome() {
                       disabled={redeem.isPending}
                       onClick={onContinue}
                     >
-                      {redeem.isPending ? 'One moment…' : 'Continue'}
+                      {redeem.isPending
+                        ? t('gtmInvites.oneMoment')
+                        : t('signIn.continue')}
                       <ArrowRight class="size-5" />
                     </Button>
                     <p class="text-center text-xs text-ink/50">
-                      Already have an account?{' '}
+                      {t('gtmInvites.haveAccount')}{' '}
                       <A
                         href="/login"
                         class="text-link underline underline-offset-2 hover:text-link-hover"
@@ -186,7 +189,7 @@ export function InviteWelcome() {
                           if (value) savePendingInviteToken(value);
                         }}
                       >
-                        Log in
+                        {t('signIn.logIn')}
                       </A>
                     </p>
                   </div>
@@ -196,22 +199,22 @@ export function InviteWelcome() {
 
             <Match when={view().kind === 'expired'}>
               <UnavailableInvite
-                title="This invite link has expired"
-                body="Invite links stay open for 48 hours. Ask your Rox contact for a fresh one and we'll pick up right where this one left off."
+                title={t('gtmInvites.expiredTitle')}
+                body={t('gtmInvites.expiredBody')}
               />
             </Match>
 
             <Match when={view().kind === 'used'}>
               <UnavailableInvite
-                title="This invite link has already been used"
-                body="If that was you, log in to pick up where you left off. Otherwise, ask your Rox contact for a link of your own."
+                title={t('gtmInvites.usedTitle')}
+                body={t('gtmInvites.usedBody')}
               />
             </Match>
 
             <Match when={view().kind === 'revoked'}>
               <UnavailableInvite
-                title="This invite link is no longer active"
-                body="Ask your Rox contact for a new link."
+                title={t('gtmInvites.revokedTitle')}
+                body={t('gtmInvites.revokedBody')}
               />
             </Match>
 
@@ -219,8 +222,8 @@ export function InviteWelcome() {
               when={view().kind === 'invalid' || view().kind === 'missing'}
             >
               <UnavailableInvite
-                title="This invite link isn't valid"
-                body="Double-check the link you were sent, or ask your Rox contact for a new one."
+                title={t('gtmInvites.invalidTitle')}
+                body={t('gtmInvites.invalidBody')}
               />
             </Match>
           </Switch>
@@ -248,7 +251,7 @@ function UnavailableInvite(props: { title: string; body: string }) {
           size="lg"
           onClick={() => navigate('/login')}
         >
-          Log in
+          {t('signIn.logIn')}
         </Button>
       </div>
     </div>

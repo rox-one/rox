@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useHandleFileUpload } from '@app/util/handleFileUpload';
 import { useMaybeBlockId, useMaybeBlockName } from '@core/block';
 import { fileSelector } from '@core/directive/fileSelector';
@@ -25,9 +26,9 @@ export function FolderDropZone() {
   return (
     <Show when={!isMobile()}>
       <div class="drop-zone flex w-full flex-col items-center justify-center rounded-md border border-dashed border-edge-muted bg-hover py-8">
-        <p class="text-ink-muted">Drag & drop files and folders here</p>
+        <p class="text-ink-muted">{t('emptyLists.dropHere')}</p>
         <p class="text-ink-muted">
-          or{' '}
+          {t('emptyLists.or')}{' '}
           <button
             type="button"
             use:fileSelector={{
@@ -41,7 +42,7 @@ export function FolderDropZone() {
             }}
             class="border-0 bg-transparent p-0 font-[inherit] text-inherit underline"
           >
-            Upload files
+            {t('emptyLists.uploadFiles')}
           </button>{' '}
           /{' '}
           <button
@@ -53,7 +54,7 @@ export function FolderDropZone() {
             }}
             class="border-0 bg-transparent p-0 font-[inherit] text-inherit underline"
           >
-            Upload folders
+            {t('emptyLists.uploadFolders')}
           </button>
         </p>
       </div>

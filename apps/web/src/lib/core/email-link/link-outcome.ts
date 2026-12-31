@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 
 /**
@@ -13,11 +14,9 @@ export type InboxAddition = {
 };
 
 function chooseAnotherAccountHint(provider?: InboxAddition['provider']) {
-  if (provider === 'GMAIL')
-    return 'To add another inbox, choose a different account in Google’s account chooser.';
-  if (provider === 'OUTLOOK')
-    return 'To add another inbox, sign in with a different Microsoft account.';
-  return 'To add another inbox, choose a different account when you sign in.';
+  if (provider === 'GMAIL') return t('inboxLink.anotherGoogle');
+  if (provider === 'OUTLOOK') return t('inboxLink.anotherMicrosoft');
+  return t('inboxLink.anotherAccount');
 }
 
 export function announceAlreadyConnected(
@@ -26,8 +25,8 @@ export function announceAlreadyConnected(
 ) {
   toast.alert(
     emailAddress
-      ? `${emailAddress} is already connected`
-      : 'This account is already connected',
+      ? t('inboxLink.addressConnected', { email: emailAddress })
+      : t('inboxLink.alreadyConnected'),
     { subtext: chooseAnotherAccountHint(provider) }
   );
 }
@@ -44,22 +43,12 @@ export function announceLinkedInbox(
     announceAlreadyConnected(addition.provider, existing.emailAddress);
     return 'already_connected';
   }
-  toast.success('Account connected');
+  toast.success(t('inboxLink.connected'));
   return 'connected';
 }
 
 export function announceConsentCancelled() {
-  toast.alert('Account not connected', {
-    subtext: 'Sign-in was cancelled before access was granted.',
+  toast.alert(t('inboxLink.notConnected'), {
+    subtext: t('inboxLink.cancelled'),
   });
 }
-
-/**
- * Shown when the Microsoft mailbox signed in at consent is not the one an
- * inbox at that address syncs.
- */
-export const INBOX_IDENTITY_CONFLICT_MESSAGE =
-  'This address is connected through a different Microsoft account';
-
-/** Shown when the inbox changed while it was being connected. */
-export const INBOX_CHANGED_MESSAGE = 'Something changed, try again';

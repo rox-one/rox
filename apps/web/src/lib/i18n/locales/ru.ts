@@ -1,5 +1,6 @@
 import type { PartialDictionary } from '../dictionary';
 import { ruExtensionNamespaces } from './extensions/ru';
+import accessRequests from './ru/access-requests';
 import accountManager from './ru/account-manager';
 import actionFields from './ru/action-fields';
 import activity from './ru/activity';
@@ -77,6 +78,7 @@ import deviceSignIn from './ru/device-sign-in';
 import dictation from './ru/dictation';
 import documentEditor from './ru/document-editor';
 import documentLoading from './ru/document-loading';
+import documentPreview from './ru/document-preview';
 import drive from './ru/drive';
 import emailAccounts from './ru/email-accounts';
 import emailConnect from './ru/email-connect';
@@ -85,6 +87,7 @@ import emailMessage from './ru/email-message';
 import emailReminder from './ru/email-reminder';
 import emailThread from './ru/email-thread';
 import emailViews from './ru/email-views';
+import emptyLists from './ru/empty-lists';
 import entityActions from './ru/entity-actions';
 import entityIcons from './ru/entity-icons';
 import examples from './ru/examples';
@@ -96,10 +99,13 @@ import feedCategories from './ru/feed-categories';
 import fileViewers from './ru/file-viewers';
 import formEditor from './ru/form-editor';
 import githubConnect from './ru/github-connect';
+import gtmInvites from './ru/gtm-invites';
 import home from './ru/home';
 import homeWidgets from './ru/home-widgets';
 import imap from './ru/imap';
 import importJobs from './ru/import-jobs';
+import inboxLink from './ru/inbox-link';
+import inboxLinkReturn from './ru/inbox-link-return';
 import kb from './ru/kb';
 import localRuntime from './ru/local-runtime';
 import mailCompose from './ru/mail-compose';
@@ -112,6 +118,7 @@ import mercuryTheme from './ru/mercury-theme';
 import messageActions from './ru/message-actions';
 import messengerBots from './ru/messenger-bots';
 import mobile from './ru/mobile';
+import mobileOnboarding from './ru/mobile-onboarding';
 import modelPicker from './ru/model-picker';
 import myBots from './ru/my-bots';
 import nav from './ru/nav';
@@ -195,6 +202,7 @@ import tasksView from './ru/tasks-view';
 import teamAgents from './ru/team-agents';
 import teamBotLimits from './ru/team-bot-limits';
 import teamConsumption from './ru/team-consumption';
+import teamInvites from './ru/team-invites';
 import teamJoin from './ru/team-join';
 import teamMembers from './ru/team-members';
 import teammatePeople from './ru/teammate-people';
@@ -209,15 +217,22 @@ import video from './ru/video';
 import viewMenus from './ru/view-menus';
 import workspaceLayouts from './ru/workspace-layouts';
 export default {
+  accessRequests,
   canvasEditor,
   databaseView,
   dateWords,
   documentEditor,
+  documentPreview,
   emailReminder,
   emailMessage,
   crmExtra,
+  emptyLists,
   fileViewers,
   formEditor,
+  gtmInvites,
+  inboxLink,
+  inboxLinkReturn,
+  mobileOnboarding,
   noteEditor,
   notificationSnooze,
   officeTools,
@@ -396,6 +411,7 @@ export default {
   teamAgents,
   teamBotLimits,
   teamConsumption,
+  teamInvites,
   tokenUsage,
   teamJoin,
   teammatePeople,

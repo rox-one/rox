@@ -1,4 +1,9 @@
 export default {
+  progress: 'Setup progress',
+  stepDone: '{{step}} (completed)',
+  stepCurrent: '{{step}} (current step)',
+  previousStep: 'Back to previous step',
+  learnMore: 'Learn more',
   toolConnected: 'Connected',
   toolEnable: 'Enable',
   toolUnavailable: 'Status unavailable',
