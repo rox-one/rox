@@ -98,6 +98,7 @@ export function CollabFixture(props: {
     openDocument: async () => {
       const exists = (
         await fetch(`${worker}document/${documentId}/exists`, {
+          headers: { Authorization: `Bearer ${token}` },
           method: 'HEAD',
         })
       ).ok;
@@ -130,6 +131,7 @@ export function CollabFixture(props: {
       if (!response.ok) {
         const existsNow = (
           await fetch(`${worker}document/${documentId}/exists`, {
+            headers: { Authorization: `Bearer ${token}` },
             method: 'HEAD',
           })
         ).ok;
