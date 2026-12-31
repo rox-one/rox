@@ -55,7 +55,8 @@ impl<S: SystemPropertiesService> PgCallCrmLinker<S> {
 
         // Contacts are found from the address index, then read by id: the
         // `OFFSET 0` fences keep the planner from starting at every contact
-        // of the team, or of the table, instead.
+        // of the team, or of the table, instead. The one in `outsiders` keeps
+        // it from reading every account and membership.
         let rows = sqlx::query!(
             r#"
             WITH teams AS (
@@ -81,6 +82,7 @@ impl<S: SystemPropertiesService> PgCallCrmLinker<S> {
                     SELECT 1 FROM team_user tu
                     JOIN "User" member ON member.id = tu.user_id
                     WHERE tu.team_id = t.team_id AND LOWER(member.email) = p.email
+                    OFFSET 0
                 )
             )
             SELECT co.id AS "company_id?", NULL::uuid AS "contact_id?"

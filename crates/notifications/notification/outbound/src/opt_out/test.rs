@@ -97,8 +97,8 @@ async fn an_unsubscribed_address_is_read_by_delivery(pool: PgPool) -> Result<(),
     assert!(!pool.is_email_unsubscribed(user("ann@example.com")).await?);
     assert!(!pool.is_email_unsubscribed(user("old@example.com")).await?);
 
-    repo.unsubscribe_email(email("Ann@Example.com")).await?;
-    repo.unsubscribe_email(email("new@example.com")).await?;
+    repo.unsubscribe_email(user("Ann@Example.com")).await?;
+    repo.unsubscribe_email(user("new@example.com")).await?;
 
     assert!(pool.is_email_unsubscribed(user("ann@example.com")).await?);
     assert!(pool.is_email_unsubscribed(user("old@example.com")).await?);
