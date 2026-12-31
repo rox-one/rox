@@ -85,7 +85,11 @@ pub struct PersonFacts {
     /// Macro collaboration effective timestamp (30-day half-life: DMs now,
     /// shares and assignments later). Omitted when absent so policy 5-8 hosts
     /// receive compatible base facts.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "macroFrecencyMs",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub rox_frecency_ms: Option<i64>,
     /// Email correspondence effective timestamp (30-day half-life). Omitted
     /// when absent so policy 5-8 hosts receive compatible base facts.
