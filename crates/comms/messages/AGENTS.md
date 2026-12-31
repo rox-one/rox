@@ -38,5 +38,10 @@ delivery adapters. Most modules are feature-gated (`ai_tools`, `annotations`,
   never re-read. Local stacks can't measure and post unsized.
 - Only `ensure_call_root` creates `MessageKind::CallRoot` messages. Deleting a
   call chat's first message tombstones only that message.
+- Deleting a message, or editing an attachment away, goes through
+  `outbound/src/pg_message_repo/removed_files.rs`: it deletes the
+  `comms_attachments` rows and records uploaded files in `comms_removed_files`,
+  where the `message-files` job of `data_cleanup` finds them. Never delete the
+  file itself there: another message or document may show it.
 - `outbound/src/record_merge.rs` moves a merged CRM record's messages and
   threads in one statement: the root key isn't deferrable.

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM comms_removed_files WHERE file_id = ANY($1) AND check_at <= $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "594beb61eaea7025b1e481d70306b7643c000397e785485885d9d1ff9b8339a6"
+}

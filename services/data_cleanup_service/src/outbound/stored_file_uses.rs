@@ -29,7 +29,8 @@ pub(super) fn file_ids(text: &str) -> impl Iterator<Item = Uuid> {
         .filter_map(|id| Uuid::parse_str(id.as_str()).ok())
 }
 
-fn drop_named<T>(files: &mut HashMap<Uuid, T>, text: &str) {
+/// Remove every file that `text` names from `files`.
+pub(super) fn drop_named<T>(files: &mut HashMap<Uuid, T>, text: &str) {
     for file in file_ids(text) {
         files.remove(&file);
     }

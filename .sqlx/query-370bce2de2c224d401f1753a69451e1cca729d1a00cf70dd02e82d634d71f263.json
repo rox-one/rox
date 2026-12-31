@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH removed AS (\n               DELETE FROM comms_attachments a USING comms_messages m\n               WHERE a.message_id = ANY($1) AND m.id = a.message_id AND NOT (a.id = ANY($2))\n               RETURNING a.entity_type, a.entity_id, a.created_at,\n                   COALESCE(m.triggered_by_user_id, m.sender_id) AS user_id\n           )\n           INSERT INTO comms_removed_files (file_id, user_id, attached_at, check_at)\n           SELECT CASE WHEN pg_input_is_valid(entity_id, 'uuid') THEN entity_id::uuid END,\n               user_id, min(created_at), now() + interval '1 day'\n           FROM removed\n           WHERE entity_type IN ('static/image', 'static/video', 'static/audio')\n             AND pg_input_is_valid(entity_id, 'uuid')\n           GROUP BY 1, 2\n           ON CONFLICT (file_id, user_id) DO UPDATE\n           SET attached_at = LEAST(comms_removed_files.attached_at, EXCLUDED.attached_at),\n               check_at = EXCLUDED.check_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "370bce2de2c224d401f1753a69451e1cca729d1a00cf70dd02e82d634d71f263"
+}

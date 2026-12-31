@@ -37,6 +37,8 @@ pub enum Job {
     EmailAttachments,
     /// Stored pictures of emails and contact photos that nothing uses.
     EmailPictures,
+    /// Uploaded files of deleted messages that nothing else uses.
+    MessageFiles,
 }
 
 /// Whether a run only looks or also erases.

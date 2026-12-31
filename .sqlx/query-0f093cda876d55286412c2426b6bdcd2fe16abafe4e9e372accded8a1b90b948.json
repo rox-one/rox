@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT format(\n               'DECLARE stored_text NO SCROLL CURSOR FOR SELECT concat_ws('' '', VARIADIC ARRAY[%s]) FROM %I.%I',\n               string_agg(format('%I::text', a.attname), ', ' ORDER BY a.attnum),\n               n.nspname, c.relname\n           ) AS \"cursor!\"\n           FROM pg_class c\n           JOIN pg_namespace n ON n.oid = c.relnamespace\n           JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped\n           JOIN pg_type t ON t.oid = a.atttypid\n           JOIN pg_type item ON item.oid = CASE\n               WHEN t.typcategory = 'A' THEN t.typelem\n               WHEN t.typtype = 'd' THEN t.typbasetype\n               ELSE t.oid\n           END\n           WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname <> ALL($1)\n             AND (item.typcategory = 'S' OR item.typtype = 'c'\n                  OR item.typname IN ('uuid', 'json', 'jsonb', 'xml'))\n           GROUP BY n.nspname, c.relname, c.oid\n           ORDER BY pg_table_size(c.oid), c.relname",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cursor!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "NameArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0f093cda876d55286412c2426b6bdcd2fe16abafe4e9e372accded8a1b90b948"
+}

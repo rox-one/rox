@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE comms_removed_files SET check_at = $2 + interval '30 days'\n         WHERE file_id = ANY($1) AND check_at <= $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ab101f297a8cf98ffb17f23445cf3a5b6365937459fba80da4b975d70abc4b66"
+}
