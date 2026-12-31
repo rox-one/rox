@@ -2331,9 +2331,11 @@ impl<
 
         self.repo
             .edit_document(EditDocumentRepoArgs {
+                // A bot editing for a person is audited as that person; the
+                // published event names the bot. Nobody behind it: refused.
                 actor_id: entity_access_receipt
-                    .get_authenticated_user()
-                    .map_err(|_| DocumentError::Unauthorized)?
+                    .acting_user_id()
+                    .ok_or(DocumentError::Unauthorized)?
                     .as_ref()
                     .to_owned(),
                 document_id: entity_access_receipt.entity().entity_id.clone(),
