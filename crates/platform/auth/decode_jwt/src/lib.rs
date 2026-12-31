@@ -36,8 +36,9 @@ pub struct JwtContext {
 
 /// the struct we use to extract api token from query parms
 #[derive(Deserialize)]
-#[serde(rename_all = "kebab-case")]
 pub struct Params {
+    /// Clients send the name in [`rox_auth::credential::USER_TOKEN_QUERY_KEY`].
+    #[serde(rename = "macro-api-token")]
     rox_api_token: Option<String>,
 }
 
