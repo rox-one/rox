@@ -3,12 +3,13 @@
 use super::{
     CONTEXT_FIELD, MAX_PEOPLE_BATCH, MAX_REFERENCE_WITNESSES, PEOPLE_REFERENCE_POLICY_VERSION,
     PeopleError, StoredFacts,
+    name_search::{local_part, lowercase_email},
 };
 use crate::{
     engine::HydrationScope,
     value::{CacheValue, EntityKey, Record},
 };
-use rox_user_id::{cowlike::CowLike, email::ReadEmailParts, user_id::RoxUserIdStr};
+use rox_user_id::{cowlike::CowLike, user_id::RoxUserIdStr};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use subsequence_match::normalize_text;
@@ -161,7 +162,7 @@ impl<'a> ReferenceCollector<'a> {
         let Some(CacheValue::String(email)) = record.fields.get("email") else {
             return;
         };
-        if raw_user.len() > 1024 || !email.eq_ignore_ascii_case(user.email_str()) {
+        if raw_user.len() > 1024 {
             return;
         }
         // Foreign-viewer rows must not affect even the ambiguity/completeness
@@ -184,6 +185,7 @@ impl<'a> ReferenceCollector<'a> {
                 return;
             }
         };
+        let address = lowercase_email(email);
         let label = normalize_text(name.unwrap_or(email));
         let first = label.split_whitespace().next().unwrap_or("");
         let whole_priority = if self.request.matching == ReferenceMatchMode::AnyName {
@@ -192,19 +194,19 @@ impl<'a> ReferenceCollector<'a> {
             2
         };
         let local_part = if self.request.match_local_part {
-            let email_part = user.email_part();
-            let local = email_part.local_part();
+            let local = local_part(&address);
             (!local.is_empty() && !local.contains(' '))
                 .then(|| self.by_label.get(local).copied())
                 .flatten()
         } else {
             None
         };
-        // A row can match several requested labels; observe at most five labels
+        // A row can match several requested labels; observe at most six labels
         // and clone only the first two distinct witnesses of the strongest tier.
         let matches = [
             (self.by_label.get(user.as_ref()).copied(), whole_priority),
             (self.by_label.get(user.email_str()).copied(), whole_priority),
+            (self.by_label.get(address.as_ref()).copied(), whole_priority),
             (self.by_label.get(&label).copied(), whole_priority),
             (local_part, whole_priority),
             (

@@ -215,6 +215,26 @@ fn raw_input_bounds_apply_before_label_deduplication() {
 }
 
 #[test]
+fn an_identity_without_the_address_resolves_by_the_rows_own() {
+    let user = "macro|0b7c@people.example.test";
+    let mut request = request(
+        &["Ada.L@example.com", "ada.l", user],
+        ReferenceMatchMode::Exact,
+    );
+    request.match_local_part = true;
+    let mut collector = ReferenceCollector::new(&request, None).unwrap();
+    let mut row = record("ada.l@example.com", Some("Ada Lovelace"));
+    row.fields
+        .insert("userId".into(), CacheValue::String(user.into()));
+    collector.push(&contact_key(&request.scope.identity, user), &row);
+    for result in matches(collector) {
+        assert_eq!(result.people.len(), 1);
+        assert_eq!(result.people[0].user_id.as_ref(), user);
+        assert_eq!(result.people[0].email, "ada.l@example.com");
+    }
+}
+
+#[test]
 fn match_local_part_resolves_unique_address_handles_and_preserves_ambiguity() {
     let mut request = request(
         &["handle", "noname", "shared", "clash", "handle@example.com"],

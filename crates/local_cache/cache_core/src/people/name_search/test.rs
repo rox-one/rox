@@ -12,16 +12,18 @@ fn complete_addresses_and_identities_never_match_another_persons_name() {
     for input in ["person@example.com", "macro|PERSON@example.com"] {
         let query = NameSearch::new(input).unwrap();
         assert_eq!(
-            query.classify("another label", &target),
+            query.classify("another label", &target, "person@example.com"),
             Some(NameStage::Identity)
         );
-        assert_eq!(query.classify(input, &other), None);
+        assert_eq!(query.classify(input, &other, "other@example.com"), None);
     }
     let extension = RoxUserIdStr::parse_from_str("macro|person@example.com.example.com").unwrap();
     assert_eq!(
-        NameSearch::new("person@example.com")
-            .unwrap()
-            .classify("person@example.com", &extension),
+        NameSearch::new("person@example.com").unwrap().classify(
+            "person@example.com",
+            &extension,
+            "person@example.com.example.com"
+        ),
         None
     );
     assert!(NameSearch::new("MACRO|person@example.com").is_err());
@@ -29,15 +31,35 @@ fn complete_addresses_and_identities_never_match_another_persons_name() {
     assert_eq!(
         NameSearch::new("person@")
             .unwrap()
-            .classify("ignored", &target),
+            .classify("ignored", &target, "person@example.com"),
         Some(NameStage::EmailPrefix)
     );
     assert_eq!(
         NameSearch::new("person@")
             .unwrap()
-            .classify("person@", &other),
+            .classify("person@", &other, "other@example.com"),
         None
     );
+}
+
+#[test]
+fn an_identity_without_the_address_is_found_by_the_rows_own() {
+    let user = RoxUserIdStr::parse_from_str("macro|0b7c@people.example.test").unwrap();
+    let classify = |input: &str| {
+        NameSearch::new(input).unwrap().classify_with_options(
+            "ada lovelace",
+            &user,
+            "ada.l@example.com",
+            true,
+        )
+    };
+    assert_eq!(classify("Ada.L@example.com"), Some(NameStage::EmailPrefix));
+    assert_eq!(classify("ada.l@"), Some(NameStage::EmailPrefix));
+    assert_eq!(classify("ada.l"), Some(NameStage::ExactLocalPart));
+    assert_eq!(classify("example.com"), Some(NameStage::Address));
+    assert_eq!(classify(user.as_ref()), Some(NameStage::Identity));
+    assert_eq!(classify("0b7c"), None);
+    assert_eq!(classify("macro|ada.l@example.com"), None);
 }
 
 #[test]
@@ -91,6 +113,40 @@ fn byte_prefix_bounds_preserve_unicode_and_literal_characters() {
             assert_eq!(in_range, value.starts_with(prefix), "{prefix} {value}");
         }
     }
+}
+
+#[test]
+fn the_sql_row_has_the_contact_rows_own_address() {
+    let viewer = "macro|viewer@example.com";
+    let user = "macro|0b7c@people.example.test";
+    let record = Record {
+        fields: [
+            ("userId".into(), CacheValue::String(user.into())),
+            (
+                "email".into(),
+                CacheValue::String("Ada.L@example.com".into()),
+            ),
+            ("name".into(), CacheValue::Null),
+        ]
+        .into(),
+    };
+    let projected =
+        crate::people::sql::projection::project(viewer, &contact_key(viewer, user), &record)
+            .unwrap();
+    let Some(ProjectionState::Complete(document)) = projected else {
+        panic!("complete membership");
+    };
+    let value = |attribute: &str| {
+        document
+            .exact_facts
+            .iter()
+            .find(|fact| fact.attribute.as_str() == attribute)
+            .map(|fact| String::from_utf8(fact.value.as_bytes().to_vec()).unwrap())
+            .unwrap()
+    };
+    assert_eq!(value("id"), user);
+    assert_eq!(value("email"), "ada.l@example.com");
+    assert_eq!(value("name"), "ada.l");
 }
 
 #[test]
