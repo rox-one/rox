@@ -1,5 +1,6 @@
 import { EntityActionSelection } from '@app/features/entity/bulk-edit/components/EntityActionSelection';
 import { isShareableEntity } from '@app/features/sharing/global-share-modal/shareable-entity';
+import { t } from '@app/lib/i18n';
 import { createConfiguredChannelMarkdownEditor } from '@channel/Input';
 import { createMentionsTracker } from '@channel/Input/mentions-tracker';
 import { authoredMentions } from '@channel/Input/message-payload';
@@ -86,7 +87,8 @@ export function BulkShare(props: {
       .with({ t: 'channel' }, ({ id }) => channels().labels.get(id)?.name)
       .with(
         { t: 'person' },
-        ({ id }) => getDisplayName(tryRoxId(id)) || 'Unknown person'
+        ({ id }) =>
+          getDisplayName(tryRoxId(id)) || t('sharingBulk.unknownPerson')
       )
       .exhaustive();
   const channelsNaming = () =>
@@ -96,7 +98,10 @@ export function BulkShare(props: {
       .recipients.some(({ recipient }) => recipient.t === 'channel');
   const channelLabel = (id: string): string | undefined => {
     const { labels, settled } = channels();
-    return labels.get(id)?.name ?? (settled ? 'Conversation' : undefined);
+    return (
+      labels.get(id)?.name ??
+      (settled ? t('roxAccount.shareConversation') : undefined)
+    );
   };
   const accessRecipientLabel = (recipient: Recipient) =>
     match(recipient)
@@ -134,7 +139,7 @@ export function BulkShare(props: {
       messageField={
         <MarkdownShell
           config={editor}
-          placeholder="Optional message"
+          placeholder={t('sharingBulk.optionalMessage')}
           portalScope="local"
           class="text-sm"
           disabled={form.locked()}

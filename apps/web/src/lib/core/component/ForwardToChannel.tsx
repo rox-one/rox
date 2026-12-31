@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { useMacroMentionLinkResolver } from '@components/app/split-layout/split-router/mention-links';
 import { useIsAuthenticated } from '@core/auth';
 import {
@@ -21,8 +22,8 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { chatRuleset, uploadFile } from '@core/util/upload';
 import CheckIcon from '@icon/system/regular/check.svg?component-solid';
 import PaperPlaneTilt from '@icon/system/regular/paper-plane-tilt.svg';
-import { type Span, Telemetry } from '@rox-one/observability';
 import { useCombinedRecipientSource } from '@queries/contacts/recipient-source';
+import { type Span, Telemetry } from '@rox-one/observability';
 import {
   blockNameToItemType,
   itemTypeToReferenceEntityType,
@@ -77,7 +78,7 @@ function MobileForwardToChannelLayout(
     <Show when={props.isAuthenticated()}>
       <div class="px-3 py-2 min-h-11" data-share-drawer-recipient>
         <RecipientSelector<'user' | 'contact' | 'channel'>
-          placeholder="To: Email or group"
+          placeholder={t('sharingBulk.recipientPlaceholder')}
           setSelectedOptions={props.setSelectedOptions}
           selectedOptions={props.selectedOptions()}
           triedToSubmit={props.triedToSubmit}
@@ -120,13 +121,13 @@ function MobileForwardToChannelLayout(
             <div
               class={`flex flex-col text-sm ${!props.canSendAsGroup() ? 'text-ink-disabled/50' : ''}`}
             >
-              <span class="font-medium">Send As Group Message</span>
+              <span class="font-medium">{t('sharingBulk.sendAsGroup')}</span>
               <span
                 class={`text-xs mt-0.5 ${!props.canSendAsGroup() ? 'text-ink-disabled/50' : 'text-ink-muted'}`}
               >
                 {props.sendAsGroupMessage() && props.canSendAsGroup()
-                  ? 'Creates a new group message with all recipients'
-                  : 'Send a message to each recipient'}
+                  ? t('sharingBulk.asGroupOn')
+                  : t('sharingBulk.asGroupOff')}
               </span>
             </div>
           </label>
@@ -136,7 +137,9 @@ function MobileForwardToChannelLayout(
         when={props.submitPermissionInfo?.userPermissions === Permissions.OWNER}
       >
         <div class="px-3 py-2 flex items-center">
-          <span class="text-sm text-ink-muted pr-2">Access:</span>
+          <span class="text-sm text-ink-muted pr-2">
+            {t('sharingBulk.access')}
+          </span>
           <ShareOptions
             editPermissionEnabled={props.editPermissionEnabled}
             allowedAccessLevels={props.allowedAccessLevels}
@@ -144,7 +147,7 @@ function MobileForwardToChannelLayout(
               props.setSubmitAccessLevel(accessLevel)
             }
             permissions={props.submitAccessLevel()}
-            label="Permission"
+            label={t('sharingBulk.permission')}
             hideNoAccess
           />
         </div>
@@ -283,7 +286,7 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
     }
 
     if (!accessLevel) {
-      toast.failure('Failed to set channel permissions');
+      toast.failure(t('sharingBulk.channelAccessFailed'));
       return false;
     }
 
@@ -299,7 +302,7 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
       return result !== false;
     } catch (error) {
       console.error('Failed to set channel permissions', error);
-      toast.failure('Failed to set channel permissions');
+      toast.failure(t('sharingBulk.channelAccessFailed'));
       return false;
     }
   };
@@ -422,7 +425,7 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
         sendSpan.end();
       }
       if (!result) {
-        toast.failure('Message failed to send');
+        toast.failure(t('sharingBulk.messageFailed'));
         return;
       }
       // A prepared destination was granted this level before sending.
@@ -524,21 +527,21 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
       props.refetch?.();
       if (results.some((result) => !result)) {
         if (targets.length > 1) {
-          toast.failure('Some messages failed to send');
+          toast.failure(t('sharingBulk.someFailed'));
         }
         return;
       }
 
       if (targets.length > 1) {
-        toast.success('Messages sent');
+        toast.success(t('sharingBulk.messagesSent'));
       } else {
         const result = results[0];
         if (result) {
-          toast.success('Message sent', {
+          toast.success(t('sharingBulk.messageSent'), {
             dismissStyle: 'icon',
             actions: [
               {
-                label: 'View in channel',
+                label: t('channelsUi.viewInChannel'),
                 onClick: result.navigateToChannel,
               },
             ],
@@ -562,7 +565,7 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
   registerHotkey({
     hotkey: 'cmd+enter',
     scopeId: shareHotkeyScope,
-    description: 'Share',
+    description: () => t('common.share'),
     // Fires from the composer, the recipient input and the access selector.
     runWithInputFocused: true,
     keyDownHandler: (event) => {
@@ -620,7 +623,7 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
           <div class="flex items-center bg-surface pr-2">
             <div class="min-w-0 flex-1 min-h-11">
               <RecipientSelector<'user' | 'contact' | 'channel'>
-                placeholder="To: Email or group"
+                placeholder={t('sharingBulk.recipientPlaceholder')}
                 setSelectedOptions={setSelectedOptions}
                 selectedOptions={selectedOptions()}
                 triedToSubmit={triedToSubmit}
@@ -645,7 +648,7 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
                     setSubmitAccessLevel(accessLevel)
                   }
                   permissions={submitAccessLevel()}
-                  label="Permission"
+                  label={t('sharingBulk.permission')}
                   hideNoAccess
                   noBorder
                 />
@@ -695,7 +698,9 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
                       !canSendAsGroup() && 'text-ink-disabled/50'
                     )}
                   >
-                    <span class="font-medium">Send As Group Message</span>
+                    <span class="font-medium">
+                      {t('sharingBulk.sendAsGroup')}
+                    </span>
                     <span
                       class={cn(
                         'text-xs mt-0.5',
@@ -705,8 +710,8 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
                       )}
                     >
                       {sendAsGroupMessage() && canSendAsGroup()
-                        ? 'Creates a new group message with all recipients'
-                        : 'Send a message to each recipient'}
+                        ? t('sharingBulk.asGroupOn')
+                        : t('sharingBulk.asGroupOff')}
                     </span>
                   </div>
                 </label>
@@ -719,7 +724,7 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
                   class="text-ink-extra-muted"
                   onClick={() => props.onCancel?.()}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
                 <Button
                   variant="primary"
@@ -732,7 +737,7 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
                   }}
                 >
                   <PaperPlaneTilt class="size-4" />
-                  Share
+                  {t('common.share')}
                   <Hotkey shortcut="cmd+enter" theme="current" />
                 </Button>
               </div>

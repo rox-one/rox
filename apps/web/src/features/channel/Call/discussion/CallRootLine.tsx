@@ -61,7 +61,7 @@ function LiveCallLine(props: {
       </span>
       <span class="min-w-0 truncate">
         <span class="font-medium text-ink">{callerName(props.message)}</span>{' '}
-        started a call
+        {t('notificationText.startedCall')}
       </span>
       <span class="flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums text-success">
         {elapsed()}
@@ -125,7 +125,7 @@ function LiveChannelCallLine(props: {
             }
           >
             <PhoneIcon class="size-3.5" />
-            Join
+            {t('calls.join')}
           </Button>
         </Show>
       }
@@ -171,7 +171,7 @@ export function CallRootLine(props: {
       <Match when={props.status.state === 'record_deleted'}>
         <PastCallLine
           message={props.message}
-          verb="started a call"
+          verb={t('notificationText.startedCall')}
           at={props.message.created_at}
         />
       </Match>

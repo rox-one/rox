@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isPlatform } from '@core/util/platform';
 import { type Accessor, type JSX, Show } from 'solid-js';
@@ -39,13 +40,13 @@ export function CallControls(props: CallControlsProps) {
               )
             }
           >
-            Open call controls
+            {t('callControls.openControls')}
           </button>
           <button
             type="button"
             onClick={() => fireAndForget(props.onLeave(), 'channel-call')}
           >
-            End call
+            {t('callControls.endCall')}
           </button>
           {props.children}
         </div>

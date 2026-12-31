@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { getPermissions, Permissions } from '@core/component/SharePermissions';
 import { toast } from '@core/component/Toast/Toast';
 import { openShareModal } from '@core/component/TopBar/shareModal';
@@ -21,7 +22,7 @@ export const openGlobalShareModal = async (props: {
       );
       return await openFormShareModal(entity.id);
     } catch {
-      toast.failure('This form’s sharing couldn’t be loaded.');
+      toast.failure(t('sharingBulk.formLoadFailed'));
       return;
     }
   }

@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { CustomScrollbar } from '@core/component/CustomScrollbar';
 import { ShareCard } from '@core/component/TopBar/ShareDialogFrame';
 import { ScrollIndicators } from '@core/component/VerticalScrollIndicators';
@@ -21,19 +22,31 @@ import type {
 import type { ChannelAccessLevel } from '../core/share-item';
 
 const LEVEL_LABELS = {
-  view: 'Can view',
-  comment: 'Can comment',
-  edit: 'Can edit',
-  mixed: 'Mixed access',
+  get view() {
+    return t('roxAccount.shareCanView');
+  },
+  get comment() {
+    return t('roxAccount.shareCanComment');
+  },
+  get edit() {
+    return t('roxAccount.shareCanEdit');
+  },
+  get mixed() {
+    return t('sharingBulk.levelMixed');
+  },
 } as const satisfies Record<ChannelAccessLevel | 'mixed', string>;
 
 const LINK_LABELS = {
-  PUBLIC: 'Anyone with the link',
-  TEAM: 'Team members with the link',
-  mixed: 'Anyone or team members with the link',
+  get PUBLIC() {
+    return t('roxAccount.shareLinkPublicLabel');
+  },
+  get TEAM() {
+    return t('roxAccount.shareLinkTeamLabel');
+  },
+  get mixed() {
+    return t('sharingBulk.linkMixed');
+  },
 } as const satisfies Record<LinkScope | 'mixed', string>;
-
-const listFormat = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /**
  * Who has the selected items and the controls that take access away: a
@@ -90,7 +103,9 @@ export function BulkAccess(props: {
   return (
     <ShareCard
       header={
-        <h3 class="min-w-0 truncate text-sm font-medium">Current access</h3>
+        <h3 class="min-w-0 truncate text-sm font-medium">
+          {t('sharingBulk.currentAccess')}
+        </h3>
       }
     >
       <div class="relative">
@@ -100,7 +115,7 @@ export function BulkAccess(props: {
             within what is left of the window. The drawer scrolls itself. */}
         <section
           ref={setScrollRef}
-          aria-label="Current access"
+          aria-label={t('sharingBulk.currentAccess')}
           class={cn(
             'grid gap-4 overflow-y-auto scrollbar-hidden p-4 text-sm text-ink',
             !isMobile() && 'max-h-[max(12rem,calc(100dvh-32rem))]'
@@ -110,14 +125,17 @@ export function BulkAccess(props: {
 
           <div class="grid gap-3">
             <h4 class="text-xs font-medium text-ink-muted">
-              People with access
+              {t('sharingBulk.peopleWithAccess')}
             </h4>
             <Switch>
               <Match when={props.summary.loading}>
                 <AccessSkeleton />
               </Match>
               <Match when={props.summary.recipients.length > 0}>
-                <ul class="grid gap-3" aria-label="People with access">
+                <ul
+                  class="grid gap-3"
+                  aria-label={t('sharingBulk.peopleWithAccess')}
+                >
                   {/* Keyed by recipient, so a row and its focus survive a refresh. */}
                   <Key each={props.summary.recipients} by="key">
                     {(summary) => (
@@ -140,22 +158,22 @@ export function BulkAccess(props: {
                 </ul>
               </Match>
               <Match when={props.summary.loaded > 0}>
-                <p class="text-ink-muted">
-                  No one else has been added to these items.
-                </p>
+                <p class="text-ink-muted">{t('sharingBulk.nobodyElse')}</p>
               </Match>
             </Switch>
           </div>
 
           <Show when={!props.summary.loading && hasGeneral()}>
             <div class="grid gap-3 border-t border-edge-muted pt-4">
-              <h4 class="text-xs font-medium text-ink-muted">General access</h4>
+              <h4 class="text-xs font-medium text-ink-muted">
+                {t('sharingBulk.generalAccess')}
+              </h4>
               <Show when={props.summary.link.applicable > 0}>
                 <Show
                   when={confirming() === 'link-off'}
                   fallback={
                     <SettingRow
-                      title="Link sharing"
+                      title={t('sharingBulk.linkSharing')}
                       state={linkState(props.summary)}
                       action={
                         <Show when={props.summary.link.on.length > 0}>
@@ -165,7 +183,7 @@ export function BulkAccess(props: {
                             disabled={disabled()}
                             onClick={turnOffLink}
                           >
-                            Turn off link sharing
+                            {t('sharingBulk.linkOff')}
                           </Button>
                         </Show>
                       }
@@ -173,30 +191,28 @@ export function BulkAccess(props: {
                   }
                 >
                   <ConfirmAction
-                    label="Confirm turning off link sharing"
-                    keep="Keep link sharing"
-                    confirm="Turn off link sharing"
+                    label={t('sharingBulk.linkOffLabel')}
+                    keep={t('sharingBulk.linkKeep')}
+                    confirm={t('sharingBulk.linkOff')}
                     disabled={disabled()}
                     onKeep={() => setConfirming(undefined)}
                     onConfirm={() => run({ t: 'link-off' })}
                   >
-                    Turn off link sharing on{' '}
-                    {itemCount(props.summary.link.on.length)}? Turning off a
-                    document's link also removes everyone added to it directly
-                    <Show
-                      when={props.summary.link.sweeps.items > 0}
-                      fallback=" when it runs."
-                    >
-                      : {peopleCount(props.summary.link.sweeps.people)} on{' '}
-                      {itemCount(props.summary.link.sweeps.items)}, and anyone
-                      added before it runs.
-                    </Show>
+                    {t('sharingBulk.linkOffQuestion', {
+                      count: props.summary.link.on.length,
+                    })}{' '}
+                    {props.summary.link.sweeps.items > 0
+                      ? t('sharingBulk.linkOffSweepsKnown', {
+                          people: peopleCount(props.summary.link.sweeps.people),
+                          items: itemCount(props.summary.link.sweeps.items),
+                        })
+                      : t('sharingBulk.linkOffSweeps')}
                   </ConfirmAction>
                 </Show>
               </Show>
               <Show when={props.summary.team.applicable > 0}>
                 <SettingRow
-                  title="Team access"
+                  title={t('roxAccount.shareTeamAccess')}
                   state={teamState(props.summary)}
                   action={
                     <Show when={props.summary.team.on.length > 0}>
@@ -206,7 +222,7 @@ export function BulkAccess(props: {
                         disabled={disabled()}
                         onClick={() => run({ t: 'team-off' })}
                       >
-                        Turn off team access
+                        {t('sharingBulk.teamOff')}
                       </Button>
                     </Show>
                   }
@@ -217,8 +233,8 @@ export function BulkAccess(props: {
                   when={confirming() === 'restrict'}
                   fallback={
                     <SettingRow
-                      title="Restrict access"
-                      state="Remove everyone above and turn off link and team sharing. Access through a folder you didn't select stays."
+                      title={t('sharingBulk.restrict')}
+                      state={t('sharingBulk.restrictState')}
                       action={
                         <Button
                           variant="secondary"
@@ -226,36 +242,34 @@ export function BulkAccess(props: {
                           disabled={disabled() || props.namesLoading}
                           onClick={() => setConfirming('restrict')}
                         >
-                          Restrict access
+                          {t('sharingBulk.restrict')}
                         </Button>
                       }
                     />
                   }
                 >
                   <ConfirmAction
-                    label="Confirm restricting access"
-                    keep="Keep access"
-                    confirm={`Restrict ${itemCount(props.summary.shared.length)}`}
+                    label={t('sharingBulk.restrictLabel')}
+                    keep={t('sharingBulk.restrictKeep')}
+                    confirm={t('sharingBulk.restrictConfirm', {
+                      count: props.summary.shared.length,
+                    })}
                     disabled={disabled() || props.namesLoading}
                     onKeep={() => setConfirming(undefined)}
                     onConfirm={() => run({ t: 'restrict' })}
                   >
-                    Restrict access to {itemCount(props.summary.shared.length)}?
-                    Everyone listed above loses access, and link and team
-                    sharing turn off. Access through a folder you didn't select
-                    stays.
+                    {t('sharingBulk.restrictQuestion', {
+                      count: props.summary.shared.length,
+                    })}
                     <Show when={props.summary.link.sweeps.documents > 0}>
                       {' '}
-                      On a document with link sharing, anyone added directly
-                      before it runs loses access too.
+                      {t('sharingBulk.restrictSweeps')}
                     </Show>
                     <Show when={unnamedChannels() > 0}>
                       {' '}
-                      This includes{' '}
-                      {unnamedChannels() === 1
-                        ? 'a conversation'
-                        : `${unnamedChannels()} conversations`}{' '}
-                      whose name couldn't be loaded.
+                      {t('sharingBulk.restrictUnnamed', {
+                        count: unnamedChannels(),
+                      })}
                     </Show>
                   </ConfirmAction>
                 </Show>
@@ -297,7 +311,10 @@ export function ChannelRecipientLabel(props: {
       <Show
         when={props.name}
         fallback={
-          <Skeleton.Root label="Loading name" class="w-32 min-w-0">
+          <Skeleton.Root
+            label={t('sharingBulk.loadingName')}
+            class="w-32 min-w-0"
+          >
             <Skeleton.Line width="full" />
           </Skeleton.Root>
         }
@@ -360,8 +377,11 @@ function RecipientRow(props: {
       <div class="flex shrink-0 items-center gap-3">
         <span class="text-xs text-ink-muted">
           {count() === props.total
-            ? `All ${props.total} items`
-            : `${count()} of ${props.total} items`}
+            ? t('sharingBulk.allItems', { count: props.total })
+            : t('sharingBulk.someItems', {
+                count: count(),
+                total: props.total,
+              })}
         </span>
         <span class="text-xs text-ink-muted">
           {LEVEL_LABELS[props.summary.level]}
@@ -370,10 +390,13 @@ function RecipientRow(props: {
           variant="ghost"
           size="sm"
           disabled={props.disabled || !props.name}
-          aria-label={`Remove ${props.name ?? 'recipient'} from ${itemCount(count())}`}
+          aria-label={t('sharingBulk.removeFrom', {
+            count: count(),
+            name: props.name ?? t('sharingBulk.recipient'),
+          })}
           onClick={remove}
         >
-          Remove
+          {t('sharingBulk.remove')}
         </Button>
       </div>
     </li>
@@ -408,22 +431,23 @@ function AccessNotices(props: { summary: AccessSummary }) {
       <ul class="grid gap-1 text-ink-muted">
         <Show when={props.summary.locked.length > 0}>
           <li>
-            You can't change sharing on {props.summary.locked.length} of{' '}
-            {props.summary.total} items ({itemNames(props.summary.locked)}).
-            Only an item's owner can.
+            {t('sharingBulk.locked', {
+              count: props.summary.locked.length,
+              total: props.summary.total,
+              names: itemNames(props.summary.locked),
+            })}
           </li>
         </Show>
         <Show when={props.summary.failed.length > 0}>
           <li>
-            Couldn't load who has {itemNames(props.summary.failed)}, so{' '}
-            {props.summary.failed.length === 1 ? 'it is' : 'they are'} left out.
+            {t('sharingBulk.loadFailed', {
+              count: props.summary.failed.length,
+              names: itemNames(props.summary.failed),
+            })}
           </li>
         </Show>
         <Show when={props.summary.cascadingFolders > 0}>
-          <li>
-            Taking access away from a folder also takes away the access it gave
-            to everything in the folder.
-          </li>
+          <li>{t('sharingBulk.folderCascade')}</li>
         </Show>
       </ul>
     </Show>
@@ -444,7 +468,7 @@ function AccessStatus(props: {
       {match(props.status)
         .with({ t: 'idle' }, () => null)
         .with({ t: 'applying' }, () => (
-          <p class="text-ink-muted">Changing access…</p>
+          <p class="text-ink-muted">{t('sharingBulk.changing')}</p>
         ))
         .with({ t: 'done' }, ({ outcome }) => (
           <div class="grid gap-3 border-t border-edge-muted pt-4">
@@ -463,22 +487,20 @@ function AccessStatus(props: {
                   disabled={props.disabled}
                   onClick={() => props.onRetry()}
                 >
-                  Try again
+                  {t('common.tryAgain')}
                 </Button>
               </Show>
             </div>
             <Show when={outcome.failed.length > 0 && props.confirmingRetry}>
               <ConfirmAction
-                label="Confirm trying again"
-                keep="Don't try again"
-                confirm="Try again"
+                label={t('sharingBulk.retryLabel')}
+                keep={t('sharingBulk.retryKeep')}
+                confirm={t('common.tryAgain')}
                 disabled={props.disabled}
                 onKeep={() => props.onKeep()}
                 onConfirm={() => props.onConfirmRetry()}
               >
-                Try again? Turning off a document's link now also removes{' '}
-                {peopleCount(props.retrySweeps)} added to it since the first
-                try, and anyone added before it runs.
+                {t('sharingBulk.retryQuestion', { count: props.retrySweeps })}
               </ConfirmAction>
             </Show>
           </div>
@@ -490,7 +512,7 @@ function AccessStatus(props: {
 
 function AccessSkeleton() {
   return (
-    <Skeleton.Root label="Loading who has access">
+    <Skeleton.Root label={t('sharingBulk.loadingAccess')}>
       <div class="grid gap-3">
         <For each={[0, 1]}>
           {() => (
@@ -511,35 +533,47 @@ function AccessSkeleton() {
 function linkState(summary: AccessSummary): string {
   const { on, applicable, scope } = summary.link;
   if (on.length === 0 || scope === undefined)
-    return applicable === 1 ? 'Off' : `Off on all ${applicable} items`;
+    return applicable === 1
+      ? t('sharingBulk.off')
+      : t('sharingBulk.offAll', { count: applicable });
   return `${LINK_LABELS[scope]} · ${coverage(on.length, applicable)}`;
 }
 
 function teamState(summary: AccessSummary): string {
   const { on, applicable } = summary.team;
   if (on.length === 0)
-    return applicable === 1 ? 'Off' : `Off on all ${applicable} items`;
-  return `On · ${coverage(on.length, applicable)}`;
+    return applicable === 1
+      ? t('sharingBulk.off')
+      : t('sharingBulk.offAll', { count: applicable });
+  return t('sharingBulk.on', { coverage: coverage(on.length, applicable) });
 }
 
 function coverage(count: number, of: number): string {
-  if (count === of) return of === 1 ? '1 item' : `all ${of} items`;
-  return `${count} of ${of} items`;
+  if (count === of)
+    return of === 1
+      ? itemCount(of)
+      : t('sharingBulk.coverageAll', { count: of });
+  return t('sharingBulk.someItems', { count, total: of });
 }
 
 function outcomeText(outcome: AccessOutcome): string {
-  const changed = itemCount(outcome.changed.length);
+  const count = outcome.changed.length;
   if (outcome.failed.length === 0) {
     return match(outcome.action)
-      .with({ t: 'remove' }, ({ name }) => `Removed ${name} from ${changed}.`)
+      .with({ t: 'remove' }, ({ name }) =>
+        t('sharingBulk.removed', { count, name })
+      )
       .with({ t: 'link-off' }, () => {
         const people = new Set(outcome.changed.flatMap((c) => c.people)).size;
         return people > 0
-          ? `Turned off link sharing on ${changed} and removed ${peopleCount(people)} added directly.`
-          : `Turned off link sharing on ${changed}.`;
+          ? t('sharingBulk.linkTurnedOffPeople', {
+              items: itemCount(count),
+              people: peopleCount(people),
+            })
+          : t('sharingBulk.linkTurnedOff', { count });
       })
-      .with({ t: 'team-off' }, () => `Turned off team access on ${changed}.`)
-      .with({ t: 'restrict' }, () => `Restricted access to ${changed}.`)
+      .with({ t: 'team-off' }, () => t('sharingBulk.teamTurnedOff', { count }))
+      .with({ t: 'restrict' }, () => t('sharingBulk.restricted', { count }))
       .exhaustive();
   }
   const names = itemNames(outcome.failed.map(({ change }) => change));
@@ -551,10 +585,17 @@ function outcomeText(outcome: AccessOutcome): string {
   );
   // A failed item may have changed in part: one of its requests can succeed.
   return [
-    `Couldn't finish changing ${outcome.failed.length} of ${outcome.attempted} items: ${names}.`,
-    refused ? 'Only their owner can change who has them.' : '',
+    t('sharingBulk.unfinished', {
+      count: outcome.failed.length,
+      total: outcome.attempted,
+      names,
+    }),
+    refused ? t('sharingBulk.ownersOnly') : '',
     added.length > 0
-      ? `People were added to ${itemNames(added)} since, so ${added.length === 1 ? 'it was' : 'they were'} left as is.`
+      ? t('sharingBulk.addedSince', {
+          count: added.length,
+          names: itemNames(added),
+        })
       : '',
   ]
     .filter(Boolean)
@@ -562,18 +603,21 @@ function outcomeText(outcome: AccessOutcome): string {
 }
 
 function itemCount(count: number): string {
-  return count === 1 ? '1 item' : `${count} items`;
+  return t('sharingBulk.itemCount', { count });
 }
 
 function peopleCount(count: number): string {
-  return count === 1 ? '1 person' : `${count} people`;
+  return t('sharingBulk.peopleCount', { count });
 }
 
 function itemNames(items: readonly Pick<AccessItem, 'name'>[]): string {
-  const names = items.map((item) => item.name || 'Untitled');
-  return listFormat.format(
+  const names = items.map((item) => item.name || t('common.untitled'));
+  return new Intl.ListFormat(formatLocale(), { type: 'conjunction' }).format(
     names.length > 3
-      ? [...names.slice(0, 2), `${names.length - 2} more`]
+      ? [
+          ...names.slice(0, 2),
+          t('sharingBulk.moreItems', { count: names.length - 2 }),
+        ]
       : names
   );
 }

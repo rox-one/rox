@@ -83,9 +83,14 @@ function ChannelThreadHistory(props: {
   return (
     <Show when={thread.isSuccess && thread.data}>
       {(data) => (
-        <section class="flex min-w-0 flex-col gap-3" aria-label="Call chat">
+        <section
+          class="flex min-w-0 flex-col gap-3"
+          aria-label={t('calls.detailCallChat')}
+        >
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-ink">Call chat</h3>
+            <h3 class="text-sm font-semibold text-ink">
+              {t('calls.detailCallChat')}
+            </h3>
             <a
               class="text-xs text-ink-muted hover:text-ink"
               href={buildMessageLink(props.channelId, props.rootId)}

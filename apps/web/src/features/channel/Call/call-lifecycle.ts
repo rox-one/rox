@@ -2,11 +2,7 @@ import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isResponseFreeNetworkError } from '@core/util/request-error';
 import { ThrownResultError, thrownResultErrorHasCode } from '@core/util/result';
-import {
-  type Cleanup,
-  createMachine,
-  type MachineDef,
-} from '@rox-one/machine';
+import { type Cleanup, createMachine, type MachineDef } from '@rox-one/machine';
 import { Telemetry } from '@rox-one/observability';
 import type { CallTokenResponse } from '@service-call/client';
 import type { DisconnectReason } from 'livekit-client';
@@ -30,10 +26,9 @@ export const LEAVE_TIMEOUT_MS = 10_000;
  * reports the end cannot spin the leave loop.
  */
 const MAX_ENDED_CALL_RELEASES = 2;
+/** Marks the rejection; people read `callControls.alreadyInCall`. */
 const ALREADY_IN_CALL_MESSAGE =
   "You're already in another call. Leave your current call before joining a new one.";
-const MICROPHONE_BLOCKED_MESSAGE =
-  'Microphone access is off. Allow it in Settings to join the call.';
 export type CallIdentity = { channelId: string; callId: string | null };
 
 /** Only an explicit Start action is allowed to create a session. */
@@ -206,12 +201,12 @@ export function joinFailureMessage(error: unknown, intent: CallJoinIntent) {
     thrownResultErrorHasCode(error, 'CONFLICT') ||
     (error instanceof Error && error.message === ALREADY_IN_CALL_MESSAGE)
   )
-    return ALREADY_IN_CALL_MESSAGE;
+    return t('callControls.alreadyInCall');
   if (thrownResultErrorHasCode(error, 'CALL_JOIN_PENDING'))
     return t('calls.anotherCallConnecting');
-  if (thrownResultErrorHasCode(error, 'GONE'))
-    return 'This call has ended. Start a new call to continue.';
-  if (isMicrophoneAccessError(error)) return MICROPHONE_BLOCKED_MESSAGE;
+  if (thrownResultErrorHasCode(error, 'GONE')) return t('callControls.ended');
+  if (isMicrophoneAccessError(error))
+    return t('callControls.microphoneBlocked');
 
   // The call service answered, so the user's connection is fine. Timeouts and
   // media connection failures are untyped and stay on the connection copy.
@@ -219,11 +214,11 @@ export function joinFailureMessage(error: unknown, intent: CallJoinIntent) {
     error instanceof ThrownResultError && !isResponseFreeNetworkError(error);
   if (serverAnswered) {
     return intent.kind === 'start'
-      ? "Couldn't start the call. Try again."
-      : "Couldn't join the call. Try again.";
+      ? t('callControls.startFailed')
+      : t('callControls.joinFailed');
   }
 
-  return 'Unable to join the call. Please check your connection.';
+  return t('callControls.connectionFailed');
 }
 
 function shouldRejoin(reason?: DisconnectReason) {
@@ -581,7 +576,7 @@ export function createCallLifecycle(options: {
         };
       },
       'retry-wait': ({ attempt }, dispatch) => {
-        options.setError('Call disconnected. Reconnecting…');
+        options.setError(t('callControls.reconnecting'));
         const timer = setTimeout(() => {
           // The session owns this channel even if the initiating view navigates.
           // A new join or leave exits the scope and cancels the recovery.
@@ -793,7 +788,7 @@ export function createCallLifecycle(options: {
       try {
         onJoin?.();
         if (state.call.channelId !== channelId) {
-          options.setError(ALREADY_IN_CALL_MESSAGE);
+          options.setError(t('callControls.alreadyInCall'));
           return Promise.reject(new Error(ALREADY_IN_CALL_MESSAGE));
         }
         options.setError(null);

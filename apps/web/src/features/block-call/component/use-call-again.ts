@@ -1,10 +1,11 @@
+import { t } from '@app/lib/i18n';
 import type { CallJoinIntent } from '@channel/Call/call-lifecycle';
 import { getMeetingPath } from '@channel/Call/call-link';
 import { joinChannelCall } from '@channel/Call/join-channel-call';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Telemetry } from '@rox-one/observability';
 import { useCallLinkQuery } from '@queries/call/meetings';
+import { Telemetry } from '@rox-one/observability';
 import { useNavigate } from '@solidjs/router';
 import type { Accessor } from 'solid-js';
 
@@ -22,7 +23,7 @@ export function useCallAgain(
     try {
       await joinChannelCall(channel, intent);
     } catch (error) {
-      toast.failure('Failed to join call');
+      toast.failure(t('calls.joinFailed'));
       Telemetry.error(error, { surface: 'call-again' });
     }
   };

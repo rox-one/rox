@@ -1,8 +1,17 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { registerHotkey } from '@core/hotkey/hotkeys';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { err, ok } from 'neverthrow';
 import type { JSX, ParentProps } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { ShareDeliveryContext } from '../context/share-delivery-context';
 import type { PickedRecipient } from '../core/delivery-plan';
 import type {
@@ -12,6 +21,8 @@ import type {
 } from '../core/share-item';
 import { createShareForm } from '../primitives/create-share-form';
 import { type BulkShareHandle, BulkShareView } from './bulk-share-view';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const mocks = vi.hoisted(() => ({ toastSuccess: vi.fn(), mobile: false }));
 

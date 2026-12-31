@@ -187,7 +187,7 @@ export function CallsView() {
   };
   const list = () => (
     <SoupView
-      viewName="Calls"
+      viewName={t('callsView.title')}
       initialFilters={preset?.filters}
       initialClientFilters={preset?.clientFilters}
       initialGroupBy={preset?.groupBy}

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { convertFileSrc } from '@tauri-apps/api/core';
@@ -154,8 +155,7 @@ export function ShareTargetProvider(props: {
       }
     } catch (error) {
       console.error('failed to clear shared files', error);
-      if (props.os === 'android')
-        toast.failure('Unable to clear this share. Please try again.');
+      if (props.os === 'android') toast.failure(t('sharingBulk.clearFailed'));
     }
   };
 

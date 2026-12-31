@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { invoke } from '@app/lib/tauri/invoke';
 import { whenSplitManagerReady } from '@app/signal/splitLayout';
 import { registerPushRegistrationLifecycle } from '@core/auth/push-registration-lifecycle';
@@ -942,7 +943,9 @@ function displayNameFromUserName(user: {
 }
 
 function fallbackParticipantName(identity: string): string {
-  return identity.split('|').at(1)?.split('@').at(0) || 'Participant';
+  return (
+    identity.split('|').at(1)?.split('@').at(0) || t('callControls.participant')
+  );
 }
 
 /**

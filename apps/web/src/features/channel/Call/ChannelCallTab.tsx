@@ -1,13 +1,13 @@
+import { t } from '@app/lib/i18n';
 import { useChannelTab } from '@channel/Channel/ChannelTabContext';
 import { SplitHeaderRight } from '@components/app/split-layout/components/SplitHeader';
 import { UserGroup } from '@core/component/UserGroup';
 import { useChannel } from '@core/context/channels';
 import { isMobile } from '@core/mobile/isMobile';
 import { getDisplayName, tryRoxId } from '@core/user';
-import { t } from '@app/lib/i18n';
 import PhoneIcon from '@icon/system/regular/phone.svg';
-import { Telemetry } from '@rox-one/observability';
 import { useActiveCallQuery, useLiveCallRecordQuery } from '@queries/call/call';
+import { Telemetry } from '@rox-one/observability';
 import { Button } from '@ui';
 import {
   type Accessor,
@@ -29,35 +29,28 @@ import { ActiveCallHeader } from './views/ActiveCallHeader';
 
 type CallJoinFailure = { callId: string; message: string };
 
-function ParticipantFirstName(props: { id: string }) {
-  const name = createMemo(() => {
-    const fullName = getDisplayName(tryRoxId(props.id));
-    return fullName.trim().split(/\s+/)[0] || fullName || 'Someone';
-  });
-
-  return <>{name()}</>;
+function participantFirstName(id: string): string {
+  const fullName = getDisplayName(tryRoxId(id));
+  return fullName.trim().split(/\s+/)[0] || fullName || t('calls.someone');
 }
 
 function ParticipantNamesLine(props: { ids: string[] }) {
-  const count = () => props.ids.length;
-  const remaining = () => Math.max(0, count() - 2);
+  const line = createMemo(() => {
+    const [first, second] = props.ids.slice(0, 2).map(participantFirstName);
+    if (second === undefined)
+      return t('callControls.oneInCall', { name: first });
+    return props.ids.length === 2
+      ? t('callControls.twoInCall', { first, second })
+      : t('callControls.moreInCall', {
+          count: props.ids.length - 2,
+          first,
+          second,
+        });
+  });
 
   return (
-    <Show when={count() > 0}>
-      <p class="max-w-sm text-sm text-ink-muted">
-        <Show when={count() === 1}>
-          <ParticipantFirstName id={props.ids[0]} /> is in this call.
-        </Show>
-        <Show when={count() === 2}>
-          <ParticipantFirstName id={props.ids[0]} /> and{' '}
-          <ParticipantFirstName id={props.ids[1]} /> are in this call.
-        </Show>
-        <Show when={count() > 2}>
-          <ParticipantFirstName id={props.ids[0]} />,{' '}
-          <ParticipantFirstName id={props.ids[1]} />, and {remaining()} other
-          {remaining() === 1 ? '' : 's'} are in this call.
-        </Show>
-      </p>
+    <Show when={props.ids.length > 0}>
+      <p class="max-w-sm text-sm text-ink-muted">{line()}</p>
     </Show>
   );
 }
@@ -90,9 +83,7 @@ function JoinCallEmptyState(props: {
           showTooltip
         />
         <div class="flex flex-col items-center gap-1">
-          <h2 class="text-lg font-semibold">
-            {t('channelUi.callInProgress')}
-          </h2>
+          <h2 class="text-lg font-semibold">{t('channelUi.callInProgress')}</h2>
           <ParticipantNamesLine ids={participantIds()} />
         </div>
       </div>
@@ -107,9 +98,7 @@ function JoinCallEmptyState(props: {
         disabled={props.isJoining}
       >
         <PhoneIcon class="size-5" />
-        {props.isJoining
-          ? t('channelUi.connecting')
-          : t('channelUi.joinCall')}
+        {props.isJoining ? t('channelUi.connecting') : t('channelUi.joinCall')}
       </Button>
     </div>
   );
@@ -258,7 +247,7 @@ export function ChannelCallTab(props: {
           <p class="text-center">{joinError()}</p>
           <Show when={call.isJoining()}>
             <p class="text-xs text-ink-extra-muted animate-pulse">
-              Connecting…
+              {t('calls.connecting')}
             </p>
           </Show>
           <button
@@ -267,13 +256,13 @@ export function ChannelCallTab(props: {
             disabled={call.isJoining()}
             class="rounded-lg bg-surface-2 px-4 py-2 text-sm text-ink hover:bg-surface-3 transition-colors disabled:opacity-50 disabled:pointer-events-none"
           >
-            Try again
+            {t('calls.tryAgain')}
           </button>
         </div>
       </Match>
       <Match when={props.pendingJoin?.()}>
         <div class="flex size-full items-center justify-center text-ink-muted">
-          Joining call...
+          {t('callControls.joining')}
         </div>
       </Match>
     </Switch>
