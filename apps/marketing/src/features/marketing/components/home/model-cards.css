@@ -197,6 +197,20 @@
   gap: 10px;
   padding-top: 6px;
 }
+/* Side by side, the prices and what follows stand on the same lines. */
+@media (min-width: 900px) {
+  .rx-model {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 5;
+  }
+  .rx-model header {
+    align-content: start;
+  }
+  .rx-model-price {
+    margin-top: 0;
+  }
+}
 @media (max-width: 899px) {
   .rx-models {
     grid-template-columns: minmax(0, 1fr);

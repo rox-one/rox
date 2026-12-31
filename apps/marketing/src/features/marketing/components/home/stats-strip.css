@@ -113,4 +113,14 @@
   .rx-stats-figure b {
     font-size: 17px;
   }
+  .rx-stats-words {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .rx-stats-more {
+    flex: 1 0 100%;
+    justify-content: center;
+    box-sizing: border-box;
+    margin-top: 4px;
+  }
 }
