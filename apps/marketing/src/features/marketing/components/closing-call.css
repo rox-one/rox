@@ -137,6 +137,9 @@
   display: block;
   width: 100%;
   height: 100%;
+  /* The glass of the icon would let the tile under it show through. */
+  border-radius: 24%;
+  background: #f3f6fa;
 }
 
 /* Before the board is seen its parts lie apart; then they come together. */
