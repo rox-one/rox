@@ -47,6 +47,10 @@ async function join(page: Page, documentId: string, user: string) {
   // The fixture's own port, under a name of the person's.
   const { port } = new URL(test.info().project.use.baseURL ?? '');
   const origin = `http://${user}.localhost:${port}`;
+  await page.context().addInitScript(() => {
+    // The suite's saved English is for the fixture's own origin.
+    localStorage.setItem('interface-language-v1', 'en');
+  });
   await page.goto(
     collaboratorUrl(
       origin,

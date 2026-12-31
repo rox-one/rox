@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { ChartDataRanges } from '@core/pptx-engine/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type Accessor, createEffect, createSignal, on } from 'solid-js';
@@ -114,7 +115,9 @@ export function createChartSheetSync(options: {
       } while (again);
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : 'The chart did not update.'
+        reason instanceof Error
+          ? reason.message
+          : t('presentationEditor.theChartDidNotUpdate')
       );
     } finally {
       setSaving(false);

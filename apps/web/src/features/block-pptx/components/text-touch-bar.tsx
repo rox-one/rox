@@ -3,6 +3,7 @@
  * Copy, Paste and Select all. Pressing it leaves the keyboard on the text.
  */
 
+import { t } from '@app/lib/i18n';
 import { Button } from '@ui';
 
 /** Keeps the press from taking focus (and the keyboard) from the text. */
@@ -21,7 +22,7 @@ export function TextTouchBar(props: {
   return (
     <div
       role="toolbar"
-      aria-label="Text"
+      aria-label={t('presentationEditor.text')}
       data-testid="pptx-text-touch-bar"
       // Its own taps: the stage's touch gestures leave it alone.
       data-stage-panel
@@ -39,10 +40,10 @@ export function TextTouchBar(props: {
         disabled={props.readonly}
         onClick={props.onCut}
       >
-        Cut
+        {t('presentationEditor.cut')}
       </Button>
       <Button size="sm" variant="ghost" onClick={props.onCopy}>
-        Copy
+        {t('presentationEditor.copy')}
       </Button>
       <Button
         size="sm"
@@ -50,10 +51,10 @@ export function TextTouchBar(props: {
         disabled={props.readonly}
         onClick={props.onPaste}
       >
-        Paste
+        {t('presentationEditor.paste')}
       </Button>
       <Button size="sm" variant="ghost" onClick={props.onSelectAll}>
-        Select all
+        {t('presentationEditor.selectAll')}
       </Button>
     </div>
   );

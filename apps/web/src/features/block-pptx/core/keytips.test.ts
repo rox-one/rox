@@ -1,12 +1,17 @@
+import { setInterfaceLanguage, t } from '@app/lib/i18n';
 import { simulate, step } from '@rox-one/machine';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   assignKeyTips,
   type KeyTipEvent,
   type KeyTipState,
+  keyTipKey,
   keyTipsDef,
   matchKeyTip,
+  preferredKeyTip,
 } from './keytips';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 /** No KeyTip may start another, or typing it would stop short. */
 function prefixFree(tips: string[]) {
@@ -48,6 +53,26 @@ describe('assigning KeyTips', () => {
     expect(matchKeyTip(tips, 'V')).toEqual({ kind: 'exact', index: 2 });
     expect(matchKeyTip(tips, 'F')).toEqual({ kind: 'partial' });
     expect(matchKeyTip(tips, 'Q')).toEqual({ kind: 'none' });
+  });
+});
+
+describe('KeyTips in Russian', () => {
+  beforeAll(() => setInterfaceLanguage('ru'));
+  afterAll(() => setInterfaceLanguage('en'));
+  it("keeps PowerPoint's letters for common commands", () => {
+    expect(preferredKeyTip(t('presentationEditor.paste'))).toBe('V');
+    expect(preferredKeyTip(t('presentationEditor.bold'))).toBe('1');
+  });
+  it('gives the rest Latin letters', () => {
+    const tips = assignKeyTips(['Градиент', 'Щит', 'Эскиз'], () => undefined);
+    expect(tips).toEqual(['G', 'S', 'E']);
+  });
+  it('takes a letter by its key where the layout has no Latin ones', () => {
+    expect(keyTipKey({ key: 'м', code: 'KeyV' })).toBe('V');
+    expect(keyTipKey({ key: 'v', code: 'KeyV' })).toBe('V');
+    // A French keyboard types "a" on the key a US one calls Q.
+    expect(keyTipKey({ key: 'a', code: 'KeyQ' })).toBe('A');
+    expect(keyTipKey({ key: '1', code: 'Digit1' })).toBe('1');
   });
 });
 

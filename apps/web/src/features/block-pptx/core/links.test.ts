@@ -1,10 +1,11 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type {
   DeckOutline,
   LinkRegion,
   RunStyle,
   TextLayoutInfo,
 } from '@core/pptx-engine/types';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   emailLink,
   linkAction,
@@ -16,6 +17,8 @@ import {
   regionAt,
   safeUrl,
 } from './links';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const deck = {
   slides: [

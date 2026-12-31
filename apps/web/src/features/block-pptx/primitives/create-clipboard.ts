@@ -7,6 +7,7 @@
  * pasting back into a presentation restores the shapes rather than text.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   advanceClipboardGeneration,
   base64ToBlob,
@@ -108,7 +109,7 @@ export function createClipboard(options: ClipboardOptions) {
       slide: s.id,
     };
     current.payload.catch(() => {
-      options.notifyError('Those shapes could not be copied.');
+      options.notifyError(t('presentationEditor.thoseShapesCouldNotBeCopied'));
     });
     const text = shapesText();
     write(data, token, text);

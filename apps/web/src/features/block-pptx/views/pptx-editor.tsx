@@ -5,6 +5,7 @@
  * Slide Master view edits masters and layouts with the same stage.
  */
 
+import { t } from '@app/lib/i18n';
 import { useFlow, usePending } from '@app/observability/flow';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import { MenuItem, MenuSeparator } from '@core/component/ContextMenu';
@@ -176,7 +177,7 @@ import {
 } from '../core/geometry';
 import { linkAction, linkAt } from '../core/links';
 import { deleteBlocker, type MasterPage } from '../core/master-view';
-import { STANDARD_SWATCHES, themeGrid, themeSwatches } from '../core/palette';
+import { standardSwatches, themeGrid, themeSwatches } from '../core/palette';
 import { type Rect, unionBounds } from '../core/selection';
 import { clickSlide, type SlideSelection } from '../core/slide-selection';
 import { nodeAt } from '../core/smartart';
@@ -551,7 +552,7 @@ export function PptxEditor() {
       session.slideIndex(),
       session.outline()?.slides.length ?? 0,
       session.currentSlide()?.title,
-      masterActive() ? 'Layout' : 'Slide'
+      masterActive() ? 'layout' : 'slide'
     );
   /**
    * Where focus goes once the slide's context menu has closed, when the
@@ -2462,7 +2463,7 @@ export function PptxEditor() {
       );
       context.download(bytes, `${baseName(shape.name)}.png`, 'image/png');
     } catch {
-      context.notifyError('That shape could not be saved as a picture.');
+      context.notifyError(t('presentationEditor.thatShapeCouldNotBeSavedAs'));
     }
   };
   /** What the Insert/Edit Link dialog links, while it is open. */
@@ -2571,7 +2572,7 @@ export function PptxEditor() {
       Telemetry.error(error, { surface: 'pptx-spelling' });
       // The pane opens once the dictionary has loaded.
       if (!spellingPane.open())
-        context.notifyError('Spelling could not be checked.');
+        context.notifyError(t('presentationEditor.spellingCouldNotBeChecked'));
     }
   };
   /** Review ▸ Spelling (F7). */
@@ -2698,7 +2699,8 @@ export function PptxEditor() {
     gridCommits++;
     try {
       const result = await commands.setChartCells(open.slideId, open.id, edit);
-      if (!result) throw new Error('The chart did not update.');
+      if (!result)
+        throw new Error(t('presentationEditor.theChartDidNotUpdate'));
       changedHere = result.changedSlides.includes(open.slideId);
     } finally {
       gridCommits--;
@@ -2768,9 +2770,7 @@ export function PptxEditor() {
         ? { ...open, steps: undone, key: chartKey(open) }
         : undefined;
     if (!restored)
-      toast.failure(
-        "That change can't be undone from the grid; use Undo on the slide."
-      );
+      toast.failure(t('presentationEditor.thatChangeCantBeUndoneFromThe'));
     setChartDataShape({ slideId: open.slideId, id: open.id });
   };
   const redoChartStructure = async (open: { slideId: number; id: number }) => {
@@ -2798,7 +2798,9 @@ export function PptxEditor() {
     try {
       await context.exportPresentation();
     } catch {
-      context.notifyError('The presentation could not be exported.');
+      context.notifyError(
+        t('presentationEditor.thePresentationCouldNotBeExported')
+      );
     }
   };
 
@@ -3029,7 +3031,7 @@ export function PptxEditor() {
   const themeColors = () => session.outline()?.themeColors ?? [];
   const swatches = () => [
     ...themeSwatches(themeColors()),
-    ...STANDARD_SWATCHES,
+    ...standardSwatches(),
   ];
 
   // ---- ribbon --------------------------------------------------------------
@@ -3047,7 +3049,9 @@ export function PptxEditor() {
     selection: ribbonSelection,
     editingText: () => !!editor.editing(),
     themeGrid: () => themeGrid(themeColors()),
-    standardColors: STANDARD_SWATCHES,
+    get standardColors() {
+      return standardSwatches();
+    },
     presetPaths: engine.presetPaths,
     history: session.history,
     undo: () => fireAndForget(undo(), 'pptx-editor'),
@@ -3134,7 +3138,9 @@ export function PptxEditor() {
   );
   const chartTab: RibbonTab = {
     id: 'chart-design',
-    label: 'Chart Design',
+    get label() {
+      return t('presentationEditor.chartDesign');
+    },
     contextual: true,
     content: () => (
       <Show
@@ -3155,13 +3161,17 @@ export function PptxEditor() {
   };
   const equationTab: RibbonTab = {
     id: 'equation',
-    label: 'Equation',
+    get label() {
+      return t('presentationEditor.equation');
+    },
     contextual: true,
     content: () => <EquationTab editor={equations} readonly={readonly()} />,
   };
   const transitionsTab: RibbonTab = {
     id: 'transitions',
-    label: 'Transitions',
+    get label() {
+      return t('presentationEditor.transitions');
+    },
     content: () => <TransitionsTab />,
   };
 
@@ -3186,12 +3196,12 @@ export function PptxEditor() {
     );
     const home: RibbonTab = {
       id: 'home',
-      label: 'Home',
+      label: t('presentationEditor.home'),
       content: slideTools(() => <HomeTab />),
     };
     const insert: RibbonTab = {
       id: 'insert',
-      label: 'Insert',
+      label: t('presentationEditor.insert'),
       content: slideTools(() => (
         <InsertTab
           chartMenu={chartInsertMenu}
@@ -3201,7 +3211,7 @@ export function PptxEditor() {
     };
     const viewTab: RibbonTab = {
       id: 'view',
-      label: 'View',
+      label: t('presentationEditor.view'),
       content: () => <ViewTab />,
     };
     // Slide Master view: its tab first, and no slide-only tabs.
@@ -3209,7 +3219,7 @@ export function PptxEditor() {
       ? [
           {
             id: 'slide-master',
-            label: 'Slide Master',
+            label: t('presentationEditor.slideMaster'),
             contextual: true,
             content: () => <SlideMasterTab master={masterView} />,
           },
@@ -3220,19 +3230,27 @@ export function PptxEditor() {
       : [
           home,
           insert,
-          { id: 'design', label: 'Design', content: () => <DesignTab /> },
+          {
+            id: 'design',
+            label: t('presentationEditor.design'),
+            content: () => <DesignTab />,
+          },
           transitionsTab,
           {
             id: 'animations',
-            label: 'Animations',
+            label: t('presentationEditor.animations'),
             content: () => <AnimationsTab />,
           },
           {
             id: 'slideshow',
-            label: 'Slide Show',
+            label: t('presentationEditor.slideShowTitle'),
             content: () => <SlideShowTab />,
           },
-          { id: 'review', label: 'Review', content: () => <ReviewTab /> },
+          {
+            id: 'review',
+            label: t('presentationEditor.review'),
+            content: () => <ReviewTab />,
+          },
           viewTab,
         ];
     return [
@@ -3241,7 +3259,7 @@ export function PptxEditor() {
         ? [
             {
               id: 'shape-format',
-              label: 'Shape Format',
+              label: t('presentationEditor.shapeFormat'),
               contextual: true,
               content: () => <ShapeFormatTab />,
             },
@@ -3251,7 +3269,7 @@ export function PptxEditor() {
         ? [
             {
               id: 'picture-format',
-              label: 'Picture Format',
+              label: t('presentationEditor.pictureFormat'),
               contextual: true,
               content: () => (
                 <PictureFormatTab
@@ -3267,7 +3285,7 @@ export function PptxEditor() {
         ? [
             {
               id: 'table-design',
-              label: 'Table Design',
+              label: t('presentationEditor.tableDesign'),
               contextual: true,
               content: () => (
                 <Show when={tableTabProps()}>
@@ -3277,7 +3295,7 @@ export function PptxEditor() {
             },
             {
               id: 'table-layout',
-              label: 'Layout',
+              label: t('presentationEditor.layout'),
               contextual: true,
               content: () => (
                 <Show when={tableTabProps()}>
@@ -3297,7 +3315,7 @@ export function PptxEditor() {
         ? [
             {
               id: 'smartart-design',
-              label: 'SmartArt Design',
+              label: t('presentationEditor.smartartDesign'),
               contextual: true,
               content: () => <SmartArtDesignTab smartArt={smartArt} />,
             },
@@ -3386,7 +3404,7 @@ export function PptxEditor() {
     <>
       <Show when={slide}>
         <MenuItem
-          text="Cut"
+          text={t('presentationEditor.cut')}
           icon={Scissors}
           shortcut="cmd+x"
           disabled={readonly() || (session.outline()?.slides.length ?? 0) <= 1}
@@ -3396,7 +3414,7 @@ export function PptxEditor() {
           }}
         />
         <MenuItem
-          text="Copy"
+          text={t('presentationEditor.copy')}
           icon={CopyIcon}
           shortcut="cmd+c"
           onClick={() => {
@@ -3406,7 +3424,7 @@ export function PptxEditor() {
         />
       </Show>
       <MenuItem
-        text="Paste"
+        text={t('presentationEditor.paste')}
         icon={ClipboardIcon}
         shortcut="cmd+v"
         disabled={readonly()}
@@ -3414,7 +3432,7 @@ export function PptxEditor() {
       />
       <MenuSeparator />
       <MenuItem
-        text="New slide"
+        text={t('presentationEditor.newSlide')}
         icon={Plus}
         shortcut="cmd+m"
         disabled={readonly()}
@@ -3426,7 +3444,11 @@ export function PptxEditor() {
         {(s) => (
           <>
             <MenuItem
-              text={many() ? 'Duplicate slides' : 'Duplicate slide'}
+              text={
+                many()
+                  ? t('presentationEditor.duplicateSlides')
+                  : t('presentationEditor.duplicateSlide')
+              }
               icon={CopySimple}
               disabled={readonly()}
               onClick={() =>
@@ -3434,7 +3456,11 @@ export function PptxEditor() {
               }
             />
             <MenuItem
-              text={many() ? 'Delete slides' : 'Delete slide'}
+              text={
+                many()
+                  ? t('presentationEditor.deleteSlides')
+                  : t('presentationEditor.deleteSlide')
+              }
               icon={Trash}
               disabled={
                 readonly() ||
@@ -3449,7 +3475,7 @@ export function PptxEditor() {
               }
             />
             <MenuItem
-              text="Add Section"
+              text={t('presentationEditor.addSection')}
               icon={StackSimple}
               disabled={readonly()}
               onClick={() =>
@@ -3458,7 +3484,7 @@ export function PptxEditor() {
             />
             <MenuSeparator />
             <MenuSub
-              text="Layout"
+              text={t('presentationEditor.layout')}
               icon={<Layout class="size-4" />}
               disabled={readonly()}
             >
@@ -3479,15 +3505,20 @@ export function PptxEditor() {
               </For>
             </MenuSub>
             <MenuItem
-              text="Format background…"
+              text={t('presentationEditor.formatBackground')}
               icon={PaintBucket}
               disabled={readonly()}
               onClick={() => setBackgroundDialog(true)}
             />
             <MenuItem
               text={
-                (s().hidden ? 'Unhide slide' : 'Hide slide') +
-                (many() ? 's' : '')
+                s().hidden
+                  ? many()
+                    ? t('presentationEditor.unhideSlides')
+                    : t('presentationEditor.unhideSlide')
+                  : many()
+                    ? t('presentationEditor.hideSlides')
+                    : t('presentationEditor.hideSlide')
               }
               icon={EyeSlash}
               disabled={readonly()}
@@ -3505,11 +3536,11 @@ export function PptxEditor() {
   const masterMenu = (page: MasterPage | undefined) => {
     const deck = session.deck();
     const blocked = () => (page && deck ? deleteBlocker(deck, page) : 'none');
-    const what = () => (page?.layout ? 'Layout' : 'Master');
+
     return (
       <>
         <MenuItem
-          text="Insert Layout"
+          text={t('presentationEditor.insertLayout')}
           icon={Layout}
           disabled={readonly()}
           onClick={() =>
@@ -3518,7 +3549,7 @@ export function PptxEditor() {
         />
         <Show when={page?.layout}>
           <MenuItem
-            text="Duplicate Layout"
+            text={t('presentationEditor.duplicateLayout')}
             icon={CopySimple}
             disabled={readonly()}
             onClick={() =>
@@ -3528,7 +3559,11 @@ export function PptxEditor() {
         </Show>
         <Show when={page}>
           <MenuItem
-            text={`Delete ${what()}`}
+            text={
+              page?.layout
+                ? t('presentationEditor.deleteLayoutItem')
+                : t('presentationEditor.deleteMaster')
+            }
             icon={Trash}
             disabled={readonly() || !!blocked()}
             onClick={() =>
@@ -3536,7 +3571,11 @@ export function PptxEditor() {
             }
           />
           <MenuItem
-            text={`Rename ${what()}`}
+            text={
+              page?.layout
+                ? t('presentationEditor.renameLayout')
+                : t('presentationEditor.renameMaster')
+            }
             icon={PencilSimpleLine}
             disabled={readonly()}
             onClick={() => master.startRename(page)}
@@ -3544,7 +3583,7 @@ export function PptxEditor() {
         </Show>
         <MenuSeparator />
         <MenuItem
-          text="Format background…"
+          text={t('presentationEditor.formatBackground')}
           icon={PaintBucket}
           disabled={readonly()}
           onClick={() => setBackgroundDialog(true)}
@@ -3667,16 +3706,16 @@ export function PptxEditor() {
             start={
               <Show when={!readonly()}>
                 <RibbonButton
-                  aria-label="Undo"
-                  tooltip="Undo (⌘Z)"
+                  aria-label={t('presentationEditor.undo')}
+                  tooltip={t('presentationEditor.undoKeys')}
                   disabled={!session.history().canUndo}
                   onClick={() => fireAndForget(undo(), 'pptx-editor')}
                 >
                   <ArrowCounterClockwise />
                 </RibbonButton>
                 <RibbonButton
-                  aria-label="Redo"
-                  tooltip="Redo (⇧⌘Z)"
+                  aria-label={t('presentationEditor.redo')}
+                  tooltip={t('presentationEditor.redoKeys')}
                   disabled={!session.history().canRedo}
                   onClick={() => fireAndForget(redo(), 'pptx-editor')}
                 >
@@ -3688,39 +3727,39 @@ export function PptxEditor() {
             end={
               <div class="flex items-center gap-1">
                 <RibbonButton
-                  aria-label="Print"
-                  tooltip="Print or save as PDF (⌘P)"
+                  aria-label={t('presentationEditor.print')}
+                  tooltip={t('presentationEditor.printOrSaveAsPdfKeys')}
                   data-testid="pptx-print-open"
                   onClick={() => setPrinting(true)}
                 >
                   <Printer />
                 </RibbonButton>
                 <RibbonButton
-                  aria-label="Export"
-                  tooltip="Export slides as pictures"
+                  aria-label={t('presentationEditor.export')}
+                  tooltip={t('presentationEditor.exportSlidesAsPictures')}
                   data-testid="pptx-export-open"
                   onClick={() => setExporting(true)}
                 >
                   <ImageSquare />
                 </RibbonButton>
                 <RibbonButton
-                  aria-label="Download"
-                  tooltip="Download .pptx"
+                  aria-label={t('presentationEditor.download')}
+                  tooltip={t('presentationEditor.downloadPptx')}
                   onClick={() => fireAndForget(download(), 'pptx-download')}
                 >
                   <DownloadSimple />
                 </RibbonButton>
                 <Button
-                  aria-label="Present"
+                  aria-label={t('presentationEditor.present')}
                   size="sm"
                   variant="primary"
                   class="h-6 gap-1 px-2 text-xs"
-                  tooltip="Present from current slide (⇧F5)"
+                  tooltip={t('presentationEditor.presentFromCurrentSlideKeys')}
                   data-testid="pptx-present"
                   onClick={() => present(true)}
                 >
                   <Play class="size-3" />
-                  Present
+                  {t('presentationEditor.present')}
                 </Button>
               </div>
             }
@@ -3843,7 +3882,10 @@ export function PptxEditor() {
                       <Show when={loadError()}>
                         {(error) => (
                           <span class="text-ink-muted text-sm">
-                            This presentation could not be opened: {error()}
+                            {t(
+                              'presentationEditor.thisPresentationCouldNotBeOpened'
+                            )}{' '}
+                            {error()}
                           </span>
                         )}
                       </Show>
@@ -4007,7 +4049,7 @@ export function PptxEditor() {
                             ref={input}
                             data-testid="pptx-text-input"
                             tabIndex={-1}
-                            aria-label="Slide text"
+                            aria-label={t('presentationEditor.slideText')}
                             class="pointer-events-none absolute h-4 w-px resize-none overflow-hidden border-0 bg-transparent p-0 text-transparent caret-transparent opacity-0 outline-none"
                             style={inputPosition()}
                             autocomplete="off"
@@ -4073,7 +4115,7 @@ export function PptxEditor() {
                               }
                             >
                               <MenuItem
-                                text="Select all"
+                                text={t('presentationEditor.selectAll')}
                                 icon={SelectionAll}
                                 shortcut="cmd+a"
                                 onClick={() => editor.selectAll()}
@@ -4446,7 +4488,7 @@ export function PptxEditor() {
           <Show when={chartDataSource()} keyed>
             {(open) => (
               <ChartDataPanel
-                title={chartShape(open)?.name ?? 'Chart'}
+                title={chartShape(open)?.name ?? t('presentationEditor.chart')}
                 roles={chartRoles(open.data.ranges)}
                 readonly={readonly()}
                 source={embeddedChartSheet({
@@ -4496,16 +4538,22 @@ export function PptxEditor() {
               <Show
                 when={!masterActive()}
                 fallback={
-                  <span data-testid="pptx-status-master">Slide Master</span>
+                  <span data-testid="pptx-status-master">
+                    {t('presentationEditor.slideMaster')}
+                  </span>
                 }
               >
-                Slide {session.slideIndex() + 1} of{' '}
-                {session.outline()?.slides.length ?? 0}
+                {t('presentationEditor.slideNOfM', {
+                  number: session.slideIndex() + 1,
+                  count: session.outline()?.slides.length ?? 0,
+                })}
               </Show>
             </span>
             <Show when={selectedSlideIds().length > 1}>
               <span data-testid="pptx-status-selected">
-                {selectedSlideIds().length} slides selected
+                {t('presentationEditor.slidesSelected', {
+                  count: selectedSlideIds().length,
+                })}
               </span>
             </Show>
             <span class="flex-1" />
@@ -4515,14 +4563,14 @@ export function PptxEditor() {
               aria-pressed={notesVisible()}
               onClick={() => setNotesVisible((v) => !v)}
             >
-              Notes
+              {t('presentationEditor.notes')}
             </button>
             <button
               type="button"
               class="inline-flex h-6 min-w-6 items-center justify-center hover:text-ink"
               classList={{ 'text-ink': !sorter() && !masterActive() }}
               aria-pressed={!sorter() && !masterActive()}
-              aria-label="Normal view"
+              aria-label={t('presentationEditor.normalView')}
               data-testid="pptx-view-normal"
               onClick={() => {
                 if (masterActive())
@@ -4537,7 +4585,7 @@ export function PptxEditor() {
               class="inline-flex h-6 min-w-6 items-center justify-center hover:text-ink"
               classList={{ 'text-ink': sorter() }}
               aria-pressed={sorter()}
-              aria-label="Slide sorter"
+              aria-label={t('presentationEditor.slideSorterTitle')}
               data-testid="pptx-view-sorter"
               onClick={() => {
                 if (masterActive())
@@ -4554,14 +4602,14 @@ export function PptxEditor() {
               <button
                 type="button"
                 class="inline-flex h-6 min-w-6 items-center justify-center hover:text-ink"
-                aria-label="Zoom out"
+                aria-label={t('presentationEditor.zoomOut')}
                 onClick={() => zoomBy(1 / 1.25)}
               >
                 −
               </button>
               <input
                 type="range"
-                aria-label="Zoom"
+                aria-label={t('presentationEditor.zoom')}
                 min={10}
                 max={400}
                 value={Math.round((scale() / PX_PER_PT) * 100)}
@@ -4571,7 +4619,7 @@ export function PptxEditor() {
               <button
                 type="button"
                 class="inline-flex h-6 min-w-6 items-center justify-center hover:text-ink"
-                aria-label="Zoom in"
+                aria-label={t('presentationEditor.zoomIn')}
                 onClick={() => zoomBy(1.25)}
               >
                 +
@@ -4579,7 +4627,9 @@ export function PptxEditor() {
               <button
                 type="button"
                 class="inline-flex h-6 w-10 items-center justify-end tabular-nums hover:text-ink"
-                aria-label={`${Math.round((scale() / PX_PER_PT) * 100)}%, fit slide to window`}
+                aria-label={t('presentationEditor.fitPercent', {
+                  percent: Math.round((scale() / PX_PER_PT) * 100),
+                })}
                 data-testid="pptx-zoom"
                 onClick={() => setZoom('fit')}
               >

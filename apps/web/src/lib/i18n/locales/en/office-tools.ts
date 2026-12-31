@@ -16,4 +16,6 @@ export default {
   hideReplace: 'Hide replace',
   replace: 'Replace',
   all: 'All',
+  groupOptions: '{{name}} options',
+  points: 'pt',
 };

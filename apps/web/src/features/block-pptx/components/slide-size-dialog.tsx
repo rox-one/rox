@@ -5,6 +5,7 @@
  * Maximize or Ensure Fit.
  */
 
+import { t } from '@app/lib/i18n';
 import type { SlideScale } from '@core/pptx-engine/types';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import CaretUp from '@icon/system/regular/caret-up.svg';
@@ -93,7 +94,9 @@ function LengthField(props: {
           <button
             type="button"
             tabIndex={-1}
-            aria-label={`Increase ${props.label.replace(':', '')}`}
+            aria-label={t('presentationEditor.increaseNamed', {
+              name: props.label.replace(':', ''),
+            })}
             class="flex flex-1 items-center px-1 text-ink-muted hover:bg-ink/5 hover:text-ink"
             onClick={() => spin(1)}
           >
@@ -102,7 +105,9 @@ function LengthField(props: {
           <button
             type="button"
             tabIndex={-1}
-            aria-label={`Decrease ${props.label.replace(':', '')}`}
+            aria-label={t('presentationEditor.decreaseNamed', {
+              name: props.label.replace(':', ''),
+            })}
             class="flex flex-1 items-center px-1 text-ink-muted hover:bg-ink/5 hover:text-ink"
             onClick={() => spin(-1)}
           >
@@ -175,27 +180,32 @@ export function SlideSizeDialog(props: {
         data-testid="pptx-slide-size-dialog"
         onSubmit={ok}
       >
-        <h2 class="font-semibold text-ink text-sm">Slide Size</h2>
+        <h2 class="font-semibold text-ink text-sm">
+          {t('presentationEditor.slideSize')}
+        </h2>
         <div class="flex gap-6">
           <div class="flex min-w-0 flex-1 flex-col gap-3">
             <div class="flex flex-col gap-1 text-ink text-sm">
-              Slides sized for:
+              {t('presentationEditor.slidesSizedFor')}
               <DialogSelect
-                label="Slides sized for"
+                label={t('presentationEditor.slidesSizedForTitle')}
                 testId="pptx-slide-size-preset"
                 options={[
                   ...SLIDE_SIZE_PRESETS.map((p) => ({
                     value: p.id,
                     label: p.label,
                   })),
-                  { value: 'custom', label: 'Custom' },
+                  {
+                    value: 'custom',
+                    label: t('presentationEditor.customTitle'),
+                  },
                 ]}
                 value={preset()}
                 onChange={pickPreset}
               />
             </div>
             <LengthField
-              label="Width:"
+              label={t('presentationEditor.widthTitle')}
               value={size().width}
               unit={unit}
               testId="pptx-slide-size-width"
@@ -203,7 +213,7 @@ export function SlideSizeDialog(props: {
               onCommit={(pt) => setSide('width', pt)}
             />
             <LengthField
-              label="Height:"
+              label={t('presentationEditor.heightTitle')}
               value={size().height}
               unit={unit}
               testId="pptx-slide-size-height"
@@ -213,11 +223,13 @@ export function SlideSizeDialog(props: {
           </div>
           <fieldset class="flex shrink-0 flex-col gap-2">
             <legend class="mb-1 font-medium text-ink-muted text-xs">
-              Orientation
+              {t('presentationEditor.orientation')}
             </legend>
-            <span class="text-ink-muted text-xs">Slides</span>
+            <span class="text-ink-muted text-xs">
+              {t('presentationEditor.slides')}
+            </span>
             <DialogRadioGroup
-              label="Orientation"
+              label={t('presentationEditor.orientation')}
               value={orientation()}
               onChange={(v) => orient(v as Orientation)}
             >
@@ -229,7 +241,9 @@ export function SlideSizeDialog(props: {
                     label={
                       <span class="flex items-center gap-2">
                         <OrientationIcon orientation={to} />
-                        {to === 'portrait' ? 'Portrait' : 'Landscape'}
+                        {to === 'portrait'
+                          ? t('presentationEditor.portrait')
+                          : t('presentationEditor.landscape')}
                       </span>
                     }
                   />
@@ -240,7 +254,7 @@ export function SlideSizeDialog(props: {
         </div>
         <div class="flex justify-end gap-2">
           <Button size="sm" variant="ghost" onClick={props.onClose}>
-            Cancel
+            {t('presentationEditor.cancel')}
           </Button>
           <Button
             size="sm"
@@ -248,12 +262,12 @@ export function SlideSizeDialog(props: {
             type="submit"
             data-testid="pptx-slide-size-ok"
           >
-            OK
+            {t('presentationEditor.ok')}
           </Button>
         </div>
         <Button
-          aria-label="Close"
-          tooltip="Close"
+          aria-label={t('presentationEditor.close')}
+          tooltip={t('presentationEditor.close')}
           size="icon-sm"
           variant="ghost"
           class="absolute top-3 right-3"
@@ -317,17 +331,15 @@ export function ScaleContentDialog(props: {
     >
       <div class="flex flex-col gap-4 p-4" data-testid="pptx-slide-size-scale">
         <p class="text-ink text-sm">
-          You are scaling to a new slide size. Do you want to maximize the size
-          of your content, or scale it down to ensure it will fit on the new
-          slide?
+          {t('presentationEditor.youAreScalingToANewSlide')}
         </p>
         <div class="flex gap-3">
-          {choice('maximize', 'Maximize')}
-          {choice('fit', 'Ensure Fit')}
+          {choice('maximize', t('presentationEditor.maximize'))}
+          {choice('fit', t('presentationEditor.ensureFit'))}
         </div>
         <div class="flex justify-end">
           <Button size="sm" variant="ghost" onClick={() => props.onPick(null)}>
-            Cancel
+            {t('presentationEditor.cancel')}
           </Button>
         </div>
       </div>

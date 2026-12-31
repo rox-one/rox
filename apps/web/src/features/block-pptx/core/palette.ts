@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 /**
  * Colors offered by the editor: the deck's theme colors (stored as theme
  * references, so they follow the theme) and PowerPoint's standard colors.
@@ -11,17 +12,17 @@ export interface Swatch {
   label: string;
 }
 
-const THEME_LABELS: Record<string, string> = {
-  dk1: 'Text',
-  lt1: 'Background',
-  dk2: 'Text 2',
-  lt2: 'Background 2',
-  accent1: 'Accent 1',
-  accent2: 'Accent 2',
-  accent3: 'Accent 3',
-  accent4: 'Accent 4',
-  accent5: 'Accent 5',
-  accent6: 'Accent 6',
+const THEME_LABELS: Record<string, TranslationKey> = {
+  dk1: 'presentationEditor.themeText',
+  lt1: 'presentationEditor.themeBackground',
+  dk2: 'presentationEditor.text2',
+  lt2: 'presentationEditor.background2',
+  accent1: 'presentationEditor.accent1',
+  accent2: 'presentationEditor.accent2',
+  accent3: 'presentationEditor.accent3',
+  accent4: 'presentationEditor.accent4',
+  accent5: 'presentationEditor.accent5',
+  accent6: 'presentationEditor.accent6',
 };
 
 /** Theme slots as the engine names them where text and fills refer to them. */
@@ -32,18 +33,28 @@ const THEME_VALUE: Record<string, string> = {
   lt2: 'bg2',
 };
 
-export const STANDARD_SWATCHES: Swatch[] = [
-  ['C00000', 'Dark red'],
-  ['FF0000', 'Red'],
-  ['FFC000', 'Orange'],
-  ['FFFF00', 'Yellow'],
-  ['92D050', 'Light green'],
-  ['00B050', 'Green'],
-  ['00B0F0', 'Light blue'],
-  ['0070C0', 'Blue'],
-  ['002060', 'Dark blue'],
-  ['7030A0', 'Purple'],
-].map(([value, label]) => ({ value, css: `#${value}`, label }));
+const STANDARD_COLORS: [string, TranslationKey][] = [
+  ['C00000', 'presentationEditor.darkRed'],
+  ['FF0000', 'presentationEditor.red'],
+  ['FFC000', 'presentationEditor.orange'],
+  ['FFFF00', 'presentationEditor.yellow'],
+  ['92D050', 'presentationEditor.lightGreen'],
+  ['00B050', 'presentationEditor.green'],
+  ['00B0F0', 'presentationEditor.lightBlue'],
+  ['0070C0', 'presentationEditor.blue'],
+  ['002060', 'presentationEditor.darkBlue'],
+  ['7030A0', 'presentationEditor.purple'],
+];
+
+export const standardSwatches = (): Swatch[] =>
+  STANDARD_COLORS.map(([value, label]) => ({
+    value,
+    css: `#${value}`,
+    label: t(label),
+  }));
+
+/** The name of a theme color, by its slot (`accent1`). */
+export const themeColorName = (slot: string) => t(THEME_LABELS[slot]);
 
 export function themeSwatches(themeColors: [string, string][]): Swatch[] {
   return themeColors
@@ -51,7 +62,7 @@ export function themeSwatches(themeColors: [string, string][]): Swatch[] {
     .map(([slot, css]) => ({
       value: THEME_VALUE[slot] ?? slot,
       css,
-      label: THEME_LABELS[slot],
+      label: themeColorName(slot),
     }));
 }
 
@@ -98,28 +109,33 @@ export function modulate(hex: string, lumMod: number, lumOff = 0): string {
 }
 
 /** The variations PowerPoint offers under a theme color, lightest first. */
-function variations(
-  hex: string
-): { mod: number; off: number; label: string }[] {
+function variations(hex: string): {
+  mod: number;
+  off: number;
+  label: 'presentationEditor.themeTint' | 'presentationEditor.themeShade';
+  percent: number;
+}[] {
   const l = toHsl(hex)[2];
   if (l >= 0.99)
     return [0.95, 0.85, 0.75, 0.65, 0.5].map((mod) => ({
       mod,
       off: 0,
-      label: `Darker ${Math.round((1 - mod) * 100)}%`,
+      label: 'presentationEditor.themeShade',
+      percent: Math.round((1 - mod) * 100),
     }));
   if (l <= 0.01)
     return [0.5, 0.35, 0.25, 0.15, 0.05].map((off) => ({
       mod: 1,
       off,
-      label: `Lighter ${Math.round(off * 100)}%`,
+      label: 'presentationEditor.themeTint',
+      percent: Math.round(off * 100),
     }));
   return [
-    { mod: 0.2, off: 0.8, label: 'Lighter 80%' },
-    { mod: 0.4, off: 0.6, label: 'Lighter 60%' },
-    { mod: 0.6, off: 0.4, label: 'Lighter 40%' },
-    { mod: 0.75, off: 0, label: 'Darker 25%' },
-    { mod: 0.5, off: 0, label: 'Darker 50%' },
+    { mod: 0.2, off: 0.8, label: 'presentationEditor.themeTint', percent: 80 },
+    { mod: 0.4, off: 0.6, label: 'presentationEditor.themeTint', percent: 60 },
+    { mod: 0.6, off: 0.4, label: 'presentationEditor.themeTint', percent: 40 },
+    { mod: 0.75, off: 0, label: 'presentationEditor.themeShade', percent: 25 },
+    { mod: 0.5, off: 0, label: 'presentationEditor.themeShade', percent: 50 },
   ];
 }
 
@@ -147,7 +163,7 @@ export function themeGrid(themeColors: [string, string][]): Swatch[][] {
     const base: Swatch = {
       value: THEME_VALUE[slot] ?? slot,
       css,
-      label: THEME_LABELS[slot],
+      label: themeColorName(slot),
     };
     return [
       base,
@@ -156,7 +172,10 @@ export function themeGrid(themeColors: [string, string][]): Swatch[][] {
         return {
           value: hex,
           css: `#${hex}`,
-          label: `${THEME_LABELS[slot]}, ${v.label}`,
+          label: t(v.label, {
+            color: themeColorName(slot),
+            percent: v.percent,
+          }),
         };
       }),
     ];

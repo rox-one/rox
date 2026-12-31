@@ -115,7 +115,7 @@ export function createMasterView(options: MasterViewOptions) {
     if (!target || !deck) return;
     const blocker = deleteBlocker(deck, target);
     if (blocker) {
-      options.notifyError(`${blocker}, so it cannot be deleted.`);
+      options.notifyError(blocker);
       return;
     }
     editor.stopEditing();

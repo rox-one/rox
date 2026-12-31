@@ -3,6 +3,7 @@
  * bold, its font size, alignment, and so on.
  */
 
+import { t } from '@app/lib/i18n';
 import type {
   EffectsOutline,
   RunStyle,
@@ -116,9 +117,34 @@ export function stepFontSize(size: number, direction: 1 | -1): number {
 
 /** PowerPoint's Character Spacing choices (points). */
 export const CHARACTER_SPACINGS = [
-  { value: -3, label: 'Very Tight' },
-  { value: -1.5, label: 'Tight' },
-  { value: 0, label: 'Normal' },
-  { value: 3, label: 'Loose' },
-  { value: 6, label: 'Very Loose' },
+  {
+    value: -3,
+    get label() {
+      return t('presentationEditor.veryTight');
+    },
+  },
+  {
+    value: -1.5,
+    get label() {
+      return t('presentationEditor.tight');
+    },
+  },
+  {
+    value: 0,
+    get label() {
+      return t('presentationEditor.spacingNormal');
+    },
+  },
+  {
+    value: 3,
+    get label() {
+      return t('presentationEditor.loose');
+    },
+  },
+  {
+    value: 6,
+    get label() {
+      return t('presentationEditor.veryLoose');
+    },
+  },
 ];

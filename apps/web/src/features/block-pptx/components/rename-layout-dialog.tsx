@@ -3,6 +3,7 @@
  * dialog, one name field with Rename and Cancel.
  */
 
+import { t } from '@app/lib/i18n';
 import X from '@icon/system/regular/x.svg';
 import { Button } from '@ui/components/Button';
 import { Dialog } from '@ui/components/Dialog';
@@ -16,7 +17,7 @@ export function RenameLayoutDialog(props: {
   onClose: () => void;
 }) {
   let input!: HTMLInputElement;
-  const what = () => (props.master ? 'Master' : 'Layout');
+
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const name = input.value.trim();
@@ -35,9 +36,15 @@ export function RenameLayoutDialog(props: {
         data-testid="pptx-rename-layout-dialog"
         onSubmit={submit}
       >
-        <h2 class="font-semibold text-ink text-sm">Rename {what()}</h2>
+        <h2 class="font-semibold text-ink text-sm">
+          {props.master
+            ? t('presentationEditor.renameMaster')
+            : t('presentationEditor.renameLayout')}
+        </h2>
         <label class="flex flex-col gap-1 text-ink text-sm">
-          {what()} name:
+          {props.master
+            ? t('presentationEditor.masterNameField')
+            : t('presentationEditor.layoutNameField')}
           {/* The first tabbable element: the dialog focuses it on opening. */}
           <input
             ref={input}
@@ -50,7 +57,7 @@ export function RenameLayoutDialog(props: {
         </label>
         <div class="flex justify-end gap-2">
           <Button size="sm" variant="ghost" onClick={props.onClose}>
-            Cancel
+            {t('presentationEditor.cancel')}
           </Button>
           <Button
             size="sm"
@@ -58,12 +65,12 @@ export function RenameLayoutDialog(props: {
             type="submit"
             data-testid="pptx-rename-layout-ok"
           >
-            Rename
+            {t('presentationEditor.rename')}
           </Button>
         </div>
         <Button
-          aria-label="Close"
-          tooltip="Close"
+          aria-label={t('presentationEditor.close')}
+          tooltip={t('presentationEditor.close')}
           size="icon-sm"
           variant="ghost"
           class="absolute top-3 right-3"

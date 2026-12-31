@@ -4,6 +4,7 @@
  * Design ▸ Slide Size; and Home ▸ Section.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   PopoverItem,
   RibbonGroup,
@@ -63,32 +64,32 @@ export function HeaderFooterButtons() {
     <Show when={env.deckSetup}>
       <RibbonTextButton
         large
-        aria-label="Header & Footer"
+        aria-label={t('presentationEditor.headerAndFooter')}
         disabled={env.readonly()}
         data-testid="pptx-insert-header-footer"
         onClick={open}
       >
         <HeaderFooterIcon />
-        Header & Footer
+        {t('presentationEditor.headerAndFooter')}
       </RibbonTextButton>
       <RibbonStack>
         <RibbonTextButton
-          aria-label="Date & Time"
+          aria-label={t('presentationEditor.dateAndTime')}
           disabled={env.readonly()}
           data-testid="pptx-insert-date-time"
           onClick={open}
         >
           <CalendarBlank class="size-4" />
-          Date & Time
+          {t('presentationEditor.dateAndTime')}
         </RibbonTextButton>
         <RibbonTextButton
-          aria-label="Slide Number"
+          aria-label={t('presentationEditor.slideNumber')}
           disabled={env.readonly()}
           data-testid="pptx-insert-slide-number"
           onClick={open}
         >
           <Hash class="size-4" />
-          Slide Number
+          {t('presentationEditor.slideNumber')}
         </RibbonTextButton>
       </RibbonStack>
     </Show>
@@ -109,11 +110,11 @@ export function SlideSizeGroup(props: { children?: JSX.Element }) {
   return (
     <Show when={env.deckSetup}>
       {(setup) => (
-        <RibbonGroup label="Customize">
+        <RibbonGroup label={t('presentationEditor.customize')}>
           <RibbonPopover
             large
-            label="Slide Size"
-            text="Slide Size"
+            label={t('presentationEditor.slideSize')}
+            text={t('presentationEditor.slideSize')}
             icon={<AspectIcon ratio={ratio()} />}
             disabled={env.readonly()}
             testId="pptx-slide-size"
@@ -122,7 +123,7 @@ export function SlideSizeGroup(props: { children?: JSX.Element }) {
             {(close) => (
               <div class="flex min-w-56 flex-col">
                 <PopoverItem
-                  label="Standard (4:3)"
+                  label={t('presentationEditor.standard43')}
                   icon={<AspectIcon ratio={4 / 3} />}
                   active={preset() === 'screen4x3'}
                   testId="pptx-slide-size-standard"
@@ -132,7 +133,7 @@ export function SlideSizeGroup(props: { children?: JSX.Element }) {
                   }}
                 />
                 <PopoverItem
-                  label="Widescreen (16:9)"
+                  label={t('presentationEditor.widescreen169')}
                   icon={<AspectIcon ratio={16 / 9} />}
                   active={preset() === 'widescreen'}
                   testId="pptx-slide-size-widescreen"
@@ -143,7 +144,7 @@ export function SlideSizeGroup(props: { children?: JSX.Element }) {
                 />
                 <div class="my-1 h-px bg-edge-muted" />
                 <PopoverItem
-                  label="Custom Slide Size…"
+                  label={t('presentationEditor.customSlideSize')}
                   testId="pptx-slide-size-custom"
                   onClick={() => {
                     close();
@@ -170,7 +171,7 @@ export function SectionMenu() {
         const none = () => s.list().length === 0;
         return (
           <RibbonPopover
-            label="Section"
+            label={t('presentationEditor.section')}
             icon={
               <svg viewBox="0 0 16 16" class="size-4" aria-hidden="true">
                 <path
@@ -181,14 +182,14 @@ export function SectionMenu() {
                 <path d="M2 1.5l2.5 1.5L2 4.5z" class="fill-current" />
               </svg>
             }
-            text="Section"
+            text={t('presentationEditor.section')}
             disabled={env.readonly()}
             testId="pptx-section-menu"
           >
             {(close) => (
               <div class="flex min-w-52 flex-col">
                 <PopoverItem
-                  label="Add Section"
+                  label={t('presentationEditor.addSection')}
                   testId="pptx-section-add"
                   onClick={() => {
                     close();
@@ -196,7 +197,7 @@ export function SectionMenu() {
                   }}
                 />
                 <PopoverItem
-                  label="Rename Section"
+                  label={t('presentationEditor.renameSection')}
                   testId="pptx-section-rename-current"
                   disabled={none()}
                   onClick={() => {
@@ -205,7 +206,7 @@ export function SectionMenu() {
                   }}
                 />
                 <PopoverItem
-                  label="Remove Section"
+                  label={t('presentationEditor.removeSection')}
                   testId="pptx-section-remove"
                   disabled={none()}
                   onClick={() => {
@@ -215,7 +216,7 @@ export function SectionMenu() {
                   }}
                 />
                 <PopoverItem
-                  label="Remove All Sections"
+                  label={t('presentationEditor.removeAllSections')}
                   testId="pptx-section-remove-all"
                   disabled={none()}
                   onClick={() => {
@@ -225,7 +226,7 @@ export function SectionMenu() {
                 />
                 <div class="my-1 h-px bg-edge-muted" />
                 <PopoverItem
-                  label="Collapse All"
+                  label={t('presentationEditor.collapseAll')}
                   testId="pptx-section-collapse-all"
                   disabled={none()}
                   onClick={() => {
@@ -234,7 +235,7 @@ export function SectionMenu() {
                   }}
                 />
                 <PopoverItem
-                  label="Expand All"
+                  label={t('presentationEditor.expandAll')}
                   testId="pptx-section-expand-all"
                   disabled={none()}
                   onClick={() => {

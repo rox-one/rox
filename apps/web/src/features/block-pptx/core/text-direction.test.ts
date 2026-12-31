@@ -1,11 +1,14 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type {
   LineBox,
   ShapeOutline,
   TextLayoutInfo,
 } from '@core/pptx-engine/types';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { caretSegment, logicalArrow, positionAt } from './caret';
 import { directionChoices, TEXT_DIRECTIONS } from './text-direction';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const line = (top: number, xs: number[]): LineBox => ({
   paragraph: 0,

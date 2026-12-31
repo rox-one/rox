@@ -6,6 +6,7 @@
  * The editor runs over it with `openCollaborativePresentation`.
  */
 
+import { t } from '@app/lib/i18n';
 import { useAccountCopy } from '@core/collab-surface/account-copy';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ThrownResultError, thrownResultErrorHasCode } from '@core/util/result';
@@ -58,7 +59,12 @@ const PPTX_LORO_SCHEMA = schema(
 export type PresentationCollabState =
   | { t: 'loading' }
   | { t: 'ready'; doc: LoroDoc }
-  | { t: 'error'; message: string };
+  | {
+      t: 'error';
+      message: string;
+      /** A newer app saved the file: this one cannot open it. */
+      newerFormat?: true;
+    };
 
 export type PresentationConnection = {
   source: LiveSyncSource;
@@ -104,11 +110,14 @@ function isSelection(value: unknown): value is PresentationSelection {
   );
 }
 
-const NEWER_FORMAT =
-  'This presentation was saved by a newer version of Rox. Reload the page to edit it.';
+const newerFormatError = () => ({
+  t: 'error' as const,
+  message: t('presentationEditor.thisPresentationWasSavedByANewer'),
+  newerFormat: true as const,
+});
 
 const isNewerFormat = (state: PresentationCollabState) =>
-  state.t === 'error' && state.message === NEWER_FORMAT;
+  state.t === 'error' && !!state.newerFormat;
 
 /** Whether a request failed with an HTTP status that has no code of its own. */
 function failedWithStatus(cause: unknown, status: number) {
@@ -125,23 +134,23 @@ function failedWithStatus(cause: unknown, status: number) {
 /** Why the server could not open the presentation, as the person is told. */
 function openFailureMessage(cause: unknown) {
   if (thrownResultErrorHasCode(cause, 'CONFLICT'))
-    return 'This presentation is still processing. Try opening it again shortly.';
+    return t('presentationEditor.thisPresentationIsStillProcessingTryOpening');
   if (thrownResultErrorHasCode(cause, 'NOT_FOUND'))
-    return 'The original file is no longer available. Upload it again.';
+    return t('presentationEditor.theOriginalFileIsNoLongerAvailable');
   if (
     thrownResultErrorHasCode(cause, 'BAD_REQUEST') ||
     failedWithStatus(cause, 400) ||
     failedWithStatus(cause, 422)
   )
-    return 'This file is not a PowerPoint presentation the editor can open.';
+    return t('presentationEditor.thisFileIsNotAPowerpointPresentation');
   // An older shared presentation whose state is too large to migrate
   // (`RoomStateTooLarge`).
   if (
     thrownResultErrorHasCode(cause, 'PAYLOAD_TOO_LARGE') ||
     failedWithStatus(cause, 413)
   )
-    return 'This presentation is too large to open in the live editor. You can still download it.';
-  return 'Unable to open this presentation.';
+    return t('presentationEditor.thisPresentationIsTooLargeToOpen');
+  return t('presentationEditor.unableToOpenThisPresentation');
 }
 
 const NOWHERE: PresentationSelection = {
@@ -250,7 +259,7 @@ export function createPresentationCollabSession(
       if (version === undefined || version <= PPTX_FORMAT_VERSION) return;
       if (state().t !== 'ready') return;
       engine.stop();
-      setState({ t: 'error', message: NEWER_FORMAT });
+      setState(newerFormatError());
     });
   }
 
@@ -263,7 +272,7 @@ export function createPresentationCollabSession(
       if (version !== undefined && version > PPTX_FORMAT_VERSION) {
         unwatchFormat();
         engine.stop();
-        setState({ t: 'error', message: NEWER_FORMAT });
+        setState(newerFormatError());
         return;
       }
       watchFormat();
@@ -275,11 +284,14 @@ export function createPresentationCollabSession(
     if (disposed) return;
     const version = presentationFormat(manager.doc);
     if (version === undefined) {
-      setState({ t: 'error', message: 'This presentation is empty.' });
+      setState({
+        t: 'error',
+        message: t('presentationEditor.thisPresentationIsEmpty'),
+      });
       return;
     }
     if (version > PPTX_FORMAT_VERSION) {
-      setState({ t: 'error', message: NEWER_FORMAT });
+      setState(newerFormatError());
       return;
     }
     // Older layouts are migrated by the server before connecting; one still
@@ -287,7 +299,7 @@ export function createPresentationCollabSession(
     if (version < PPTX_FORMAT_VERSION) {
       setState({
         t: 'error',
-        message: 'This presentation could not be opened.',
+        message: t('presentationEditor.thisPresentationCouldNotBeOpenedTitle'),
       });
       return;
     }
@@ -314,7 +326,7 @@ export function createPresentationCollabSession(
     if (result.isErr()) {
       setState({
         t: 'error',
-        message: 'This presentation could not be opened.',
+        message: t('presentationEditor.thisPresentationCouldNotBeOpenedTitle'),
       });
       return;
     }
@@ -355,7 +367,9 @@ export function createPresentationCollabSession(
             if (!disposed && !isNewerFormat(state()))
               setState({
                 t: 'error',
-                message: 'This presentation could not be opened.',
+                message: t(
+                  'presentationEditor.thisPresentationCouldNotBeOpenedTitle'
+                ),
               });
           });
     });
@@ -366,7 +380,7 @@ export function createPresentationCollabSession(
       if (!started)
         setState({
           t: 'error',
-          message: 'Unable to connect to this presentation.',
+          message: t('presentationEditor.unableToConnectToThisPresentation'),
         });
       return;
     }
@@ -376,7 +390,10 @@ export function createPresentationCollabSession(
   hydrate().catch((cause: unknown) => {
     console.error('[pptx] collaboration failed to open', cause);
     if (!disposed)
-      setState({ t: 'error', message: 'Unable to open this presentation.' });
+      setState({
+        t: 'error',
+        message: t('presentationEditor.unableToOpenThisPresentation'),
+      });
   });
 
   onCleanup(() => {

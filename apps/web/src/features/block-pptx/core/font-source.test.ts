@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { currentKey, fontSections } from './font-source';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const THEME = { major: 'Calibri Light', minor: 'Calibri' };
 

@@ -6,6 +6,7 @@
  * does.
  */
 
+import { t } from '@app/lib/i18n';
 import { PaneShell } from '@core/component/OfficeSidePane/frame';
 import { PaneGroup } from '@core/component/OfficeSidePane/group';
 import type {
@@ -51,11 +52,36 @@ export type { PaneSection };
 type ParagraphAlign = ParagraphFormatOutline['align'];
 
 const ALIGN_OPTIONS: { value: ParagraphAlign; label: string }[] = [
-  { value: 'left', label: 'Left' },
-  { value: 'center', label: 'Centered' },
-  { value: 'right', label: 'Right' },
-  { value: 'justify', label: 'Justified' },
-  { value: 'distributed', label: 'Distributed' },
+  {
+    value: 'left',
+    get label() {
+      return t('presentationEditor.alignLeftTitle');
+    },
+  },
+  {
+    value: 'center',
+    get label() {
+      return t('presentationEditor.centered');
+    },
+  },
+  {
+    value: 'right',
+    get label() {
+      return t('presentationEditor.alignRightTitle');
+    },
+  },
+  {
+    value: 'justify',
+    get label() {
+      return t('presentationEditor.justified');
+    },
+  },
+  {
+    value: 'distributed',
+    get label() {
+      return t('presentationEditor.distributed');
+    },
+  },
 ];
 
 /** The value every selected shape shares, else `undefined`. */
@@ -73,17 +99,39 @@ function FormatTabs(props: {
   onSection: (section: PaneSection) => void;
 }) {
   const options = createMemo(() => [
-    { value: 'shape' as const, label: 'Fill & line', icon: PaintBucket },
-    { value: 'effects' as const, label: 'Effects', icon: Sparkle },
-    { value: 'size' as const, label: 'Size & position', icon: FrameCorners },
+    {
+      value: 'shape' as const,
+      label: t('presentationEditor.fillAndLine'),
+      icon: PaintBucket,
+    },
+    {
+      value: 'effects' as const,
+      label: t('presentationEditor.effects'),
+      icon: Sparkle,
+    },
+    {
+      value: 'size' as const,
+      label: t('presentationEditor.sizeAndPositionTitle'),
+      icon: FrameCorners,
+    },
     ...(props.pictures
-      ? [{ value: 'picture' as const, label: 'Picture', icon: ImageIcon }]
+      ? [
+          {
+            value: 'picture' as const,
+            label: t('presentationEditor.picture'),
+            icon: ImageIcon,
+          },
+        ]
       : []),
-    { value: 'text' as const, label: 'Text box', icon: TextAa },
+    {
+      value: 'text' as const,
+      label: t('presentationEditor.textBox'),
+      icon: TextAa,
+    },
   ]);
   return (
     <Tabs<PaneSection>
-      aria-label="Format"
+      aria-label={t('presentationEditor.format')}
       size="md"
       iconOnly
       fullWidth
@@ -170,12 +218,12 @@ export function FormatPane(props: {
   );
   const title = () =>
     shapes().length === 0
-      ? 'Format background'
+      ? t('presentationEditor.formatBackgroundTitle')
       : props.section === 'text'
-        ? 'Format text'
+        ? t('presentationEditor.formatText')
         : pictures()
-          ? 'Format picture'
-          : 'Format shape';
+          ? t('presentationEditor.formatPictureTitle')
+          : t('presentationEditor.formatShapeTitle');
   return (
     <PaneShell
       title={title()}
@@ -193,7 +241,10 @@ export function FormatPane(props: {
     >
       {/* Nothing selected: the slide's background, as in PowerPoint. */}
       <Show when={shapes().length === 0}>
-        <PaneGroup title="Fill" testId="pptx-pane-background">
+        <PaneGroup
+          title={t('presentationEditor.fill')}
+          testId="pptx-pane-background"
+        >
           <BackgroundFields env={env} />
           <div class="flex justify-end pt-1">
             <ApplyBackgroundToAll env={env} />
@@ -210,7 +261,7 @@ export function FormatPane(props: {
         }
         keyed
       >
-        <PaneGroup title="Fill" testId="pptx-pane-fill">
+        <PaneGroup title={t('presentationEditor.fill')} testId="pptx-pane-fill">
           <FillControls
             colors={colors()}
             kind={shared(shapes(), (s) => s.fillKind)}
@@ -242,14 +293,14 @@ export function FormatPane(props: {
             }
           />
         </PaneGroup>
-        <PaneGroup title="Line" testId="pptx-pane-line">
+        <PaneGroup title={t('presentationEditor.line')} testId="pptx-pane-line">
           <PaneChoice<'none' | 'solid'>
-            label="Line"
+            label={t('presentationEditor.line')}
             value={lineKind()}
             disabled={ro()}
             options={[
-              { value: 'none', label: 'No line' },
-              { value: 'solid', label: 'Solid line' },
+              { value: 'none', label: t('presentationEditor.noLine') },
+              { value: 'solid', label: t('presentationEditor.solidLine') },
             ]}
             onChange={(k) =>
               fireAndForget(
@@ -268,7 +319,7 @@ export function FormatPane(props: {
           />
           <Show when={lineKind() !== 'none'}>
             <PaneColor
-              label="Color"
+              label={t('presentationEditor.color')}
               value={lineValue('color')}
               colors={colors()}
               disabled={ro()}
@@ -278,8 +329,8 @@ export function FormatPane(props: {
               }
             />
             <PaneNumber
-              label="Width"
-              unit="pt"
+              label={t('presentationEditor.width')}
+              unit={t('presentationEditor.pt')}
               value={lineValue('width')}
               min={0}
               max={100}
@@ -292,7 +343,7 @@ export function FormatPane(props: {
               }
             />
             <PaneSelect
-              label="Dash type"
+              label={t('presentationEditor.dashType')}
               value={lineValue('dash')}
               options={DASH_OPTIONS}
               preview={(dash) => <DashPreview dash={dash} />}
@@ -303,7 +354,7 @@ export function FormatPane(props: {
               }
             />
             <PaneSelect
-              label="Begin arrow"
+              label={t('presentationEditor.beginArrow')}
               value={lineValue('head')}
               options={ARROW_OPTIONS}
               preview={(head) => <ArrowPreview head={head} at="start" />}
@@ -314,7 +365,7 @@ export function FormatPane(props: {
               }
             />
             <PaneSelect
-              label="End arrow"
+              label={t('presentationEditor.endArrow')}
               value={lineValue('tail')}
               options={ARROW_OPTIONS}
               preview={(tail) => <ArrowPreview head={tail} at="end" />}
@@ -334,10 +385,10 @@ export function FormatPane(props: {
         <PicturePaneSections env={env} />
       </Show>
       <Show when={props.section === 'size' && shapes().length > 0}>
-        <PaneGroup title="Size">
+        <PaneGroup title={t('presentationEditor.size')}>
           <PaneNumber
-            label="Height"
-            unit="pt"
+            label={t('presentationEditor.height')}
+            unit={t('presentationEditor.pt')}
             value={bounds()?.h}
             min={1}
             max={10000}
@@ -351,8 +402,8 @@ export function FormatPane(props: {
             }}
           />
           <PaneNumber
-            label="Width"
-            unit="pt"
+            label={t('presentationEditor.width')}
+            unit={t('presentationEditor.pt')}
             value={bounds()?.w}
             min={1}
             max={10000}
@@ -366,7 +417,7 @@ export function FormatPane(props: {
             }}
           />
           <PaneNumber
-            label="Rotation"
+            label={t('presentationEditor.rotation')}
             unit="°"
             value={one()?.rotation}
             min={-360}
@@ -375,15 +426,15 @@ export function FormatPane(props: {
             onCommit={(r) => fireAndForget(c.setRotation(r), 'pptx-editor')}
           />
           <PaneCheckbox
-            label="Lock aspect ratio"
+            label={t('presentationEditor.lockAspectRatio')}
             checked={lockAspect()}
             onChange={setLockAspect}
           />
         </PaneGroup>
-        <PaneGroup title="Position">
+        <PaneGroup title={t('presentationEditor.position')}>
           <PaneNumber
-            label="Horizontal"
-            unit="pt"
+            label={t('presentationEditor.horizontal')}
+            unit={t('presentationEditor.pt')}
             value={one()?.x}
             min={-10000}
             max={10000}
@@ -391,8 +442,8 @@ export function FormatPane(props: {
             onCommit={(x) => fireAndForget(c.move({ x }), 'pptx-editor')}
           />
           <PaneNumber
-            label="Vertical"
-            unit="pt"
+            label={t('presentationEditor.vertical')}
+            unit={t('presentationEditor.pt')}
             value={one()?.y}
             min={-10000}
             max={10000}
@@ -402,11 +453,13 @@ export function FormatPane(props: {
         </PaneGroup>
         <Show when={one()}>
           {(shape) => (
-            <PaneGroup title="Alt text">
+            <PaneGroup title={t('presentationEditor.altText')}>
               <textarea
-                aria-label="Alt text"
+                aria-label={t('presentationEditor.altText')}
                 data-testid="pptx-alt-text"
-                placeholder="Describe this object for people who can't see it"
+                placeholder={t(
+                  'presentationEditor.describeThisObjectForPeopleWhoCant'
+                )}
                 class="h-20 resize-none rounded-md border border-edge-muted bg-input p-2 text-ink text-xs outline-none focus:border-accent"
                 disabled={ro()}
                 value={shape().altText ?? ''}
@@ -422,14 +475,14 @@ export function FormatPane(props: {
         </Show>
       </Show>
       <Show when={props.section === 'text' && shapes().length > 0}>
-        <PaneGroup title="Text box">
+        <PaneGroup title={t('presentationEditor.textBox')}>
           <PaneSelect
-            label="Vertical alignment"
+            label={t('presentationEditor.verticalAlignment')}
             value={body('anchor')}
             options={[
-              { value: 'top', label: 'Top' },
-              { value: 'middle', label: 'Middle' },
-              { value: 'bottom', label: 'Bottom' },
+              { value: 'top', label: t('presentationEditor.top') },
+              { value: 'middle', label: t('presentationEditor.middle') },
+              { value: 'bottom', label: t('presentationEditor.bottom') },
             ]}
             disabled={ro()}
             testId="pptx-pane-anchor"
@@ -438,7 +491,7 @@ export function FormatPane(props: {
             }
           />
           <PaneSelect<TextDirection>
-            label="Text direction"
+            label={t('presentationEditor.textDirectionTitle')}
             value={knownDirection(c.textDirection())}
             disabled={ro()}
             testId="pptx-pane-text-direction"
@@ -448,12 +501,12 @@ export function FormatPane(props: {
             }
           />
           <PaneSelect
-            label="Autofit"
+            label={t('presentationEditor.autofit')}
             value={body('autofit')}
             options={[
-              { value: 'none', label: 'Off' },
-              { value: 'shrink', label: 'Shrink text' },
-              { value: 'resize', label: 'Resize shape' },
+              { value: 'none', label: t('presentationEditor.off') },
+              { value: 'shrink', label: t('presentationEditor.shrinkText') },
+              { value: 'resize', label: t('presentationEditor.resizeShape') },
             ]}
             disabled={ro()}
             testId="pptx-pane-autofit"
@@ -464,17 +517,17 @@ export function FormatPane(props: {
           <For
             each={
               [
-                ['Left margin', 0],
-                ['Right margin', 2],
-                ['Top margin', 1],
-                ['Bottom margin', 3],
+                [t('presentationEditor.leftMargin'), 0],
+                [t('presentationEditor.rightMargin'), 2],
+                [t('presentationEditor.topMargin'), 1],
+                [t('presentationEditor.bottomMargin'), 3],
               ] as [string, number][]
             }
           >
             {([label, index]) => (
               <PaneNumber
                 label={label}
-                unit="pt"
+                unit={t('presentationEditor.pt')}
                 value={inset(index)}
                 min={0}
                 max={500}
@@ -486,7 +539,7 @@ export function FormatPane(props: {
             )}
           </For>
           <PaneNumber
-            label="Columns"
+            label={t('presentationEditor.columns')}
             value={body('columns')}
             min={1}
             max={16}
@@ -497,15 +550,15 @@ export function FormatPane(props: {
             }
           />
           <PaneCheckbox
-            label="Wrap text in shape"
+            label={t('presentationEditor.wrapTextInShape')}
             checked={body('wrap') ?? true}
             disabled={ro()}
             onChange={(wrap) => fireAndForget(c.body({ wrap }), 'pptx-editor')}
           />
         </PaneGroup>
-        <PaneGroup title="Paragraph">
+        <PaneGroup title={t('presentationEditor.paragraphTitle')}>
           <PaneSelect<ParagraphAlign>
-            label="Alignment"
+            label={t('presentationEditor.alignment')}
             value={
               ALIGN_OPTIONS.find(
                 (o) =>
@@ -518,8 +571,8 @@ export function FormatPane(props: {
             onChange={(a) => fireAndForget(c.align(a), 'pptx-editor')}
           />
           <PaneNumber
-            label="Before text"
-            unit="pt"
+            label={t('presentationEditor.beforeText')}
+            unit={t('presentationEditor.pt')}
             value={paragraph('marginLeft')}
             min={0}
             max={1000}
@@ -529,8 +582,8 @@ export function FormatPane(props: {
             }
           />
           <PaneNumber
-            label="First line"
-            unit="pt"
+            label={t('presentationEditor.firstLine')}
+            unit={t('presentationEditor.pt')}
             value={paragraph('indent')}
             min={-1000}
             max={1000}
@@ -540,8 +593,8 @@ export function FormatPane(props: {
             }
           />
           <PaneNumber
-            label="Space before"
-            unit="pt"
+            label={t('presentationEditor.spaceBefore')}
+            unit={t('presentationEditor.pt')}
             value={paragraph('spaceBefore')}
             min={0}
             max={1000}
@@ -551,8 +604,8 @@ export function FormatPane(props: {
             }
           />
           <PaneNumber
-            label="Space after"
-            unit="pt"
+            label={t('presentationEditor.spaceAfter')}
+            unit={t('presentationEditor.pt')}
             value={paragraph('spaceAfter')}
             min={0}
             max={1000}
@@ -562,7 +615,7 @@ export function FormatPane(props: {
             }
           />
           <PaneNumber
-            label="Line spacing"
+            label={t('presentationEditor.lineSpacing')}
             testId="pptx-pane-line-spacing"
             unit="×"
             value={paragraph('lineSpacing')}

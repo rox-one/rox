@@ -1,9 +1,10 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type {
   ShapeOutline,
   SmartArtCatalog,
   SmartArtOutline,
 } from '@core/pptx-engine/types';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   canDemote,
   canPromote,
@@ -17,6 +18,8 @@ import {
   paneLines,
   shortId,
 } from './smartart';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 const outline = (nodes: [string, string, number][]): SmartArtOutline => ({
   layout: {

@@ -5,6 +5,7 @@
  * their names, never one that starts another (so typing always resolves).
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type { MachineDef, Transition } from '@rox-one/machine';
 import { match } from 'ts-pattern';
 
@@ -28,65 +29,124 @@ export const TAB_KEYTIPS: Readonly<Record<string, string>> = {
   equation: 'JE',
 };
 
-/** PowerPoint's KeyTips for common commands, by name (any case). */
-const COMMAND_KEYTIPS: Readonly<Record<string, string>> = {
-  paste: 'V',
-  cut: 'X',
-  copy: 'C',
-  'format painter': 'FP',
-  'new slide': 'I',
-  layout: 'L',
-  section: 'T',
-  font: 'FF',
-  'font size': 'FS',
-  'increase font size': 'FG',
-  'decrease font size': 'FK',
-  'clear formatting': 'E',
-  bold: '1',
-  italic: '2',
-  underline: '3',
-  strikethrough: '4',
-  'character spacing': '6',
-  'change case': '7',
-  'font color': 'FC',
-  bullets: 'U',
-  numbering: 'N',
-  'decrease list level': 'AO',
-  'increase list level': 'AI',
-  'line spacing': 'K',
-  'align left': 'AL',
-  center: 'AC',
-  'align right': 'AR',
-  justify: 'AJ',
-  'text direction': 'AT',
-  'align text': 'AV',
-  shapes: 'SH',
-  arrange: 'G',
-  'shape fill': 'SF',
-  'shape outline': 'SO',
-  'shape effects': 'SE',
-  find: 'FD',
-  replace: 'R',
-  table: 'T',
-  pictures: 'P',
-  'text box': 'X',
-  chart: 'C',
+/**
+ * PowerPoint's KeyTips for common commands, by the name they carry on the
+ * ribbon. PowerPoint keeps the same letters in every language.
+ */
+const COMMAND_KEYTIPS: readonly (readonly [TranslationKey, string])[] = [
+  ['presentationEditor.paste', 'V'],
+  ['presentationEditor.cut', 'X'],
+  ['presentationEditor.copy', 'C'],
+  ['presentationEditor.formatPainter', 'FP'],
+  ['presentationEditor.newSlide', 'I'],
+  ['presentationEditor.layout', 'L'],
+  ['presentationEditor.section', 'T'],
+  ['presentationEditor.fontTitle', 'FF'],
+  ['presentationEditor.fontSize', 'FS'],
+  ['presentationEditor.increaseFontSize', 'FG'],
+  ['presentationEditor.decreaseFontSize', 'FK'],
+  ['presentationEditor.clearFormatting', 'E'],
+  ['presentationEditor.bold', '1'],
+  ['presentationEditor.italic', '2'],
+  ['presentationEditor.underline', '3'],
+  ['presentationEditor.strikethrough', '4'],
+  ['presentationEditor.characterSpacing', '6'],
+  ['presentationEditor.changeCase', '7'],
+  ['presentationEditor.fontColor', 'FC'],
+  ['presentationEditor.bullets', 'U'],
+  ['presentationEditor.numbering', 'N'],
+  ['presentationEditor.decreaseListLevel', 'AO'],
+  ['presentationEditor.increaseListLevel', 'AI'],
+  ['presentationEditor.lineSpacing', 'K'],
+  ['presentationEditor.alignLeft', 'AL'],
+  ['presentationEditor.center', 'AC'],
+  ['presentationEditor.alignRight', 'AR'],
+  ['presentationEditor.justify', 'AJ'],
+  ['presentationEditor.textDirection', 'AT'],
+  ['presentationEditor.alignText', 'AV'],
+  ['presentationEditor.shapes', 'SH'],
+  ['presentationEditor.arrange', 'G'],
+  ['presentationEditor.shapeFill', 'SF'],
+  ['presentationEditor.shapeOutline', 'SO'],
+  ['presentationEditor.shapeEffects', 'SE'],
+  ['presentationEditor.find', 'FD'],
+  ['presentationEditor.replace', 'R'],
+  ['presentationEditor.table', 'T'],
+  ['presentationEditor.pictures', 'P'],
+  ['presentationEditor.textBox', 'X'],
+  ['presentationEditor.chart', 'C'],
+  ['presentationEditor.linkTitle', 'IL'],
+  ['presentationEditor.headerAndFooter', 'H'],
+  ['presentationEditor.equation', 'E'],
+];
+
+/** Commands named alike in every language. */
+const PRODUCT_KEYTIPS: Readonly<Record<string, string>> = {
   smartart: 'M',
   wordart: 'W',
-  link: 'IL',
-  'header & footer': 'H',
-  equation: 'E',
-  symbol: 'U',
 };
+
+const plainName = (label: string) =>
+  label.trim().replace(/…$/, '').toLowerCase();
 
 /** PowerPoint's KeyTip for a command, if it has one. */
 export function preferredKeyTip(label: string): string | undefined {
-  return COMMAND_KEYTIPS[label.trim().toLowerCase()];
+  const name = plainName(label);
+  return (
+    PRODUCT_KEYTIPS[name] ??
+    COMMAND_KEYTIPS.find(([key]) => plainName(t(key)) === name)?.[1]
+  );
 }
 
-/** Letters and digits of a name, upper case. */
+/** The Latin letter a Cyrillic one is typed for: KeyTips are Latin. */
+const LATIN: Readonly<Record<string, string>> = {
+  А: 'A',
+  Б: 'B',
+  В: 'V',
+  Г: 'G',
+  Д: 'D',
+  Е: 'E',
+  Ё: 'E',
+  Ж: 'Z',
+  З: 'Z',
+  И: 'I',
+  Й: 'Y',
+  К: 'K',
+  Л: 'L',
+  М: 'M',
+  Н: 'N',
+  О: 'O',
+  П: 'P',
+  Р: 'R',
+  С: 'S',
+  Т: 'T',
+  У: 'U',
+  Ф: 'F',
+  Х: 'H',
+  Ц: 'C',
+  Ч: 'C',
+  Ш: 'S',
+  Щ: 'S',
+  Ы: 'Y',
+  Э: 'E',
+  Ю: 'U',
+  Я: 'Y',
+};
+
+/** Letters and digits of a name, as upper case Latin. */
 function keysOf(label: string): string[] {
-  return [...label.toUpperCase()].filter((c) => /[A-Z0-9]/.test(c));
+  return [...label.toUpperCase()]
+    .map((c) => LATIN[c] ?? c)
+    .filter((c) => /[A-Z0-9]/.test(c));
+}
+
+/**
+ * The key pressed, as a KeyTip names it: on a layout without Latin letters
+ * (Russian), the letter printed on the same key.
+ */
+export function keyTipKey(e: Pick<KeyboardEvent, 'key' | 'code'>): string {
+  const latin = /^Key([A-Z])$/.exec(e.code)?.[1];
+  return latin && !/^[\x20-\x7e]+$/.test(e.key) ? latin : e.key.toUpperCase();
 }
 
 /** The first letter of each word of a name, upper case. */
@@ -112,7 +172,7 @@ export function assignKeyTips(
   const tips: (string | undefined)[] = labels.map(() => undefined);
   const taken: string[] = [];
   const free = (tip: string) =>
-    !taken.some((t) => t.startsWith(tip) || tip.startsWith(t));
+    !taken.some((other) => other.startsWith(tip) || tip.startsWith(other));
   const take = (index: number, tip: string) => {
     tips[index] = tip;
     taken.push(tip);

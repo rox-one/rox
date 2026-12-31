@@ -4,6 +4,7 @@
  * while writing a new equation and while one is selected on the slide.
  */
 
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import X from '@icon/system/regular/x.svg';
 import { Button } from '@ui/components/Button';
@@ -61,21 +62,27 @@ export function EquationEditorPanel(props: {
       class="menu-surface absolute top-2 left-1/2 z-20 flex w-[28rem] max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col gap-1.5 p-2"
       data-testid="pptx-equation-editor"
       role="dialog"
-      aria-label={isNew() ? 'New equation' : 'Edit equation'}
+      aria-label={
+        isNew()
+          ? t('presentationEditor.newEquation')
+          : t('presentationEditor.editEquation')
+      }
       onKeyDown={onKeyDown}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div class="flex items-center gap-1">
         <span class="font-medium text-xs">
-          {isNew() ? 'New equation' : 'Equation'}
+          {isNew()
+            ? t('presentationEditor.newEquation')
+            : t('presentationEditor.equation')}
         </span>
         <span class="text-ink-muted text-xs">
           LaTeX: \frac{'{a}{b}'}, x^2, \sqrt{'{x}'}, \sum_{'{i=1}'}^n
         </span>
         <span class="flex-1" />
         <Button
-          aria-label="Close"
-          tooltip="Close"
+          aria-label={t('presentationEditor.close')}
+          tooltip={t('presentationEditor.close')}
           size="icon-xs"
           variant="ghost"
           data-testid="pptx-equation-close"
@@ -87,8 +94,8 @@ export function EquationEditorPanel(props: {
       <textarea
         ref={(el) => eq.registerInput(el)}
         data-testid="pptx-equation-input"
-        aria-label="Equation (linear format)"
-        placeholder="Type an equation, e.g. x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}"
+        aria-label={t('presentationEditor.equationLinearFormat')}
+        placeholder={t('presentationEditor.typeAnEquationEGXFrac')}
         rows={2}
         spellcheck={false}
         autocapitalize="off"
@@ -106,7 +113,9 @@ export function EquationEditorPanel(props: {
           when={eq.preview()}
           fallback={
             <span class="text-ink-muted text-xs">
-              {eq.latex().trim() ? '' : 'The equation appears here'}
+              {eq.latex().trim()
+                ? ''
+                : t('presentationEditor.theEquationAppearsHere')}
             </span>
           }
         >
@@ -137,10 +146,12 @@ export function EquationEditorPanel(props: {
           disabled={props.readonly}
           onClick={() => eq.setDisplay(!eq.display())}
         >
-          Display
+          {t('presentationEditor.display')}
         </Button>
         <span class="text-ink-muted text-xs">
-          {eq.display() ? 'On its own line, centered' : 'Inline with the text'}
+          {eq.display()
+            ? t('presentationEditor.onItsOwnLineCentered')
+            : t('presentationEditor.inlineWithTheText')}
         </span>
         <span class="flex-1" />
         <Button
@@ -150,7 +161,9 @@ export function EquationEditorPanel(props: {
           disabled={props.readonly || (isNew() && !eq.latex().trim())}
           onClick={() => fireAndForget(eq.commit(), 'pptx-editor')}
         >
-          {isNew() ? 'Insert' : 'Done'}
+          {isNew()
+            ? t('presentationEditor.insertAction')
+            : t('presentationEditor.done')}
         </Button>
       </div>
     </div>

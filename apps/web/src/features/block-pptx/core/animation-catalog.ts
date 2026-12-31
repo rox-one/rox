@@ -4,6 +4,7 @@
  * `setAnimations` specs.
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type {
   AnimationClass,
   AnimationOutline,
@@ -23,147 +24,378 @@ export interface EffectInfo {
   options?: EffectOption[];
 }
 
-const opts = (...pairs: [string, string][]): EffectOption[] =>
-  pairs.map(([value, label]) => ({ value, label }));
+const opts = (...pairs: [string, TranslationKey][]): EffectOption[] =>
+  pairs.map(([value, key]) => ({
+    value,
+    get label() {
+      return t(key);
+    },
+  }));
 
 const EDGES = opts(
-  ['bottom', 'From Bottom'],
-  ['bottomLeft', 'From Bottom-Left'],
-  ['left', 'From Left'],
-  ['topLeft', 'From Top-Left'],
-  ['top', 'From Top'],
-  ['topRight', 'From Top-Right'],
-  ['right', 'From Right'],
-  ['bottomRight', 'From Bottom-Right']
+  ['bottom', 'presentationEditor.fromBottomTitle'],
+  ['bottomLeft', 'presentationEditor.fromBottomLeftTitle'],
+  ['left', 'presentationEditor.fromLeftTitle'],
+  ['topLeft', 'presentationEditor.fromTopLeftTitle'],
+  ['top', 'presentationEditor.fromTopTitle'],
+  ['topRight', 'presentationEditor.fromTopRightTitle'],
+  ['right', 'presentationEditor.fromRightTitle'],
+  ['bottomRight', 'presentationEditor.fromBottomRightTitle']
 );
-const EXIT_EDGES = EDGES.map((o) => ({
-  ...o,
-  label: o.label.replace('From', 'To'),
-}));
+const EXIT_EDGES = opts(
+  ['bottom', 'presentationEditor.toBottomTitle'],
+  ['bottomLeft', 'presentationEditor.toBottomLeft'],
+  ['left', 'presentationEditor.toLeftTitle'],
+  ['topLeft', 'presentationEditor.toTopLeft'],
+  ['top', 'presentationEditor.toTopTitle'],
+  ['topRight', 'presentationEditor.toTopRight'],
+  ['right', 'presentationEditor.toRightTitle'],
+  ['bottomRight', 'presentationEditor.toBottomRight']
+);
 const WIPE = opts(
-  ['bottom', 'From Bottom'],
-  ['left', 'From Left'],
-  ['right', 'From Right'],
-  ['top', 'From Top']
+  ['bottom', 'presentationEditor.fromBottomTitle'],
+  ['left', 'presentationEditor.fromLeftTitle'],
+  ['right', 'presentationEditor.fromRightTitle'],
+  ['top', 'presentationEditor.fromTopTitle']
 );
 const SPLIT = opts(
-  ['verticalOut', 'Vertical Out'],
-  ['horizontalOut', 'Horizontal Out'],
-  ['verticalIn', 'Vertical In'],
-  ['horizontalIn', 'Horizontal In']
+  ['verticalOut', 'presentationEditor.verticalOutTitle'],
+  ['horizontalOut', 'presentationEditor.horizontalOutTitle'],
+  ['verticalIn', 'presentationEditor.verticalInTitle'],
+  ['horizontalIn', 'presentationEditor.horizontalInTitle']
 );
 const SHAPES = opts(
-  ['circleOut', 'Circle Out'],
-  ['circleIn', 'Circle In'],
-  ['boxOut', 'Box Out'],
-  ['boxIn', 'Box In'],
-  ['diamondOut', 'Diamond Out'],
-  ['diamondIn', 'Diamond In'],
-  ['plusOut', 'Plus Out'],
-  ['plusIn', 'Plus In']
+  ['circleOut', 'presentationEditor.circleOut'],
+  ['circleIn', 'presentationEditor.circleIn'],
+  ['boxOut', 'presentationEditor.boxOut'],
+  ['boxIn', 'presentationEditor.boxIn'],
+  ['diamondOut', 'presentationEditor.diamondOut'],
+  ['diamondIn', 'presentationEditor.diamondIn'],
+  ['plusOut', 'presentationEditor.plusOut'],
+  ['plusIn', 'presentationEditor.plusIn']
 );
 const WHEEL = opts(
-  ['spokes1', '1 Spoke'],
-  ['spokes2', '2 Spokes'],
-  ['spokes3', '3 Spokes'],
-  ['spokes4', '4 Spokes'],
-  ['spokes8', '8 Spokes']
+  ['spokes1', 'presentationEditor.oneSpoke'],
+  ['spokes2', 'presentationEditor.twoSpokes'],
+  ['spokes3', 'presentationEditor.threeSpokes'],
+  ['spokes4', 'presentationEditor.fourSpokes'],
+  ['spokes8', 'presentationEditor.eightSpokes']
 );
-const BARS = opts(['horizontal', 'Horizontal'], ['vertical', 'Vertical']);
+const BARS = opts(
+  ['horizontal', 'presentationEditor.horizontal'],
+  ['vertical', 'presentationEditor.vertical']
+);
 const ZOOM = opts(
-  ['objectCenter', 'Object Center'],
-  ['slideCenter', 'Slide Center']
+  ['objectCenter', 'presentationEditor.objectCenter'],
+  ['slideCenter', 'presentationEditor.slideCenter']
 );
 
 export const EFFECTS: EffectInfo[] = [
-  { class: 'entrance', effect: 'appear', label: 'Appear' },
-  { class: 'entrance', effect: 'fade', label: 'Fade' },
-  { class: 'entrance', effect: 'flyIn', label: 'Fly In', options: EDGES },
+  {
+    class: 'entrance',
+    effect: 'appear',
+    get label() {
+      return t('presentationEditor.appear');
+    },
+  },
+  {
+    class: 'entrance',
+    effect: 'fade',
+    get label() {
+      return t('presentationEditor.fade');
+    },
+  },
+  {
+    class: 'entrance',
+    effect: 'flyIn',
+    get label() {
+      return t('presentationEditor.flyIn');
+    },
+    options: EDGES,
+  },
   {
     class: 'entrance',
     effect: 'floatIn',
-    label: 'Float In',
-    options: opts(['up', 'Float Up'], ['down', 'Float Down']),
+    get label() {
+      return t('presentationEditor.floatIn');
+    },
+    options: opts(
+      ['up', 'presentationEditor.floatUp'],
+      ['down', 'presentationEditor.floatDown']
+    ),
   },
-  { class: 'entrance', effect: 'split', label: 'Split', options: SPLIT },
-  { class: 'entrance', effect: 'wipe', label: 'Wipe', options: WIPE },
-  { class: 'entrance', effect: 'shape', label: 'Shape', options: SHAPES },
-  { class: 'entrance', effect: 'wheel', label: 'Wheel', options: WHEEL },
+  {
+    class: 'entrance',
+    effect: 'split',
+    get label() {
+      return t('presentationEditor.split');
+    },
+    options: SPLIT,
+  },
+  {
+    class: 'entrance',
+    effect: 'wipe',
+    get label() {
+      return t('presentationEditor.wipe');
+    },
+    options: WIPE,
+  },
+  {
+    class: 'entrance',
+    effect: 'shape',
+    get label() {
+      return t('presentationEditor.shape');
+    },
+    options: SHAPES,
+  },
+  {
+    class: 'entrance',
+    effect: 'wheel',
+    get label() {
+      return t('presentationEditor.wheel');
+    },
+    options: WHEEL,
+  },
   {
     class: 'entrance',
     effect: 'randomBars',
-    label: 'Random Bars',
+    get label() {
+      return t('presentationEditor.randomBarsTitle');
+    },
     options: BARS,
   },
-  { class: 'entrance', effect: 'growTurn', label: 'Grow & Turn' },
-  { class: 'entrance', effect: 'zoom', label: 'Zoom', options: ZOOM },
-  { class: 'entrance', effect: 'swivel', label: 'Swivel' },
-  { class: 'entrance', effect: 'bounce', label: 'Bounce' },
-  { class: 'emphasis', effect: 'pulse', label: 'Pulse' },
-  { class: 'emphasis', effect: 'colorPulse', label: 'Color Pulse' },
-  { class: 'emphasis', effect: 'teeter', label: 'Teeter' },
+  {
+    class: 'entrance',
+    effect: 'growTurn',
+    get label() {
+      return t('presentationEditor.growAndTurn');
+    },
+  },
+  {
+    class: 'entrance',
+    effect: 'zoom',
+    get label() {
+      return t('presentationEditor.effectZoom');
+    },
+    options: ZOOM,
+  },
+  {
+    class: 'entrance',
+    effect: 'swivel',
+    get label() {
+      return t('presentationEditor.swivel');
+    },
+  },
+  {
+    class: 'entrance',
+    effect: 'bounce',
+    get label() {
+      return t('presentationEditor.bounce');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'pulse',
+    get label() {
+      return t('presentationEditor.pulse');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'colorPulse',
+    get label() {
+      return t('presentationEditor.colorPulse');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'teeter',
+    get label() {
+      return t('presentationEditor.teeter');
+    },
+  },
   {
     class: 'emphasis',
     effect: 'spin',
-    label: 'Spin',
+    get label() {
+      return t('presentationEditor.spin');
+    },
     options: opts(
-      ['clockwise', 'Clockwise'],
-      ['counterclockwise', 'Counterclockwise']
+      ['clockwise', 'presentationEditor.clockwise'],
+      ['counterclockwise', 'presentationEditor.counterclockwise']
     ),
   },
-  { class: 'emphasis', effect: 'growShrink', label: 'Grow/Shrink' },
-  { class: 'emphasis', effect: 'desaturate', label: 'Desaturate' },
-  { class: 'emphasis', effect: 'darken', label: 'Darken' },
-  { class: 'emphasis', effect: 'lighten', label: 'Lighten' },
-  { class: 'emphasis', effect: 'transparency', label: 'Transparency' },
-  { class: 'emphasis', effect: 'boldFlash', label: 'Bold Flash' },
-  { class: 'emphasis', effect: 'wave', label: 'Wave' },
-  { class: 'exit', effect: 'disappear', label: 'Disappear' },
-  { class: 'exit', effect: 'fadeOut', label: 'Fade' },
-  { class: 'exit', effect: 'flyOut', label: 'Fly Out', options: EXIT_EDGES },
+  {
+    class: 'emphasis',
+    effect: 'growShrink',
+    get label() {
+      return t('presentationEditor.growShrink');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'desaturate',
+    get label() {
+      return t('presentationEditor.desaturate');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'darken',
+    get label() {
+      return t('presentationEditor.darken');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'lighten',
+    get label() {
+      return t('presentationEditor.lighten');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'transparency',
+    get label() {
+      return t('presentationEditor.transparency');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'boldFlash',
+    get label() {
+      return t('presentationEditor.boldFlash');
+    },
+  },
+  {
+    class: 'emphasis',
+    effect: 'wave',
+    get label() {
+      return t('presentationEditor.wave');
+    },
+  },
+  {
+    class: 'exit',
+    effect: 'disappear',
+    get label() {
+      return t('presentationEditor.disappear');
+    },
+  },
+  {
+    class: 'exit',
+    effect: 'fadeOut',
+    get label() {
+      return t('presentationEditor.fade');
+    },
+  },
+  {
+    class: 'exit',
+    effect: 'flyOut',
+    get label() {
+      return t('presentationEditor.flyOut');
+    },
+    options: EXIT_EDGES,
+  },
   {
     class: 'exit',
     effect: 'floatOut',
-    label: 'Float Out',
-    options: opts(['down', 'Float Down'], ['up', 'Float Up']),
+    get label() {
+      return t('presentationEditor.floatOut');
+    },
+    options: opts(
+      ['down', 'presentationEditor.floatDown'],
+      ['up', 'presentationEditor.floatUp']
+    ),
   },
   {
     class: 'exit',
     effect: 'split',
-    label: 'Split',
+    get label() {
+      return t('presentationEditor.split');
+    },
     options: [SPLIT[2], SPLIT[3], SPLIT[0], SPLIT[1]],
   },
-  { class: 'exit', effect: 'wipe', label: 'Wipe', options: WIPE },
+  {
+    class: 'exit',
+    effect: 'wipe',
+    get label() {
+      return t('presentationEditor.wipe');
+    },
+    options: WIPE,
+  },
   {
     class: 'exit',
     effect: 'shape',
-    label: 'Shape',
+    get label() {
+      return t('presentationEditor.shape');
+    },
     options: [SHAPES[1], SHAPES[0], ...SHAPES.slice(2)],
   },
-  { class: 'exit', effect: 'wheel', label: 'Wheel', options: WHEEL },
-  { class: 'exit', effect: 'randomBars', label: 'Random Bars', options: BARS },
-  { class: 'exit', effect: 'shrinkTurn', label: 'Shrink & Turn' },
-  { class: 'exit', effect: 'zoom', label: 'Zoom', options: ZOOM },
-  { class: 'exit', effect: 'swivel', label: 'Swivel' },
-  { class: 'exit', effect: 'bounce', label: 'Bounce' },
+  {
+    class: 'exit',
+    effect: 'wheel',
+    get label() {
+      return t('presentationEditor.wheel');
+    },
+    options: WHEEL,
+  },
+  {
+    class: 'exit',
+    effect: 'randomBars',
+    get label() {
+      return t('presentationEditor.randomBarsTitle');
+    },
+    options: BARS,
+  },
+  {
+    class: 'exit',
+    effect: 'shrinkTurn',
+    get label() {
+      return t('presentationEditor.shrinkAndTurn');
+    },
+  },
+  {
+    class: 'exit',
+    effect: 'zoom',
+    get label() {
+      return t('presentationEditor.effectZoom');
+    },
+    options: ZOOM,
+  },
+  {
+    class: 'exit',
+    effect: 'swivel',
+    get label() {
+      return t('presentationEditor.swivel');
+    },
+  },
+  {
+    class: 'exit',
+    effect: 'bounce',
+    get label() {
+      return t('presentationEditor.bounce');
+    },
+  },
   {
     class: 'path',
     effect: 'path',
-    label: 'Lines',
+    get label() {
+      return t('presentationEditor.lines');
+    },
     options: opts(
-      ['down', 'Down'],
-      ['left', 'Left'],
-      ['right', 'Right'],
-      ['up', 'Up']
+      ['down', 'presentationEditor.down'],
+      ['left', 'presentationEditor.pathLeft'],
+      ['right', 'presentationEditor.pathRight'],
+      ['up', 'presentationEditor.up']
     ),
   },
 ];
 
-export const CLASS_LABELS: Record<string, string> = {
-  entrance: 'Entrance',
-  emphasis: 'Emphasis',
-  exit: 'Exit',
-  path: 'Motion Paths',
+export const CLASS_LABELS: Record<string, TranslationKey> = {
+  entrance: 'presentationEditor.entrance',
+  emphasis: 'presentationEditor.emphasis',
+  exit: 'presentationEditor.exit',
+  path: 'presentationEditor.motionPaths',
 };
 
 /** The gallery entry of an animation, if the engine writes it. */

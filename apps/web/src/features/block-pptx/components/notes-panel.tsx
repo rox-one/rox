@@ -5,6 +5,7 @@
  * the stored notes match it.
  */
 
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 
@@ -59,14 +60,18 @@ export function NotesPanel(props: {
         class="px-3 pt-1.5 font-medium text-ink-muted text-xs"
         for="pptx-notes"
       >
-        Speaker notes
+        {t('presentationEditor.speakerNotes')}
       </label>
       <textarea
         id="pptx-notes"
         data-testid="pptx-notes"
         data-pptx-region="notes"
         class="min-h-0 flex-1 resize-none bg-transparent px-3 py-1 text-ink text-sm outline-none placeholder:text-ink-placeholder"
-        placeholder={props.readonly ? 'No notes' : 'Click to add notes'}
+        placeholder={
+          props.readonly
+            ? t('presentationEditor.noNotes')
+            : t('presentationEditor.clickToAddNotes')
+        }
         readOnly={props.readonly}
         value={value()}
         onInput={(e) => {

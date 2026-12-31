@@ -4,6 +4,7 @@
  * what PowerPoint's Slide Master tab says and allows for each.
  */
 
+import { t } from '@app/lib/i18n';
 import type {
   DeckOutline,
   MasterLayoutOutline,
@@ -82,15 +83,25 @@ export function pageSlideIds(page: MasterPage): number[] {
  * slides".
  */
 export function pageTooltip(deck: DeckOutline, page: MasterPage): string {
-  const name = page.layout
-    ? `${page.layout.name} Layout`
-    : `${page.master.name || 'Office Theme'} Slide Master`;
+  const name =
+    page.layout?.name ??
+    (page.master.name || t('presentationEditor.officeTheme'));
   const numbers = pageSlideIds(page)
     .map((id) => deck.slides.findIndex((s) => s.id === id) + 1)
     .filter((n) => n > 0);
-  return numbers.length === 0
-    ? `${name}: used by no slides`
-    : `${name}: used by slide(s) ${slideRanges(numbers)}`;
+  if (numbers.length === 0)
+    return t(
+      page.layout
+        ? 'presentationEditor.layoutUnused'
+        : 'presentationEditor.masterUnused',
+      { name }
+    );
+  return t(
+    page.layout
+      ? 'presentationEditor.layoutUsed'
+      : 'presentationEditor.masterUsed',
+    { name, slides: slideRanges(numbers) }
+  );
 }
 
 /** Why a page cannot be deleted, or `undefined` when it can be. */
@@ -100,12 +111,12 @@ export function deleteBlocker(
 ): string | undefined {
   if (pageSlideIds(page).length > 0)
     return page.layout
-      ? 'Slides use this layout'
-      : "Slides use this master's layouts";
+      ? t('presentationEditor.slidesUseThisLayoutSoItCannot')
+      : t('presentationEditor.slidesUseThisMastersLayoutsSoIt');
   if (page.layout && page.master.layouts.length <= 1)
-    return 'A slide master keeps at least one layout';
+    return t('presentationEditor.aSlideMasterKeepsAtLeastOne');
   if (!page.layout && (deck.masters?.length ?? 0) <= 1)
-    return 'The presentation keeps at least one slide master';
+    return t('presentationEditor.thePresentationKeepsAtLeastOneSlide');
   return undefined;
 }
 
@@ -127,15 +138,57 @@ export const PLACEHOLDER_CHOICES: {
   label: string;
   vertical?: boolean;
 }[] = [
-  { kind: 'content', label: 'Content' },
-  { kind: 'content', label: 'Content (Vertical)', vertical: true },
-  { kind: 'text', label: 'Text' },
-  { kind: 'text', label: 'Text (Vertical)', vertical: true },
-  { kind: 'picture', label: 'Picture' },
-  { kind: 'chart', label: 'Chart' },
-  { kind: 'table', label: 'Table' },
+  {
+    kind: 'content',
+    get label() {
+      return t('presentationEditor.content');
+    },
+  },
+  {
+    kind: 'content',
+    get label() {
+      return t('presentationEditor.contentVertical');
+    },
+    vertical: true,
+  },
+  {
+    kind: 'text',
+    get label() {
+      return t('presentationEditor.text');
+    },
+  },
+  {
+    kind: 'text',
+    get label() {
+      return t('presentationEditor.textVertical');
+    },
+    vertical: true,
+  },
+  {
+    kind: 'picture',
+    get label() {
+      return t('presentationEditor.picture');
+    },
+  },
+  {
+    kind: 'chart',
+    get label() {
+      return t('presentationEditor.chart');
+    },
+  },
+  {
+    kind: 'table',
+    get label() {
+      return t('presentationEditor.table');
+    },
+  },
   { kind: 'smartArt', label: 'SmartArt' },
-  { kind: 'media', label: 'Media' },
+  {
+    kind: 'media',
+    get label() {
+      return t('presentationEditor.media');
+    },
+  },
 ];
 
 /**

@@ -3,6 +3,7 @@
  * reading order, each shown selected in its shape when visited.
  */
 
+import { t } from '@app/lib/i18n';
 import { OfficeFindReplaceBar } from '@core/component/OfficeFindReplaceBar';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui/components/Button';
@@ -124,8 +125,11 @@ export function FindReplace(props: {
 
   const status = () => {
     if (!query()) return '';
-    if (matches().length === 0) return 'No results';
-    return `${current() < 0 ? '–' : current() + 1} of ${matches().length}`;
+    if (matches().length === 0) return t('presentationEditor.noResults');
+    return t('presentationEditor.matchOf', {
+      current: current() < 0 ? '–' : current() + 1,
+      count: matches().length,
+    });
   };
 
   return (
@@ -153,14 +157,14 @@ export function FindReplace(props: {
       findInputRef={(el) => {
         findInput = el;
       }}
-      ariaLabel="Find and replace"
-      findPlaceholder="Find"
-      findAriaLabel="Find"
-      replacePlaceholder="Replace with"
-      prevLabel="Previous"
-      nextLabel="Next"
-      closeLabel="Close"
-      replaceAllButtonLabel="All"
+      ariaLabel={t('officeTools.findAndReplace')}
+      findPlaceholder={t('presentationEditor.find')}
+      findAriaLabel={t('presentationEditor.find')}
+      replacePlaceholder={t('officeTools.replaceWith')}
+      prevLabel={t('presentationEditor.previous')}
+      nextLabel={t('presentationEditor.next')}
+      closeLabel={t('presentationEditor.close')}
+      replaceAllButtonLabel={t('presentationEditor.all')}
       testIds={{
         root: 'pptx-find',
         findInput: 'pptx-find-input',
@@ -180,7 +184,7 @@ export function FindReplace(props: {
               setCurrent(-1);
             }}
           >
-            Match case
+            {t('presentationEditor.matchCase')}
           </Button>
           <Button
             size="xs"
@@ -192,7 +196,7 @@ export function FindReplace(props: {
               setCurrent(-1);
             }}
           >
-            Whole words
+            {t('presentationEditor.wholeWords')}
           </Button>
         </>
       }

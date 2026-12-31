@@ -1,5 +1,6 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { TextLayoutInfo } from '@core/pptx-engine/types';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BUILT_IN_EQUATIONS,
   equationAt,
@@ -17,6 +18,8 @@ import {
   symbolText,
   type TextEditing,
 } from './equations';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 /**
  * "a=￼+1" with an inline equation at index 2, then a paragraph holding a

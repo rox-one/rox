@@ -3,6 +3,7 @@
  * selected on this slide, who is here, and which slides they are on.
  */
 
+import { t } from '@app/lib/i18n';
 import type { SlideOutline } from '@core/pptx-engine/types';
 import { For, Show } from 'solid-js';
 import type { PresentationPeer } from '../context/pptx-editor-context';
@@ -49,7 +50,7 @@ export function PeerSelections(props: {
         {(mark) => {
           const tag = () =>
             mark.peer.selection.editing
-              ? `${mark.peer.name} is typing`
+              ? t('presentationEditor.personIsTyping', { name: mark.peer.name })
               : mark.peer.name;
           const fontSize = () => 11 * props.unit;
           return (
@@ -111,7 +112,9 @@ export function Collaborators(props: {
       </For>
       <Show when={props.status !== 'connected'}>
         <span class="rounded-full bg-surface px-2 py-0.5 text-ink-muted text-xs shadow">
-          {props.status === 'offline' ? 'Offline' : 'Connecting…'}
+          {props.status === 'offline'
+            ? t('presentationEditor.offline')
+            : t('presentationEditor.connecting')}
         </span>
       </Show>
     </div>

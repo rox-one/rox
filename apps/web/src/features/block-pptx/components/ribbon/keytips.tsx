@@ -15,6 +15,7 @@ import {
   assignKeyTips,
   type KeyTipLevel,
   type KeyTipState,
+  keyTipKey,
   keyTipsDef,
   matchKeyTip,
   preferredKeyTip,
@@ -218,7 +219,7 @@ export function KeyTips(props: {
   const onLetter = (at: KeyTipLevel, key: string) => {
     // A key typed before the level's badges drew still finds its control.
     const shown = badges().length > 0 ? badges() : measure(at);
-    const next = typed() + key.toUpperCase();
+    const next = typed() + key;
     match(
       matchKeyTip(
         shown.map((b) => b.tip),
@@ -267,11 +268,11 @@ export function KeyTips(props: {
     take(e);
     match(e.key)
       .with('F10', () => machine.dispatch({ t: 'close' }))
-      .with('Backspace', () => setTyped((t) => t.slice(0, -1)))
+      .with('Backspace', () => setTyped((letters) => letters.slice(0, -1)))
       .with('Escape', () =>
         typed() ? setTyped('') : machine.dispatch({ t: 'back' })
       )
-      .otherwise((key) => onLetter(at, key));
+      .otherwise(() => onLetter(at, keyTipKey(e)));
   };
   const onKeyUp = (e: KeyboardEvent) => {
     if (IS_MAC) return;

@@ -5,6 +5,7 @@
  */
 
 import { useBlockEntityCommands } from '@app/features/next-soup/actions';
+import { t } from '@app/lib/i18n';
 import { useFlow, usePending } from '@app/observability/flow';
 import { useBlockId } from '@core/block';
 import { DocumentBlockContainer } from '@core/component/DocumentBlockContainer';
@@ -198,7 +199,10 @@ function PresentationHost(props: {
       <Match when={failure()}>
         {(message) => (
           <div class="flex size-full flex-col items-center justify-center gap-3 p-6 text-center text-ink-muted text-sm">
-            <span>This presentation could not be opened: {message()}</span>
+            <span>
+              {t('presentationEditor.thisPresentationCouldNotBeOpened')}{' '}
+              {message()}
+            </span>
             <Button
               variant="secondary"
               size="sm"
@@ -207,7 +211,7 @@ function PresentationHost(props: {
               }
             >
               <DownloadSimple class="pointer-events-none size-3 shrink-0 touch:size-6" />
-              Download
+              {t('presentationEditor.download')}
             </Button>
           </div>
         )}
@@ -225,7 +229,7 @@ function PresentationHost(props: {
 
 const displayName = (userId: string | undefined) =>
   getDisplayName(tryRoxId(userId ?? ''), { emailFallback: 'local-part' }) ||
-  'Someone';
+  t('presentationEditor.someone');
 
 /**
  * The presentation as everyone with access edits it live: Format 3 shared
@@ -280,7 +284,7 @@ function CollaborativePresentationHost(props: {
               }
             >
               <DownloadSimple class="pointer-events-none size-3 shrink-0 touch:size-6" />
-              Download
+              {t('presentationEditor.download')}
             </Button>
           </div>
         )}
@@ -311,10 +315,10 @@ function CollaborativePresentationHost(props: {
 function DownloadOnly(props: { onDownload: () => void }): JSX.Element {
   return (
     <div class="flex size-full flex-col items-center justify-center gap-3 p-6 text-ink-muted text-sm">
-      Presentations can't be previewed here yet.
+      {t('presentationEditor.presentationsCantBePreviewedHereYet')}
       <Button variant="secondary" size="sm" onClick={props.onDownload}>
         <DownloadSimple class="pointer-events-none size-3 shrink-0 touch:size-6" />
-        Download
+        {t('presentationEditor.download')}
       </Button>
     </div>
   );
@@ -324,7 +328,7 @@ export default function PptxBlock(props: { share?: string }) {
   useBlockEntityCommands();
   const documentId = useBlockId();
   const panesAsSheets = createPanesAsSheets();
-  const name = useBlockDocumentName('Presentation');
+  const name = useBlockDocumentName(t('presentationEditor.presentation'));
   const downloadName = useBlockDocumentDownloadName();
   const canEdit = useCanEdit();
   const permissions = useGetPermissions();
@@ -356,7 +360,7 @@ export default function PptxBlock(props: { share?: string }) {
       });
       download(exported.bytes, exported.filename, exported.mimeType);
     } catch {
-      toast.failure('Error downloading file');
+      toast.failure(t('presentationEditor.errorDownloadingFile'));
     }
   };
 

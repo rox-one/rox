@@ -4,6 +4,7 @@
  * to a bottom sheet on phones (`SheetPaneFrame`).
  */
 
+import { t } from '@app/lib/i18n';
 import X from '@icon/system/regular/x.svg';
 import { Button } from '@ui/components/Button';
 import { cn } from '@ui/utils/classname';
@@ -24,7 +25,7 @@ export interface PaneFrameProps {
   /** Accessible name for the pane landmark; defaults to `title`. */
   ariaLabel?: string;
   testId?: string;
-  /** Accessible label and tooltip for the desktop close button; defaults to `"Close"`. */
+  /** Accessible label and tooltip for the desktop close button; defaults to "Close". */
   closeLabel?: string;
   /** Desktop side pane width: `"default"` (`w-80`) or `"wide"` (`w-96`). */
   width?: 'default' | 'wide';
@@ -40,7 +41,7 @@ export interface PaneFrameProps {
 
 /** A pane docked on the right side of an office editor (desktop and wide tablets). */
 export function SidePaneFrame(props: PaneFrameProps) {
-  const closeLabel = () => props.closeLabel ?? 'Close';
+  const closeLabel = () => props.closeLabel ?? t('common.close');
   return (
     <aside
       ref={(el) => props.ref?.(el)}

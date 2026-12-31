@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initialsOf, relativeTime, stackMarkers } from './comments';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('relative times', () => {
   const now = new Date('2026-10-04T15:00:00Z');

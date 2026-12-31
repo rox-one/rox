@@ -4,10 +4,11 @@
  * where Move Section Up/Down takes a section.
  */
 
+import { t } from '@app/lib/i18n';
 import type { SectionOutline } from '@core/pptx-engine/types';
 
 /** The name PowerPoint gives a new section. */
-export const NEW_SECTION_NAME = 'Untitled Section';
+export const newSectionName = () => t('presentationEditor.untitledSection');
 
 export interface SectionRow {
   section: SectionOutline;

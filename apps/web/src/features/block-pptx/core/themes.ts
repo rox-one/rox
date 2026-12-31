@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 /**
  * PowerPoint's built-in theme color sets and font pairs (Design ▸ Variants),
  * applied to a deck with `setThemeColors` and `setThemeFonts`.
@@ -228,6 +229,39 @@ export interface FontPair {
   name: string;
   major: string;
   minor: string;
+}
+
+const COLOR_SET_NAMES: Record<string, TranslationKey> = {
+  Grayscale: 'presentationEditor.colorsGrayscale',
+  'Blue Warm': 'presentationEditor.colorsBlueWarm',
+  Blue: 'presentationEditor.colorsBlue',
+  'Blue II': 'presentationEditor.colorsBlueTwo',
+  'Blue Green': 'presentationEditor.colorsBlueGreen',
+  Green: 'presentationEditor.colorsGreen',
+  'Green Yellow': 'presentationEditor.colorsGreenYellow',
+  Yellow: 'presentationEditor.colorsYellow',
+  'Yellow Orange': 'presentationEditor.colorsYellowOrange',
+  Orange: 'presentationEditor.colorsOrange',
+  'Orange Red': 'presentationEditor.colorsOrangeRed',
+  'Red Orange': 'presentationEditor.colorsRedOrange',
+  Red: 'presentationEditor.colorsRed',
+  'Red Violet': 'presentationEditor.colorsRedViolet',
+  Violet: 'presentationEditor.colorsViolet',
+  'Violet II': 'presentationEditor.colorsVioletTwo',
+  Median: 'presentationEditor.colorsMedian',
+  Paper: 'presentationEditor.colorsPaper',
+  Marquee: 'presentationEditor.colorsMarquee',
+  Slipstream: 'presentationEditor.colorsSlipstream',
+  Aspect: 'presentationEditor.colorsAspect',
+};
+
+/**
+ * A color set's name to read. The file keeps `set.name`; names of products
+ * (Office) have no translation.
+ */
+export function colorSetName(set: ColorSet): string {
+  const key = COLOR_SET_NAMES[set.name];
+  return key ? t(key) : set.name;
 }
 
 export const FONT_PAIRS: FontPair[] = [

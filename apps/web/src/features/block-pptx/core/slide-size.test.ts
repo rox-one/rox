@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   formatLength,
   orientationOf,
@@ -8,6 +9,8 @@ import {
   sizeChange,
   unitForLocale,
 } from './slide-size';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 describe('slide size', () => {
   it('names the sizes PowerPoint names, in either orientation', () => {

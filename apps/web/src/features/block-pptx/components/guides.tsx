@@ -5,6 +5,7 @@
  * and its position tooltip in inches from the slide's center.
  */
 
+import { t } from '@app/lib/i18n';
 import type { GuideOutline } from '@core/pptx-engine/types';
 import { For, Show } from 'solid-js';
 import { DEFAULT_GUIDE_COLOR, guideLabel } from '../core/guides';
@@ -128,7 +129,7 @@ export function GuidesOverlay(props: {
             data-testid="pptx-guide-tooltip"
           >
             {d().off
-              ? 'Delete guide'
+              ? t('presentationEditor.deleteGuide')
               : guideLabel(d().orient, d().position, {
                   w: props.width,
                   h: props.height,

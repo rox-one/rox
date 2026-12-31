@@ -16,4 +16,6 @@ export default {
   hideReplace: 'Скрыть замену',
   replace: 'Заменить',
   all: 'Все',
+  groupOptions: '{{name}}: параметры',
+  points: 'пт',
 };

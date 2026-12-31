@@ -5,6 +5,7 @@
  * how links read in the UI, and where a click on one goes in a slide show.
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type {
   DeckOutline,
   LinkRegion,
@@ -14,15 +15,35 @@ import type {
 } from '@core/pptx-engine/types';
 
 export const JUMPS = [
-  { link: '#firstslide', label: 'First Slide' },
-  { link: '#lastslide', label: 'Last Slide' },
-  { link: '#nextslide', label: 'Next Slide' },
-  { link: '#previousslide', label: 'Previous Slide' },
+  {
+    link: '#firstslide',
+    get label() {
+      return t('presentationEditor.firstSlide');
+    },
+  },
+  {
+    link: '#lastslide',
+    get label() {
+      return t('presentationEditor.lastSlide');
+    },
+  },
+  {
+    link: '#nextslide',
+    get label() {
+      return t('presentationEditor.nextSlideTitle');
+    },
+  },
+  {
+    link: '#previousslide',
+    get label() {
+      return t('presentationEditor.previousSlideTitle');
+    },
+  },
 ] as const;
 
-const OTHER_JUMPS: Record<string, string> = {
-  '#lastslideviewed': 'Last Slide Viewed',
-  '#endshow': 'End Show',
+const OTHER_JUMPS: Record<string, TranslationKey> = {
+  '#lastslideviewed': 'presentationEditor.lastSlideViewed',
+  '#endshow': 'presentationEditor.endShowTitle',
 };
 
 export type LinkKind = 'web' | 'place' | 'email';
@@ -91,13 +112,14 @@ export function slideTitle(deck: DeckOutline, id: number): string {
 export function linkLabel(link: string, deck?: DeckOutline): string {
   const jump = JUMPS.find((j) => j.link === link);
   if (jump) return jump.label;
-  if (OTHER_JUMPS[link]) return OTHER_JUMPS[link];
+  if (OTHER_JUMPS[link]) return t(OTHER_JUMPS[link]);
   const id = slideLinkId(link);
   if (id !== undefined) {
     const index = deck?.slides.findIndex((s) => s.id === id) ?? -1;
-    if (index < 0 || !deck) return 'Another slide';
+    if (index < 0 || !deck) return t('presentationEditor.anotherSlide');
     const title = slideTitle(deck, id);
-    return title ? `Slide ${index + 1}: ${title}` : `Slide ${index + 1}`;
+    const slide = t('presentationEditor.slideN', { number: index + 1 });
+    return title ? `${slide}: ${title}` : slide;
   }
   if (/^mailto:/i.test(link)) return parseEmail(link).address;
   return link;

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   RIBBON_ROW_HEIGHT,
   RIBBON_TAB_ROW_HEIGHT,
@@ -30,7 +31,7 @@ export function PptxSkeleton(props: {
   const ratio = () => 1 / (props.aspect ?? 9 / 16);
   return (
     <Skeleton.EditorFrame
-      label="Opening presentation"
+      label={t('presentationEditor.openingPresentation')}
       delay={0}
       class="bg-page"
       top={

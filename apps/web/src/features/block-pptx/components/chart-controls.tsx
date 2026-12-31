@@ -3,6 +3,7 @@
  * spreadsheet of categories and series), and the Chart Design tab.
  */
 
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import {
   PopoverItem,
   PopoverLabel,
@@ -51,46 +52,134 @@ export interface ChartChoiceGroup<Choice extends ChartChoice> {
 /** The types a new chart can be (Insert > Chart). */
 export const CHART_CHOICES: ChartChoiceGroup<NewChartChoice>[] = [
   {
-    group: 'Column',
+    get group() {
+      return t('presentationEditor.column');
+    },
     choices: [
-      { kind: 'column', grouping: 'clustered', label: 'Clustered column' },
-      { kind: 'column', grouping: 'stacked', label: 'Stacked column' },
+      {
+        kind: 'column',
+        grouping: 'clustered',
+        get label() {
+          return t('presentationEditor.clusteredColumn');
+        },
+      },
+      {
+        kind: 'column',
+        grouping: 'stacked',
+        get label() {
+          return t('presentationEditor.stackedColumn');
+        },
+      },
       {
         kind: 'column',
         grouping: 'percentStacked',
-        label: '100% stacked column',
+        get label() {
+          return t('presentationEditor.fullPercentStackedColumn');
+        },
       },
     ],
   },
   {
-    group: 'Bar',
+    get group() {
+      return t('presentationEditor.bar');
+    },
     choices: [
-      { kind: 'bar', grouping: 'clustered', label: 'Clustered bar' },
-      { kind: 'bar', grouping: 'stacked', label: 'Stacked bar' },
-      { kind: 'bar', grouping: 'percentStacked', label: '100% stacked bar' },
+      {
+        kind: 'bar',
+        grouping: 'clustered',
+        get label() {
+          return t('presentationEditor.clusteredBar');
+        },
+      },
+      {
+        kind: 'bar',
+        grouping: 'stacked',
+        get label() {
+          return t('presentationEditor.stackedBar');
+        },
+      },
+      {
+        kind: 'bar',
+        grouping: 'percentStacked',
+        get label() {
+          return t('presentationEditor.fullPercentStackedBar');
+        },
+      },
     ],
   },
   {
-    group: 'Line',
+    get group() {
+      return t('presentationEditor.chartLine');
+    },
     choices: [
-      { kind: 'line', grouping: 'standard', label: 'Line' },
-      { kind: 'line', grouping: 'stacked', label: 'Stacked line' },
-      { kind: 'line', grouping: 'percentStacked', label: '100% stacked line' },
+      {
+        kind: 'line',
+        grouping: 'standard',
+        get label() {
+          return t('presentationEditor.chartLine');
+        },
+      },
+      {
+        kind: 'line',
+        grouping: 'stacked',
+        get label() {
+          return t('presentationEditor.stackedLine');
+        },
+      },
+      {
+        kind: 'line',
+        grouping: 'percentStacked',
+        get label() {
+          return t('presentationEditor.fullPercentStackedLine');
+        },
+      },
     ],
   },
   {
-    group: 'Area',
+    get group() {
+      return t('presentationEditor.area');
+    },
     choices: [
-      { kind: 'area', grouping: 'standard', label: 'Area' },
-      { kind: 'area', grouping: 'stacked', label: 'Stacked area' },
-      { kind: 'area', grouping: 'percentStacked', label: '100% stacked area' },
+      {
+        kind: 'area',
+        grouping: 'standard',
+        get label() {
+          return t('presentationEditor.area');
+        },
+      },
+      {
+        kind: 'area',
+        grouping: 'stacked',
+        get label() {
+          return t('presentationEditor.stackedArea');
+        },
+      },
+      {
+        kind: 'area',
+        grouping: 'percentStacked',
+        get label() {
+          return t('presentationEditor.fullPercentStackedArea');
+        },
+      },
     ],
   },
   {
-    group: 'Pie',
+    get group() {
+      return t('presentationEditor.pie');
+    },
     choices: [
-      { kind: 'pie', label: 'Pie' },
-      { kind: 'doughnut', label: 'Doughnut' },
+      {
+        kind: 'pie',
+        get label() {
+          return t('presentationEditor.pie');
+        },
+      },
+      {
+        kind: 'doughnut',
+        get label() {
+          return t('presentationEditor.doughnut');
+        },
+      },
     ],
   },
 ];
@@ -99,46 +188,119 @@ export const CHART_CHOICES: ChartChoiceGroup<NewChartChoice>[] = [
 export const CHART_TYPE_CHOICES: ChartChoiceGroup<ChartChoice>[] = [
   ...CHART_CHOICES,
   {
-    group: 'X Y (scatter)',
+    get group() {
+      return t('presentationEditor.xYScatter');
+    },
     choices: [
-      { kind: 'scatter', style: 'marker', label: 'Scatter' },
+      {
+        kind: 'scatter',
+        style: 'marker',
+        get label() {
+          return t('presentationEditor.scatter');
+        },
+      },
       {
         kind: 'scatter',
         style: 'smoothMarker',
-        label: 'Scatter with smooth lines and markers',
+        get label() {
+          return t('presentationEditor.scatterWithSmoothLinesAndMarkers');
+        },
       },
-      { kind: 'scatter', style: 'smooth', label: 'Scatter with smooth lines' },
+      {
+        kind: 'scatter',
+        style: 'smooth',
+        get label() {
+          return t('presentationEditor.scatterWithSmoothLines');
+        },
+      },
       {
         kind: 'scatter',
         style: 'lineMarker',
-        label: 'Scatter with straight lines and markers',
+        get label() {
+          return t('presentationEditor.scatterWithStraightLinesAndMarkers');
+        },
       },
-      { kind: 'scatter', style: 'line', label: 'Scatter with straight lines' },
-      { kind: 'bubble', label: 'Bubble' },
+      {
+        kind: 'scatter',
+        style: 'line',
+        get label() {
+          return t('presentationEditor.scatterWithStraightLines');
+        },
+      },
+      {
+        kind: 'bubble',
+        get label() {
+          return t('presentationEditor.bubble');
+        },
+      },
     ],
   },
   {
-    group: 'Radar',
+    get group() {
+      return t('presentationEditor.radar');
+    },
     choices: [
-      { kind: 'radar', style: 'standard', label: 'Radar' },
-      { kind: 'radar', style: 'marker', label: 'Radar with markers' },
-      { kind: 'radar', style: 'filled', label: 'Filled radar' },
+      {
+        kind: 'radar',
+        style: 'standard',
+        get label() {
+          return t('presentationEditor.radar');
+        },
+      },
+      {
+        kind: 'radar',
+        style: 'marker',
+        get label() {
+          return t('presentationEditor.radarWithMarkers');
+        },
+      },
+      {
+        kind: 'radar',
+        style: 'filled',
+        get label() {
+          return t('presentationEditor.filledRadar');
+        },
+      },
     ],
   },
   {
-    group: 'Stock and surface',
+    get group() {
+      return t('presentationEditor.stockAndSurface');
+    },
     choices: [
       {
         kind: 'stock',
-        label: 'Stock (high-low-close, or open-high-low-close)',
+        get label() {
+          return t('presentationEditor.stockHighLowCloseOrOpenHigh');
+        },
       },
-      { kind: 'surface', style: '3d', label: '3-D surface' },
-      { kind: 'surface', style: 'wireframe3d', label: 'Wireframe 3-D surface' },
-      { kind: 'surface', style: 'contour', label: 'Contour' },
+      {
+        kind: 'surface',
+        style: '3d',
+        get label() {
+          return t('presentationEditor.threeDSurface');
+        },
+      },
+      {
+        kind: 'surface',
+        style: 'wireframe3d',
+        get label() {
+          return t('presentationEditor.wireframe3DSurface');
+        },
+      },
+      {
+        kind: 'surface',
+        style: 'contour',
+        get label() {
+          return t('presentationEditor.contour');
+        },
+      },
       {
         kind: 'surface',
         style: 'wireframeContour',
-        label: 'Wireframe contour',
+        get label() {
+          return t('presentationEditor.wireframeContour');
+        },
       },
     ],
   },
@@ -151,7 +313,7 @@ export function chartChoiceUnavailable(
 ): string | undefined {
   const series = chart?.series.length ?? 0;
   if (choice.kind === 'stock' && (series < 3 || series > 4)) {
-    return 'A stock chart needs 3 series (high, low, close) or 4 (open, high, low, close)';
+    return t('presentationEditor.aStockChartNeeds3SeriesHigh');
   }
   return undefined;
 }
@@ -526,10 +688,30 @@ export function ChartGallery<Choice extends ChartChoice>(props: {
 
 /** The types a series of a combination chart can take. */
 const COMBO_KINDS: { kind: CombinedChartKind; label: string }[] = [
-  { kind: 'column', label: 'Clustered column' },
-  { kind: 'bar', label: 'Clustered bar' },
-  { kind: 'line', label: 'Line' },
-  { kind: 'area', label: 'Area' },
+  {
+    kind: 'column',
+    get label() {
+      return t('presentationEditor.clusteredColumn');
+    },
+  },
+  {
+    kind: 'bar',
+    get label() {
+      return t('presentationEditor.clusteredBar');
+    },
+  },
+  {
+    kind: 'line',
+    get label() {
+      return t('presentationEditor.chartLine');
+    },
+  },
+  {
+    kind: 'area',
+    get label() {
+      return t('presentationEditor.area');
+    },
+  },
 ];
 
 /** Whether every plot of `chart` can take part in a combination. */
@@ -551,7 +733,9 @@ export function ComboPanel(props: {
 }) {
   return (
     <div class="flex w-72 flex-col gap-1 p-1" data-testid="pptx-chart-combo">
-      <PopoverLabel>Chart type and axis for each series</PopoverLabel>
+      <PopoverLabel>
+        {t('presentationEditor.chartTypeAndAxisForEachSeries')}
+      </PopoverLabel>
       <For each={props.chart.series}>
         {(series, i) => {
           const plot = () => props.chart.plots[series.plot];
@@ -597,7 +781,9 @@ export function ComboPanel(props: {
                 <input
                   type="checkbox"
                   checked={secondary()}
-                  aria-label={`${series.name}: secondary axis`}
+                  aria-label={t('presentationEditor.seriesSecondaryAxis', {
+                    series: series.name,
+                  })}
                   data-testid={`pptx-chart-combo-${i()}-secondary`}
                   onChange={(e) => {
                     const kind = plot()?.kind;
@@ -611,7 +797,7 @@ export function ComboPanel(props: {
                     );
                   }}
                 />
-                Secondary
+                {t('presentationEditor.secondary')}
               </label>
             </div>
           );
@@ -624,21 +810,43 @@ export function ComboPanel(props: {
 /** Sample data for a new chart, as PowerPoint inserts. */
 export function sampleChartData() {
   return {
-    categories: ['Category 1', 'Category 2', 'Category 3', 'Category 4'],
+    categories: [
+      t('presentationEditor.categoryN', { number: 1 }),
+      t('presentationEditor.categoryN', { number: 2 }),
+      t('presentationEditor.categoryN', { number: 3 }),
+      t('presentationEditor.categoryN', { number: 4 }),
+    ],
     series: [
-      { name: 'Series 1', values: [4.3, 2.5, 3.5, 4.5] },
-      { name: 'Series 2', values: [2.4, 4.4, 1.8, 2.8] },
-      { name: 'Series 3', values: [2, 2, 3, 5] },
+      {
+        name: t('presentationEditor.seriesN', { number: 1 }),
+        values: [4.3, 2.5, 3.5, 4.5],
+      },
+      {
+        name: t('presentationEditor.seriesN', { number: 2 }),
+        values: [2.4, 4.4, 1.8, 2.8],
+      },
+      {
+        name: t('presentationEditor.seriesN', { number: 3 }),
+        values: [2, 2, 3, 5],
+      },
     ],
   };
 }
 
+/** Whether the interface language writes 4,3 for four and three tenths. */
+const decimalComma = () =>
+  new Intl.NumberFormat(formatLocale())
+    .formatToParts(1.5)
+    .some((part) => part.type === 'decimal' && part.value === ',');
+
 /** Parses a typed cell into a number (blank → null). */
 function parseNumber(text: string): number | null | undefined {
-  const t = text.trim().replace(/,/g, '');
-  if (!t) return null;
-  const pct = t.endsWith('%');
-  const n = Number(pct ? t.slice(0, -1) : t.replace(/^\$/, ''));
+  const typed = decimalComma()
+    ? text.replace(/\s/g, '').replace(',', '.')
+    : text.trim().replace(/,/g, '');
+  if (!typed) return null;
+  const pct = typed.endsWith('%');
+  const n = Number(pct ? typed.slice(0, -1) : typed.replace(/^\$/, ''));
   if (!Number.isFinite(n)) return undefined;
   return pct ? n / 100 : n;
 }
@@ -662,8 +870,8 @@ export function ChartDataEditor(props: {
     const c = chart();
     if (!c)
       return [
-        ['', 'Series 1'],
-        ['Category 1', ''],
+        ['', t('presentationEditor.seriesN', { number: 1 })],
+        [t('presentationEditor.categoryN', { number: 1 }), ''],
       ];
     return [
       ['', ...c.series.map((s) => s.name)],
@@ -696,11 +904,17 @@ export function ChartDataEditor(props: {
   const addRow = () =>
     setGrid((g) => [
       ...g,
-      [`Category ${g.length}`, ...Array(cols() - 1).fill('')],
+      [
+        t('presentationEditor.categoryN', { number: g.length }),
+        ...Array(cols() - 1).fill(''),
+      ],
     ]);
   const addSeries = () =>
     setGrid((g) =>
-      g.map((row, i) => [...row, i === 0 ? `Series ${cols()}` : ''])
+      g.map((row, i) => [
+        ...row,
+        i === 0 ? t('presentationEditor.seriesN', { number: cols() }) : '',
+      ])
     );
   const removeRow = (r: number) =>
     rows() > 2 && setGrid((g) => g.filter((_, i) => i !== r));
@@ -741,7 +955,15 @@ export function ChartDataEditor(props: {
         const v = parseNumber(g[r][c] ?? '');
         if (v === undefined) {
           setError(
-            `"${g[r][c]}" in ${g[0][c] || `column ${c + 1}`} is not a number.`
+            g[0][c]
+              ? t('presentationEditor.valueInSeriesNotANumber', {
+                  value: g[r][c],
+                  series: g[0][c],
+                })
+              : t('presentationEditor.valueInColumnNotANumber', {
+                  value: g[r][c],
+                  number: c + 1,
+                })
           );
           return;
         }
@@ -753,7 +975,10 @@ export function ChartDataEditor(props: {
             : v
         );
       }
-      series.push({ name: g[0][c] || `Series ${c}`, values });
+      series.push({
+        name: g[0][c] || t('presentationEditor.seriesN', { number: c }),
+        values,
+      });
     }
     setError(undefined);
     setBusy(true);
@@ -775,11 +1000,11 @@ export function ChartDataEditor(props: {
         <div class="flex items-center justify-between">
           <h2 class="flex items-center gap-2 font-semibold text-ink text-sm">
             <TableIcon class="size-4" />
-            Edit chart data
+            {t('presentationEditor.editChartData')}
           </h2>
           <Button
-            aria-label="Close"
-            tooltip="Close"
+            aria-label={t('presentationEditor.close')}
+            tooltip={t('presentationEditor.close')}
             size="icon-sm"
             variant="ghost"
             onClick={props.onClose}
@@ -789,9 +1014,7 @@ export function ChartDataEditor(props: {
         </div>
         <Show when={chart() && !chart()!.editable}>
           <p class="rounded-md bg-ink/5 p-2 text-ink-muted text-xs">
-            This chart's data can't be changed here (combination charts and
-            scatter, bubble, stock, surface, and radar charts are not supported
-            yet).
+            {t('presentationEditor.thisChartsDataCantBeChangedHere')}
           </p>
         </Show>
         <div class="max-h-[55vh] overflow-auto rounded-md border border-edge-muted">
@@ -823,10 +1046,14 @@ export function ChartDataEditor(props: {
                               }}
                               aria-label={
                                 r === 0
-                                  ? `Series ${c} name`
+                                  ? t('presentationEditor.seriesNName', {
+                                      number: c,
+                                    })
                                   : c === 0
-                                    ? `Category ${r}`
-                                    : `${grid()[0][c] || `Series ${c}`}, ${grid()[r][0] || `row ${r}`}`
+                                    ? t('presentationEditor.categoryN', {
+                                        number: r,
+                                      })
+                                    : `${grid()[0][c] || t('presentationEditor.seriesN', { number: c })}, ${grid()[r][0] || t('presentationEditor.rowN', { number: r })}`
                               }
                               data-testid={`pptx-chart-cell-${r}-${c}`}
                               value={value()}
@@ -861,7 +1088,15 @@ export function ChartDataEditor(props: {
                         <button
                           type="button"
                           class="invisible flex size-7 items-center justify-center text-ink-muted hover:text-failure group-hover:visible"
-                          aria-label={`Remove ${grid()[r][0] || `row ${r}`}`}
+                          aria-label={
+                            grid()[r][0]
+                              ? t('presentationEditor.removeNamed', {
+                                  name: grid()[r][0],
+                                })
+                              : t('presentationEditor.removeRowN', {
+                                  number: r,
+                                })
+                          }
                           onClick={() => removeRow(r)}
                         >
                           <Trash class="size-3.5" />
@@ -880,10 +1115,16 @@ export function ChartDataEditor(props: {
                         <button
                           type="button"
                           class="text-ink-muted text-xs hover:text-failure"
-                          aria-label={`Remove ${grid()[0][i + 1] || 'series'}`}
+                          aria-label={
+                            grid()[0][i + 1]
+                              ? t('presentationEditor.removeNamed', {
+                                  name: grid()[0][i + 1],
+                                })
+                              : t('presentationEditor.removeSeries')
+                          }
                           onClick={() => removeSeries(i + 1)}
                         >
-                          Remove
+                          {t('presentationEditor.remove')}
                         </button>
                       </Show>
                     </td>
@@ -904,7 +1145,7 @@ export function ChartDataEditor(props: {
             onClick={addRow}
           >
             <Plus class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-            Category
+            {t('presentationEditor.category')}
           </Button>
           <Button
             size="sm"
@@ -913,13 +1154,13 @@ export function ChartDataEditor(props: {
             onClick={addSeries}
           >
             <Plus class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-            Series
+            {t('presentationEditor.series')}
           </Button>
           <span class="flex-1 text-ink-muted text-xs">
-            Tip: paste cells from a spreadsheet.
+            {t('presentationEditor.tipPasteCellsFromASpreadsheet')}
           </span>
           <Button size="sm" variant="ghost" onClick={props.onClose}>
-            Cancel
+            {t('presentationEditor.cancel')}
           </Button>
           <Button
             size="sm"
@@ -930,7 +1171,7 @@ export function ChartDataEditor(props: {
             }
             onClick={() => fireAndForget(apply(), 'pptx-editor')}
           >
-            Apply
+            {t('presentationEditor.apply')}
           </Button>
         </div>
       </div>
@@ -938,12 +1179,12 @@ export function ChartDataEditor(props: {
   );
 }
 
-const LEGEND_POSITIONS: [LegendPosition | 'none', string][] = [
-  ['none', 'None'],
-  ['right', 'Right'],
-  ['top', 'Top'],
-  ['left', 'Left'],
-  ['bottom', 'Bottom'],
+const LEGEND_POSITIONS: [LegendPosition | 'none', TranslationKey][] = [
+  ['none', 'presentationEditor.none'],
+  ['right', 'presentationEditor.right'],
+  ['top', 'presentationEditor.top'],
+  ['left', 'presentationEditor.left'],
+  ['bottom', 'presentationEditor.bottom'],
 ];
 
 /** The contextual Chart Design tab for the selected chart. */
@@ -963,29 +1204,34 @@ export function ChartDesignTab(props: {
     const base = accents();
     const colorful = base.map(([slot]) => slot);
     const mono = base.map(([slot, css]) => ({
-      label: `Monochromatic ${slot.replace('accent', 'accent ')}`,
+      label: t('presentationEditor.monochromaticAccent', {
+        number: slot.replace('accent', ''),
+      }),
       colors: [1, 0.75, 0.5, 0.4, 0.6, 0.8].map((m, i) =>
         i < 3
           ? modulate(css.replace('#', ''), m)
           : modulate(css.replace('#', ''), m, 1 - m)
       ),
     }));
-    return [{ label: 'Colorful', colors: colorful }, ...mono];
+    return [
+      { label: t('presentationEditor.colorful'), colors: colorful },
+      ...mono,
+    ];
   };
   return (
     <>
-      <RibbonGroup label="Chart layouts">
+      <RibbonGroup label={t('presentationEditor.chartLayouts')}>
         <RibbonPopover
           large
-          label="Chart title"
-          text="Title"
-          icon={<span class="sr-only">Title</span>}
+          label={t('presentationEditor.chartTitle')}
+          text={t('presentationEditor.title')}
+          icon={<span class="sr-only">{t('presentationEditor.title')}</span>}
           disabled={ro()}
         >
           {(close) => (
             <div class="flex min-w-56 flex-col gap-1">
               <PopoverItem
-                label="None"
+                label={t('presentationEditor.none')}
                 onClick={() => {
                   close();
                   fireAndForget(c.formatChart({ title: '' }), 'pptx-editor');
@@ -1005,13 +1251,13 @@ export function ChartDesignTab(props: {
               >
                 <input
                   name="title"
-                  aria-label="Chart title"
-                  value={chart()?.title ?? 'Chart title'}
+                  aria-label={t('presentationEditor.chartTitle')}
+                  value={chart()?.title ?? t('presentationEditor.chartTitle')}
                   class="h-7 min-w-0 flex-1 rounded-md border border-edge-muted bg-input px-2 text-xs"
                   onKeyDown={(e) => e.stopPropagation()}
                 />
                 <Button size="xs" variant="secondary" type="submit">
-                  Set
+                  {t('presentationEditor.set')}
                 </Button>
               </form>
             </div>
@@ -1019,9 +1265,9 @@ export function ChartDesignTab(props: {
         </RibbonPopover>
         <RibbonPopover
           large
-          label="Legend"
-          text="Legend"
-          icon={<span class="sr-only">Legend</span>}
+          label={t('presentationEditor.legend')}
+          text={t('presentationEditor.legend')}
+          icon={<span class="sr-only">{t('presentationEditor.legend')}</span>}
           disabled={ro()}
         >
           {(close) => (
@@ -1029,7 +1275,7 @@ export function ChartDesignTab(props: {
               <For each={LEGEND_POSITIONS}>
                 {([pos, label]) => (
                   <PopoverItem
-                    label={label}
+                    label={t(label)}
                     active={(chart()?.legend ?? 'none') === pos}
                     onClick={() => {
                       close();
@@ -1046,7 +1292,7 @@ export function ChartDesignTab(props: {
         </RibbonPopover>
         <RibbonTextButton
           large
-          aria-label="Data labels"
+          aria-label={t('presentationEditor.dataLabels')}
           aria-pressed={!!chart()?.dataLabels}
           disabled={ro()}
           onClick={() =>
@@ -1056,14 +1302,14 @@ export function ChartDesignTab(props: {
             )
           }
         >
-          Data labels
+          {t('presentationEditor.dataLabels')}
         </RibbonTextButton>
       </RibbonGroup>
-      <RibbonGroup label="Chart styles">
+      <RibbonGroup label={t('presentationEditor.chartStyles')}>
         <RibbonPopover
           large
-          label="Change colors"
-          text="Colors"
+          label={t('presentationEditor.changeColors')}
+          text={t('presentationEditor.colors')}
           icon={
             <span class="flex gap-px">
               <For each={accents().slice(0, 3)}>
@@ -1122,24 +1368,28 @@ export function ChartDesignTab(props: {
           )}
         </RibbonPopover>
       </RibbonGroup>
-      <RibbonGroup label="Data">
+      <RibbonGroup label={t('presentationEditor.data')}>
         <RibbonTextButton
           large
-          aria-label="Edit data"
+          aria-label={t('presentationEditor.editDataTitle')}
           disabled={ro()}
           data-testid="pptx-chart-edit-data"
           onClick={props.onEditData}
         >
           <TableIcon class="size-4" />
-          Edit data
+          {t('presentationEditor.editDataTitle')}
         </RibbonTextButton>
       </RibbonGroup>
-      <RibbonGroup label="Type">
+      <RibbonGroup label={t('presentationEditor.type')}>
         <RibbonPopover
           large
-          label="Change chart type"
-          text="Change chart type"
-          icon={<span class="sr-only">Change chart type</span>}
+          label={t('presentationEditor.changeChartTypeTitle')}
+          text={t('presentationEditor.changeChartTypeTitle')}
+          icon={
+            <span class="sr-only">
+              {t('presentationEditor.changeChartTypeTitle')}
+            </span>
+          }
           disabled={ro() || !chart()?.editable}
           testId="pptx-chart-type"
         >
@@ -1159,9 +1409,9 @@ export function ChartDesignTab(props: {
           )}
         </RibbonPopover>
         <RibbonPopover
-          label="Combo"
-          text="Combo"
-          icon={<span class="sr-only">Combo</span>}
+          label={t('presentationEditor.combo')}
+          text={t('presentationEditor.combo')}
+          icon={<span class="sr-only">{t('presentationEditor.combo')}</span>}
           disabled={ro() || !chart()?.editable || !chartCombines(chart())}
           testId="pptx-chart-combo-open"
         >

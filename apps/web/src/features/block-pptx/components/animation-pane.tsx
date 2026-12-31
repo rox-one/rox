@@ -3,6 +3,7 @@
  * slide, and the in-place animation preview.
  */
 
+import { t } from '@app/lib/i18n';
 import { PaneShell } from '@core/component/OfficeSidePane/frame';
 import type {
   AnimationOutline,
@@ -45,10 +46,13 @@ function findShape(
 /** What a pane row says the animation acts on. */
 function targetName(slide: SlideOutline, a: AnimationOutline): string {
   const shape = findShape(slide.shapes, a.shapeId);
-  const name = shape?.name ?? `Shape ${a.shapeId}`;
+  const name =
+    shape?.name ?? t('presentationEditor.shapeN', { number: a.shapeId });
   if (a.paragraph === undefined) return name;
   const text = shape?.paragraphs?.[a.paragraph]?.text.trim();
-  return text ? `${name}: ${text}` : `${name}: paragraph ${a.paragraph + 1}`;
+  return text
+    ? `${name}: ${text}`
+    : t('presentationEditor.paragraphOf', { name, number: a.paragraph + 1 });
 }
 
 export function AnimationPane(props: {
@@ -64,7 +68,7 @@ export function AnimationPane(props: {
   const numbers = () => clickNumbers(animations());
   return (
     <PaneShell
-      title="Animation Pane"
+      title={t('presentationEditor.animationPaneTitle')}
       testId="pptx-animation-pane"
       onClose={props.onClose}
     >
@@ -77,14 +81,14 @@ export function AnimationPane(props: {
           onClick={anim.preview}
         >
           <Play class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-          Play All
+          {t('presentationEditor.playAll')}
         </Button>
         <div class="flex-1" />
         <Button
-          aria-label="Move earlier"
+          aria-label={t('presentationEditor.moveEarlier')}
           size="icon-sm"
           variant="ghost"
-          tooltip="Move Earlier"
+          tooltip={t('presentationEditor.moveEarlierTitle')}
           disabled={ro() || (anim.picked() ?? 0) === 0}
           onClick={() => {
             const i = anim.picked();
@@ -98,10 +102,10 @@ export function AnimationPane(props: {
           <ArrowUp class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
         </Button>
         <Button
-          aria-label="Move later"
+          aria-label={t('presentationEditor.moveLater')}
           size="icon-sm"
           variant="ghost"
-          tooltip="Move Later"
+          tooltip={t('presentationEditor.moveLaterTitle')}
           disabled={
             ro() ||
             anim.picked() === undefined ||
@@ -122,14 +126,17 @@ export function AnimationPane(props: {
       <div
         class="min-h-0 flex-1 overflow-y-auto p-1"
         role={animations().length > 0 ? 'listbox' : undefined}
-        aria-label={animations().length > 0 ? 'Animations' : undefined}
+        aria-label={
+          animations().length > 0
+            ? t('presentationEditor.animations')
+            : undefined
+        }
       >
         <Show
           when={animations().length > 0}
           fallback={
             <p class="p-3 text-ink-muted text-xs">
-              Select an object on the slide and pick an effect on the Animations
-              tab to animate it.
+              {t('presentationEditor.selectAnObjectOnTheSlideAnd')}
             </p>
           }
         >
@@ -172,7 +179,7 @@ export function AnimationPane(props: {
                   <button
                     type="button"
                     class="hidden rounded p-0.5 text-ink-muted hover:text-ink group-hover:block"
-                    aria-label="Remove animation"
+                    aria-label={t('presentationEditor.removeAnimation')}
                     data-testid="pptx-animation-remove"
                     onClick={(e) => {
                       e.stopPropagation();

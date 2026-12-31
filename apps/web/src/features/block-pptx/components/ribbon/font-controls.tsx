@@ -4,6 +4,7 @@
  * sizes. The arrow keys step through those sizes.
  */
 
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
@@ -75,7 +76,7 @@ export function FontSizePicker(props: {
         <input
           ref={input}
           data-testid="pptx-font-size"
-          aria-label="Font size"
+          aria-label={t('presentationEditor.fontSize')}
           inputMode="decimal"
           disabled={props.disabled}
           class="h-full min-w-0 flex-1 bg-transparent pl-2 text-ink tabular-nums outline-none"
@@ -109,7 +110,7 @@ export function FontSizePicker(props: {
         <button
           type="button"
           tabIndex={-1}
-          aria-label="Font sizes"
+          aria-label={t('presentationEditor.fontSizes')}
           disabled={props.disabled}
           class="flex h-full items-center pr-1.5 pl-0.5 text-ink-extra-muted hover:text-ink"
           onMouseDown={(e) => e.preventDefault()}
@@ -124,7 +125,7 @@ export function FontSizePicker(props: {
           id={LIST_ID}
           as={Dropdown.ContentFrame}
           role="listbox"
-          aria-label="Font sizes"
+          aria-label={t('presentationEditor.fontSizes')}
           class="max-h-80 w-24 overflow-y-auto p-1.5 outline-none"
           onOpenAutoFocus={(e) => {
             // The keyboard stays in the size field; the list shows the

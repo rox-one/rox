@@ -3,6 +3,7 @@
  * none, custom, and the Eyedropper.
  */
 
+import { t } from '@app/lib/i18n';
 import {
   PopoverItem,
   PopoverLabel,
@@ -98,7 +99,7 @@ export function ColorPicker(props: {
         />
       </Show>
       <Show when={props.themeGrid.length > 0}>
-        <PopoverLabel>Theme colors</PopoverLabel>
+        <PopoverLabel>{t('presentationEditor.themeColors')}</PopoverLabel>
         <div class="flex justify-between px-1">
           <For each={props.themeGrid}>
             {(column) => (
@@ -112,12 +113,12 @@ export function ColorPicker(props: {
           </For>
         </div>
       </Show>
-      <PopoverLabel>Standard colors</PopoverLabel>
+      <PopoverLabel>{t('presentationEditor.standardColors')}</PopoverLabel>
       <div class="flex justify-between px-1">
         <For each={props.standard}>{swatch}</For>
       </div>
       <Show when={recentColors().length > 0}>
-        <PopoverLabel>Recent colors</PopoverLabel>
+        <PopoverLabel>{t('presentationEditor.recentColors')}</PopoverLabel>
         <div class="flex gap-[5px] px-1" data-testid="pptx-recent-colors">
           <For each={recentColors()}>
             {(hex) => swatch({ value: hex, css: `#${hex}`, label: `#${hex}` })}
@@ -125,7 +126,7 @@ export function ColorPicker(props: {
         </div>
       </Show>
       <PopoverItem
-        label="More colors…"
+        label={t('presentationEditor.moreColors')}
         icon={
           <span class="block size-3.5 rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)]" />
         }
@@ -134,7 +135,7 @@ export function ColorPicker(props: {
       <Show when={eyeDropper()}>
         {(EyeDropper) => (
           <PopoverItem
-            label="Eyedropper"
+            label={t('presentationEditor.eyedropper')}
             icon={<Eyedropper class="size-4" />}
             testId="pptx-eyedropper"
             onClick={() => {

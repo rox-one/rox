@@ -5,6 +5,7 @@
  * Colors).
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type {
   ShapeOutline,
   SmartArtCatalog,
@@ -16,7 +17,7 @@ import type {
 } from '@core/pptx-engine/types';
 
 /** PowerPoint's prompt in empty SmartArt nodes. */
-export const PROMPT = '[Text]';
+export const prompt = () => t('presentationEditor.smartArtPrompt');
 
 /** One bullet of the text pane. */
 export interface PaneLine {
@@ -163,13 +164,48 @@ export function nodeAt(
 
 /** The SmartArt gallery categories, in PowerPoint's order. */
 export const CATEGORIES: { id: string; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'list', label: 'List' },
-  { id: 'process', label: 'Process' },
-  { id: 'cycle', label: 'Cycle' },
-  { id: 'hierarchy', label: 'Hierarchy' },
-  { id: 'relationship', label: 'Relationship' },
-  { id: 'pyramid', label: 'Pyramid' },
+  {
+    id: 'all',
+    get label() {
+      return t('presentationEditor.all');
+    },
+  },
+  {
+    id: 'list',
+    get label() {
+      return t('presentationEditor.list');
+    },
+  },
+  {
+    id: 'process',
+    get label() {
+      return t('presentationEditor.process');
+    },
+  },
+  {
+    id: 'cycle',
+    get label() {
+      return t('presentationEditor.cycle');
+    },
+  },
+  {
+    id: 'hierarchy',
+    get label() {
+      return t('presentationEditor.hierarchy');
+    },
+  },
+  {
+    id: 'relationship',
+    get label() {
+      return t('presentationEditor.relationship');
+    },
+  },
+  {
+    id: 'pyramid',
+    get label() {
+      return t('presentationEditor.pyramid');
+    },
+  },
 ];
 
 /** The layouts of a gallery category (`all` lists each layout once). */
@@ -184,31 +220,21 @@ export function layoutsIn(
 }
 
 /** What PowerPoint's dialog says about each layout. */
-export const LAYOUT_DESCRIPTIONS: Record<string, string> = {
-  default:
-    'Use to show non-sequential or grouped blocks of information. Maximizes both horizontal and vertical display space for shapes.',
-  vList2:
-    'Use to show non-sequential or grouped blocks of text. Works well for lists with long headings or top-level information.',
-  hList1:
-    'Use to show non-sequential or grouped lists of information. Works well for large amounts of text. All text has the same level of emphasis.',
-  process1:
-    'Use to show a progression or sequential steps in a task, process, or workflow.',
-  chevron1:
-    'Use to show a progression; a timeline; sequential steps in a task, process, or workflow; or to emphasize movement or direction.',
-  cycle2:
-    'Use to represent a continuing sequence of stages, tasks, or events in a circular flow. Emphasizes the stages or steps rather than the connecting arrows or flow.',
-  radial1:
-    'Use to show the relationship to a central idea in a cycle. The first line of Level 1 text corresponds to the central shape, and its Level 2 text corresponds to the surrounding shapes.',
+export const LAYOUT_DESCRIPTIONS: Record<string, TranslationKey> = {
+  default: 'presentationEditor.useToShowNonSequentialOrGrouped',
+  vList2: 'presentationEditor.useToShowNonSequentialOrGroupedTitle',
+  hList1: 'presentationEditor.useToShowNonSequentialOrGroupedLabel',
+  process1: 'presentationEditor.useToShowAProgressionOrSequential',
+  chevron1: 'presentationEditor.useToShowAProgressionATimeline',
+  cycle2: 'presentationEditor.useToRepresentAContinuingSequenceOf',
+  radial1: 'presentationEditor.useToShowTheRelationshipToA',
   hierarchy1:
-    'Use to show hierarchical relationships progressing from top to bottom.',
-  orgChart1:
-    'Use to show hierarchical information or reporting relationships in an organization. The assistant shape and the Org Chart hanging layouts are available with this layout.',
-  hierarchy4:
-    'Use to show groups of information built from top to bottom, and the hierarchies within each group. This layout does not contain connecting lines.',
-  venn1:
-    'Use to show overlapping or interconnected relationships. The first seven lines of Level 1 text correspond with a circle.',
+    'presentationEditor.useToShowHierarchicalRelationshipsProgressingFrom',
+  orgChart1: 'presentationEditor.useToShowHierarchicalInformationOrReporting',
+  hierarchy4: 'presentationEditor.useToShowGroupsOfInformationBuilt',
+  venn1: 'presentationEditor.useToShowOverlappingOrInterconnectedRelationships',
   pyramid1:
-    'Use to show containment, proportional, or interconnected relationships. The first line of Level 1 text appears in the top segment of the pyramid.',
+    'presentationEditor.useToShowContainmentProportionalOrInterconnected',
 };
 
 /** A titled group of color variations. */
@@ -225,10 +251,12 @@ export function colorGroups(
   for (const item of catalog?.colors ?? []) {
     const label =
       item.category === 'mainScheme'
-        ? 'Primary Theme Colors'
+        ? t('presentationEditor.primaryThemeColors')
         : item.category === 'colorful'
-          ? 'Colorful'
-          : `Accent ${item.category.replace('accent', '')}`;
+          ? t('presentationEditor.colorful')
+          : t('presentationEditor.accentN', {
+              number: item.category.replace('accent', ''),
+            });
     const group = groups.find((g) => g.label === label);
     if (group) group.items.push(item);
     else groups.push({ label, items: [item] });

@@ -3,14 +3,32 @@
  * engine's own preset geometry.
  */
 
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type { PresetPath } from '@core/pptx-engine/types';
 import { For, Show } from 'solid-js';
 import { createSettledResource } from '../../primitives/create-settled-resource';
 
-export const SHAPE_CATEGORIES: { label: string; presets: string[] }[] = [
-  { label: 'Lines', presets: ['line', 'arrow'] },
+type ShapeCategory =
+  | 'lines'
+  | 'rectangles'
+  | 'basicShapes'
+  | 'blockArrows'
+  | 'equationShapes'
+  | 'flowchart'
+  | 'starsAndBanners'
+  | 'callouts';
+
+/** The presets' ids, as the file and the engine know them. */
+type ShapeName = TranslationKey extends infer K
+  ? K extends `presentationShapes.${infer Name}`
+    ? Name
+    : never
+  : never;
+
+export const SHAPE_CATEGORIES: { id: ShapeCategory; presets: ShapeName[] }[] = [
+  { id: 'lines', presets: ['line', 'arrow'] },
   {
-    label: 'Rectangles',
+    id: 'rectangles',
     presets: [
       'rect',
       'roundRect',
@@ -24,7 +42,7 @@ export const SHAPE_CATEGORIES: { label: string; presets: string[] }[] = [
     ],
   },
   {
-    label: 'Basic shapes',
+    id: 'basicShapes',
     presets: [
       'ellipse',
       'triangle',
@@ -70,7 +88,7 @@ export const SHAPE_CATEGORIES: { label: string; presets: string[] }[] = [
     ],
   },
   {
-    label: 'Block arrows',
+    id: 'blockArrows',
     presets: [
       'rightArrow',
       'leftArrow',
@@ -102,7 +120,7 @@ export const SHAPE_CATEGORIES: { label: string; presets: string[] }[] = [
     ],
   },
   {
-    label: 'Equation shapes',
+    id: 'equationShapes',
     presets: [
       'mathPlus',
       'mathMinus',
@@ -113,7 +131,7 @@ export const SHAPE_CATEGORIES: { label: string; presets: string[] }[] = [
     ],
   },
   {
-    label: 'Flowchart',
+    id: 'flowchart',
     presets: [
       'flowChartProcess',
       'flowChartAlternateProcess',
@@ -146,7 +164,7 @@ export const SHAPE_CATEGORIES: { label: string; presets: string[] }[] = [
     ],
   },
   {
-    label: 'Stars and banners',
+    id: 'starsAndBanners',
     presets: [
       'irregularSeal1',
       'irregularSeal2',
@@ -171,7 +189,7 @@ export const SHAPE_CATEGORIES: { label: string; presets: string[] }[] = [
     ],
   },
   {
-    label: 'Callouts',
+    id: 'callouts',
     presets: [
       'wedgeRectCallout',
       'wedgeRoundRectCallout',
@@ -190,19 +208,7 @@ export const SHAPE_CATEGORIES: { label: string; presets: string[] }[] = [
   },
 ];
 
-/** Readable names: `flowChartDecision` → "Flow chart decision". */
-export function presetLabel(preset: string): string {
-  if (preset === 'rect') return 'Rectangle';
-  if (preset === 'roundRect') return 'Rounded rectangle';
-  if (preset === 'ellipse') return 'Oval';
-  if (preset === 'line') return 'Line';
-  if (preset === 'arrow') return 'Line arrow';
-  const words = preset
-    .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
-    .replace(/([0-9])([A-Za-z])/g, '$1 $2')
-    .toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
+const presetLabel = (preset: ShapeName) => t(`presentationShapes.${preset}`);
 
 const W = 22;
 const H = 18;
@@ -233,7 +239,7 @@ export function ShapeGallery(props: {
   ) => Promise<Record<string, PresetPath[]>>;
   onPick: (preset: string) => void;
   /** Categories to show (all by default). */
-  categories?: string[];
+  categories?: ShapeCategory[];
 }) {
   const [paths] = createSettledResource(
     () => props.load,
@@ -247,7 +253,7 @@ export function ShapeGallery(props: {
   );
   const categories = () =>
     props.categories
-      ? SHAPE_CATEGORIES.filter((c) => props.categories!.includes(c.label))
+      ? SHAPE_CATEGORIES.filter((c) => props.categories!.includes(c.id))
       : SHAPE_CATEGORIES;
   return (
     <div class="flex max-h-[60vh] w-[19rem] flex-col gap-1 overflow-y-auto">
@@ -255,7 +261,7 @@ export function ShapeGallery(props: {
         {(category) => (
           <div>
             <div class="px-1 pt-1 pb-0.5 font-medium text-ink-muted text-xs">
-              {category.label}
+              {t(`presentationEditor.${category.id}`)}
             </div>
             <div class="flex flex-wrap">
               <For each={category.presets}>

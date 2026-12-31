@@ -7,6 +7,7 @@
  * deck's outline.
  */
 
+import { t } from '@app/lib/i18n';
 import type { Accessor } from 'solid-js';
 
 export type FontStatus =
@@ -140,14 +141,14 @@ export function fontSections(input: {
           key: 'theme:heading',
           value: THEME_HEADING_FONT,
           family: input.theme.major,
-          role: 'Headings',
+          role: t('presentationEditor.headings'),
           status: 'available' as const,
         },
         {
           key: 'theme:body',
           value: THEME_BODY_FONT,
           family: input.theme.minor,
-          role: 'Body',
+          role: t('presentationEditor.body'),
           status: 'available' as const,
         },
       ].filter((o) => matches(o.family, query))
