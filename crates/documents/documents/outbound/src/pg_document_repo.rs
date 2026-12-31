@@ -20,7 +20,7 @@ use entity_registry_db_utils::{NewEntityRecord, OwnedEntityRegistrar, Registered
 use model_owner::Owner;
 use permissions_types::share_permission::{SharePermissionV2, TeamLinkShareDefault};
 use rox_user_id::{cowlike::CowLike, user_id::RoxUserIdStr};
-use shared_types::document::{DocumentBasic, DocumentMetadata};
+use shared_types::document::{BomPart, DocumentBasic, DocumentMetadata};
 use sqlx::PgPool;
 
 use entity_kind::{Entity, EntityType};
@@ -510,18 +510,22 @@ impl<B: BotFacts + 'static> DocumentRepo for PgDocumentRepo<B> {
     }
 
     #[tracing::instrument(err, skip(self))]
-    async fn get_document_shas(&self, document_version_id: i64) -> Result<Vec<String>, Self::Err> {
-        sqlx::query!(
-            r#"
-            SELECT bp.sha
-            FROM "BomPart" bp
-            WHERE bp."documentBomId" = $1
-            "#,
-            document_version_id,
-        )
-        .map(|r| r.sha)
-        .fetch_all(&self.pool)
-        .await
+    async fn get_document_shas(
+        &self,
+        document_id: &str,
+        document_version_id: i64,
+    ) -> Result<Vec<String>, Self::Err> {
+        let document = self
+            .get_document_metadata_at_version(document_id, document_version_id)
+            .await?;
+        let bom_parts: Vec<BomPart> = document
+            .document_bom
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(|error| sqlx::Error::Decode(Box::new(error)))?
+            .unwrap_or_default();
+
+        Ok(bom_parts.into_iter().map(|part| part.sha).collect())
     }
 
     #[tracing::instrument(err, skip(self))]

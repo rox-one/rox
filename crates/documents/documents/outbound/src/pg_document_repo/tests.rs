@@ -69,6 +69,74 @@ fn test_repo(pool: Pool<Postgres>) -> TestRepo {
     )
 }
 
+#[sqlx::test(
+    migrator = "ROX_DB_MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("documents_test_data"))
+)]
+async fn document_shas_require_matching_document_version(pool: Pool<Postgres>) {
+    sqlx::query!(
+        r#"
+        INSERT INTO "Document" (id, name, "fileType", owner)
+        VALUES
+            ('target-docx', 'target-docx', 'docx', 'macro|user@user.com'),
+            ('authorized-docx', 'authorized-docx', 'docx', 'macro|user@user.com')
+        "#
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let target_version_id = sqlx::query_scalar!(
+        r#"
+        INSERT INTO "DocumentBom" ("documentId")
+        VALUES ('target-docx')
+        RETURNING id
+        "#
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let authorized_version_id = sqlx::query_scalar!(
+        r#"
+        INSERT INTO "DocumentBom" ("documentId")
+        VALUES ('authorized-docx')
+        RETURNING id
+        "#
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    sqlx::query!(
+        r#"
+        INSERT INTO "BomPart" (id, sha, path, "documentBomId")
+        VALUES ('target-part', 'target-sha', 'word/document.xml', $1)
+        "#,
+        target_version_id
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let repo = test_repo(pool);
+
+    assert_eq!(
+        repo.get_document_shas("target-docx", target_version_id)
+            .await
+            .unwrap(),
+        vec!["target-sha".to_string()]
+    );
+    assert!(
+        repo.get_document_shas("authorized-docx", target_version_id)
+            .await
+            .is_err()
+    );
+    assert!(
+        repo.get_document_shas("authorized-docx", authorized_version_id)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}
+
 #[derive(Clone)]
 struct SponsoredByTeam(uuid::Uuid);
 

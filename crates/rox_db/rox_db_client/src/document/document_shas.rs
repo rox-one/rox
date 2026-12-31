@@ -1,23 +1,18 @@
-/// Gets a documents shas using it's document version id
+/// Gets a document's part SHAs for one of its versions.
 #[tracing::instrument(skip(db))]
 pub async fn get_document_shas(
     db: &sqlx::Pool<sqlx::Postgres>,
+    document_id: &str,
     document_version_id: i64,
 ) -> anyhow::Result<Vec<String>> {
-    let result = sqlx::query!(
-        r#"
-    SELECT 
-        bp.sha
-    FROM "BomPart" bp
-    WHERE bp."documentBomId" = $1
-    "#,
-        document_version_id
-    )
-    .map(|r| r.sha)
-    .fetch_all(db)
-    .await?;
+    let document = super::get_document_version(db, document_id, document_version_id).await?;
+    let bom_parts: Vec<shared_types::document::BomPart> = document
+        .document_bom
+        .map(serde_json::from_value)
+        .transpose()?
+        .unwrap_or_default();
 
-    Ok(result)
+    Ok(bom_parts.into_iter().map(|part| part.sha).collect())
 }
 
 /// Gets a documents shas using it's document id
