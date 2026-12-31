@@ -449,10 +449,14 @@ pub(crate) async fn convert(
 
     convert_object(
         job_id,
-        &req.from_bucket,
-        &req.from_key,
-        &req.to_bucket,
-        &req.to_key,
+        ObjectLocation {
+            bucket: &req.from_bucket,
+            key: &req.from_key,
+        },
+        ObjectLocation {
+            bucket: &req.to_bucket,
+            key: &req.to_key,
+        },
         &from_file_type,
         &to_file_type,
         s3_client,
@@ -460,16 +464,29 @@ pub(crate) async fn convert(
     .await
 }
 
+/// Where an object is stored.
+#[derive(Clone, Copy)]
+pub(crate) struct ObjectLocation<'a> {
+    pub(crate) bucket: &'a str,
+    pub(crate) key: &'a str,
+}
+
 pub(crate) async fn convert_object(
     job_id: &str,
-    from_bucket: &str,
-    from_key: &str,
-    to_bucket: &str,
-    to_key: &str,
+    from: ObjectLocation<'_>,
+    to: ObjectLocation<'_>,
     from_file_type: &FileType,
     to_file_type: &FileType,
     s3_client: &s3_client::S3,
 ) -> Result<(), ConvertError> {
+    let ObjectLocation {
+        bucket: from_bucket,
+        key: from_key,
+    } = from;
+    let ObjectLocation {
+        bucket: to_bucket,
+        key: to_key,
+    } = to;
     let filter = get_lok_filter_from_file_types(from_file_type, to_file_type)
         .context("unable to get lok filter")
         .map_err(ConvertError::Other)?;

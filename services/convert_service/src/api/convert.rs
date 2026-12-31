@@ -18,7 +18,7 @@ use {
 };
 
 use crate::{
-    process::convert::convert_object,
+    process::convert::{ObjectLocation, convert_object},
     utils::{cleanup_folder, get_lok_filter_from_file_types},
 };
 
@@ -101,10 +101,14 @@ pub async fn handler(
 
     let result = convert_object(
         &job_id,
-        &req.from_bucket,
-        &req.from_key,
-        &req.to_bucket,
-        &req.to_key,
+        ObjectLocation {
+            bucket: &req.from_bucket,
+            key: &req.from_key,
+        },
+        ObjectLocation {
+            bucket: &req.to_bucket,
+            key: &req.to_key,
+        },
         &from_file_type,
         &to_file_type,
         &ctx.s3_client,
