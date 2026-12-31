@@ -49,6 +49,17 @@ impl S3 {
         get::get(&self.inner, bucket, key).await
     }
 
+    /// Retrieves at most `max_bytes` from the provided key.
+    #[tracing::instrument(skip(self, key))]
+    pub async fn get_limited(
+        &self,
+        bucket: &str,
+        key: &str,
+        max_bytes: usize,
+    ) -> anyhow::Result<Vec<u8>> {
+        get::get_limited(&self.inner, bucket, key, max_bytes).await
+    }
+
     /// Retrieves the provided key from the bucket, or `None` when the bucket
     /// holds no such key.
     #[tracing::instrument(skip(self, key))]

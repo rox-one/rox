@@ -24,6 +24,8 @@ use crate::{
     service::{self, document::Route},
 };
 
+use super::unzip::MAX_COMPRESSED_DOCX_BYTES;
+
 #[tracing::instrument(
     name = "docx_unzip.process_upload",
     skip_all,
@@ -64,7 +66,11 @@ pub async fn process(ctx: context::Context, bucket: &str, key: &str) -> Result<(
 
     let document_data = match ctx
         .s3_client
-        .get(bucket, &document_key_parts.to_key())
+        .get_limited(
+            bucket,
+            &document_key_parts.to_key(),
+            MAX_COMPRESSED_DOCX_BYTES,
+        )
         .await
     {
         Ok(d) => d,
@@ -160,6 +166,13 @@ pub async fn process(ctx: context::Context, bucket: &str, key: &str) -> Result<(
     tracing::trace!("docx unzipped");
 
     let shas: Vec<String> = bom_parts.iter().map(|bp| bp.sha.clone()).collect();
+    let save_bom_parts: Vec<SaveBomPart> = bom_parts
+        .iter()
+        .map(|bp| SaveBomPart {
+            sha: bp.sha.clone(),
+            path: bp.path.clone(),
+        })
+        .collect();
 
     // Get a list of shas that do not exist in redis yet
     let bom_parts_to_upload: Vec<String> = ctx
@@ -174,20 +187,12 @@ pub async fn process(ctx: context::Context, bucket: &str, key: &str) -> Result<(
         service::document::upload_bom_parts(
             ctx.s3_client.clone(),
             ctx.config.document_storage_bucket.as_str(),
-            bom_parts.clone(),
+            bom_parts,
             bom_parts_to_upload,
         )
         .await?
     }
     tracing::trace!("bom parts uploaded");
-
-    let save_bom_parts: Vec<SaveBomPart> = bom_parts
-        .iter()
-        .map(|bp| SaveBomPart {
-            sha: bp.sha.clone(),
-            path: bp.path.clone(),
-        })
-        .collect();
 
     rox_db_client::docx_unzip::save_bom_parts_to_db(
         &ctx.db,

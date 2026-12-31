@@ -15,7 +15,6 @@ pub async fn upload_bom_parts(
     let futures = bom_parts.into_iter().map(|bp| {
         let s3_client = s3_client.clone();
         let shared_document_storage_bucket = document_storage_bucket.to_string();
-        let shared_bp = bp.clone();
         let shared_bom_parts_to_upload = bom_parts_to_upload.clone();
         tokio::spawn(async move {
             if !shared_bom_parts_to_upload.contains(&bp.sha) {
@@ -24,8 +23,8 @@ pub async fn upload_bom_parts(
             s3_client
                 .put(
                     shared_document_storage_bucket.as_str(),
-                    shared_bp.sha.as_str(),
-                    &shared_bp.content,
+                    bp.sha.as_str(),
+                    &bp.content,
                 )
                 .await
         })
