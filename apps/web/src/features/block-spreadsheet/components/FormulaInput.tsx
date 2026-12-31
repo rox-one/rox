@@ -13,6 +13,7 @@ import {
 import { Portal } from 'solid-js/web';
 import type { SpreadsheetMentions } from '../context/spreadsheet-mentions';
 import {
+  argumentHint,
   argumentLabel,
   formulaFunctions,
   functionSummary,
@@ -383,7 +384,7 @@ function FormulaTextarea(props: FormulaInputProps & { typed?: boolean }) {
               <Show when={!choices().length}>
                 <p class="text-[11px] leading-4 text-ink-muted">
                   {activeArgument() >= 0
-                    ? info().args[activeArgument()][2]
+                    ? argumentHint(info().args[activeArgument()])
                     : functionSummary(info())}
                 </p>
               </Show>
