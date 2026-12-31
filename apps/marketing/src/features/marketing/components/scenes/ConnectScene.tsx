@@ -25,10 +25,10 @@ const SERVICES: readonly Service[] = [
     title: 'Google Календарь',
     text: 'Встречи и запись',
   },
+  { id: 'github', icon: GitHub, title: 'GitHub', text: 'Код и проверки' },
 ];
 /** Not connected in the app yet. Move a line up once it is. */
 const SOON: readonly Service[] = [
-  { id: 'github', icon: GitHub, title: 'GitHub', text: 'Код и проверки' },
   { id: 'cursor', icon: Cursor, title: 'Cursor', text: 'Агенты для кода' },
   {
     id: 'microsoft',

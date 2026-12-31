@@ -26,7 +26,7 @@ type Routine = {
 const ROUTINES: readonly Routine[] = [
   {
     id: 'mail',
-    title: 'Новое письмо',
+    title: 'Письмо',
     about: 'Запуск, когда приходит письмо',
     start: { icon: 'mail', title: 'Пришло письмо', text: 'По событию' },
     work: { icon: 'agent', title: 'Понять, о чём оно', text: 'Агент' },
@@ -53,16 +53,16 @@ const ROUTINES: readonly Routine[] = [
   },
   {
     id: 'morning',
-    title: 'Каждое утро',
+    title: 'Утро',
     about: 'Запуск по расписанию',
     start: { icon: 'routine', title: 'Будни, 9:00', text: 'По расписанию' },
     work: { icon: 'task', title: 'Собрать задачи', text: 'Со сроком сегодня' },
-    ask: 'Есть просроченные?',
+    ask: 'Сроки сорваны?',
     asks: 'Сравнивает сроки задач с сегодняшней датой',
     ways: {
       yes: [
-        { icon: 'agent', title: 'Предложить сроки', text: 'Агент' },
-        { icon: 'chat', title: 'Спросить людей', text: 'Личным сообщением' },
+        { icon: 'agent', title: 'Сдвинуть сроки', text: 'Агент' },
+        { icon: 'chat', title: 'Спросить людей', text: 'В личном чате' },
       ],
       no: [
         { icon: 'doc', title: 'Собрать план дня', text: 'Документ' },
@@ -80,15 +80,15 @@ const ROUTINES: readonly Routine[] = [
   },
   {
     id: 'call',
-    title: 'Конец звонка',
+    title: 'Звонок',
     about: 'Запуск, когда завершён звонок',
     start: { icon: 'call', title: 'Звонок завершён', text: 'По событию' },
     work: { icon: 'agent', title: 'Прочитать запись', text: 'Агент' },
-    ask: 'О чём-то договорились?',
+    ask: 'Есть обещания?',
     asks: 'Агент ищет в записи обещания и сроки',
     ways: {
       yes: [
-        { icon: 'task', title: 'Завести задачи', text: 'С исполнителями' },
+        { icon: 'task', title: 'Завести задачи', text: 'Олегу и Лене' },
         { icon: 'calendar', title: 'Назначить встречу', text: 'Через неделю' },
       ],
       no: [
@@ -141,7 +141,7 @@ export function RoutineScene() {
           icon: props.step.icon,
           title: props.step.title,
           note: !on()
-            ? 'Сценарий остановлен'
+            ? 'Автоматизация остановлена'
             : props.off
               ? 'В этот раз пропущен'
               : {
@@ -169,7 +169,7 @@ export function RoutineScene() {
     <div class="rs-panel rs-routine" ref={scene.ref}>
       <div class="rs-head">
         <Pills
-          label="Пример сценария"
+          label="Пример автоматизации"
           options={ROUTINES}
           value={routine().id}
           onPick={(id) => {
@@ -185,12 +185,12 @@ export function RoutineScene() {
           class="rs-switch"
           role="switch"
           aria-checked={on()}
-          aria-label="Сценарий включён"
+          aria-label="Автоматизация включена"
           onClick={() => setOn(!on())}
           ref={hint(() =>
             on()
-              ? 'Сценарий включён. Нажмите, чтобы остановить'
-              : 'Сценарий остановлен. Нажмите, чтобы включить'
+              ? 'Автоматизация включена. Нажмите, чтобы остановить'
+              : 'Автоматизация остановлена. Нажмите, чтобы включить'
           )}
         >
           <i />

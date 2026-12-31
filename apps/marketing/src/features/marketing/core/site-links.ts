@@ -154,7 +154,7 @@ const AI_LINKS: readonly ProductLink[] = [
   },
   {
     icon: 'routine',
-    title: 'Сценарии',
+    title: 'Автоматизации',
     description: 'Запуск по расписанию и событию',
     href: '/routines',
   },
@@ -194,7 +194,7 @@ const EXTENSION_LINKS: readonly ProductLink[] = [
   {
     icon: 'review',
     title: 'GitHub',
-    description: 'Проверка кода внутри Rox',
+    description: 'Запросы на слияние рядом с задачами',
     href: OPEN.github ? '/github' : undefined,
   },
   {
