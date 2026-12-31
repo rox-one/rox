@@ -1,5 +1,7 @@
 use super::*;
 
+const TEST_JWT_SECRET: &str = "test-instance-jwt-secret";
+
 fn env(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
     pairs
         .iter()
@@ -43,6 +45,7 @@ fn kickstart_without_google_has_no_idp_requests() {
         redirect_urls(3000, 8080, &["https://localhost:8085".to_string()]),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         None,
     );
@@ -59,6 +62,30 @@ fn kickstart_without_google_has_no_idp_requests() {
 }
 
 #[test]
+fn kickstart_imports_the_supplied_jwt_secret() {
+    let doc = build(
+        redirect_urls(3000, 8080, &[]),
+        "function populate() {}",
+        "function reconcile() {}",
+        "generated-for-this-instance",
+        None,
+        None,
+    );
+    let key = doc["requests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|request| {
+            request["url"]
+                .as_str()
+                .is_some_and(|url| url.starts_with("/api/key/import/"))
+        })
+        .expect("JWT key import request");
+
+    assert_eq!(key["body"]["key"]["secret"], "generated-for-this-instance");
+}
+
+#[test]
 fn kickstart_with_google_links_a_mailbox_and_does_not_add_a_login_provider() {
     let google = GoogleIdp {
         client_id: "abc.apps.googleusercontent.com".into(),
@@ -71,6 +98,7 @@ fn kickstart_with_google_links_a_mailbox_and_does_not_add_a_login_provider() {
         redirect_urls(3000, 8080, &["https://localhost:8085".to_string()]),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         Some(&google),
         None,
     );
@@ -137,6 +165,7 @@ fn kickstart_adopts_the_default_tenant() {
         redirect_urls(3000, 8080, &["https://localhost:8085".to_string()]),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         None,
     );
@@ -163,6 +192,7 @@ fn kickstart_user_webhooks_have_timeouts_that_fit_their_work() {
         redirect_urls(3000, 8080, &["https://localhost:8085".to_string()]),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         None,
     );
@@ -246,6 +276,7 @@ fn the_github_idp_id_follows_the_env_the_service_reads() {
         redirect_urls(3000, 8080, &["https://localhost:8085".to_string()]),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         Some(&github),
     );
@@ -273,6 +304,7 @@ fn the_github_idp_is_created_under_both_the_name_and_the_id_the_service_uses() {
         redirect_urls(3000, 8080, &["https://localhost:8085".to_string()]),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         Some(&github),
     );
@@ -309,6 +341,7 @@ fn kickstart_without_github_creates_no_github_idp() {
         redirect_urls(3000, 8080, &["https://localhost:8085".to_string()]),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         None,
     );
@@ -333,6 +366,7 @@ fn authorized_redirects(frontend_port: u16, auth_port: u16, proxy_port: u16) -> 
         ),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         None,
     );
@@ -387,6 +421,7 @@ fn agent_oauth_redirects_authorize_the_machine_hostname_and_loopback() {
         ),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         None,
     );
@@ -415,6 +450,7 @@ fn the_microsoft_idp_discovers_its_endpoints_and_refuses_unverified_domains() {
         redirect_urls(3000, 8080, &["https://localhost:8085".to_string()]),
         "function populate() {}",
         "function reconcile() {}",
+        TEST_JWT_SECRET,
         None,
         None,
     );

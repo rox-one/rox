@@ -48,10 +48,12 @@ pub fn write_kickstart(
     std::fs::create_dir_all(&dir)
         .with_context(|| format!("creating kickstart dir {}", dir.display()))?;
 
+    let jwt_secret = identity::jwt_secret(instance)?;
     let mut doc = kickstart::build(
         redirect_urls(instance)?,
         &read_lambda(POPULATE_JWT_LAMBDA)?,
         &read_lambda(RECONCILE_LAMBDA)?,
+        &jwt_secret,
         google,
         github,
     );
