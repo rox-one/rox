@@ -1,5 +1,6 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 const document = vi.hoisted(() => ({ kind: 'skill' as string }));
 const save = vi.hoisted(() => ({ mutate: vi.fn() }));
@@ -25,6 +26,8 @@ vi.mock('@queries/storage/skill-description', async (importOriginal) => ({
 }));
 
 import { SkillDescriptionField } from './SkillDescriptionField';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 beforeEach(() => {
   document.kind = 'skill';

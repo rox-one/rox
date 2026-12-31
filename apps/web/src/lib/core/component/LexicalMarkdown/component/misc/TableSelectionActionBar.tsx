@@ -4,6 +4,7 @@
  * menu for the clipboard and no format popup for table selections. On
  * desktop, merge/split live in the normal selection popup (FormatTools).
  */
+import { t } from '@app/lib/i18n';
 import { ScopedPortal } from '@core/component/ScopedPortal';
 import { toast } from '@core/component/Toast/Toast';
 import {
@@ -177,7 +178,7 @@ export function TableSelectionActionBar() {
     const data = readSelectionData();
     if (!currentEditor || !data) return;
     if (!(await writeClipboardData(data))) {
-      toast.failure('Failed to cut cells');
+      toast.failure(t('noteEditor.cellsNotCut'));
       return;
     }
     // Clear the selected cells via the same path as backspacing a table
@@ -192,7 +193,7 @@ export function TableSelectionActionBar() {
     const data = readSelectionData();
     if (!data) return;
     if (await writeClipboardData(data)) {
-      toast.success('Copied cells');
+      toast.success(t('noteEditor.cellsCopied'));
       // Dismiss the bar once the action is taken, like a normal menu.
       clearSelection();
     }
@@ -224,7 +225,7 @@ export function TableSelectionActionBar() {
     if (!currentEditor) return;
     const dataTransfer = await readClipboardAsDataTransfer();
     if (!dataTransfer) {
-      toast.failure('Nothing to paste');
+      toast.failure(t('noteEditor.nothingToPaste'));
       return;
     }
     currentEditor.update(() => {
@@ -284,20 +285,20 @@ export function TableSelectionActionBar() {
                 floatingOptions: { placement: 'top' },
               }}
             >
-              {barButton('Cut', ScissorsIcon, () =>
+              {barButton(t('noteEditor.cut'), ScissorsIcon, () =>
                 fireAndForget(runCut(), 'markdown-table-actions')
               )}
-              {barButton('Copy', CopyIcon, () =>
+              {barButton(t('noteEditor.copy'), CopyIcon, () =>
                 fireAndForget(runCopy(), 'markdown-table-actions')
               )}
-              {barButton('Paste', ClipboardIcon, () =>
+              {barButton(t('noteEditor.paste'), ClipboardIcon, () =>
                 fireAndForget(runPaste(), 'markdown-table-actions')
               )}
               <Show when={isMultiCell()}>
-                {barButton('Merge', CornersInIcon, runMerge)}
+                {barButton(t('noteEditor.merge'), CornersInIcon, runMerge)}
               </Show>
               <Show when={hasMergedCell()}>
-                {barButton('Split', CornersOutIcon, runSplit)}
+                {barButton(t('noteEditor.split'), CornersOutIcon, runSplit)}
               </Show>
             </div>
           </Layer>

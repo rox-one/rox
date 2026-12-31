@@ -509,7 +509,9 @@ export const ACTIONS: Action[] = [
   },
   {
     id: 'synced-block',
-    name: 'Synced block',
+    get name() {
+      return t('syncedBlock.label');
+    },
     keywords: ['synced', 'sync', 'embed', 'block', 'transclude', 'reuse'],
     icon: LinkIcon,
     category: ActionCategory.MACRO,
@@ -564,7 +566,7 @@ export const ACTIONS: Action[] = [
             if ($isAwaitNode(placeholder)) placeholder.remove();
           });
           Telemetry.error('database.insert.failed', { error: String(error) });
-          toast.failure('The database could not be inserted. Try again.');
+          toast.failure(t('noteEditor.databaseNotInserted'));
         }
       });
     },

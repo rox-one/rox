@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { Telemetry } from '@rox-one/observability';
@@ -21,12 +22,12 @@ export function copyLink(
     async (text: string) => navigator.clipboard.writeText(text),
     (cause): CopyLinkError => {
       Telemetry.error(cause, { surface: 'markdown-editor' });
-      toast.failure('Could not copy link');
+      toast.failure(t('noteEditor.linkNotCopied'));
       return { kind: 'clipboard-unavailable', cause };
     }
   );
   return write(url).map(() => {
     if (options?.confirm || isTouchDevice())
-      toast.success('Link copied to clipboard');
+      toast.success(t('noteEditor.linkCopiedToClipboard'));
   });
 }

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import CheckIcon from '@icon/system/regular/check.svg';
 import XIcon from '@icon/system/regular/x.svg';
@@ -50,7 +51,7 @@ export function registerDiffNodeFactory() {
               }}
             >
               <XIcon class="size-4 text-failure" />
-              Reject
+              {t('noteEditor.reject')}
             </button>
             <button
               class="px-2 py-0.5 rounded text-sm flex border border-edge bg-edge items-center gap-2 hover:bg-hover hover-transition-bg"
@@ -63,7 +64,7 @@ export function registerDiffNodeFactory() {
               }}
             >
               <CheckIcon class="size-4 text-success" />
-              Accept
+              {t('noteEditor.accept')}
             </button>
           </div>
         </div>

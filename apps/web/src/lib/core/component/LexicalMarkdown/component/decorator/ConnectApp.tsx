@@ -9,9 +9,9 @@ import { requestConnectApp } from '@core/connectors/pendingConnect';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowUpRightIcon from '@icon/system/regular/arrow-up-right.svg';
-import type { ConnectAppDecoratorProps } from '@rox-one/lexical-core';
 import { useConnectors } from '@queries/connectors';
 import { useHarnessConnection } from '@queries/harnesses/connections';
+import type { ConnectAppDecoratorProps } from '@rox-one/lexical-core';
 import { Skeleton } from '@ui/components/Skeleton';
 import { cn } from '@ui/utils/classname';
 import { type Accessor, type JSX, Show, useContext } from 'solid-js';
@@ -121,8 +121,8 @@ function ConnectChip(
         data-connect-target={props.target}
         aria-label={
           props.connected()
-            ? `${props.name} connected`
-            : `Connect ${props.name}`
+            ? t('noteEditor.appConnected', { name: props.name })
+            : t('noteEditor.connectApp', { name: props.name })
         }
         class={cn(
           'pointer-events-auto inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 align-middle text-xs font-medium',
@@ -140,8 +140,11 @@ function ConnectChip(
         onClick={handleClick}
       >
         {props.icon}
-        <Show when={props.connected()} fallback={<>Connect {props.name}</>}>
-          {props.name} connected
+        <Show
+          when={props.connected()}
+          fallback={t('noteEditor.connectApp', { name: props.name })}
+        >
+          {t('noteEditor.appConnected', { name: props.name })}
         </Show>
         <Show when={!props.connected()}>
           <ArrowUpRightIcon class="size-3 opacity-70" />

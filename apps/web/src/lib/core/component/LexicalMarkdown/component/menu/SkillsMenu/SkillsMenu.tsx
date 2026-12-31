@@ -446,7 +446,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
           >
             <MenuScrollArea style={{ 'max-height': `${contentMaxHeight()}px` }}>
               <ItemBin
-                label="Skills"
+                label={t('noteEditor.skills')}
                 binType="skills"
                 isSelected={selectedIndex() < skills().length}
               >
@@ -456,11 +456,16 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                     <Show
                       when={!skillsLoading()}
                       fallback={
-                        <Skeleton.List label="Loading skills" count={3} />
+                        <Skeleton.List
+                          label={t('noteEditor.loadingSkills')}
+                          count={3}
+                        />
                       }
                     >
                       <div class="px-3.5 pb-2 text-xs text-ink-extra-muted">
-                        {searchTerm() ? 'No matching skills' : 'No skills yet'}
+                        {searchTerm()
+                          ? t('noteEditor.noMatchingSkills')
+                          : t('noteEditor.noSkills')}
                       </div>
                     </Show>
                   }
@@ -499,7 +504,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
               </ItemBin>
               <div class="mt-2 border-t border-edge pt-2">
                 <ItemBin
-                  label="Connections"
+                  label={t('noteEditor.connections')}
                   binType="connections"
                   isSelected={
                     selectedIndex() >= skills().length &&
@@ -513,17 +518,17 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                         when={!mcpsLoading() || mcpsError()}
                         fallback={
                           <Skeleton.List
-                            label="Loading connections"
+                            label={t('noteEditor.loadingConnections')}
                             count={2}
                           />
                         }
                       >
                         <div class="px-3.5 pb-2 text-xs text-ink-extra-muted">
                           {mcpsError()
-                            ? 'Could not load connections'
+                            ? t('noteEditor.connectionsFailed')
                             : searchTerm()
-                              ? 'No matching connections'
-                              : 'No connections yet'}
+                              ? t('noteEditor.noMatchingConnections')
+                              : t('noteEditor.noConnections')}
                         </div>
                       </Show>
                     }
@@ -548,7 +553,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
               <Show when={props.agentCommands}>
                 <div class="mt-2 border-t border-edge pt-2">
                   <ItemBin
-                    label="Pull requests"
+                    label={t('noteEditor.pullRequests')}
                     binType="pull-requests"
                     isSelected={
                       selectedIndex() >= pullRequestOffset() &&
@@ -565,15 +570,15 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                           }
                           fallback={
                             <Skeleton.List
-                              label="Loading pull requests"
+                              label={t('noteEditor.loadingPullRequests')}
                               count={2}
                             />
                           }
                         >
                           <div class="px-3.5 pb-2 text-xs text-ink-extra-muted">
                             {pullRequestQuery.error !== null
-                              ? 'Could not load pull requests'
-                              : 'No matching pull requests'}
+                              ? t('noteEditor.pullRequestsFailed')
+                              : t('noteEditor.noMatchingPullRequests')}
                           </div>
                         </Show>
                       }
@@ -599,7 +604,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                 </div>
                 <div class="mt-2 border-t border-edge pt-2">
                   <ItemBin
-                    label="Commands"
+                    label={t('noteEditor.commands')}
                     binType="commands"
                     isSelected={
                       selectedIndex() >= commandOffset() &&
@@ -611,8 +616,8 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                       fallback={
                         <div class="px-3.5 pb-2 text-xs text-ink-extra-muted">
                           {searchTerm()
-                            ? 'No matching commands'
-                            : 'No commands available'}
+                            ? t('noteEditor.noMatchingCommands')
+                            : t('noteEditor.noCommands')}
                         </div>
                       }
                     >
@@ -700,7 +705,7 @@ function SkillsMenuInner(props: SkillsMenuProps) {
                   <PlusIcon class="size-4 text-ink-muted" />
                 </div>
                 <span class="text-ink text-xs sm:text-sm font-medium">
-                  New skill
+                  {t('noteEditor.newSkill')}
                 </span>
               </div>
             </div>

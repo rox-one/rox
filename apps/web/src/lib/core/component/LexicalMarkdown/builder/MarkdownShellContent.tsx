@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Show } from 'solid-js';
 
 /** Fixed editor markup; Lexical owns the editable element's contents. */
@@ -18,7 +19,9 @@ export function MarkdownShellContent(props: {
         role="textbox"
         aria-multiline="true"
         aria-readonly={props.disabled}
-        aria-label={props.ariaLabel || props.placeholder || 'Message'}
+        aria-label={
+          props.ariaLabel || props.placeholder || t('noteEditor.message')
+        }
         spellcheck={props.spellcheck}
       />
       <Show when={props.showPlaceholder}>

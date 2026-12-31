@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { PasteNodeDecoratorProps } from '@rox-one/lexical-core';
 import { cn, Layer } from '@ui';
 import { createSignal, Show } from 'solid-js';
@@ -26,9 +27,9 @@ export function ReferencedText(props: PasteNodeDecoratorProps) {
         )}
       >
         <QuoteReplyPreview
-          label="Replying to"
+          label={t('noteEditor.replyingTo')}
           text={props.content}
-          ariaLabel={`Replying to: ${props.content}`}
+          ariaLabel={t('noteEditor.replyingToText', { text: props.content })}
           onClick={(event) => {
             // Native listener so stopPropagation beats the container's
             // `on:click`, which would otherwise refocus the editor and close
@@ -54,7 +55,7 @@ export function ReferencedText(props: PasteNodeDecoratorProps) {
       <PasteTextViewer
         open={open()}
         onOpenChange={setOpen}
-        title="Referenced text"
+        title={t('noteEditor.referencedText')}
         content={props.content}
         onCopy={node.copyText}
       />

@@ -120,8 +120,8 @@ export function MediaSelector(props: MediaSelectorProps) {
     // TODO bring up to menu best practices, ie. fully focusable menu items, etc.
     <Dropdown open={menuOpen()} onOpenChange={setMenuOpen}>
       <Dropdown.Trigger
-        aria-label="Insert Media File"
-        tooltip="Insert Media File"
+        aria-label={t('noteEditor.insertMedia')}
+        tooltip={t('noteEditor.insertMedia')}
         variant="ghost"
         size="icon-md"
         disabled={props?.buttonIsDisabled?.() ?? false}
@@ -158,7 +158,9 @@ export function MediaSelector(props: MediaSelectorProps) {
                   }}
                 >
                   <UploadSimple class="size-3.5 shrink-0" />
-                  <span class="text-sm font-medium">Upload file</span>
+                  <span class="text-sm font-medium">
+                    {t('noteEditor.uploadFile')}
+                  </span>
                 </div>
               </div>
               <div class="w-full max-h-80 overflow-y-auto overflow-x-hidden">
@@ -175,7 +177,7 @@ export function MediaSelector(props: MediaSelectorProps) {
                         />
                       }
                     >
-                      <div class="m-2">You haven't added any media yet!</div>
+                      <div class="m-2">{t('noteEditor.noMedia')}</div>
                     </Show>
                   }
                 >

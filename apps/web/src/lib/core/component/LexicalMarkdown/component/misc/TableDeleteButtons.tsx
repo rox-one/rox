@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ScopedPortal } from '@core/component/ScopedPortal';
 import TrashIcon from '@icon/system/regular/trash-simple.svg';
 import {
@@ -236,7 +237,7 @@ export function TableDeleteButtons() {
 
   return (
     <Show when={target()}>
-      {(t) => (
+      {(place) => (
         <ScopedPortal scope="split">
           {/* Same elevated surface as the other floating bars. */}
           <Layer depth={2}>
@@ -248,36 +249,36 @@ export function TableDeleteButtons() {
                   style={{
                     left:
                       h() === 'column'
-                        ? `${t().deleteColLeft}px`
-                        : `${t().tableLeft}px`,
+                        ? `${place().deleteColLeft}px`
+                        : `${place().tableLeft}px`,
                     width:
                       h() === 'column'
-                        ? `${t().deleteColRight - t().deleteColLeft}px`
-                        : `${t().tableRight - t().tableLeft}px`,
+                        ? `${place().deleteColRight - place().deleteColLeft}px`
+                        : `${place().tableRight - place().tableLeft}px`,
                     top:
                       h() === 'row'
-                        ? `${t().deleteRowTop}px`
-                        : `${t().tableTop}px`,
+                        ? `${place().deleteRowTop}px`
+                        : `${place().tableTop}px`,
                     height:
                       h() === 'row'
-                        ? `${t().deleteRowBottom - t().deleteRowTop}px`
-                        : `${t().tableBottom - t().tableTop}px`,
+                        ? `${place().deleteRowBottom - place().deleteRowTop}px`
+                        : `${place().tableBottom - place().tableTop}px`,
                   }}
                 />
               )}
             </Show>
-            <Show when={t().nearTop}>
+            <Show when={place().nearTop}>
               <button
                 type="button"
                 aria-label={
-                  t().selectedColumnCount > 1
-                    ? 'Delete selected columns'
-                    : 'Delete column'
+                  place().selectedColumnCount > 1
+                    ? t('noteEditor.deleteColumns')
+                    : t('noteEditor.deleteColumn')
                 }
                 class={BUTTON_CLASS}
                 style={{
-                  left: `${(t().cellLeft + t().cellRight) / 2}px`,
-                  top: `${Math.max(t().tableTop, 12)}px`,
+                  left: `${(place().cellLeft + place().cellRight) / 2}px`,
+                  top: `${Math.max(place().tableTop, 12)}px`,
                 }}
                 onPointerDown={(e) => e.preventDefault()}
                 onPointerEnter={() => setHovered('column')}
@@ -287,18 +288,18 @@ export function TableDeleteButtons() {
                 <TrashIcon class="size-3" />
               </button>
             </Show>
-            <Show when={t().nearLeft}>
+            <Show when={place().nearLeft}>
               <button
                 type="button"
                 aria-label={
-                  t().selectedRowCount > 1
-                    ? 'Delete selected rows'
-                    : 'Delete row'
+                  place().selectedRowCount > 1
+                    ? t('noteEditor.deleteRows')
+                    : t('noteEditor.deleteRow')
                 }
                 class={BUTTON_CLASS}
                 style={{
-                  left: `${t().tableLeft}px`,
-                  top: `${(t().cellTop + t().cellBottom) / 2}px`,
+                  left: `${place().tableLeft}px`,
+                  top: `${(place().cellTop + place().cellBottom) / 2}px`,
                 }}
                 onPointerDown={(e) => e.preventDefault()}
                 onPointerEnter={() => setHovered('row')}
@@ -308,14 +309,14 @@ export function TableDeleteButtons() {
                 <TrashIcon class="size-3" />
               </button>
             </Show>
-            <Show when={t().nearTop && t().nearLeft}>
+            <Show when={place().nearTop && place().nearLeft}>
               <button
                 type="button"
-                aria-label="Delete table"
+                aria-label={t('noteEditor.deleteTable')}
                 class={BUTTON_CLASS}
                 style={{
-                  left: `${t().tableLeft}px`,
-                  top: `${t().tableTop}px`,
+                  left: `${place().tableLeft}px`,
+                  top: `${place().tableTop}px`,
                 }}
                 onPointerDown={(e) => e.preventDefault()}
                 onPointerEnter={() => setHovered('table')}

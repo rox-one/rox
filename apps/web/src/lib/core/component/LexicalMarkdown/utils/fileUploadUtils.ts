@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { BlockName } from '@core/block';
 import { toast } from '@core/component/Toast/Toast';
 import {
@@ -60,7 +61,7 @@ async function processInlineMediaFiles(
         constrainedMediaDimensions
       );
       if (!res.success && editor.isEditable()) {
-        toast.failure('Invalid media attachment file(s)');
+        toast.failure(t('noteEditor.mediaInvalid'));
       }
     } else if (ext != null && VIDEO_EXTENSIONS.includes(ext)) {
       const res = await addMediaFromFile(
@@ -70,7 +71,7 @@ async function processInlineMediaFiles(
         constrainedMediaDimensions
       );
       if (!res.success && editor.isEditable()) {
-        toast.failure('Invalid media attachment file(s)');
+        toast.failure(t('noteEditor.mediaInvalid'));
       }
     }
   }
@@ -148,7 +149,7 @@ async function onFilesReady(
         const item = await documentUploadToItem(result);
         if (!editor.isEditable()) return;
         if (!item) {
-          toast.failure('Document upload failed or timed out');
+          toast.failure(t('noteEditor.documentUploadFailed'));
           Telemetry.error(new Error('Document upload failed or timed out'));
           continue;
         }
@@ -168,7 +169,7 @@ async function onFilesReady(
       const item = await documentUploadToItem(result);
       if (!editor.isEditable()) return;
       if (!item) {
-        toast.failure('Folder upload failed or timed out');
+        toast.failure(t('noteEditor.folderUploadFailed'));
         Telemetry.error(new Error('Folder upload failed or timed out'));
         continue;
       }

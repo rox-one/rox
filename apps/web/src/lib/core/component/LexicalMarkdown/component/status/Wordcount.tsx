@@ -1,3 +1,4 @@
+import { formatLocale } from '@app/lib/i18n';
 import {
   createContext,
   type JSX,
@@ -42,10 +43,15 @@ function Words(props: { class?: string }): JSX.Element {
     <span class={props.class}>
       <Show
         when={stats.selectedWords !== null}
-        fallback={<span>{stats.totalWords.toLocaleString()}</span>}
+        fallback={
+          <span>{stats.totalWords.toLocaleString(formatLocale())}</span>
+        }
       >
-        <span>{stats.selectedWords?.toLocaleString()}</span>
-        <span class="opacity-50"> / {stats.totalWords.toLocaleString()}</span>
+        <span>{stats.selectedWords?.toLocaleString(formatLocale())}</span>
+        <span class="opacity-50">
+          {' '}
+          / {stats.totalWords.toLocaleString(formatLocale())}
+        </span>
       </Show>
     </span>
   );
@@ -61,12 +67,14 @@ function Characters(props: { class?: string }): JSX.Element {
     <span class={props.class}>
       <Show
         when={stats.selectedCharacters !== null}
-        fallback={<span>{stats.totalCharacters.toLocaleString()}</span>}
+        fallback={
+          <span>{stats.totalCharacters.toLocaleString(formatLocale())}</span>
+        }
       >
-        <span>{stats.selectedCharacters?.toLocaleString()}</span>
+        <span>{stats.selectedCharacters?.toLocaleString(formatLocale())}</span>
         <span class="opacity-50">
           {' '}
-          / {stats.totalCharacters.toLocaleString()}
+          / {stats.totalCharacters.toLocaleString(formatLocale())}
         </span>
       </Show>
     </span>
@@ -81,7 +89,9 @@ function SimpleWordCount(props: { class?: string }): JSX.Element {
   const count = () =>
     stats.selectedWords !== null ? stats.selectedWords : stats.totalWords;
 
-  return <span class={props.class}>{count().toLocaleString()}</span>;
+  return (
+    <span class={props.class}>{count().toLocaleString(formatLocale())}</span>
+  );
 }
 
 /**
@@ -105,7 +115,9 @@ function SimpleCharacterCount(props: { class?: string }): JSX.Element {
       ? stats.selectedCharacters
       : stats.totalCharacters;
 
-  return <span class={props.class}>{count().toLocaleString()}</span>;
+  return (
+    <span class={props.class}>{count().toLocaleString(formatLocale())}</span>
+  );
 }
 
 /**

@@ -276,7 +276,7 @@ export default {
   boardUpload: 'Upload from this device',
   boardUploading: 'Uploading the image',
   boardUploadFailed: 'The image could not be uploaded',
-  boardFull: 'This board is full: {count} elements',
+  boardFull: 'This board is full: {{count}} elements',
   outlineActions: 'Block actions',
   outlineEdit: 'Edit text',
   outlineInsert: 'Add below',

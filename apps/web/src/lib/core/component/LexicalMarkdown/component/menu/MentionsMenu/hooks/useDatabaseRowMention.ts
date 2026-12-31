@@ -27,7 +27,7 @@ export function databaseRowMentionItems(
         id: row.id,
         tableId: row.tableId,
         databaseId: row.databaseId,
-        title: row.title || 'Untitled row',
+        title: row.title,
         tableName: row.tableName,
         databaseName: row.databaseName,
         databaseAppearance: row.databaseAppearance,

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { storageServiceClient } from '@service-storage/client';
 import {
   type QueryClient,
@@ -16,12 +17,12 @@ const OPENING = 'use when ';
  */
 export function skillDescriptionProblem(text: string): string | undefined {
   const trimmed = text.trim();
-  if (!trimmed) return 'Describe when to use the skill, starting "Use when".';
-  if (/[\r\n]/.test(trimmed)) return 'Keep the description to one line.';
+  if (!trimmed) return t('noteEditor.skillWhenEmpty');
+  if (/[\r\n]/.test(trimmed)) return t('noteEditor.skillWhenOneLine');
   if (trimmed.length > MAX_CHARS)
-    return `Keep the description to ${MAX_CHARS} characters or fewer.`;
+    return t('noteEditor.skillWhenTooLong', { count: MAX_CHARS });
   if (!trimmed.toLowerCase().startsWith(OPENING))
-    return 'Start the description with "Use when".';
+    return t('noteEditor.skillWhenOpening');
   return undefined;
 }
 

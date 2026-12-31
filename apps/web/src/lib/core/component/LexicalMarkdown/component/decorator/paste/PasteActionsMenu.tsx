@@ -34,17 +34,19 @@ export function PasteActionsMenu(props: {
               icon={<Copy class="size-4 shrink-0" />}
               onCopy={props.onCopy}
             >
-              <span class="flex-1 truncate">Copy</span>
+              <span class="flex-1 truncate">{t('noteEditor.copy')}</span>
             </Dropdown.CopyItem>
             <Dropdown.Item onSelect={props.onConvertToText}>
               <TextT class="size-4 shrink-0" />
-              <span class="flex-1 truncate">Convert to text</span>
+              <span class="flex-1 truncate">
+                {t('noteEditor.convertToText')}
+              </span>
             </Dropdown.Item>
           </Dropdown.Group>
           <Dropdown.Group>
             <Dropdown.Item onSelect={props.onDelete}>
               <TrashSimple class="size-4 shrink-0" />
-              <span class="flex-1 truncate">Delete</span>
+              <span class="flex-1 truncate">{t('noteEditor.delete')}</span>
             </Dropdown.Item>
           </Dropdown.Group>
         </Dropdown.Content>

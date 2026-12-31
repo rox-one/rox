@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isBotPrincipalId, ROX_AGENT_BOT_ID } from '@core/constant/macroAgent';
 import { usePropertyUserDisplay } from '@property/hooks/usePropertyUserDisplay';
 import { isAiPeer } from '@rox-one/collaboration/collab/ai-peer';
@@ -52,7 +53,8 @@ export function useAuthorName(
   return () => {
     const id = authorId();
     const onBehalfOf = aiAuthorOnBehalfOf(id);
-    if (onBehalfOf !== undefined) return `${humanName(onBehalfOf)} (AI)`;
+    if (onBehalfOf !== undefined)
+      return t('noteEditor.aiAuthor', { name: humanName(onBehalfOf) });
     if (isBotPrincipalId(id)) return bot.name();
     return humanName(id);
   };

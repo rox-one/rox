@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { createSizeBreakpoints } from '@app/util/create-size-breakpoints';
 import { CommentMargin } from '@block-md/comments/CommentMargin';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
@@ -253,7 +254,7 @@ export function Notebook(props: {
         hotkey: 'enter',
         scopeId: currentScopeId,
         hotkeyToken: TOKENS.block.focus,
-        description: 'Focus Title or Markdown Editor',
+        description: () => t('noteEditor.focusEditor'),
         keyDownHandler: (event) => {
           if (md.outlineOpen || ownsEnter(event?.target)) return false;
           const titleEditor = md.titleEditor;

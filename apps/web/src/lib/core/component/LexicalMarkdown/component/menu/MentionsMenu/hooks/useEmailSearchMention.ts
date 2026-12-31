@@ -3,6 +3,7 @@ import {
   soupInputFromQuery,
 } from '@app/features/next-soup/filters/filter-store';
 import { QUERY_FILTERS_BASE } from '@app/features/next-soup/filters/query-filters';
+import { t } from '@app/lib/i18n';
 import { type EntityItem, useQuickAccess } from '@core/context/quickAccess';
 import { createFreshSearch } from '@core/util/freshSort';
 import type { EmailEntity, WithSearch } from '@entity';
@@ -32,7 +33,7 @@ function emailEntityItem(email: EmailEntity): EntityItem {
     kind: 'entity',
     id: email.id,
     bucket: 'email',
-    searchText: email.name ?? 'No Subject',
+    searchText: email.name ?? t('noteEditor.noSubject'),
     sortTimestamp: email.updatedAt ? new Date(email.updatedAt).getTime() : 0,
     timestamps: {
       updatedAt: email.updatedAt ?? null,

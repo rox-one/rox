@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   systemTaskStatusId,
   type TaskStatus,
@@ -11,8 +12,8 @@ import {
  * unit-testable.
  */
 
-import type { TaskListViewSettings } from '@rox-one/lexical-core';
 import { PROPERTY_OPTION_IDS } from '@property/constants';
+import type { TaskListViewSettings } from '@rox-one/lexical-core';
 import { differenceInCalendarDays } from 'date-fns';
 import type { NodeKey } from 'lexical';
 
@@ -141,27 +142,57 @@ export const PRIORITY_OPTION_ID: Record<TaskPriorityBucket, string> = {
 };
 
 export const STATUS_LABELS: Record<TaskStatusBucket, string> = {
-  'not-started': 'Not started',
-  'in-progress': 'In progress',
-  'in-review': 'In review',
-  done: 'Done',
-  canceled: 'Canceled',
+  get 'not-started'() {
+    return t('noteEditor.notStarted');
+  },
+  get 'in-progress'() {
+    return t('noteEditor.inProgress');
+  },
+  get 'in-review'() {
+    return t('noteEditor.inReview');
+  },
+  get done() {
+    return t('noteEditor.done');
+  },
+  get canceled() {
+    return t('noteEditor.canceled');
+  },
 };
 
 export const PRIORITY_LABELS: Record<TaskPriorityBucket | 'none', string> = {
-  urgent: 'Urgent',
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low',
-  none: 'No priority',
+  get urgent() {
+    return t('noteEditor.urgent');
+  },
+  get high() {
+    return t('noteEditor.high');
+  },
+  get medium() {
+    return t('noteEditor.medium');
+  },
+  get low() {
+    return t('noteEditor.low');
+  },
+  get none() {
+    return t('noteEditor.noPriority');
+  },
 };
 
 export const DUE_LABELS: Record<TaskDueBucket | 'none', string> = {
-  overdue: 'Overdue',
-  today: 'Today',
-  week: 'This week',
-  later: 'Later',
-  none: 'No date',
+  get overdue() {
+    return t('noteEditor.overdue');
+  },
+  get today() {
+    return t('noteEditor.today');
+  },
+  get week() {
+    return t('noteEditor.thisWeek');
+  },
+  get later() {
+    return t('noteEditor.later');
+  },
+  get none() {
+    return t('noteEditor.noDate');
+  },
 };
 
 export const STATUS_ORDER: TaskStatusBucket[] = [

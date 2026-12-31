@@ -1,5 +1,6 @@
 import { useCalendarSearchUiFlag } from '@app/features/calendar/hooks/use-calendar-ui-flag';
 import { CALENDAR_ONLY_SEARCH_FILTERS } from '@app/features/calendar-view/calendar-only-search-filters';
+import { formatLocale } from '@app/lib/i18n';
 import type { CalendarEventEntity, EntityData, WithSearch } from '@entity';
 import { queryReadyGate } from '@queries/gate';
 import {
@@ -28,7 +29,7 @@ function calendarEventMentionWhen(
       `${(event.occurrenceKey ?? time.startDate).slice(0, 10)}T00:00:00Z`
     );
     if (Number.isNaN(date.getTime())) return;
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(formatLocale(), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -37,7 +38,7 @@ function calendarEventMentionWhen(
   }
   const start = new Date(event.occurrenceKey ?? time.startsAt);
   if (Number.isNaN(start.getTime())) return;
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(formatLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -60,7 +61,7 @@ export function calendarEventMentionItems(
       id: event.id,
       data: {
         eventId: event.id,
-        title: event.name || 'Untitled event',
+        title: event.name,
         occurrenceKey: event.isRecurring ? event.occurrenceKey : undefined,
         when: calendarEventMentionWhen(event),
       },

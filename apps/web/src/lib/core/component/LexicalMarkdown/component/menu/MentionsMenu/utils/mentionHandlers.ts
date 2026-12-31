@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import type { EntityItem } from '@core/context/quickAccess';
 import { recordMention } from '@core/signal/mention';
@@ -24,8 +25,8 @@ import {
 import type {
   BookingLinkMentionItem,
   CalendarEventMentionItem,
-  ExtensionMentionItem,
   DatabaseRowMentionItem,
+  ExtensionMentionItem,
   HandlerDependencies,
   MentionItem,
 } from '../../../../utils/mentionsUtils';
@@ -221,7 +222,7 @@ async function handleCalendarEventMention(
   const { eventId, title, occurrenceKey } = item.data;
   dependencies.editor.dispatchCommand(INSERT_DOCUMENT_MENTION_COMMAND, {
     documentId: eventId,
-    documentName: title,
+    documentName: title || 'Untitled event',
     blockName: 'calendar',
     blockParams: occurrenceKey ? { occurrenceKey } : undefined,
   });
@@ -279,8 +280,8 @@ async function handleRoutineMention(
   if (!shared) {
     if (pending)
       editor.dispatchCommand(REPLACE_AWAIT_NODE_COMMAND, { awaitId });
-    toast.failure('Could not share this routine', {
-      subtext: 'Please try again',
+    toast.failure(t('noteEditor.routineNotShared'), {
+      subtext: t('noteEditor.tryAgainLater'),
     });
     return;
   }

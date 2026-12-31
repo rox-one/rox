@@ -65,9 +65,7 @@ export class EditorConfigBuilder implements EditorBuilder {
     return this;
   }
   withTags(config: TagsOptions = {}): this {
-    this.state.tags = {
-      ...config,
-    };
+    this.state.tags = config;
     return this;
   }
 

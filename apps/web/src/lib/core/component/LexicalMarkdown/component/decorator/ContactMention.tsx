@@ -116,7 +116,7 @@ export function ContactMention(props: ContactMentionDecoratorProps) {
             <span class="min-w-0 truncate">{displayName()}</span>
           </span>
         </span>
-        <MentionTooltip show={isSelectedAsNode()} text="Open" />
+        <MentionTooltip show={isSelectedAsNode()} text={t('noteEditor.open')} />
       </span>
 
       <Show when={popupOpen() && !isTouchDevice()}>

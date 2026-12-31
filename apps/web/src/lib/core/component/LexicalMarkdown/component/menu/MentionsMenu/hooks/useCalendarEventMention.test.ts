@@ -57,7 +57,7 @@ it('offers each event once, pinned to its occurrence only when it repeats', () =
   ]);
   expect(items[0].data.occurrenceKey).toBe('2026-10-27T13:00:00Z');
   expect(items[1].data.occurrenceKey).toBeUndefined();
-  expect(items[2].data.title).toBe('Untitled event');
+  expect(items[2].data.title).toBe('');
   expect(items[0].data.when).toBeTruthy();
 });
 

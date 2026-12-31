@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setInterfaceLanguage } from '@app/lib/i18n';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -21,6 +22,8 @@ vi.mock('@graphql-cache/session-generation', () => ({
 }));
 
 import { createDocumentWithTags } from './create-document-with-tags';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 beforeEach(() => {
   vi.resetAllMocks();

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { BlockAlias, BlockName } from '@core/block';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import type { EntityItem } from '@core/context/quickAccess';
@@ -51,16 +52,20 @@ export function getMentionItemName(item: MentionItem): string {
       return item.data.displayText;
     case 'agentSession':
       return [
-        item.data.name || 'Agent session',
+        item.data.name || t('noteEditor.agentSession'),
         item.data.bot?.name ? `@${item.data.bot.name}` : undefined,
       ]
         .filter(Boolean)
         .join(' ');
     case 'bookingLink':
-    case 'calendarEvent':
       return item.data.title;
+    case 'calendarEvent':
+      return item.data.title || t('noteEditor.untitledEvent');
     case 'entity':
-      return item.data.name ?? (item.bucket === 'email' ? 'No Subject' : '');
+      return (
+        item.data.name ??
+        (item.bucket === 'email' ? t('noteEditor.noSubject') : '')
+      );
     case 'externalChat':
     case 'routine':
     case 'pipeline':
@@ -68,6 +73,6 @@ export function getMentionItemName(item: MentionItem): string {
     case 'extension':
       return item.data.label;
     case 'databaseRow':
-      return item.data.title || 'Untitled row';
+      return item.data.title || t('noteEditor.untitledRow');
   }
 }

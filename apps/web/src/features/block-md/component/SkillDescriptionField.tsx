@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   skillDescriptionProblem,
   useSetSkillDescription,
@@ -7,10 +8,6 @@ import { Input } from '@ui';
 import { createEffect, createSignal, Show } from 'solid-js';
 import { useMarkdownDocument } from '../context/markdown-document-context';
 import { EditorSystemMessage } from './EditorSystemMessage';
-
-/** Placeholder shared with the skill composer. */
-export const SKILL_DESCRIPTION_PLACEHOLDER =
-  'Use when … ; not … — agents load this skill for requests it describes';
 
 /**
  * When to use a skill, edited in place under its title. Agents load the skill
@@ -45,9 +42,9 @@ export function SkillDescriptionField() {
         variant="bare"
         size="sm"
         class="px-0 text-sm text-ink-muted"
-        aria-label="When to use this skill"
+        aria-label={t('noteEditor.skillWhen')}
         aria-invalid={problem() ? true : undefined}
-        placeholder={SKILL_DESCRIPTION_PLACEHOLDER}
+        placeholder={t('noteEditor.skillWhenPlaceholder')}
         maxLength={300}
         value={draft()}
         disabled={!permissions.canEdit() || query.isPending}

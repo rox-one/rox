@@ -1,9 +1,10 @@
+import { t } from '@app/lib/i18n';
 import type { PortalScope } from '@core/component/ScopedPortal';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import type { ChannelWithParticipants } from '@core/user';
 import { onElementConnect } from '@core/util/onElementConnect';
-import type { EditorType } from '@rox-one/lexical-core';
 import type { HistoryItem } from '@queries/history/types';
+import type { EditorType } from '@rox-one/lexical-core';
 import { isIOS } from '@solid-primitives/platform';
 import { cn } from '@ui';
 import {
@@ -435,7 +436,7 @@ export function MarkdownTextarea(props: MarkdownTextareaProps) {
           role="textbox"
           aria-multiline="true"
           aria-readonly={!props.editable()}
-          aria-label={props.placeholder || 'Message'}
+          aria-label={props.placeholder || t('noteEditor.message')}
         />
 
         <DecoratorRenderer editor={editor} />

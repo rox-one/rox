@@ -12,11 +12,11 @@ import { openInNewSplitForMention } from '@core/util/openInNewSplit';
 import { useNativeSplitNavigationHandler } from '@core/util/useSplitNavigationHandler';
 import EyeSlashDuo from '@icon/system/regular/eye-slash.svg';
 import TrashSimple from '@icon/system/regular/trash-simple.svg';
+import { isAccessiblePreviewItem, useItemPreview } from '@queries/preview';
 import {
   $isSnapshotNode,
   type SnapshotDecoratorProps,
 } from '@rox-one/lexical-core';
-import { isAccessiblePreviewItem, useItemPreview } from '@queries/preview';
 import { blockNameToItemType } from '@service-storage/client';
 import { createCallback } from '@solid-primitives/rootless';
 import { Skeleton } from '@ui';
@@ -128,17 +128,27 @@ function SnapshotInner(props: SnapshotDecoratorProps) {
               size="fill"
             />
           }
-          text={props.documentName || 'Untitled'}
+          text={props.documentName || t('noteEditor.untitled')}
         />
       );
     }
 
     if (i.access === 'no_access') {
-      return <MentionContainer icon={<EyeSlashDuo />} text="No Access" />;
+      return (
+        <MentionContainer
+          icon={<EyeSlashDuo />}
+          text={t('noteEditor.noAccess')}
+        />
+      );
     }
 
     if (i.access === 'does_not_exist') {
-      return <MentionContainer icon={<TrashSimple />} text="Deleted" />;
+      return (
+        <MentionContainer
+          icon={<TrashSimple />}
+          text={t('noteEditor.deleted')}
+        />
+      );
     }
 
     return (
@@ -149,7 +159,7 @@ function SnapshotInner(props: SnapshotDecoratorProps) {
             size="fill"
           />
         }
-        text={props.documentName || 'Untitled'}
+        text={props.documentName || t('noteEditor.untitled')}
       />
     );
   };
@@ -170,7 +180,10 @@ function SnapshotInner(props: SnapshotDecoratorProps) {
           >
             {renderContent()}
           </span>
-          <MentionTooltip show={isSelectedAsNode()} text="Open" />
+          <MentionTooltip
+            show={isSelectedAsNode()}
+            text={t('noteEditor.open')}
+          />
         </span>
       }
       content={

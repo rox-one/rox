@@ -1,11 +1,12 @@
 import { initialTaskPinDefinitionIds } from '@app/features/task-composer/property-defaults';
 import { captureTemplate } from '@app/features/templates/core/contents';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import { usePropertySelection } from '@property/hooks/usePropertySelection';
 import { toPropertyDefinitionDomain } from '@property/utils/transforms';
 import { createRoot, createSignal } from 'solid-js';
 import { unwrap } from 'solid-js/store';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({
   create: vi.fn(),
@@ -133,6 +134,8 @@ import {
   taskComposerWritableDefinitions,
   withoutTaskComposerTags,
 } from './taskComposerProperties';
+
+beforeAll(() => setInterfaceLanguage('en'));
 
 function definition(
   id: string,
