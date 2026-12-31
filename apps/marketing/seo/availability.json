@@ -2,6 +2,7 @@
 	"installers": ["/download/mac", "/download/windows"],
 	"appInstallers": [],
 	"phoneApps": [],
+	"codeAgents": false,
 	"mcp": false,
 	"roxd": false,
 	"trustCenter": false,
@@ -12,5 +13,6 @@
 	"billing": false,
 	"roxMail": true,
 	"callNotes": false,
+	"callTranscript": true,
 	"routineRuns": false
 }

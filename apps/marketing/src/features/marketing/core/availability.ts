@@ -10,6 +10,8 @@ export const OPEN: {
   installers: readonly string[];
   /** Store apps published as Rox: `ios`, `android`. */
   phoneApps: readonly string[];
+  /** Agents write code: they push to GitHub, and Cursor's run from Rox. */
+  codeAgents: boolean;
   /** The public MCP server answers at its address. */
   mcp: boolean;
   /** RoxD has a release to install. */
@@ -30,6 +32,8 @@ export const OPEN: {
   roxMail: boolean;
   /** Calls get a live transcript, and a summary of what was said after. */
   callNotes: boolean;
+  /** The words of a call, with names and times, stay on its page afterwards. */
+  callTranscript: boolean;
   /** Every account gets 10,000 routine runs a month, on the Free plan too. */
   routineRuns: boolean;
 } = availability;

@@ -157,6 +157,7 @@ const SOON = 'Скоро';
 
 /** The same on every plan, once it works in the hosted app. */
 const CALL_NOTES: PlanValue = OPEN.callNotes || SOON;
+const CALL_TEXT: PlanValue = OPEN.callNotes || OPEN.callTranscript || SOON;
 const ROUTINE_RUNS: PlanValue = OPEN.routineRuns ? '10 000' : SOON;
 
 /** Every account gets the same quota: `PERSONAL_QUOTA_BYTES` on the server. */
@@ -333,8 +334,16 @@ export const PLAN_CATALOG: PlanCatalog<PlanId> = {
         limitRow('storage', 'Место на Диске'),
         row('calls', 'Звонки, гости по ссылке', true, true, true, true),
         row(
+          'callTranscript',
+          'Расшифровка после звонка',
+          CALL_TEXT,
+          CALL_TEXT,
+          CALL_TEXT,
+          CALL_TEXT
+        ),
+        row(
           'callNotes',
-          'Расшифровка и итоги звонков',
+          'Итоги звонков',
           CALL_NOTES,
           CALL_NOTES,
           CALL_NOTES,
