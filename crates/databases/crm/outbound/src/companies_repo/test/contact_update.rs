@@ -195,16 +195,7 @@ async fn edits_enforce_team_visibility_without_requiring_consent(
         service.set_contact_email(&owner, "invalid").await,
         Err(CrmError::InvalidRequest(_))
     ));
-    // The retired flag stays false; ordinary manual edits still work without
-    // an email link or contribution consent.
-    assert!(
-        !sqlx::query_scalar!(
-            "SELECT crm_enabled FROM team_crm_settings WHERE team_id = $1",
-            team
-        )
-        .fetch_one(&pool)
-        .await?
-    );
+    // Ordinary manual edits work without an email link or contribution consent.
     let unchanged = service.set_contact_company(&owner, company).await?;
     assert_eq!(unchanged.company_id, Some(company));
     assert!(unchanged.hidden);

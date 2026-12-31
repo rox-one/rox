@@ -64,12 +64,6 @@ impl RoxAuthorizationService for Authorization {
         Ok(Some(self.authorize("session").await?))
     }
 }
-struct Disabled;
-impl Availability for Disabled {
-    fn require_provider(&self) -> Result<(), Error> {
-        Err(Error::Unavailable)
-    }
-}
 // Human routes must answer without the flag transport: a load here fails the test.
 struct NoFlagEvaluation;
 impl feature_flags_core::FeatureFlags for NoFlagEvaluation {

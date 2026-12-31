@@ -101,13 +101,13 @@ use {
 };
 
 #[tokio::test]
-async fn writes_require_an_explicit_enabled_flag_and_fail_closed() {
+async fn writes_are_available_unless_the_flag_is_off() {
     let user = RoxUserIdStr::parse_from_str("macro|user@example.com")
         .unwrap()
         .into_owned();
     for (result, expected) in [
-        (Ok(FlagSnapshot::default()), false),
-        (Err("flag evaluation unavailable".into()), false),
+        (Ok(FlagSnapshot::default()), true),
+        (Err("flag evaluation unavailable".into()), true),
         (
             Ok(FlagSnapshot::new([(
                 ENABLE_CRM_THREAD_EXCLUSIONS.into(),

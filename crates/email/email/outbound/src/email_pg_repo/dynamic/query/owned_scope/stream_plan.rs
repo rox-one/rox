@@ -155,9 +155,10 @@ async fn owned_sparse_thread_fetches_do_not_scan_the_mailbox(pool: PgPool) -> an
 
 fn thread_rows_touched(plan: &serde_json::Value) -> u64 {
     let own = if plan["Relation Name"] == "email_threads" {
-        (plan["Actual Rows"].as_u64().unwrap_or(0)
-            + plan["Rows Removed by Filter"].as_u64().unwrap_or(0))
-            * plan["Actual Loops"].as_u64().unwrap_or(0)
+        ((plan["Actual Rows"].as_f64().unwrap()
+            + plan["Rows Removed by Filter"].as_f64().unwrap_or(0.0))
+            * plan["Actual Loops"].as_f64().unwrap())
+        .round() as u64
     } else {
         0
     };

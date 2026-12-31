@@ -116,22 +116,28 @@ async fn admins_hear_only_catalog_voices_billed_to_their_team() {
 }
 
 #[tokio::test]
-async fn voices_stay_closed_without_the_rollout() {
-    for flags in [None, Some(Flags(false))] {
-        let voices = Voices::new(Provider::default(), flags, Creators);
+async fn voices_stay_closed_when_the_rollout_is_off() {
+    let voices = Voices::new(Provider::default(), Some(Flags(false)), Creators);
 
-        assert!(matches!(
-            voices.catalog(receipt()).await,
-            Err(TeamAgentError::NotEnabled)
-        ));
-        assert!(matches!(
-            voices
-                .sample(receipt(), &VoiceModel::parse("aura-2-thalia-en").unwrap())
-                .await,
-            Err(TeamAgentError::NotEnabled)
-        ));
-        assert!(voices.provider.samples.lock().unwrap().is_empty());
-    }
+    assert!(matches!(
+        voices.catalog(receipt()).await,
+        Err(TeamAgentError::NotEnabled)
+    ));
+    assert!(matches!(
+        voices
+            .sample(receipt(), &VoiceModel::parse("aura-2-thalia-en").unwrap())
+            .await,
+        Err(TeamAgentError::NotEnabled)
+    ));
+    assert!(voices.provider.samples.lock().unwrap().is_empty());
+}
+
+/// Agent teammates are a product capability: an app with no flag provider has them.
+#[tokio::test]
+async fn voices_are_open_without_a_flag_provider() {
+    let voices = Voices::new(Provider::default(), None::<Flags>, Creators);
+
+    assert!(voices.catalog(receipt()).await.is_ok());
 }
 
 /// An agent hears the catalog's voices to choose its own, billed to its

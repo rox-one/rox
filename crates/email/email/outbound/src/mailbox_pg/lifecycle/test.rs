@@ -1824,9 +1824,10 @@ fn uses_index(plan: &serde_json::Value, name: &str) -> bool {
 
 fn outbox_rows_touched(plan: &serde_json::Value) -> u64 {
     let own = if plan["Relation Name"] == "email_mailbox_lifecycle_outbox" {
-        (plan["Actual Rows"].as_u64().unwrap_or(0)
-            + plan["Rows Removed by Filter"].as_u64().unwrap_or(0))
-            * plan["Actual Loops"].as_u64().unwrap_or(0)
+        ((plan["Actual Rows"].as_f64().unwrap()
+            + plan["Rows Removed by Filter"].as_f64().unwrap_or(0.0))
+            * plan["Actual Loops"].as_f64().unwrap())
+        .round() as u64
     } else {
         0
     };

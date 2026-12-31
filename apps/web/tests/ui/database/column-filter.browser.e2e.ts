@@ -112,6 +112,10 @@ test('an Or filter stays whole and the column narrows it', async ({
       ],
     });
   await page.keyboard.press('Escape');
+  // The closed menu hands the focus back; Clear is focused only after that.
+  await expect(
+    panel.getByRole('button', { name: 'Filter value' })
+  ).toBeFocused();
 
   // Owner's condition sits in the group, which the toolbar's Filter edits.
   await expect(

@@ -9,7 +9,9 @@ use std::borrow::Cow;
 /// CI clones every test database from a `template1` that already holds the roxdb
 /// schema (`just setup_test_template`). These tests build their own schema, so they
 /// start from an empty `public` schema.
-const EMPTY_PUBLIC_SCHEMA: &str = "DROP SCHEMA public CASCADE; CREATE SCHEMA public;";
+// `DISCARD TEMP` drops the temporary functions some migrations leave on their
+// connection, which a second run on it would collide with.
+const EMPTY_PUBLIC_SCHEMA: &str = "DROP SCHEMA public CASCADE; CREATE SCHEMA public; DISCARD TEMP;";
 
 const SCHEMA_DROP_VERSION: i64 = 20261002150422;
 const EMAIL_DELIVERY_VERSION: i64 = 20261015141405;

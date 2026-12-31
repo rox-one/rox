@@ -259,6 +259,7 @@ async fn imports_progress_with_only_a_lease_and_one_query_connection(pool: PgPoo
 /// 20261116193746 widens the format check NOT VALID for `bitwarden_zip`,
 /// 20261116193752 validates it.
 const WIDEN_FORMAT_CHECK: i64 = 20261116193746;
+const VALIDATE_FORMAT_CHECK: i64 = 20261116193752;
 
 async fn insert_activity(pool: &PgPool, team: Uuid, format: &str) -> Result<(), sqlx::Error> {
     sqlx::query!(
@@ -286,17 +287,22 @@ async fn format_check_widening_keeps_old_rows_valid_and_migrates_up_down_up(pool
         .execute(&pool)
         .await
         .unwrap();
-    let before_widening = sqlx::migrate::Migrator {
+    let migrations_before = |end: i64| sqlx::migrate::Migrator {
         migrations: std::borrow::Cow::Owned(
             ROX_DB_MIGRATIONS
                 .iter()
-                .filter(|migration| migration.version < WIDEN_FORMAT_CHECK)
+                .filter(|migration| migration.version < end)
                 .cloned()
                 .collect(),
         ),
         ..sqlx::migrate::Migrator::DEFAULT
     };
-    before_widening.run(&pool).await.unwrap();
+    migrations_before(WIDEN_FORMAT_CHECK)
+        .run(&pool)
+        .await
+        .unwrap();
+    // Ends with the validation, so the way down undoes nothing else.
+    let with_widening = migrations_before(VALIDATE_FORMAT_CHECK + 1);
     let user = Uuid::now_v7();
     sqlx::query!("INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES ($1, 'owner', 'owner@example.com', 'owner')", user)
         .execute(&pool).await.unwrap();
@@ -312,7 +318,7 @@ async fn format_check_widening_keeps_old_rows_valid_and_migrates_up_down_up(pool
         .unwrap();
     assert!(insert_activity(&pool, team, "bitwarden_zip").await.is_err());
 
-    ROX_DB_MIGRATIONS.run(&pool).await.unwrap();
+    with_widening.run(&pool).await.unwrap();
     assert!(format_check_validated(&pool).await);
     insert_activity(&pool, team, "bitwarden_zip").await.unwrap();
     insert_activity(&pool, team, "one_password_pux")
@@ -321,7 +327,7 @@ async fn format_check_widening_keeps_old_rows_valid_and_migrates_up_down_up(pool
     assert!(insert_activity(&pool, team, "lastpass").await.is_err());
 
     // Down keeps the rows written meanwhile and checks only new ones.
-    ROX_DB_MIGRATIONS
+    with_widening
         .undo(&pool, WIDEN_FORMAT_CHECK - 1)
         .await
         .unwrap();

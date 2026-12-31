@@ -1,5 +1,4 @@
 use super::*;
-use crate::testing::RecordingRealtime;
 use serde_json::json;
 
 /// The frames of a client setting processing to `value`.

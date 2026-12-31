@@ -1,10 +1,9 @@
 use super::*;
+use crate::support;
 use import_tracker_core::model::ForbiddenReason;
 use integrations_core::models::ApiResponse;
 use serde_json::json;
 use {integration_catalog::fake::FakeConnection, integration_catalog::fake::FakeConnectors};
-#[path = "../../../test_support.rs"]
-mod support;
 
 fn linear() -> &'static str {
     "linear"

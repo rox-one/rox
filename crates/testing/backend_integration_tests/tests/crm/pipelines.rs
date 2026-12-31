@@ -809,15 +809,6 @@ async fn trash_lists_the_owners_trashed_pipelines_newest_first(pool: PgPool) {
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn pipeline_storage_is_available_without_email_consent(pool: PgPool) {
     let (s, _, _, team, _) = fixture(&pool).await;
-    assert!(
-        !sqlx::query_scalar!(
-            "SELECT crm_enabled FROM team_crm_settings WHERE team_id=$1",
-            team
-        )
-        .fetch_one(&pool)
-        .await
-        .unwrap()
-    );
     let result = s
         .create(
             team_receipt(team, OWNER),

@@ -10,6 +10,9 @@ export default defineConfig({
   testMatch: '*.browser.e2e.ts',
   outputDir: `${directory}/test-results`,
   timeout: 60_000,
+  // Google sign-up and inbox OAuth leave the page, and each return loads the
+  // unbundled app again, which takes over 5 s on a shared CI machine.
+  expect: { timeout: 20_000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.PLAYWRIGHT_JUNIT_DIR

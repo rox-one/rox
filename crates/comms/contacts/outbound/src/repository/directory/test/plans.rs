@@ -191,23 +191,23 @@ async fn all_visible(pool: &PgPool) {
         .execute(&mut *connection)
         .await
         .unwrap();
-    let tables = SCANNED_TABLES.map(str::to_owned);
-    let unmarked = sqlx::query_scalar!(
-        r#"SELECT coalesce(json_agg(json_build_object(
-               'table', relname, 'pages', relpages, 'visible', relallvisible)), '[]')::text
-               AS "unmarked!"
-           FROM pg_class
-           WHERE relname = ANY($1) AND relpages <> relallvisible"#,
-        &tables[..]
-    )
-    .fetch_one(&mut *connection)
-    .await
-    .unwrap();
-    assert_eq!(
-        unmarked, "[]",
-        "COPY FREEZE left seeded pages out of the visibility map, so index-only \
-         scans would fetch heap tuples and overrun the block budgets"
-    );
+    // Since Postgres 16 a bulk COPY extends the table by several pages at once
+    // and may leave the last ones empty and unmarked. No row, so no scan, is on them.
+    for table in SCANNED_TABLES {
+        let (filled, visible): (i64, i64) = sqlx::query_as(&format!(
+            "SELECT (SELECT count(DISTINCT (ctid::text::point)[0]) FROM {table}),
+                    relallvisible::bigint
+             FROM pg_class WHERE oid = '{table}'::regclass"
+        ))
+        .fetch_one(&mut *connection)
+        .await
+        .unwrap();
+        assert_eq!(
+            visible, filled,
+            "COPY FREEZE left seeded pages of {table} out of the visibility map, so \
+             index-only scans would fetch heap tuples and overrun the block budgets"
+        );
+    }
 }
 
 async fn hosted_planner(connection: &mut PgConnection) {

@@ -62,8 +62,8 @@ pub struct Voices<Provider, Flags, Creators> {
 }
 
 impl<Provider, Flags, Creators> Voices<Provider, Flags, Creators> {
-    /// Without `flags`, discovery stays off. `creators` answers whose
-    /// rollout an agent follows.
+    /// Without `flags`, discovery is open: only a `false` answer closes it.
+    /// `creators` answers whose rollout an agent follows.
     pub fn new(provider: Provider, flags: Option<Flags>, creators: Creators) -> Self {
         Self {
             provider,
