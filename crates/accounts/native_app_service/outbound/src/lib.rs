@@ -151,7 +151,7 @@ impl GetJsBundleManifest for DefaultBundleFetcher {
             return Ok(cached_signature);
         }
 
-        let signature = async move {
+        let signature: BundleArchiveSignature = async move {
             let url = self.base_url.join(BUNDLE_SIGNATURE_FILE_NAME)?;
             let response = reqwest::get(url).await?.error_for_status()?.text().await?;
             Result::<_, Report>::Ok(serde_json::from_str(&response)?)

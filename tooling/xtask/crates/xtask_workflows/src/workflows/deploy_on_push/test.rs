@@ -38,9 +38,8 @@ fn every_web_deploy_signs_before_publication() -> Result<()> {
     for (environment, yaml, web_job) in [
         (
             "dev",
-            crate::workflows::render_gh_workflow(
-                crate::workflows::deploy_web_app::deploy_web_app,
-            )()?,
+            crate::workflows::render_gh_workflow(crate::workflows::deploy_web_app::deploy_web_app)(
+            )?,
             "deploy",
         ),
         (
@@ -54,12 +53,17 @@ fn every_web_deploy_signs_before_publication() -> Result<()> {
         let workflow: serde_yaml::Value = serde_yaml::from_str(&yaml)?;
         let job = &workflow["jobs"][web_job];
         let serialized = serde_yaml::to_string(job)?;
-        assert!(serialized.contains("sign-bundle-archive.sh dist"), "{environment}");
+        assert!(
+            serialized.contains("sign-bundle-archive.sh dist"),
+            "{environment}"
+        );
         assert!(
             serialized.contains("secrets.MACOS_RELEASE_DOPPLER_TOKEN"),
             "{environment}"
         );
-        let sign = serialized.find("sign-bundle-archive.sh").expect("sign step");
+        let sign = serialized
+            .find("sign-bundle-archive.sh")
+            .expect("sign step");
         let publish = serialized
             .find("pulumi/actions")
             .expect("Pulumi publication step");

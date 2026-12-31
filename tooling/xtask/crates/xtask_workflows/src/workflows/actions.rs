@@ -5174,7 +5174,7 @@ impl CallDeployWebApp {
         Self(self.0.add_secret("POSTHOG_API_KEY", value))
     }
 
-    /// Passes the secret `MACOS_RELEASE_DOPPLER_TOKEN` used to sign native bundles.
+    /// Passes the secret `MACOS_RELEASE_DOPPLER_TOKEN`.
     pub fn secret_macos_release_doppler_token(self, value: impl ToString) -> Self {
         Self(self.0.add_secret("MACOS_RELEASE_DOPPLER_TOKEN", value))
     }

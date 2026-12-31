@@ -1,8 +1,7 @@
 use crate::{
     models::{
-        AllTargets, BundleAction, BundleClear, BundleNativeUpdateRequired, BundlePolicyAction,
-        BundleUpdate, BundleUpdatePolicy, BundleUpdateRequest, PlatformData, PlatformVerifier,
-        UpdateErr,
+        BundleAction, BundleClear, BundleNativeUpdateRequired, BundlePolicyAction, BundleUpdate,
+        BundleUpdatePolicy, BundleUpdateRequest, PlatformData, PlatformVerifier, UpdateErr,
     },
     ports::{GetJsBundleManifest, NativeAppService},
 };
