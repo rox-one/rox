@@ -49,10 +49,10 @@ impl PgGuests {
             .max_connections(CLAIM_CONNECTIONS)
             .acquire_timeout(CLAIM_ACQUIRE_TIMEOUT)
             .connect_lazy_with(
-                pool.connect_options().as_ref().clone().options([(
-                    "statement_timeout",
-                    claim_statement_timeout.as_str(),
-                )]),
+                pool.connect_options()
+                    .as_ref()
+                    .clone()
+                    .options([("statement_timeout", claim_statement_timeout.as_str())]),
             );
         let statement_timeout = format!("{}ms", RENEWAL_TIMEOUT.as_millis());
         let renewal_pool = PgPoolOptions::new()

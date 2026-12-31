@@ -534,9 +534,9 @@ where
         listener,
         app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
-        .with_graceful_shutdown(shutdown)
-        .await
-        .context("agent harness service http failed")
+    .with_graceful_shutdown(shutdown)
+    .await
+    .context("agent harness service http failed")
 }
 
 fn api_router<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes>(

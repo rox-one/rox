@@ -999,6 +999,39 @@ async fn rotating_sources_and_computers_cannot_bypass_the_global_claim_limit() {
     assert_eq!(*served.claims.lock().unwrap(), 2);
 }
 
+/// One noisy source uses up its own budget, never everyone's.
+#[tokio::test]
+async fn a_refused_source_leaves_the_global_budget_to_others() {
+    let limits = ClaimLimits {
+        limiter: Arc::new(FakeClaimLimits::default()),
+        source: TokenBucketConfig {
+            capacity: 1,
+            refill_interval: Duration::from_secs(60),
+        },
+        global: TokenBucketConfig {
+            capacity: 2,
+            refill_interval: Duration::from_secs(60),
+        },
+    };
+    let noisy = std::net::IpAddr::from([203, 0, 113, 10]);
+    let other = std::net::IpAddr::from([203, 0, 113, 11]);
+
+    assert!(matches!(
+        limits.admit(noisy).await.unwrap(),
+        DialAdmission::Admitted
+    ));
+    for _ in 0..5 {
+        assert!(matches!(
+            limits.admit(noisy).await.unwrap(),
+            DialAdmission::Refused { .. }
+        ));
+    }
+    assert!(matches!(
+        limits.admit(other).await.unwrap(),
+        DialAdmission::Admitted
+    ));
+}
+
 #[tokio::test]
 async fn a_claim_limiter_failure_never_reaches_the_guest_store() {
     let served = serve(ClaimVerdict::Granted).await;

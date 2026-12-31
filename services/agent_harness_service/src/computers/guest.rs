@@ -163,26 +163,22 @@ impl<Limit: TokenBucketPort> ClaimLimits<Limit> {
     ) -> Result<DialAdmission, rootcause::Report> {
         match self.limiter.take(key, config).await? {
             TokenBucketResult::Taken { .. } => Ok(DialAdmission::Admitted),
-            TokenBucketResult::Empty { retry_after } => {
-                Ok(DialAdmission::Refused { retry_after })
-            }
+            TokenBucketResult::Empty { retry_after } => Ok(DialAdmission::Refused { retry_after }),
         }
     }
 
     async fn admit(&self, source: std::net::IpAddr) -> Result<DialAdmission, rootcause::Report> {
-        // Spend the fixed global key first, so rotating source addresses cannot
-        // create source-key state after global capacity is exhausted.
-        let global_key = RateLimitKey::from_str_hashed(&"guest-claim-global");
-        if let refused @ DialAdmission::Refused { .. } =
-            self.take(global_key, self.global).await?
-        {
-            return Ok(refused);
-        }
-
+        // The source's own budget goes first: a source over it is refused
+        // without spending what every other computer's claim shares.
         let source_key = RateLimitKey::builder(&"guest-claim-source")
             .append(&source)
             .finish();
-        self.take(source_key, self.source).await
+        if let refused @ DialAdmission::Refused { .. } = self.take(source_key, self.source).await? {
+            return Ok(refused);
+        }
+
+        let global_key = RateLimitKey::from_str_hashed(&"guest-claim-global");
+        self.take(global_key, self.global).await
     }
 }
 
