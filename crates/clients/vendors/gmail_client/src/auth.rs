@@ -57,7 +57,7 @@ fn parse_cache_max_age(cache_control: &str) -> Option<u64> {
     })
 }
 
-pub(crate) fn verify_google_jwt(
+fn verify_google_jwt(
     client: &GmailClient,
     token: &str,
     public_keys: KeyMap,
@@ -93,6 +93,28 @@ pub(crate) fn verify_google_jwt(
             jsonwebtoken::errors::ErrorKind::InvalidIssuer => JwtVerificationError::InvalidIssuer,
             _ => JwtVerificationError::ValidationError(error.into()),
         })
+}
+
+pub(crate) fn verify_google_push_jwt(
+    client: &GmailClient,
+    token: &str,
+    public_keys: KeyMap,
+    expected_service_account_email: &str,
+) -> Result<GoogleJwtClaims, JwtVerificationError> {
+    let claims = verify_google_jwt(client, token, public_keys)?;
+
+    verify_google_push_principal(claims, expected_service_account_email)
+}
+
+fn verify_google_push_principal(
+    claims: GoogleJwtClaims,
+    expected_service_account_email: &str,
+) -> Result<GoogleJwtClaims, JwtVerificationError> {
+    if !claims.email_verified || claims.email != expected_service_account_email {
+        return Err(JwtVerificationError::InvalidPrincipal);
+    }
+
+    Ok(claims)
 }
 
 #[cfg(test)]

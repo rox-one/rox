@@ -47,7 +47,7 @@ pub(crate) fn sanitize_error_body(body: &str) -> String {
     format!("{}… (truncated)", &trimmed[..truncate_at])
 }
 
-use crate::auth::{fetch_google_public_keys, verify_google_jwt};
+use crate::auth::{fetch_google_public_keys, verify_google_push_jwt};
 use crate::contacts::get_self_connection;
 use crate::messages::{get_message, get_message_label_ids, list_messages, list_messages_since};
 use crate::threads::get_thread;
@@ -239,15 +239,24 @@ impl GmailClient {
         fetch_google_public_keys(self).await
     }
 
-    /// Verifies a Google JWT token against the provided public keys
-    /// Validates the token's signature, issuer, audience, and expiration time
-    #[tracing::instrument(skip(self, token, public_keys), err)]
+    /// Verifies a Gmail push JWT against the provided public keys and the exact
+    /// service-account email authorized to publish notifications.
+    #[tracing::instrument(
+        skip(self, token, public_keys, expected_service_account_email),
+        err
+    )]
     pub fn verify_google_token(
         &self,
         token: &str,
         public_keys: KeyMap,
+        expected_service_account_email: &str,
     ) -> std::result::Result<GoogleJwtClaims, JwtVerificationError> {
-        verify_google_jwt(self, token, public_keys)
+        verify_google_push_jwt(
+            self,
+            token,
+            public_keys,
+            expected_service_account_email,
+        )
     }
 
     /// Registers a push notification watch on the user's inbox

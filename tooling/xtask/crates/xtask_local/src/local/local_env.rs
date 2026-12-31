@@ -1061,6 +1061,10 @@ impl BootStubEnv {
         // email_service's GCP pubsub queue (gmail watch notifications) and
         // its own CloudFront signer for attachment presigned URLs.
         env.insert("GMAIL_GCP_QUEUE".into(), "gmail-gcp-queue-local".into());
+        env.insert(
+            "GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL".into(),
+            "unconfigured-local-gmail-push@invalid.example".into(),
+        );
         // A key the service can sign with: it signs every attachment link.
         env.insert(
             "EMAIL_SERVICE_CLOUDFRONT_SIGNER_PRIVATE_KEY".into(),

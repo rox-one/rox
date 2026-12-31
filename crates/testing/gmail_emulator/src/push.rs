@@ -24,7 +24,8 @@ use crate::{ChannelDelivery, GmailEmulator, PushDelivery};
 const SIGNING_KEY_ID: &str = "gmail-emulator-push-key-1";
 const SIGNING_KEY_BITS: usize = 2048;
 pub(crate) const ISSUER: &str = "https://accounts.google.com";
-const SERVICE_ACCOUNT: &str = "gmail-emulator-push@emulator.example.com";
+/// Verified service-account email carried by the emulator's signed push tokens.
+pub const PUSH_SERVICE_ACCOUNT_EMAIL: &str = "gmail-emulator-push@emulator.example.com";
 const SERVICE_ACCOUNT_ID: &str = "100000000000000000001";
 const TOKEN_LIFETIME_SECONDS: i64 = 3600;
 /// Pub/Sub redelivers until the webhook acknowledges; the emulator stops here.
@@ -117,7 +118,7 @@ pub(crate) fn signed_token(
         aud: audience,
         azp: SERVICE_ACCOUNT_ID,
         sub: SERVICE_ACCOUNT_ID,
-        email: SERVICE_ACCOUNT,
+        email: PUSH_SERVICE_ACCOUNT_EMAIL,
         email_verified: true,
         iat: issued_at,
         exp: issued_at + TOKEN_LIFETIME_SECONDS,

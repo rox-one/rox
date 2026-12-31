@@ -79,9 +79,12 @@ async fn a_watched_mailbox_pushes_a_notification_our_verification_accepts() {
     let keys = client.get_google_public_keys().await.unwrap();
     assert_eq!(keys.max_age_seconds, 3600);
     let token = bearer.strip_prefix("Bearer ").unwrap();
-    let claims = client.verify_google_token(token, keys.keys).unwrap();
+    let claims = client
+        .verify_google_token(token, keys.keys, PUSH_SERVICE_ACCOUNT_EMAIL)
+        .unwrap();
     assert_eq!(claims.aud, DEFAULT_PUSH_AUDIENCE);
     assert!(claims.email_verified);
+    assert_eq!(claims.email, PUSH_SERVICE_ACCOUNT_EMAIL);
 
     let deliveries = emulator.wait_for_push_deliveries(1).await;
     assert_eq!(deliveries.len(), 1);
@@ -100,7 +103,11 @@ async fn a_watched_mailbox_pushes_a_notification_our_verification_accepts() {
         "another-audience".to_string(),
     );
     let keys = other.get_google_public_keys().await.unwrap();
-    assert!(other.verify_google_token(token, keys.keys).is_err());
+    assert!(
+        other
+            .verify_google_token(token, keys.keys, PUSH_SERVICE_ACCOUNT_EMAIL)
+            .is_err()
+    );
 }
 
 #[tokio::test]
