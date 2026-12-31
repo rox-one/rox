@@ -1,5 +1,5 @@
 ---
-pr: 431
+pr: 433
 title: "fix(email): give the mail worker time to hand over the largest letters"
 date: 2026-12-31
 area: "email"
@@ -14,7 +14,7 @@ source: written
 
 # fix(email): give the mail worker time to hand over the largest letters
 
-[#431](https://github.com/rox-one/rox/pull/431).
+[#433](https://github.com/rox-one/rox/pull/433).
 
 ## Symptom
 
