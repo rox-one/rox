@@ -1,5 +1,5 @@
 ---
-pr: 0
+pr: 441
 title: "fix(routines): hold free runs to their free AI"
 date: 2026-12-31
 area: "routines"
@@ -18,7 +18,7 @@ source: written
 
 # fix(routines): hold free runs to their free AI
 
-[#0](https://github.com/rox-one/rox/pull/0).
+[#441](https://github.com/rox-one/rox/pull/441).
 
 ## Symptom
 
