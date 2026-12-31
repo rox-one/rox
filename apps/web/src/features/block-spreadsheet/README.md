@@ -367,7 +367,9 @@ the vendored engine's upstream commit (`vendor/ironcalc/upstream.json`), without
 HYPERLINK (Macro shows its text) and with Macro's AGGREGATE and GETPIVOTDATA
 entries. Its MIT notice
 is in `core/formula-functions.LICENSE`; refresh and verify the catalog when
-updating the engine.
+updating the engine. `core/formula-functions.ru.json` holds the Russian text of
+each summary and argument by its English original; a unit test names the ones a
+refresh leaves without a translation.
 
 TODAY and NOW read the viewer's clock and time zone, as Excel reads the
 computer's, and RAND is random on each calculation, so collaborators can see

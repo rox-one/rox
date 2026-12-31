@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import { initSync, Model } from '@ironcalc/wasm';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
+  argumentHint,
   formulaCompletion,
   formulaFunctions,
+  functionSummary,
   insertFunction,
 } from './formula-completion';
 
@@ -31,6 +34,25 @@ function complete(text: string, cursor = text.length) {
     model.free();
   }
 }
+
+describe('formula help in Russian', () => {
+  afterEach(() => setInterfaceLanguage('ru'));
+
+  it('covers every function and argument of the catalog', () => {
+    const shown = () =>
+      Object.values(formulaFunctions).flatMap((info) => [
+        functionSummary(info),
+        ...info.args.map(argumentHint),
+      ]);
+    setInterfaceLanguage('en');
+    const english = shown();
+    setInterfaceLanguage('ru');
+    const russian = shown();
+    expect(english.filter((text, index) => text === russian[index])).toEqual(
+      []
+    );
+  });
+});
 
 describe('formula help using the actual IronCalc parser', () => {
   it('suggests common functions first, case-insensitively, including dotted names', () => {

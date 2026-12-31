@@ -1,7 +1,8 @@
-import { t } from '@app/lib/i18n';
+import { interfaceLanguage, type Language, t } from '@app/lib/i18n';
 import type { CompletionContext } from '@ironcalc/wasm';
 import { escapedColumnName } from '@rox-one/spreadsheet/structured-references';
 import catalog from './formula-functions.json';
+import russian from './formula-functions.ru.json';
 
 // Adapted from IronCalc's function catalog at the vendored engine's upstream
 // commit (vendor/ironcalc/upstream.json). See the adjacent MIT license.
@@ -197,8 +198,21 @@ export function argumentLabel(name: string) {
   return name.endsWith('*') ? `[${name.slice(0, -1)}]` : name;
 }
 
+/** Help text by its English original; the catalog itself stays as upstream. */
+const translations: Partial<Record<Language, Record<string, string>>> = {
+  ru: russian,
+};
+
+function shownHelp(text: string) {
+  return translations[interfaceLanguage()]?.[text] ?? text;
+}
+
 export function functionSummary(info: FormulaFunction) {
-  return (
+  return shownHelp(
     info.description.match(/^.*?[.!?](?:\s|$)/)?.[0].trim() ?? info.description
   );
+}
+
+export function argumentHint(argument: string[]) {
+  return shownHelp(argument[2]);
 }
