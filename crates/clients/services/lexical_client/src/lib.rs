@@ -37,9 +37,9 @@ impl LexicalClient {
             let mut builder = reqwest::Client::builder()
                 .default_headers(headers)
                 .redirect(redirect);
-            if is_local_https(&url) {
-                let ca = reqwest::Certificate::from_pem(&local_ca_pem())
-                    .expect("generated local CA must be valid PEM");
+            if is_local_https(&url)
+                && let Some(ca) = local_ca()
+            {
                 builder = builder.add_root_certificate(ca);
             }
             builder.build().unwrap()
@@ -49,30 +49,30 @@ impl LexicalClient {
     }
 }
 
-fn local_ca_pem() -> Vec<u8> {
-    if let Ok(pem) = std::env::var("ROX_LOCAL_CA_PEM") {
-        return pem.into_bytes();
-    }
+/// The certificate authority `just` generated for this checkout. Without one
+/// the client trusts only public authorities, so a localhost proxy with its
+/// own certificate still works.
+fn local_ca() -> Option<reqwest::Certificate> {
+    let Some(pem) = local_ca_pem() else {
+        tracing::warn!("no local certificate authority: localhost certificates are not trusted");
+        return None;
+    };
+    reqwest::Certificate::from_pem(&pem)
+        .inspect_err(|error| tracing::error!(%error, "the local certificate authority is not PEM"))
+        .ok()
+}
 
+fn local_ca_pem() -> Option<Vec<u8>> {
     const RELATIVE_PATH: &str = "infra/local/generated/authority/ca.pem";
-    if let Ok(mut dir) = std::env::current_dir() {
-        loop {
-            let path = dir.join(RELATIVE_PATH);
-            if path.is_file() {
-                return std::fs::read(&path).unwrap_or_else(|error| {
-                    panic!("reading local CA {}: {error}", path.display())
-                });
-            }
-            if !dir.pop() {
-                break;
-            }
-        }
-    }
 
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../infra/local/generated/authority/ca.pem");
-    std::fs::read(&path)
-        .unwrap_or_else(|error| panic!("reading local CA {}: {error}", path.display()))
+    if let Some(pem) = rox_env_var::maybe_read_env("ROX_LOCAL_CA_PEM") {
+        return Some(pem.into_bytes());
+    }
+    let current = std::env::current_dir().unwrap_or_default();
+    current
+        .ancestors()
+        .chain(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors())
+        .find_map(|dir| std::fs::read(dir.join(RELATIVE_PATH)).ok())
 }
 
 fn is_local_https(url: &str) -> bool {

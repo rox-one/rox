@@ -19,10 +19,7 @@ fn default_forward_target_is_local_https() {
 #[test]
 fn local_proxy_ca_loads_the_generated_pem() {
     let status = std::process::Command::new("bash")
-        .arg(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../infra/local/certs/generate.sh"),
-        )
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../infra/local/certs/generate.sh"))
         .status()
         .unwrap();
     assert!(status.success());
@@ -42,10 +39,7 @@ fn local_proxy_ca_loads_the_generated_pem() {
 #[test]
 fn webhook_client_builds_for_the_default_https_target() {
     let status = std::process::Command::new("bash")
-        .arg(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../infra/local/certs/generate.sh"),
-        )
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../infra/local/certs/generate.sh"))
         .status()
         .unwrap();
     assert!(status.success());

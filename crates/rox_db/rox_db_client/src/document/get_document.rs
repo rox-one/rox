@@ -814,8 +814,7 @@ mod tests {
     async fn test_get_document_shas_scopes_version_to_document(
         pool: Pool<Postgres>,
     ) -> anyhow::Result<()> {
-        let target_version_id =
-            get_latest_document_bom_version_id(&pool, "document-seven").await?;
+        let target_version_id = get_latest_document_bom_version_id(&pool, "document-seven").await?;
         let target_shas = get_document_shas(&pool, "document-seven", target_version_id).await?;
 
         assert_eq!(

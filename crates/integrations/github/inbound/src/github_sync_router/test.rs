@@ -39,8 +39,8 @@ use github_core::{
 };
 
 use super::{
-    GithubSyncRouterState, GithubWebhookEventExtractor, github_sync_router,
-    github_webhook_event_handler, MAX_GITHUB_WEBHOOK_BODY_BYTES,
+    GithubSyncRouterState, GithubWebhookEventExtractor, MAX_GITHUB_WEBHOOK_BODY_BYTES,
+    github_sync_router, github_webhook_event_handler,
 };
 
 const USER_ID: &str = "macro|github-installer@example.com";
@@ -557,7 +557,10 @@ async fn webhook_rejects_an_oversized_declared_body_before_validation() {
             Request::builder()
                 .method("POST")
                 .uri("/webhook")
-                .header(CONTENT_LENGTH, (MAX_GITHUB_WEBHOOK_BODY_BYTES + 1).to_string())
+                .header(
+                    CONTENT_LENGTH,
+                    (MAX_GITHUB_WEBHOOK_BODY_BYTES + 1).to_string(),
+                )
                 .header("X-Hub-Signature-256", "sha256=untrusted")
                 .body(Body::empty())
                 .unwrap(),
@@ -565,10 +568,7 @@ async fn webhook_rejects_an_oversized_declared_body_before_validation() {
         .await
         .unwrap();
 
-    assert_eq!(
-        response.status(),
-        axum::http::StatusCode::PAYLOAD_TOO_LARGE
-    );
+    assert_eq!(response.status(), axum::http::StatusCode::PAYLOAD_TOO_LARGE);
     assert!(service.webhook_validation_calls().is_empty());
 }
 
@@ -581,19 +581,13 @@ async fn webhook_rejects_an_oversized_body_without_content_length() {
                 .method("POST")
                 .uri("/webhook")
                 .header("X-Hub-Signature-256", "sha256=untrusted")
-                .body(Body::from(vec![
-                    b'x';
-                    MAX_GITHUB_WEBHOOK_BODY_BYTES + 1
-                ]))
+                .body(Body::from(vec![b'x'; MAX_GITHUB_WEBHOOK_BODY_BYTES + 1]))
                 .unwrap(),
         )
         .await
         .unwrap();
 
-    assert_eq!(
-        response.status(),
-        axum::http::StatusCode::PAYLOAD_TOO_LARGE
-    );
+    assert_eq!(response.status(), axum::http::StatusCode::PAYLOAD_TOO_LARGE);
     assert!(service.webhook_validation_calls().is_empty());
 }
 

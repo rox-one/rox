@@ -12,8 +12,14 @@ fn jwt_secrets_are_private_stable_and_unique() {
     let persisted = load_or_create_jwt_secret(&first_path).unwrap();
     let second = load_or_create_jwt_secret(&second_path).unwrap();
 
-    assert_eq!(first, persisted, "one stack must keep its signing authority");
-    assert_ne!(first, second, "independent stacks must not share signing authority");
+    assert_eq!(
+        first, persisted,
+        "one stack must keep its signing authority"
+    );
+    assert_ne!(
+        first, second,
+        "independent stacks must not share signing authority"
+    );
     assert_eq!(first.len(), 64, "the secret must contain 256 random bits");
     assert_eq!(
         std::fs::metadata(first_path).unwrap().permissions().mode() & 0o777,

@@ -241,22 +241,14 @@ impl GmailClient {
 
     /// Verifies a Gmail push JWT against the provided public keys and the exact
     /// service-account email authorized to publish notifications.
-    #[tracing::instrument(
-        skip(self, token, public_keys, expected_service_account_email),
-        err
-    )]
+    #[tracing::instrument(skip(self, token, public_keys, expected_service_account_email), err)]
     pub fn verify_google_token(
         &self,
         token: &str,
         public_keys: KeyMap,
         expected_service_account_email: &str,
     ) -> std::result::Result<GoogleJwtClaims, JwtVerificationError> {
-        verify_google_push_jwt(
-            self,
-            token,
-            public_keys,
-            expected_service_account_email,
-        )
+        verify_google_push_jwt(self, token, public_keys, expected_service_account_email)
     }
 
     /// Registers a push notification watch on the user's inbox

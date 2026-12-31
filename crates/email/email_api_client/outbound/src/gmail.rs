@@ -66,11 +66,8 @@ impl GmailApiClientRepository {
         public_keys: KeyMap,
         expected_service_account_email: &str,
     ) -> Result<GoogleJwtClaims, JwtVerificationError> {
-        self.client.verify_google_token(
-            token,
-            public_keys,
-            expected_service_account_email,
-        )
+        self.client
+            .verify_google_token(token, public_keys, expected_service_account_email)
     }
 }
 

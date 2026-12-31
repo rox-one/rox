@@ -389,9 +389,7 @@ pub(crate) async fn api_context(deps: ApiDependencies) -> anyhow::Result<ApiCont
                 source: crate::outbound::gmail_push::GooglePushKeySource(gmail_client.clone()),
                 verifier: crate::outbound::gmail_push::GooglePushTokenVerifier {
                     client: gmail_client.clone(),
-                    expected_service_account_email: config
-                        .gmail_push_service_account_email
-                        .clone(),
+                    expected_service_account_email: config.gmail_push_service_account_email.clone(),
                 },
             },
             require_authentication: cfg!(feature = "gmail_webhook_auth"),

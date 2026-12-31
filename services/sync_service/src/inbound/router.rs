@@ -130,10 +130,7 @@ async fn connect(State(state): State<RouterState>, access: SocketAccess) -> Hand
     ),
 ))]
 #[worker::send]
-pub(crate) async fn exists(
-    State(state): State<RouterState>,
-    access: ViewAccess,
-) -> HandlerResult {
+pub(crate) async fn exists(State(state): State<RouterState>, access: ViewAccess) -> HandlerResult {
     Ok(state
         .session
         .exists_handler(&access.document_id)

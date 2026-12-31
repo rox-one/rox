@@ -102,10 +102,7 @@ pub fn seed_volume() -> String {
 
 /// The development certificate authority's bind mount.
 pub fn authority_volume() -> String {
-    format!(
-        "{}:{AUTHORITY_MOUNT}:ro",
-        super::proxy::ca_pem().display()
-    )
+    format!("{}:{AUTHORITY_MOUNT}:ro", super::proxy::ca_pem().display())
 }
 
 /// Where the emulator posts a mailbox's change notifications: the email
