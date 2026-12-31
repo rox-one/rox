@@ -6,6 +6,7 @@ mod test;
 mod handle_comment;
 mod handle_installation;
 mod handle_pr;
+mod handle_push;
 mod notify_pr;
 mod notify_pr_activity;
 mod notify_pr_checks;
@@ -1003,6 +1004,10 @@ impl<
             tracing::trace!("no new task links to post");
             return;
         }
+        if !pr_meta.token.may_comment() {
+            tracing::debug!("the installation only reads, posting no task comment");
+            return;
+        }
 
         tracing::trace!(
             repo_owner = pr_meta.owner.as_str(),
@@ -1217,6 +1222,10 @@ impl<
                     Ok(())
                 }
             },
+            GithubWebhookEventType::Push => {
+                self.handle_push(webhook_event).await;
+                Ok(())
+            }
             GithubWebhookEventType::InstallationRepositories => match action {
                 Some("added") => {
                     self.handle_installation_repositories_added(webhook_event)

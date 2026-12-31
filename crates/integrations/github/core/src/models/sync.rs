@@ -109,6 +109,9 @@ pub struct GithubInstallationAccessToken {
     pub token: String,
     /// When the token expires, as GitHub sent it (RFC 3339).
     pub expires_at: String,
+    /// What the token may do, permission name to level, as GitHub sent it.
+    #[serde(default)]
+    pub permissions: std::collections::BTreeMap<String, String>,
 }
 
 impl std::fmt::Debug for GithubInstallationAccessToken {
@@ -116,11 +119,24 @@ impl std::fmt::Debug for GithubInstallationAccessToken {
         f.debug_struct("GithubInstallationAccessToken")
             .field("token", &"[REDACTED]")
             .field("expires_at", &self.expires_at)
+            .field("permissions", &self.permissions)
             .finish()
     }
 }
 
 impl GithubInstallationAccessToken {
+    /// Whether the installation granted what a pull request comment needs.
+    ///
+    /// GitHub takes the comment with write access to either issues or pull
+    /// requests. An installation that only reads is a normal setup.
+    pub fn may_comment(&self) -> bool {
+        ["issues", "pull_requests"].iter().any(|permission| {
+            self.permissions
+                .get(*permission)
+                .is_some_and(|level| level == "write")
+        })
+    }
+
     /// When this token expires.
     ///
     /// Parsed here rather than by callers: the field is a string because that
@@ -249,6 +265,7 @@ impl ValidatedGithubWebhookEvent {
             GithubWebhookEventType::CheckRun
             | GithubWebhookEventType::Installation
             | GithubWebhookEventType::InstallationRepositories
+            | GithubWebhookEventType::Push
             | GithubWebhookEventType::Unknown(_) => {}
         }
         texts
@@ -257,6 +274,20 @@ impl ValidatedGithubWebhookEvent {
     /// Extract the `action` field from the webhook payload (e.g. "opened", "closed", "created").
     pub fn action(&self) -> Option<&str> {
         self.payload.get("action").and_then(|v| v.as_str())
+    }
+
+    /// The branch a `push` event created. `None` for commits pushed to a
+    /// branch that already existed, deleted branches, tags and other events.
+    pub fn created_branch(&self) -> Option<&str> {
+        if self.parsed_event_type() != GithubWebhookEventType::Push
+            || self.payload.get("created")?.as_bool() != Some(true)
+        {
+            return None;
+        }
+        self.payload
+            .get("ref")?
+            .as_str()?
+            .strip_prefix("refs/heads/")
     }
 
     /// Whether the pull request was merged (only meaningful for `closed` actions).
@@ -304,6 +335,7 @@ impl ValidatedGithubWebhookEvent {
             GithubWebhookEventType::CheckRun
             | GithubWebhookEventType::Installation
             | GithubWebhookEventType::InstallationRepositories
+            | GithubWebhookEventType::Push
             | GithubWebhookEventType::Unknown(_) => None,
         }
     }
@@ -345,6 +377,7 @@ impl ValidatedGithubWebhookEvent {
             GithubWebhookEventType::CheckRun => self.pull_number().is_some(),
             GithubWebhookEventType::Installation
             | GithubWebhookEventType::InstallationRepositories
+            | GithubWebhookEventType::Push
             | GithubWebhookEventType::Unknown(_) => false,
         }
     }
@@ -458,6 +491,7 @@ impl ValidatedGithubWebhookEvent {
             | GithubWebhookEventType::CheckRun
             | GithubWebhookEventType::Installation
             | GithubWebhookEventType::InstallationRepositories
+            | GithubWebhookEventType::Push
             | GithubWebhookEventType::Unknown(_) => {
                 return texts;
             }
@@ -614,6 +648,8 @@ pub enum GithubWebhookEventType {
     /// `installation_repositories` events (repositories added to or removed
     /// from an existing installation)
     InstallationRepositories,
+    /// `push` events (commits pushed to a branch, or a branch created)
+    Push,
     /// Any event type we don't handle
     Unknown(String),
 }
@@ -629,6 +665,7 @@ impl GithubWebhookEventType {
             "check_run" => Self::CheckRun,
             "installation" => Self::Installation,
             "installation_repositories" => Self::InstallationRepositories,
+            "push" => Self::Push,
             other => Self::Unknown(other.to_string()),
         }
     }

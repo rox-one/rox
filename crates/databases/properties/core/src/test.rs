@@ -9,6 +9,7 @@ mod options_batch;
 mod project_agents;
 mod start_and_due;
 mod task_dependency_receipts;
+mod task_start;
 mod time_logged;
 
 use super::service_impl::PropertiesServiceImpl;

@@ -1,3 +1,4 @@
+mod branches;
 mod installation_repositories;
 mod lifecycle;
 use std::collections::{HashMap, HashSet};
@@ -102,12 +103,14 @@ struct TaskStatusCall {
 
 struct StubDocumentService {
     task_status_calls: Mutex<Vec<TaskStatusCall>>,
+    started_tasks: Mutex<Vec<(String, Option<RoxUserIdStr<'static>>)>>,
 }
 
 impl StubDocumentService {
     fn new() -> Self {
         Self {
             task_status_calls: Mutex::new(Vec::new()),
+            started_tasks: Mutex::new(Vec::new()),
         }
     }
 
@@ -294,6 +297,18 @@ impl DocumentService for StubDocumentService {
             source,
             status: status.to_string(),
         });
+        Ok(())
+    }
+
+    async fn start_task(
+        &self,
+        receipt: EntityAccessReceipt<EditAccessLevel>,
+        credited_user: Option<RoxUserIdStr<'static>>,
+    ) -> Result<(), DocumentError> {
+        self.started_tasks
+            .lock()
+            .unwrap()
+            .push((receipt.entity().entity_id.clone(), credited_user));
         Ok(())
     }
 
@@ -821,6 +836,7 @@ fn user_repository(id: u64, admin: bool) -> GithubUserInstallationRepository {
 }
 
 struct StubSyncClient {
+    token_permissions: Mutex<std::collections::BTreeMap<String, String>>,
     setup_code_exchange_calls: Mutex<Vec<(String, String, String)>>,
     user_installation_list_calls: Mutex<Vec<String>>,
     user_installations: Mutex<Vec<GithubUserInstallation>>,
@@ -844,6 +860,9 @@ struct StubSyncClient {
 impl StubSyncClient {
     fn new() -> Self {
         Self {
+            token_permissions: Mutex::new(
+                [("pull_requests".to_string(), "write".to_string())].into(),
+            ),
             setup_code_exchange_calls: Mutex::new(Vec::new()),
             user_installation_list_calls: Mutex::new(Vec::new()),
             user_installations: Mutex::new(Vec::new()),
@@ -1030,6 +1049,7 @@ impl GithubSyncClient for StubSyncClient {
         Ok(GithubInstallationAccessToken {
             token: "test-token".to_string(),
             expires_at: "2099-01-01T00:00:00Z".to_string(),
+            permissions: self.token_permissions.lock().unwrap().clone(),
         })
     }
 

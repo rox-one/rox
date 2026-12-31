@@ -471,6 +471,25 @@ impl TaskPropertiesPort for TaskPropertiesAdapter {
             .map_err(Into::into)
     }
 
+    async fn start_task(
+        &self,
+        access: &EntityAccessReceipt<EditAccessLevel>,
+        credited_user: Option<&rox_user_id::user_id::RoxUserIdStr<'static>>,
+    ) -> anyhow::Result<()> {
+        let view = access.clone().try_into_requirement::<ViewAccessLevel>()?;
+        if !properties_core::task_start::task_has_not_started(
+            self.properties.as_ref(),
+            &view,
+            access,
+        )
+        .await?
+        {
+            return Ok(());
+        }
+        self.update_task_status(access, credited_user, None, "In Progress")
+            .await
+    }
+
     async fn set_entity_property(
         &self,
         principal: &model_owner::CreationPrincipal,
