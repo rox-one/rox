@@ -1,6 +1,6 @@
 import Arrow from '@icon/system/regular/arrow-up-right.svg';
-import type { Module, ModuleId } from '../core/modules';
 import { Show } from 'solid-js';
+import type { Module, ModuleId } from '../core/modules';
 import { SiteIcon } from './SiteIcon';
 import { SceneDeck } from './scenes/SceneDeck';
 
@@ -13,7 +13,8 @@ export function ModuleTile(props: { module: Module & { id: ModuleId } }) {
         <h3>
           <SiteIcon name={props.module.icon} />
           <a href={props.module.href}>
-            {props.module.title}{' '}
+            {props.module.title}
+            {props.module.aside.startsWith('котор') ? ', ' : ' '}
             <span>
               {props.module.aside}
               <Show when={props.module.strong}>

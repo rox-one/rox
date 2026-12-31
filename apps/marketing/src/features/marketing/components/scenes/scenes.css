@@ -2905,7 +2905,7 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
 }
 /* Three steps in a line, then two ways, one above the other. */
 .rs-flow {
-  --rs-gap: 24px;
+  --rs-gap: 18px;
   --rs-rail: var(--rx-line-strong);
   display: grid;
   grid-template: 1fr 1fr / repeat(3, minmax(0, 1fr)) minmax(0, 2.1fr);
@@ -2956,6 +2956,10 @@ button:is(:hover, [aria-pressed="true"]) .rs-folder i:nth-child(2) {
   box-shadow:
     0 0 0 1.5px var(--rx-vivid),
     0 14px 30px -14px color-mix(in srgb, var(--rx-vivid) 50%, transparent);
+}
+.rs-step :is(b, small) {
+  /* A long word breaks before it leaves the step. */
+  overflow-wrap: anywhere;
 }
 .rs-step b {
   line-height: 17px;

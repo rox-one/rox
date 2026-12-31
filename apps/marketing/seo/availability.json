@@ -8,7 +8,7 @@
 	"legal": false,
 	"outlook": false,
 	"imports": false,
-	"github": false,
+	"github": true,
 	"billing": false,
 	"roxMail": true,
 	"callNotes": false,

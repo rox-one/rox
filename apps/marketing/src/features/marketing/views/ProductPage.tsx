@@ -1,14 +1,10 @@
 import { useLocation } from '@solidjs/router';
 import { For, type JSX, onCleanup, onMount, Show } from 'solid-js';
 import { setPageSeo } from '../../../app/utils/utilSeo';
+import { ClosingCall } from '../components/ClosingCall';
 import { ModuleTile } from '../components/ModuleTile';
 import { Words } from '../components/PageHeading';
-import {
-  Page,
-  PageEnd,
-  PageHero,
-  PageQuestions,
-} from '../components/PageParts';
+import { Page, PageHero, PageQuestions } from '../components/PageParts';
 import { SignupButton } from '../components/SignupButton';
 import { SiteIcon } from '../components/SiteIcon';
 import { SceneHost } from '../components/scenes/SceneHost';
@@ -198,7 +194,7 @@ export function ProductLayout(props: {
       <PageQuestions
         items={page.questions.map(({ q, a }) => ({ q, a: <p>{a}</p> }))}
       />
-      <PageEnd />
+      <ClosingCall />
     </Page>
   );
 }

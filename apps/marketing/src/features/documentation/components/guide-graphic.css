@@ -68,6 +68,10 @@ html[data-palette=cream] .guide-graphic { color-scheme: light; color: #292929; -
   .guide-workspace-row time { display: none; }
 }
 
+html[data-palette=cream] :is(.guide-workspace-back, .guide-workspace-front) { --guide-panel: #fff; border-color: #24242412; box-shadow: 0 1px 2px #0000000a, 0 12px 32px #00000012; }
+.guide-workspace-reference .demo-inline-mention { display: inline-flex; align-items: center; gap: 5px; }
+.guide-workspace-reference .demo-mention-icon { display: flex; }
+
 .guide-tool-title { margin: 20px 0 12px; font-size: 18px; font-weight: 500; }
 .guide-tool-row { padding: 12px 4px; border-bottom: 1px solid var(--guide-edge); }
 .guide-tool[data-tool=calendar] .guide-tool-row { padding: 12px; margin: 8px 0; border: 0; border-left: 3px solid #e99cbb; border-radius: 4px; background: #e99cbb12; }
@@ -84,3 +88,10 @@ html[data-palette=cream] .guide-graphic { color-scheme: light; color: #292929; -
   .guide-graphic { --guide-panel: #101012; --guide-raised: #202222; }
   .guide-workspace-back, .guide-workspace-front { backdrop-filter: none; }
 }
+
+/* A Russian guide shows a scene of the site at its own height. */
+.guide-graphic.guide-scene { height: auto; margin: 28px 0; font: inherit; color: inherit; color-scheme: inherit; }
+.guide-scene .rs-host { display: grid; }
+.guide-scene-loading, .guide-scene [data-deferred-demo] > .rs-host { min-height: 290px; }
+@media (max-width: 559px) { .guide-scene-loading, .guide-scene [data-deferred-demo] > .rs-host { min-height: 400px; } }
+.guide-graphic.guide-scene::before, .guide-graphic.guide-scene::after { content: none; }

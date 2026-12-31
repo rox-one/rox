@@ -32,3 +32,6 @@ export const STORIES: Record<ModuleId, readonly Component[]> = {
   table: [work.ChartStory, work.AskCellsStory],
   task: [work.FromMailStory, work.AgentTaskStory, work.TaskHourStory],
 };
+
+/** A document shared in a channel; the guide on mentions shows it too. */
+export const CHANNEL_DOCUMENT_STORY = talk.AccessStory;

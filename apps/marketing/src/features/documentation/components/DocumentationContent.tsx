@@ -10,7 +10,7 @@ import { TutorialVideoEmbed } from '../../marketing/components/TutorialVideoEmbe
 import { OPEN } from '../../marketing/core/availability';
 import { findPage } from '../core/sections';
 import { DocIcon } from './DocIcon';
-import { GuideGraphic } from './GuideGraphic';
+import { GuideGraphic, RussianGuideGraphic } from './GuideGraphic';
 
 const NON_DOC_PREFIXES = [
   '//',
@@ -281,4 +281,9 @@ export const documentationComponents = {
   ),
   table: Table,
   img: Image,
+};
+/** The same parts for a Russian guide, with pictures in Russian. */
+export const russianComponents = {
+  ...documentationComponents,
+  GuideGraphic: RussianGuideGraphic,
 };
