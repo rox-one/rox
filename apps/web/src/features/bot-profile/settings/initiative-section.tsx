@@ -18,6 +18,7 @@ import {
   PROPOSAL_KINDS,
   toggledKind,
 } from '../core/initiative';
+import { openTwin } from '../open-twin';
 import type { ProfileTabProps } from '../views/shared/tabs';
 
 /** `hour` of a day as the reader's clock shows it, 24 as the midnight after. */
@@ -194,6 +195,19 @@ function PlanRows(props: {
         <span class="text-ink-muted text-sm tabular-nums">
           {MESSAGES_A_DAY}
         </span>
+      </SettingsRow>
+      <SettingsRow
+        label={t('botInitiative.questions')}
+        description={t('botInitiative.questionsDescription')}
+      >
+        <Button
+          variant="secondary"
+          size="sm"
+          class="touch:h-11"
+          onClick={openTwin}
+        >
+          {t('botInitiative.openProfile')}
+        </Button>
       </SettingsRow>
     </>
   );

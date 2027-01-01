@@ -23,12 +23,13 @@ use messages_core::models::{
 };
 use messages_core::service::MessageWrite;
 use rox_user_id::user_id::RoxUserIdStr;
-use scheduled_action_core::initiative::answers::{Posted, Refusal};
+use scheduled_action_core::initiative::answers::Posted;
 use scheduled_action_core::initiative::proposals::Proposal;
+use scheduled_action_core::initiative::questions::Question;
 use scheduled_action_core::initiative::settings::ProposalKind;
 use scheduled_action_core::initiative::{
-    BotChats, InitiativeBot, InitiativeRun, InitiativeStopped, Initiatives, Look, Occasion,
-    OwnerZones, ProposalWriter, Written,
+    BotChats, InitiativeBot, InitiativeRun, InitiativeStopped, Initiatives, Knowledge, Look,
+    Occasion, OwnerZones, ProposalWriter, Written,
 };
 
 use super::readers::Readers;
@@ -41,6 +42,7 @@ use request::{Chosen, Known, MOST_OPENED};
 pub(super) mod closed;
 mod digest;
 mod message;
+pub(super) mod profile;
 mod request;
 #[cfg(test)]
 mod test;
@@ -352,14 +354,15 @@ impl ProposalWriter for ReadingWriter {
         &self,
         bot: &InitiativeBot,
         look: &Look,
-        refused: &[Refusal],
+        knowledge: &Knowledge,
         run: &InitiativeRun,
     ) -> Result<Written> {
         let (notes, wording) = tokio::join!(self.notes(bot), self.readers.wording(&bot.owner));
         let known = Known {
             bot,
             notes: &notes,
-            refused,
+            refused: &knowledge.refused,
+            owner: &knowledge.owner,
             wording,
         };
         // What is read is the owner's mail and chats: no trace may show it.
@@ -464,6 +467,19 @@ impl<Channels: AgentDmRepo, Access: EntityAccessService> BotChats
         )
         .await?;
         Ok(Posted { message_id, text })
+    }
+
+    async fn ask(
+        &self,
+        bot: &InitiativeBot,
+        question: &Question,
+        message_id: uuid::Uuid,
+    ) -> Result<()> {
+        let wording = self.readers.wording(&bot.owner).await;
+        let text = message::question(question, wording);
+        let policy = PostMessageNotificationPolicy::Default;
+        self.post_as(&bot.owner, bot.bot_id, Some(message_id), text, policy)
+            .await
     }
 }
 

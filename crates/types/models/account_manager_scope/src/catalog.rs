@@ -2235,12 +2235,22 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ),
     (
         "GET",
+        "/scheduled-actions/initiative/bots/{bot_id}/questions",
+        NEVER,
+    ),
+    (
+        "GET",
         "/scheduled-actions/initiative/bots/{bot_id}/refusals",
         NEVER,
     ),
     (
         "POST",
         "/scheduled-actions/initiative/proposals/{proposal_id}/answer",
+        NEVER,
+    ),
+    (
+        "POST",
+        "/scheduled-actions/initiative/questions/{question_id}/answer",
         NEVER,
     ),
     (

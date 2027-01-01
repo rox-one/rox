@@ -257,6 +257,36 @@ export type AppearanceIcon = {
 };
 
 /**
+ * A question a bot asked its owner.
+ */
+export type AskedQuestion = {
+    /**
+     * Its id.
+     */
+    id: string;
+    /**
+     * The message in the bot's chat that shows it.
+     */
+    messageId: string;
+    /**
+     * Answers to choose from, as plain text.
+     */
+    options: Array<string>;
+    /**
+     * What became of it.
+     */
+    state: QuestionState;
+    /**
+     * The question, as plain text.
+     */
+    text: string;
+    /**
+     * The topic of the living profile an answer belongs to.
+     */
+    topic: string;
+};
+
+/**
  * A reply draft a session wrote for an open reply suggestion, as the user,
  * through `macro.email.createDraft`. It replaces the suggestion's draft, if any;
  * nothing is ever sent.
@@ -1927,6 +1957,24 @@ export type ProposedChange = (BotEdit & {
      */
     site: string;
 };
+
+/**
+ * An owner's answer to a question of their bot.
+ */
+export type QuestionAnswer = {
+    answer: 'tell';
+    /**
+     * One of the options or their own words, up to 280 characters.
+     */
+    text: string;
+} | {
+    answer: 'close';
+};
+
+/**
+ * What became of a question.
+ */
+export type QuestionState = 'open' | 'answered' | 'closed';
 
 /**
  * Something an owner told a bot not to bring.
@@ -4233,6 +4281,34 @@ export type ListBotInitiativeProposalsResponses = {
 
 export type ListBotInitiativeProposalsResponse = ListBotInitiativeProposalsResponses[keyof ListBotInitiativeProposalsResponses];
 
+export type ListBotInitiativeQuestionsData = {
+    body?: never;
+    path: {
+        /**
+         * ID of one of the user's personal bots
+         */
+        bot_id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/initiative/bots/{bot_id}/questions';
+};
+
+export type ListBotInitiativeQuestionsErrors = {
+    401: string;
+    /**
+     * No such bot
+     */
+    404: string;
+};
+
+export type ListBotInitiativeQuestionsError = ListBotInitiativeQuestionsErrors[keyof ListBotInitiativeQuestionsErrors];
+
+export type ListBotInitiativeQuestionsResponses = {
+    200: Array<AskedQuestion>;
+};
+
+export type ListBotInitiativeQuestionsResponse = ListBotInitiativeQuestionsResponses[keyof ListBotInitiativeQuestionsResponses];
+
 export type ListBotInitiativeRefusalsData = {
     body?: never;
     path: {
@@ -4297,6 +4373,50 @@ export type AnswerBotInitiativeProposalResponses = {
 };
 
 export type AnswerBotInitiativeProposalResponse = AnswerBotInitiativeProposalResponses[keyof AnswerBotInitiativeProposalResponses];
+
+export type AnswerBotInitiativeQuestionData = {
+    body: QuestionAnswer;
+    path: {
+        /**
+         * ID of something one of the user's bots asked
+         */
+        question_id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/initiative/questions/{question_id}/answer';
+};
+
+export type AnswerBotInitiativeQuestionErrors = {
+    /**
+     * The answer is empty or too long
+     */
+    400: string;
+    401: string;
+    /**
+     * A program asked; only the owner may
+     */
+    403: string;
+    /**
+     * No such question, or the user's living profile is off
+     */
+    404: string;
+    /**
+     * It was answered already
+     */
+    409: string;
+    /**
+     * The living profile holds no more facts
+     */
+    422: string;
+};
+
+export type AnswerBotInitiativeQuestionError = AnswerBotInitiativeQuestionErrors[keyof AnswerBotInitiativeQuestionErrors];
+
+export type AnswerBotInitiativeQuestionResponses = {
+    200: AskedQuestion;
+};
+
+export type AnswerBotInitiativeQuestionResponse = AnswerBotInitiativeQuestionResponses[keyof AnswerBotInitiativeQuestionResponses];
 
 export type ForgetBotInitiativeRefusalData = {
     body?: never;

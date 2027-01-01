@@ -17,7 +17,7 @@ The domain: models, ports and services. No I/O. Family guide: [`scheduled_action
 - `event_runs`: Durable event-run contracts.
 - `event_trigger`: Routine-owned event eligibility and exact selector matching.
 - `execution`
-- `initiative`: Lets a personal bot look around with read-only tools, on schedule and after events, and post proposals in its chat. `answers`: owner answers and the log of looks. `proposals/inert.rs` keeps what a proposal says from loading anything; a new Markdown element that fetches by itself needs a case in its fixture.
+- `initiative`: Lets a personal bot look around on schedule and after events, and post proposals. `answers`: answers and the log of looks. `questions`: what it asks for the living profile. `proposals/inert.rs` keeps what a proposal says from loading anything; a new Markdown element that fetches by itself needs a fixture.
 - `knob_entities`: The items a routine's entity knobs name, checked as its owner: on save, so a routine never stores one they can…
 - `lambda`: Tracked, cancellable cron actions implemented by Rust closures.
 - `missing_apps`: Lets a bot's routine run again once its owner connected every app it requires.

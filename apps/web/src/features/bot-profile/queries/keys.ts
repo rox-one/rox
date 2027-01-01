@@ -8,6 +8,7 @@ export const botProfileKeys = createQueryKeys('bot-profile', {
   grants: (botId: string) => ({ queryKey: [botId] }),
   initiative: (botId: string) => ({ queryKey: [botId] }),
   initiativeProposals: (botId: string) => ({ queryKey: [botId] }),
+  initiativeQuestions: (botId: string) => ({ queryKey: [botId] }),
   initiativeRefusals: (botId: string) => ({ queryKey: [botId] }),
   initiativeLooks: (botId: string) => ({ queryKey: [botId] }),
   requests: (botId: string) => ({ queryKey: [botId] }),

@@ -1,6 +1,6 @@
 //! Which personal bots bring their owners proposals, when and which, in
 //! `bot_background_initiative`, and what waits for their next look, in
-//! `bot_initiative_signal`. What came of it is in [`answers`].
+//! `bot_initiative_signal`. What came of it is in [`answers`] and [`questions`].
 
 use anyhow::Result;
 use bot_id::BotId;
@@ -12,6 +12,7 @@ use scheduled_action_core::initiative::{Initiative, InitiativeBot, InitiativeSto
 use sqlx::PgPool;
 
 mod answers;
+mod questions;
 #[cfg(test)]
 mod test;
 
@@ -70,7 +71,23 @@ impl PgInitiatives {
         Ok(kept.flatten())
     }
 
-    /// Forget a deleted bot's initiative, what it proposed, the answers, its
+    /// Whether `bot` is a personal bot of `owner`.
+    async fn is_theirs(&self, owner: &RoxUserIdStr<'static>, bot: BotId) -> Result<bool> {
+        Ok(sqlx::query_scalar!(
+            r#"
+            SELECT EXISTS (
+                SELECT 1 FROM bots
+                WHERE id = $1 AND owner_user_id = $2 AND personal AND deleted_at IS NULL
+            ) AS "theirs!"
+            "#,
+            bot.as_uuid(),
+            owner.as_ref(),
+        )
+        .fetch_one(&self.pool)
+        .await?)
+    }
+
+    /// Forget a deleted bot's initiative, what it proposed and asked, the answers, its
     /// looks and what waited for it.
     pub async fn delete_for_bot(&self, bot: BotId) -> Result<()> {
         sqlx::query!(
@@ -78,7 +95,14 @@ impl PgInitiatives {
             WITH waiting AS (DELETE FROM bot_initiative_signal WHERE bot_id = $1),
                  brought AS (DELETE FROM bot_initiative_proposal WHERE bot_id = $1),
                  refused AS (DELETE FROM bot_initiative_refusal WHERE bot_id = $1),
-                 looks AS (DELETE FROM bot_initiative_look WHERE bot_id = $1)
+                 looks AS (DELETE FROM bot_initiative_look WHERE bot_id = $1),
+                 -- What was asked isn't asked again, so the topic stays.
+                 asked AS (
+                     UPDATE bot_initiative_question
+                     SET bot_id = NULL, question = '', options = '{}',
+                         state = CASE state WHEN 'open' THEN 'closed' ELSE state END
+                     WHERE bot_id = $1
+                 )
             DELETE FROM bot_background_initiative WHERE bot_id = $1
             "#,
             bot.as_uuid(),

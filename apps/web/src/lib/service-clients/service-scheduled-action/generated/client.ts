@@ -10,6 +10,7 @@ import type {
   ActionConfiguration,
   ActionConfigurationUpdate,
   AiAdmissionErrorBody,
+  AskedQuestion,
   AttachDraft,
   BotCapsChange,
   BotChangeProposed,
@@ -44,6 +45,7 @@ import type {
   PlanPreview,
   PreviewTaskPlanRequest,
   ProposalAnswer,
+  QuestionAnswer,
   RecordSuggestionsSeenParams,
   Refusal,
   RegenerateSuggestionsParams,
@@ -1273,6 +1275,71 @@ export const listBotInitiativeProposals = async (
   } as listBotInitiativeProposalsResponse;
 };
 
+export type listBotInitiativeQuestionsResponse200 = {
+  data: AskedQuestion[];
+  status: 200;
+};
+
+export type listBotInitiativeQuestionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listBotInitiativeQuestionsResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type listBotInitiativeQuestionsResponseSuccess =
+  listBotInitiativeQuestionsResponse200 & {
+    headers: Headers;
+  };
+export type listBotInitiativeQuestionsResponseError = (
+  | listBotInitiativeQuestionsResponse401
+  | listBotInitiativeQuestionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type listBotInitiativeQuestionsResponse =
+  | listBotInitiativeQuestionsResponseSuccess
+  | listBotInitiativeQuestionsResponseError;
+
+export const getListBotInitiativeQuestionsUrl = (botId: string) => {
+  return `/scheduled-actions/initiative/bots/${botId}/questions`;
+};
+
+/**
+ * @summary What one of the user's bots asked them about themselves, the newest first.
+The answers are in the user's living profile. Switching the profile off
+deletes the questions.
+ */
+export const listBotInitiativeQuestions = async (
+  botId: string,
+  options?: RequestInit
+): Promise<listBotInitiativeQuestionsResponse> => {
+  const res = await fetch(getListBotInitiativeQuestionsUrl(botId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listBotInitiativeQuestionsResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listBotInitiativeQuestionsResponse;
+};
+
 export type listBotInitiativeRefusalsResponse200 = {
   data: Refusal[];
   status: 200;
@@ -1418,6 +1485,95 @@ export const answerBotInitiativeProposal = async (
     status: res.status,
     headers: res.headers,
   } as answerBotInitiativeProposalResponse;
+};
+
+export type answerBotInitiativeQuestionResponse200 = {
+  data: AskedQuestion;
+  status: 200;
+};
+
+export type answerBotInitiativeQuestionResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type answerBotInitiativeQuestionResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type answerBotInitiativeQuestionResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type answerBotInitiativeQuestionResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type answerBotInitiativeQuestionResponse409 = {
+  data: string;
+  status: 409;
+};
+
+export type answerBotInitiativeQuestionResponse422 = {
+  data: string;
+  status: 422;
+};
+
+export type answerBotInitiativeQuestionResponseSuccess =
+  answerBotInitiativeQuestionResponse200 & {
+    headers: Headers;
+  };
+export type answerBotInitiativeQuestionResponseError = (
+  | answerBotInitiativeQuestionResponse400
+  | answerBotInitiativeQuestionResponse401
+  | answerBotInitiativeQuestionResponse403
+  | answerBotInitiativeQuestionResponse404
+  | answerBotInitiativeQuestionResponse409
+  | answerBotInitiativeQuestionResponse422
+) & {
+  headers: Headers;
+};
+
+export type answerBotInitiativeQuestionResponse =
+  | answerBotInitiativeQuestionResponseSuccess
+  | answerBotInitiativeQuestionResponseError;
+
+export const getAnswerBotInitiativeQuestionUrl = (questionId: string) => {
+  return `/scheduled-actions/initiative/questions/${questionId}/answer`;
+};
+
+/**
+ * @summary Answer a question of a bot, which keeps the answer in the user's living
+profile, or close its topic so that nobody asks about it again.
+ */
+export const answerBotInitiativeQuestion = async (
+  questionId: string,
+  questionAnswer: QuestionAnswer,
+  options?: RequestInit
+): Promise<answerBotInitiativeQuestionResponse> => {
+  const res = await fetch(getAnswerBotInitiativeQuestionUrl(questionId), {
+    ...options,
+    ...jsonRequestOptions('POST', questionAnswer, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: answerBotInitiativeQuestionResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as answerBotInitiativeQuestionResponse;
 };
 
 export type forgetBotInitiativeRefusalResponse204 = {

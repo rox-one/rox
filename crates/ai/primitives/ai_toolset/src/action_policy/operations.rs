@@ -1064,6 +1064,10 @@ const OWNER_ONLY: Operations = &[
         "/scheduled-actions/initiative/proposals/{proposal_id}/answer",
     ),
     (
+        "POST",
+        "/scheduled-actions/initiative/questions/{question_id}/answer",
+    ),
+    (
         "DELETE",
         "/scheduled-actions/initiative/refusals/{refusal_id}",
     ),

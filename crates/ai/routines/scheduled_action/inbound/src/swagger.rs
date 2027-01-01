@@ -36,8 +36,9 @@ use crate::draft_router::__path_draft_routine;
     reason = "utoipa path macros require these generated symbols in scope"
 )]
 use crate::initiative_router::{
-    __path_answer_proposal, __path_forget_refusal, __path_get_initiative, __path_list_looks,
-    __path_list_proposals, __path_list_refusals, __path_set_initiative,
+    __path_answer_proposal, __path_answer_question, __path_forget_refusal, __path_get_initiative,
+    __path_list_looks, __path_list_proposals, __path_list_questions, __path_list_refusals,
+    __path_set_initiative,
 };
 #[expect(
     unused_imports,
@@ -124,6 +125,8 @@ use {ai_billing_core::PlanTier, ai_billing_inbound::admission::AiAdmissionErrorB
         crate::initiative_router::list_looks,
         crate::initiative_router::answer_proposal,
         crate::initiative_router::forget_refusal,
+        crate::initiative_router::list_questions,
+        crate::initiative_router::answer_question,
         crate::draft_router::draft_routine,
         crate::draft_job_router::start_draft_job,
         crate::draft_job_router::list_draft_jobs,
@@ -184,6 +187,9 @@ use {ai_billing_core::PlanTier, ai_billing_inbound::admission::AiAdmissionErrorB
             scheduled_action_core::initiative::answers::LookRecord,
             scheduled_action_core::initiative::answers::LookReason,
             scheduled_action_core::initiative::answers::LookOutcome,
+            scheduled_action_core::initiative::questions::AskedQuestion,
+            scheduled_action_core::initiative::questions::QuestionState,
+            scheduled_action_core::initiative::questions::QuestionAnswer,
             scheduled_action_core::monthly_runs::MonthlyRuns,
             RoutineAppsCode,
             RoutineAppsErrorBody,

@@ -58,7 +58,7 @@ pub(super) fn allowed(found: Vec<Proposal>, plan: &InitiativePlan) -> Vec<Propos
 }
 
 /// `text` on one line, with nothing that loads by itself.
-fn inert_line(text: &str) -> String {
+pub(super) fn inert_line(text: &str) -> String {
     inert(&one_line(text))
 }
 

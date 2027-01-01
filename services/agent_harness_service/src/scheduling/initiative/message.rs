@@ -2,6 +2,7 @@
 
 use scheduled_action_core::initiative::Occasion;
 use scheduled_action_core::initiative::proposals::Proposal;
+use scheduled_action_core::initiative::questions::Question;
 use scheduled_action_core::initiative::settings::ProposalKind;
 
 use crate::scheduling::readers::Wording;
@@ -58,6 +59,23 @@ pub(super) fn message(proposals: &[Proposal], occasion: Occasion, wording: Wordi
         parts.push(ending.to_owned());
     }
     parts.join("\n\n")
+}
+
+/// `question` as a message. The answers stand under it, where the app shows
+/// them.
+pub(super) fn question(question: &Question, wording: Wording) -> String {
+    let [text, reason] = question.shown();
+    let ending = match wording {
+        Wording::English => {
+            "Choose an answer below or write your own there. I'll keep it in Twin, which \
+             only you see."
+        }
+        Wording::Russian => {
+            "Выберите ответ под сообщением или напишите там свой. Я сохраню его в разделе \
+             «Двойник», который видите только вы."
+        }
+    };
+    format!("**{text}**\n\n{reason}\n\n{ending}")
 }
 
 const fn label(kind: ProposalKind, wording: Wording) -> &'static str {
