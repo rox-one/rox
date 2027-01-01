@@ -72,6 +72,10 @@ function NumberSelect(props: {
   );
 }
 
+/** The most messages an owner's bots write first in a day, all together.
+ * The server holds them to it (`MESSAGES_A_DAY` in `initiative/pace.rs`). */
+const MESSAGES_A_DAY = 2;
+
 /** When the bot looks around on its own and what it may bring. */
 function PlanRows(props: {
   initiative: Initiative;
@@ -183,6 +187,14 @@ function PlanRows(props: {
           />
         </SettingsRow>
       </Show>
+      <SettingsRow
+        label={t('botProfile.initiativePace')}
+        description={t('botProfile.initiativePaceDescription')}
+      >
+        <span class="text-ink-muted text-sm tabular-nums">
+          {MESSAGES_A_DAY}
+        </span>
+      </SettingsRow>
     </>
   );
 }

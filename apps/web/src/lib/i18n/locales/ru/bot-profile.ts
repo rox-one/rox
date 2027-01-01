@@ -207,6 +207,9 @@ export default {
   initiativeWeekends: 'И по выходным',
   initiativeLooks: 'Просмотров по событиям в день',
   initiativeLooksDescription: 'Не больше этого, с паузами между ними.',
+  initiativePace: 'Сообщений в день',
+  initiativePaceDescription:
+    'Чаще этого все ваши боты вместе не пишут первыми. Бот, которому вы не ответили три раза подряд, перестаёт смотреть по событиям, пока вы ему не напишете.',
   grants: 'Постоянные разрешения',
   grantsDescription: 'Что бот может делать, не спрашивая вас каждый раз.',
   grantsEmpty: 'Их нет.',

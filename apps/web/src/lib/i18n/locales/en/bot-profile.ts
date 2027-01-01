@@ -209,6 +209,9 @@ export default {
   initiativeWeekends: 'On weekends too',
   initiativeLooks: 'Looks after events a day',
   initiativeLooksDescription: 'At most, with a pause between them.',
+  initiativePace: 'Messages a day',
+  initiativePaceDescription:
+    'All your bots together write first at most this often. A bot that got no answer to three messages in a row stops looking after events until you write to it.',
 
   grants: 'Standing permissions',
   grantsDescription: 'What the bot may do without asking you each time.',
