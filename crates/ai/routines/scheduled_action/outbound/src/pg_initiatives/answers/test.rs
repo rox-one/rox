@@ -135,6 +135,23 @@ async fn what_was_put_off_is_taken_by_one_and_again_when_posting_failed(pool: Pg
     let none = store.take_due(bot, noon("2026-10-01"), retry).await;
     assert!(none.unwrap().is_empty());
 
+    assert_eq!(
+        store.enabled().await.unwrap()[0].recent_proposals,
+        ["Again", "Both"]
+    );
+
+    // Taken back while it was being posted: the new message shows it.
+    assert!(store.answer(id, KeptAnswer::Postponed(due)).await.unwrap());
+    store.take_due(bot, due, retry).await.unwrap();
+    assert!(store.answer(id, KeptAnswer::Reopened).await.unwrap());
+    store
+        .returned(&[id], &posted(5, "Once more"))
+        .await
+        .unwrap();
+    let back = state(&store, id).await;
+    assert_eq!(back.state, ProposalState::Open);
+    assert_eq!(back.message_id, Uuid::from_u128(5));
+
     // Answered while it was being posted.
     assert!(store.answer(id, KeptAnswer::Accepted).await.unwrap());
     store.returned(&[id], &posted(3, "Late")).await.unwrap();

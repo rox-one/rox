@@ -398,15 +398,15 @@ impl Initiatives {
         futures::stream::iter(owners)
             .for_each_concurrent(AT_ONCE, |bots| async move {
                 // One after another: they share what their owner gets in a day.
-                for bot in &bots {
-                    self.run_one(bot, now).await;
+                for mut bot in bots {
+                    self.run_one(&mut bot, now).await;
                 }
             })
             .await;
         Ok(())
     }
 
-    async fn run_one(&self, bot: &InitiativeBot, now: DateTime<Utc>) {
+    async fn run_one(&self, bot: &mut InitiativeBot, now: DateTime<Utc>) {
         match self.run(bot, now).await {
             Ok(()) => {}
             Err(error) if error.is::<InitiativeStopped>() => {
@@ -418,7 +418,7 @@ impl Initiatives {
         }
     }
 
-    async fn run(&self, bot: &InitiativeBot, now: DateTime<Utc>) -> Result<()> {
+    async fn run(&self, bot: &mut InitiativeBot, now: DateTime<Utc>) -> Result<()> {
         let local = local_time(self.zones.as_ref(), &bot.owner, now).await;
         if !works(&bot.plan, local) {
             return Ok(());
@@ -552,13 +552,15 @@ impl Initiatives {
     /// Bring what the owner put off until `now`. Nothing is looked at, so it
     /// costs nothing.
     #[tracing::instrument(name = "bot_initiative.bring_again", skip_all, fields(bot_id = %bot.bot_id), err)]
-    async fn bring_again(&self, bot: &InitiativeBot, now: DateTime<Utc>) -> Result<()> {
+    async fn bring_again(&self, bot: &mut InitiativeBot, now: DateTime<Utc>) -> Result<()> {
         let retry = now + RETRY_RETURN;
         let due = self.answers.take_due(bot.bot_id, now, retry).await?;
         for due in due.chunks(MOST_AT_ONCE) {
             let (ids, proposals): (Vec<_>, Vec<_>) = due.iter().cloned().unzip();
             let posted = self.chats.post(bot, &proposals, Occasion::Returned).await?;
             self.answers.returned(&ids, &posted).await?;
+            // A look right after this one shouldn't bring it once more.
+            bot.recent_proposals.insert(0, posted.text);
         }
         Ok(())
     }

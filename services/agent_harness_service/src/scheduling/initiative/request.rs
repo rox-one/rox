@@ -24,6 +24,9 @@ const SCOUTING: &str = include_str!("scouting.md");
 /// The most events named to the bot. The latest come first.
 const MOST_EVENTS: usize = 20;
 
+/// The most refusals named to the bot, the latest first. Older ones still keep
+/// what has the same name back.
+const MOST_REFUSED: usize = 100;
 /// The longest report passed on, in characters. It is a model's own words about
 /// a few things, so more is not a report.
 const LONGEST_REPORT: usize = 8_000;
@@ -115,7 +118,7 @@ fn context(request: &mut String, known: &Known<'_>) {
         "\n\nWhat your owner told you not to bring again, named as you named it. After \
          \"and anything like it\", leave out whatever they would call the same:\n<refused>\n",
     );
-    for refusal in known.refused {
+    for refusal in known.refused.iter().take(MOST_REFUSED) {
         let like = if refusal.similar {
             ", and anything like it"
         } else {

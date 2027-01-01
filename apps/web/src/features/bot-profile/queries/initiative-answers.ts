@@ -1,3 +1,4 @@
+import { fireAndForget } from '@core/util/fireAndForget';
 import { queryClient } from '@queries/client';
 import { queryReadyGate } from '@queries/gate';
 import type {
@@ -69,6 +70,17 @@ export function refreshBroughtProposals(botId: string): Promise<void> {
   });
 }
 
+function refreshSettings(botId: string): Promise<unknown> {
+  return Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: botProfileKeys.initiative(botId).queryKey,
+    }),
+    queryClient.invalidateQueries({
+      queryKey: botProfileKeys.initiativeRefusals(botId).queryKey,
+    }),
+  ]);
+}
+
 /** Keeps the viewer's answer to what `botId` brought. */
 export async function answerBroughtProposal(
   botId: string,
@@ -84,14 +96,19 @@ export async function answerBroughtProposal(
     `/scheduled-actions/initiative/proposals/${proposalId}/answer`,
     answer
   );
-  if (sent.ok)
-    queryClient.setQueryData(
-      queryKey,
-      (proposals) => proposals && withAnswered(proposals, sent.data)
-    );
-  // Another device may have answered first, and a refusal changes the
-  // settings: what the bot may bring, and what it may not.
-  else await refreshBroughtProposals(botId);
+  if (!sent.ok) {
+    // Another device may have answered first.
+    await refreshBroughtProposals(botId);
+    return sent;
+  }
+  queryClient.setQueryData(
+    queryKey,
+    (proposals) => proposals && withAnswered(proposals, sent.data)
+  );
+  // Refusing, and taking it back, change what settings open beside the chat
+  // show: what the bot may bring, and what it may not.
+  if (answer.answer === 'decline' || answer.answer === 'reopen')
+    fireAndForget(refreshSettings(botId), 'bot-profile');
   return sent;
 }
 

@@ -21,6 +21,8 @@ fn morning() -> DateTime<Utc> {
 
 /// One bot's initiative, and what it wrote and posted.
 struct Bots {
+    /// What the bot was reminded of before its last look.
+    reminded: Mutex<Vec<String>>,
     world: Arc<World>,
     bot: BotId,
     enabled: AtomicBool,
@@ -59,6 +61,7 @@ fn proposal(kind: ProposalKind, title: &str) -> Proposal {
 fn bots() -> Arc<Bots> {
     let world = Arc::new(World::default());
     Arc::new(Bots {
+        reminded: Mutex::default(),
         bot: world.bot(),
         world,
         enabled: AtomicBool::new(true),
@@ -383,11 +386,12 @@ impl SignalStore for Bots {
 impl ProposalWriter for Bots {
     async fn write(
         &self,
-        _: &InitiativeBot,
+        bot: &InitiativeBot,
         look: &Look,
         refused: &[Refusal],
         run: &InitiativeRun,
     ) -> Result<Written> {
+        *self.reminded.lock().unwrap() = bot.recent_proposals.clone();
         assert_eq!(refused, *self.refused.lock().unwrap());
         self.looks.lock().unwrap().push(look.clone());
         run.goes_on().await?;
@@ -748,6 +752,19 @@ async fn what_was_put_off_comes_back_once_without_another_look() {
     let (again, _) = bots.brought.lock().unwrap()[0].clone();
     assert_eq!(again.state, ProposalState::Open);
     assert_ne!(again.message_id, later.message_id);
+}
+
+#[tokio::test]
+async fn a_look_right_after_something_came_back_knows_of_it() {
+    let bots = after_the_daily_look().await;
+    let until = Later::Tomorrow;
+    bots.answer(ProposalAnswer::Postpone { until }, morning())
+        .await
+        .unwrap();
+    bots.look(morning() + chrono::Duration::days(1)).await;
+    assert_eq!(bots.looks(), 2);
+    let reminded = bots.reminded.lock().unwrap();
+    assert_eq!(reminded.first().unwrap(), "again: Answer Ada");
 }
 
 #[tokio::test]

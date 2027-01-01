@@ -24,8 +24,8 @@ const RECENT: i32 = 6;
 const SHOWN: i64 = 100;
 /// The most brought again at once. The rest follows a little later.
 const MOST_RETURNED: i64 = 9;
-/// The most refusals a bot is told of.
-const MOST_REFUSALS: i64 = 100;
+/// The most refusals read. Each took a press, so nobody gets near it.
+const MOST_REFUSALS: i64 = 1_000;
 /// How many looks are shown.
 const SHOWN_LOOKS: i64 = 30;
 
@@ -312,23 +312,27 @@ impl AnswerStore for PgInitiatives {
     }
 
     async fn returned(&self, proposals: &[Uuid], posted: &Posted) -> Result<()> {
-        // One its owner answered while it was being posted stays answered.
+        // One its owner answered while it was being posted stays answered, and
+        // one they reopened stays open: the new message shows both.
         sqlx::query!(
             r#"
             WITH returned AS (
                 UPDATE bot_initiative_proposal
-                SET message_id = $2, postponed_until = NULL, state = 'open',
+                SET message_id = $2, postponed_until = NULL,
+                    state = CASE state WHEN 'postponed' THEN 'open' ELSE state END,
                     position = ARRAY_POSITION($1, id)
-                WHERE id = ANY($1) AND state = 'postponed'
+                WHERE id = ANY($1)
                 RETURNING bot_id
             )
             UPDATE bot_background_initiative
-            SET last_proposal = $3
+            SET last_proposal = $3,
+                recent_proposals = (ARRAY[$3] || recent_proposals)[1:$4]
             WHERE bot_id IN (SELECT bot_id FROM returned)
             "#,
             proposals,
             posted.message_id,
             posted.text,
+            RECENT,
         )
         .execute(&self.pool)
         .await?;
