@@ -28,17 +28,24 @@ describe('cache WASM S3 upload', () => {
     expect(webJustfile).toMatch(
       /build-tauri:[\s\S]*package-dist --dist dist\n\s+bun scripts\/cache-wasm\/cli\.ts remove-sidecar --dist dist/
     );
-    expect(webJustfile).toContain(
-      `zip -qr "$TARGET" . -x '*cache_wasm_bg*.wasm.br' '*.map'`
+    expect(webJustfile).toMatch(
+      /\ndist-archive: build-prod\n[\s\S]*?bash scripts\/sign-bundle-archive\.sh dist\n/
+    );
+    expect(
+      readFileSync(
+        resolve(import.meta.dirname, '../sign-bundle-archive.sh'),
+        'utf8'
+      )
+    ).toContain(
+      `find "$archive_root" -type f \\( -name 'cache_wasm_bg*.wasm.br' -o -name '*.map' \\) -delete`
     );
 
     const infrastructure = readFileSync(
       resolve(import.meta.dirname, '../../../../infra/stacks/web-app/index.ts'),
       'utf8'
     );
-    expect(infrastructure).toContain(
-      `find ${'${shellQuote(appArchiveOutputPath)}'} -type f \\\\( -name 'cache_wasm_bg*.wasm.br' -o -name '*.map' \\\\) -delete`
-    );
+    // Pulumi publishes the signed archive as it is, never one it builds.
+    expect(infrastructure).toContain("join(localPath, 'app-archive.zip')");
     expect(infrastructure).toContain(
       'publish-web-assets.sh assets ./output/app'
     );

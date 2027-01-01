@@ -702,7 +702,7 @@ describe('Search results from the service', () => {
 });
 
 describe("Search for a member's address", () => {
-  it("shows the address beside a channel name that doesn't show the person, on name and service rows", () => {
+  it("names the member, never the address, beside a channel name that doesn't show the person, on name and service rows", () => {
     vi.useFakeTimers();
     const channel = (id: string, name: string) => ({
       type: 'channel',
@@ -748,8 +748,8 @@ describe("Search for a member's address", () => {
 
     expect(shown).toEqual(
       new Map([
-        ['roadmap', 'ana@example.com'],
-        ['launch', 'ana@example.com'],
+        ['roadmap', 'ana'],
+        ['launch', 'ana'],
       ])
     );
   });

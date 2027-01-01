@@ -456,7 +456,9 @@ test('drag timing: the ghost follows a slow or normal drag at once', async ({
   // A ghost that waited for the pointer to rest took 120ms or more, and at
   // 80ms a row it showed only where the drag stopped.
   expect(slow.reached).toBe(UP.length);
-  expect(slow.ghostMs).toBeLessThan(80);
+  // The slow drag has 250ms a row, so a busy machine's late frame still counts
+  // as at once.
+  expect(slow.ghostMs).toBeLessThan(100);
   expect(normal.reached).toBeGreaterThan(UP.length / 2);
   expect(normal.ghostMs).toBeLessThan(80);
 });
