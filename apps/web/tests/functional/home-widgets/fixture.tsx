@@ -1,6 +1,7 @@
 import '../../../src/index.css';
 import { HomeBentoView } from '@app/features/home/bento/HomeBentoView';
 import { HomeSurfaceProvider } from '@app/features/home/context/home-surface-context';
+import { DayHeroWidget } from '@app/features/home/day-hero-widget';
 import { DaySummaryWidget } from '@app/features/home/day-summary-widget';
 import { DayTimelineWidget } from '@app/features/home/day-timeline-widget';
 import { useHomeSurfaceTracker } from '@app/features/home/home-surface';
@@ -83,6 +84,7 @@ function HomeWidgetsFixture() {
               .with('team-online', () => <TeamOnlineWidget />)
               .with('day-timeline', () => <DayTimelineWidget />)
               .with('day-summary', () => <DaySummaryWidget />)
+              .with('day-hero', () => <DayHeroWidget />)
               .with('work-factory', () => <WorkFactoryWidget />)
               .otherwise(() => null)
           }

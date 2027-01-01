@@ -52,6 +52,7 @@ import {
 } from './bento/widgets/StatusWidget';
 import { HomeAskComposer } from './components/HomeAskComposer';
 import { HomeSurfaceProvider } from './context/home-surface-context';
+import { DayHeroWidget } from './day-hero-widget';
 import { DaySummaryWidget } from './day-summary-widget';
 import { DayTimelineWidget } from './day-timeline-widget';
 import { useHomeChat, useHomeNavigation } from './home-navigation';
@@ -384,6 +385,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
     .with('team-online', () => <TeamOnlineWidget />)
     .with('day-timeline', () => <DayTimelineWidget />)
     .with('day-summary', () => <DaySummaryWidget />)
+    .with('day-hero', () => <DayHeroWidget />)
     .with('work-factory', () => <WorkFactoryWidget />)
     .with('shortcuts', () => <ShortcutsWidget />)
     .with('video-lessons', () => <VideoLessonsWidget />)

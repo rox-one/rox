@@ -20,7 +20,8 @@ export type HomeWidgetId =
   | 'team-online'
   | 'day-timeline'
   | 'day-summary'
-  | 'work-factory';
+  | 'work-factory'
+  | 'day-hero';
 
 export type HomeWidgetSpan = '1/3' | '1/2' | '2/3' | 'full';
 
