@@ -134,15 +134,15 @@ fn what_it_spends_is_the_bots_background_work() {
     assert_eq!(events[0].feature, AiFeature::BotBackground);
 }
 
-#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
-async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool) {
+/// Keep [`bot`] and its owner in `pool`.
+pub(super) async fn keep_bot(pool: &PgPool) {
     let rox_user = Uuid::from_u128(1);
     sqlx::query!(
         "INSERT INTO rox_user (id, username, email, stripe_customer_id) VALUES ($1, $2, $2, $2)",
         rox_user,
         OWNER,
     )
-    .execute(&pool)
+    .execute(pool)
     .await
     .unwrap();
     sqlx::query!(
@@ -150,7 +150,7 @@ async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool
         OWNER,
         rox_user,
     )
-    .execute(&pool)
+    .execute(pool)
     .await
     .unwrap();
     sqlx::query!(
@@ -159,9 +159,14 @@ async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool
         BOT,
         OWNER,
     )
-    .execute(&pool)
+    .execute(pool)
     .await
     .unwrap();
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool) {
+    keep_bot(&pool).await;
     let chats = DirectChats {
         channels: PgChannelsRepo::new(pool.clone()),
         messages: Arc::new(messages_core::service::MessageService::new(

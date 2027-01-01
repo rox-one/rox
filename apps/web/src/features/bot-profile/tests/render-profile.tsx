@@ -62,6 +62,8 @@ type Stored = {
   /** By how many days they cover. */
   reports: Record<number, SpendReport>;
   sites: SiteAccess[];
+  /** The server lets no bot look around. */
+  initiativeUnavailable: boolean;
 };
 
 const NO_SPEND: SpendReport = { days: [], automations: [] };
@@ -78,6 +80,7 @@ export const LIMIT: SpendLimit = {
 };
 
 const EMPTY: Stored = {
+  initiativeUnavailable: false,
   bot: BOT,
   requests: [],
   actions: [],
@@ -248,6 +251,7 @@ export function createFakeService(
         })),
     }),
     initiative: () => ({
+      unavailable: stored().initiativeUnavailable,
       initiative: read(({ initiative }) => initiative),
       change: (changed) =>
         change(({ initiative }) => ({

@@ -233,9 +233,15 @@ export function InitiativeSection(props: ProfileTabProps) {
             <SettingsCard>
               <SwitchRow
                 label={t('botProfile.initiativeLabel')}
-                description={t('botProfile.initiativeCost')}
+                description={t(
+                  source.unavailable
+                    ? 'botProfile.initiativeUnavailable'
+                    : 'botProfile.initiativeCost'
+                )}
                 checked={initiative().enabled}
-                disabled={saving()}
+                disabled={
+                  saving() || (source.unavailable && !initiative().enabled)
+                }
                 onChange={(enabled) => change({ enabled })}
               />
               <Show when={initiative().enabled}>
