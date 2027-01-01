@@ -13,6 +13,8 @@ pub mod browser_access;
 pub mod browser_screens;
 /// Axum router for channel-scoped bot webhooks.
 pub mod channel_webhook_router;
+/// Axum router for the computer a personal bot has open.
+pub mod computer_screens;
 #[cfg(feature = "realtime")]
 /// Kafka consumer pushing changed bot profiles to web clients.
 pub mod profile_consumer;

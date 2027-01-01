@@ -106,6 +106,7 @@ const SESSION: Operations = &[
         "/bots/{bot_id}/browser/sessions/{browser_session_id}",
     ),
     ("DELETE", "/bots/{bot_id}/browser/sites/{site}"),
+    ("DELETE", "/bots/{bot_id}/computer/sessions/{computer_id}"),
 ];
 
 /// What the bot remembers.
@@ -993,6 +994,18 @@ const OWNER_ONLY: Operations = &[
         "/bots/{bot_id}/browser/sessions/{browser_session_id}/takeover",
     ),
     ("PUT", "/bots/{bot_id}/browser/sites/{site}"),
+    (
+        "POST",
+        "/bots/{bot_id}/computer/sessions/{computer_id}/handback",
+    ),
+    (
+        "POST",
+        "/bots/{bot_id}/computer/sessions/{computer_id}/screen",
+    ),
+    (
+        "POST",
+        "/bots/{bot_id}/computer/sessions/{computer_id}/takeover",
+    ),
     ("POST", "/bots/{bot_id}/tokens"),
     ("PUT", "/codex/config"),
     ("POST", "/codex/login"),

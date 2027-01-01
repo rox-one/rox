@@ -59,6 +59,7 @@ fn tool_result(summary: impl Into<String>, value: Value) -> PackageToolResult {
     PackageToolResult {
         text: summary.into(),
         data: Some(value),
+        shown: Vec::new(),
     }
 }
 
@@ -769,6 +770,7 @@ fn deck_tool_error(message: impl Into<String>) -> PackageToolResult {
     PackageToolResult {
         text: message.into(),
         data: None,
+        shown: Vec::new(),
     }
 }
 

@@ -44,6 +44,8 @@ export const kindOfFeature = (feature: string): WorkKind =>
 
 /** What the running time of a bot's browser is recorded as, not a model. */
 export const BROWSER_TIME = 'cloudflare-browser-run';
+/** The same for a bot's computer. */
+export const COMPUTER_TIME = 'e2b-sandbox';
 
 export const NOTHING_USED: Consumption = {
   calls: 0,

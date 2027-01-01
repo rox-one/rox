@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM bot_computer_sessions WHERE id = $1 AND host_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f10659b14d105956a99c71fd5a9c32ee399e4f92e0c7abc6f6e0442db3a9e7b6"
+}

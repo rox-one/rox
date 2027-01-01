@@ -17,6 +17,8 @@ export const botProfileKeys = createQueryKeys('bot-profile', {
   spend: (botId: string, days: number) => ({ queryKey: [botId, days] }),
   /** What the bot's browser shows. Never a link to its screen. */
   browser: (botId: string) => ({ queryKey: [botId] }),
+  /** The bot's computer. Never a link to its screen. */
+  computer: (botId: string) => ({ queryKey: [botId] }),
   browserSites: (botId: string) => ({ queryKey: [botId] }),
   browserLogins: (botId: string) => ({ queryKey: [botId] }),
   runCosts: (automationId: string) => ({ queryKey: [automationId] }),

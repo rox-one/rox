@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM bot_computer_sessions\n            WHERE (host_id IS NULL AND opened_at < $1) OR finished_at < $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7cf4613c8fa8fa1040f668c997f436f4fdea53923fc83e0bbe96f65c25620be4"
+}

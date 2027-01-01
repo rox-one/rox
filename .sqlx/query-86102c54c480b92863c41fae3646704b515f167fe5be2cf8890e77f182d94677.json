@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT EXISTS (\n                SELECT 1 FROM bot_computer_sessions\n                WHERE id = $1 AND turns = $2 AND closed_at IS NULL AND taken_at IS NULL\n            ) AS \"was!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "was!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "86102c54c480b92863c41fae3646704b515f167fe5be2cf8890e77f182d94677"
+}

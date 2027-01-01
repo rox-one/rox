@@ -6,6 +6,7 @@ import { BOT_PROFILE_TABS, type BotProfileTab } from '../core/route';
 import { useOpenBotProfile } from '../open-bot-profile';
 import { useOwnPersonalBot } from '../queries/bot';
 import { useBrowserSource } from '../queries/browser';
+import { useComputerSource } from '../queries/computer';
 import { BrowserStatus } from './browser-status';
 
 /** What the conversation knows that the browser doesn't. */
@@ -16,22 +17,31 @@ type Place = {
   beside?: HTMLElement;
 };
 
-function Browser(props: Place & { botId: string; botName: string }) {
+/** The bot's browser, and its computer under it. */
+function Machines(props: Place & { botId: string; botName: string }) {
   const source = useBrowserSource(
     () => props.botId,
     () => props.botWorks ?? false
   );
+  const computer = useComputerSource(
+    () => props.botId,
+    () => props.botWorks ?? false
+  );
   return (
-    <BrowserStatus
-      source={source}
-      botName={props.botName}
-      withRequests
-      beside={props.beside}
-    />
+    <For each={[source, computer]}>
+      {(machine) => (
+        <BrowserStatus
+          source={machine}
+          botName={props.botName}
+          withRequests
+          beside={props.beside}
+        />
+      )}
+    </For>
   );
 }
 
-/** The browser of one of the viewer's own bots, in its conversation. */
+/** The browser and the computer of one of the viewer's own bots, in its conversation. */
 export function ChatBrowser(
   props: Place & { botId: string; botName?: string }
 ) {
@@ -40,7 +50,7 @@ export function ChatBrowser(
       {/* Keyed: another bot starts with no request of the last one. */}
       <Show when={props.botId} keyed>
         {(botId) => (
-          <Browser
+          <Machines
             botId={botId}
             botName={props.botName ?? t('botBrowser.theBot')}
             botWorks={props.botWorks}

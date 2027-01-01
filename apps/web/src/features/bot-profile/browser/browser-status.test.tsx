@@ -579,3 +579,75 @@ describe('the full view', () => {
     expect(browser.sent).toEqual([]);
   });
 });
+
+describe('a computer', () => {
+  const COMPUTER: BrowserSession = {
+    ...SESSION,
+    host: null,
+    url: null,
+    closesAt: '2026-12-21T10:54:00Z',
+  };
+  const showComputer = () => {
+    const computer = createFakeBrowser({ available: true, session: COMPUTER });
+    render(() => (
+      <BrowserStatus
+        source={{
+          ...computer.source,
+          machine: 'computer',
+          openScreen: async () => ({
+            ok: true,
+            url: 'wss://6080-abc.e2b.app/websockify#password=x',
+          }),
+        }}
+        botName="Shopper"
+        withRequests
+      />
+    ));
+    return computer;
+  };
+  const row = () => screen.getByRole('region', { name: 'Computer of Shopper' });
+
+  it('shows its screen in the chat, and nothing about pages or sites', async () => {
+    showComputer();
+    expect(row().textContent).toContain('Shopper is using its computer');
+    const shown = await within(row()).findByTitle<HTMLIFrameElement>(
+      'Live screen of the computer of Shopper'
+    );
+    // Our own page, kept apart from the app, never one of the computer's.
+    expect(shown.getAttribute('src')).toBeNull();
+    expect(shown.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(shown.srcdoc).toContain('connect-src wss://6080-abc.e2b.app"');
+    expect(row().textContent).not.toContain("bot's browser");
+  });
+
+  it('warns against passwords under control, and is handed back in one way', async () => {
+    const computer = showComputer();
+    press('Open computer', row());
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Computer of Shopper',
+    });
+    expect(dialog.textContent).toContain('everything on it is erased');
+    press('Take control', dialog);
+    await waitFor(() =>
+      expect(dialog.textContent).toContain("Don't type passwords here")
+    );
+    expect(
+      within(dialog).queryByRole('button', { name: 'Hand back without saving' })
+    ).toBeNull();
+    press('Hand back', dialog);
+    await waitFor(() =>
+      expect(computer.sent).toEqual(['take', 'handBack:done'])
+    );
+  });
+
+  it('asks before it turns off a computer the bot works on', async () => {
+    const computer = showComputer();
+    press('Stop', row());
+    const question = await screen.findByRole('dialog', {
+      name: "Turn off the bot's computer?",
+    });
+    press('Turn off', question);
+    await waitFor(() => expect(computer.sent).toEqual(['close']));
+    await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
+  });
+});

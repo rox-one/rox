@@ -15,6 +15,7 @@ import type {
   ScreenTransport,
 } from './types';
 import { createRfbClientFilter } from './vnc-frame/client-filter';
+import { vncFrameDocument } from './vnc-frame/document';
 import { loadVncFrameCode } from './vnc-frame/frame-code';
 import { createPendingReplies } from './vnc-frame/pending-replies';
 import {
@@ -40,21 +41,6 @@ import {
  * messages onto the socket between noVNC's own whole messages; the harness
  * drops them unless this viewer holds the driver lease.
  */
-
-/** Nothing loads from anywhere; the one inline module script is the bundle below. */
-export const VNC_FRAME_CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:";
-
-/**
- * The frame's document. `</script`, `<script` and `<!--` inside the bundle
- * (in any case) would end or change the inline script, so their `<` is
- * written as `\x3c`, which means the same inside the JavaScript strings and
- * regexes where such text can occur.
- */
-export function vncFrameDocument(code: string): string {
-  const inline = code.replace(/<(\/?script|!--)/gi, '\\x3c$1');
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${VNC_FRAME_CSP}"><style>html,body,#screen{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}</style></head><body><div id="screen"></div><script type="module">${inline}</script></body></html>`;
-}
 
 /** A loupe snapshot the frame hasn't answered by then is given up on. */
 const SNAPSHOT_TIMEOUT_MS = 500;

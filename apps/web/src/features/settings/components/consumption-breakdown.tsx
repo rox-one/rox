@@ -5,9 +5,13 @@ import type { ConsumptionBreakdown as Breakdown } from '@service-auth/generated/
 import type { MemberDisk } from '@service-auth/generated/schemas/memberDisk';
 import type { AiFeature } from '@service-cognition/generated/schemas/aiFeature';
 import { Tabs } from '@ui';
-import { createSignal, For, type JSX, Show } from 'solid-js';
+import { createSignal, For, type JSX, Match, Show, Switch } from 'solid-js';
 import { browserUsd, costOf, isNothingUsed } from '../core/team-consumption';
-import { BROWSER_TIME, isKnownFeature } from '../core/token-usage';
+import {
+  BROWSER_TIME,
+  COMPUTER_TIME,
+  isKnownFeature,
+} from '../core/token-usage';
 import { compactNumber, diskText, UsageFigure } from './usage-figures';
 
 const SMALLEST_SHOWN_USD = 0.01;
@@ -226,9 +230,14 @@ function ResourceName(props: { resource: ConsumedResource }) {
     <>
       {featureName(props.resource.feature)}
       <div class="text-ink-muted">
-        {props.resource.model === BROWSER_TIME
-          ? t('teamConsumption.browser')
-          : props.resource.model}
+        <Switch fallback={props.resource.model}>
+          <Match when={props.resource.model === BROWSER_TIME}>
+            {t('teamConsumption.browser')}
+          </Match>
+          <Match when={props.resource.model === COMPUTER_TIME}>
+            {t('teamConsumption.computer')}
+          </Match>
+        </Switch>
       </div>
     </>
   );

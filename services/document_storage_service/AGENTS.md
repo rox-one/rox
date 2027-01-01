@@ -28,7 +28,7 @@ Soup: `crates/graphql/graphql_soup`. Content: `crates/documents/collab_surface`,
   `src/outbound/passwords_channels.rs` checks agent channel access.
   `deliver_credential_requests` drains to `macro.passwords` every 2 s.
   [Local upgrade](../../infra/local/openbao/README.md#retained-volume-rsa-to-es256-upgrade)
-- Bots' browsers are optional: [settings](../../docs/runbooks/bot-browsers.md).
+- Bots' [browsers, computers](../../docs/runbooks/bot-browsers.md): optional.
 - `/agent-approvals/agent` takes only an agent's API key; card routes a session.
 - CORS keeps `x-macro-crm-access-signal` for old bundles.
 - Debug worker stacks are 8 MiB (`src/main.rs`); raise that, don't box futures.

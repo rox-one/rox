@@ -46,6 +46,8 @@ const OWNER_SECRET_KEYS: &[&str] = &[
     // Browsers of personal bots; without both, local bots have none.
     "BOT_BROWSER_CLOUDFLARE_ACCOUNT_ID",
     "BOT_BROWSER_CLOUDFLARE_API_TOKEN",
+    // Computers of personal bots; without it, local bots have none.
+    "BOT_COMPUTER_E2B_API_KEY",
 ];
 
 fn owner_secrets_path() -> Option<std::path::PathBuf> {

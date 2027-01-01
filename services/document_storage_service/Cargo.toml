@@ -44,6 +44,7 @@ local_auth = ["rox_authorization_inbound/local_auth"]
 location_check = []
 
 [dependencies]
+ai_toolset = { workspace = true }
 agent_mail_realtime_core = { workspace = true }
 agent_mail_realtime_inbound = { workspace = true }
 ai_billing_outbound = { workspace = true, default-features = false, features = ["pg-admission"] }

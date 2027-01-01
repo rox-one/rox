@@ -1,0 +1,82 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT bot_id AS \"bot: BotId\", user_id, agent_session_id, run_id, routine_id,\n               routine_root_id, price_per_hour_micros, charged_secs, charged_micros,\n               closed_at IS NOT NULL AS \"is_off!\",\n               CEIL(EXTRACT(EPOCH FROM COALESCE(closed_at, now()) - opened_at))::bigint AS \"secs!\"\n        FROM bot_computer_sessions\n        WHERE id = $1 AND host_id IS NOT NULL AND finished_at IS NULL\n        FOR UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bot: BotId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "agent_session_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "run_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "routine_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 5,
+        "name": "routine_root_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "price_per_hour_micros",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "charged_secs",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "charged_micros",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 9,
+        "name": "is_off!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
+        "name": "secs!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "3bd381de80c2c4c55b01d53e3d8f7c46128d365bd53e3abfd0ec36938f198d71"
+}

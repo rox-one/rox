@@ -16,7 +16,7 @@ import {
 } from './browser-dialog';
 import { BrowserScreen } from './browser-screen';
 
-/** A bot's browser beside its chat: what it does, and everything its owner can
+/** A bot's browser or computer beside its chat: what it does, and everything its owner can
  *  do about it without leaving the conversation. */
 export function BrowserPanel(props: {
   source: BrowserSource;
@@ -38,7 +38,7 @@ export function BrowserPanel(props: {
       <header class="flex shrink-0 items-center gap-2 border-b border-edge-muted py-2 pr-2 pl-3">
         <div class="grid min-w-0 flex-1">
           <h2 id={titleId} class="truncate text-sm font-medium">
-            {t('botBrowser.title', { name: props.botName })}
+            {props.control.words.title(props.botName)}
           </h2>
           <Show when={props.control.session()?.host}>
             {(host) => (

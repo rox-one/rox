@@ -17,7 +17,7 @@ workspace-hack = { version = "0.1", path = "../../../../workspace_hack" }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 bearer_token = { workspace = true }
-bot_id = { workspace = true, features = ["schema"] }
+bot_id = { workspace = true, features = ["schema", "sqlx"] }
 bots_core = { workspace = true, default-features = false  }
 chrono = { workspace = true }
 connection_gateway_client = { workspace = true, optional = true }

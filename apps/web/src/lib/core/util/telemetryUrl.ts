@@ -30,8 +30,8 @@ export function redactPrivatePageTokens(value: string): string {
  * (in the hash on native, which routes by hash). Those pages still report
  * events, such as the signup conversion, with the code removed. A teammate's
  * People read loses its agent id and person key, as the harness's own spans
- * do. A link to a bot's live screen (`*.browser.run`) loses all of its address:
- * whoever has it sees the bot's browser. A computer's pairing code goes too:
+ * do. A link to a bot's live screen (`*.browser.run`, `*.e2b.app`) loses all of its address:
+ * whoever has it sees the bot's browser or computer. A computer's pairing code goes too:
  * until it expires, any account that has it can take the computer. So does the
  * code of a QR code that signs a new device in.
  */
@@ -51,7 +51,7 @@ export function redactLinkTokens(value: string): string {
     .replace(/((?:\/|%2F)link-device(?:#|%23))[^\s"']+/gi, '$1:deviceCode')
     .replace(/(\/harness-pairings\/)[^/?#\s"']+/g, '$1:pairingCode')
     .replace(
-      /((?:https?|wss?):\/\/(?:[\w-]+\.)*browser\.run)[/?#][^\s"'<>]*/gi,
+      /((?:https?|wss?):\/\/(?:[\w-]+\.)*(?:browser\.run|e2b\.app))[/?#][^\s"'<>]*/gi,
       '$1/:screen'
     );
 }

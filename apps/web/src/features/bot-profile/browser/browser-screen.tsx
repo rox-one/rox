@@ -7,6 +7,7 @@ import { createMemo, type JSX, Match, Show, Switch } from 'solid-js';
 import type { BrowserSource } from '../context/bot-profile-context';
 import type { ScreenMode } from './browser';
 import type { BrowserControl } from './browser-control';
+import { ComputerScreen } from './computer-screen';
 import { createScreenLink } from './screen-link';
 
 function Message(props: {
@@ -40,7 +41,7 @@ function ScreenFrame(props: {
   round: number;
   tab: string | null | undefined;
   glance: boolean | undefined;
-  botName: string;
+  title: string;
   onTouch(): void;
 }) {
   // A read that couldn't tell the tab says nothing of a new one.
@@ -62,17 +63,30 @@ function ScreenFrame(props: {
     <>
       <Show when={link.url()} keyed>
         {(url) => (
-          <iframe
-            title={t('botBrowser.screen', { name: props.botName })}
-            src={url}
-            // Its own origin is Cloudflare's, so it reaches nothing of Rox's.
-            // It may not open windows or take this page elsewhere.
-            sandbox="allow-scripts allow-same-origin allow-forms"
-            referrerpolicy="no-referrer"
-            tabIndex={props.mode === 'view' ? -1 : 0}
-            class="absolute inset-0 size-full border-0"
-            onLoad={() => link.loaded(url)}
-          />
+          <Show
+            when={props.source.machine === 'computer'}
+            fallback={
+              <iframe
+                title={props.title}
+                src={url}
+                // Its own origin is Cloudflare's, so it reaches nothing of Rox's.
+                // It may not open windows or take this page elsewhere.
+                sandbox="allow-scripts allow-same-origin allow-forms"
+                referrerpolicy="no-referrer"
+                tabIndex={props.mode === 'view' ? -1 : 0}
+                class="absolute inset-0 size-full border-0"
+                onLoad={() => link.loaded(url)}
+              />
+            }
+          >
+            <ComputerScreen
+              url={url}
+              control={props.mode === 'control'}
+              title={props.title}
+              onShown={() => link.loaded(url)}
+              onLost={() => link.lost(url)}
+            />
+          </Show>
         )}
       </Show>
       <Show when={link.phase() === 'starting' || link.phase() === 'loading'}>
@@ -100,7 +114,7 @@ function ScreenFrame(props: {
   );
 }
 
-/** The live screen of a bot's browser, or what stands in for it. */
+/** The live screen of a bot's browser or computer, or what stands in for it. */
 export function BrowserScreen(props: {
   source: BrowserSource;
   control: BrowserControl;
@@ -133,8 +147,8 @@ export function BrowserScreen(props: {
         fallback={
           <Message
             role="status"
-            title={t('botBrowser.closed')}
-            hint={t('botBrowser.closedHint')}
+            title={props.control.words.closed()}
+            hint={props.control.words.closedHint()}
           />
         }
       >
@@ -153,10 +167,16 @@ export function BrowserScreen(props: {
                 round={props.round ?? 0}
                 tab={session().tab}
                 glance={props.glance}
-                botName={props.botName}
+                title={props.control.words.screen(props.botName)}
                 onTouch={props.onTouch}
               />
-              <Show when={!session().host && !props.control.held()}>
+              <Show
+                when={
+                  props.control.machine === 'browser' &&
+                  !session().host &&
+                  !props.control.held()
+                }
+              >
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 grid justify-items-center gap-2 bg-surface p-2 text-center text-sm text-ink-muted">
                   <p role="status">
                     {t('botBrowser.noPage')}
@@ -183,10 +203,10 @@ export function BrowserScreen(props: {
           )}
         </Match>
         <Match when={props.source.browser.status() === 'loading'}>
-          <Message role="status" busy title={t('botBrowser.loading')} />
+          <Message role="status" busy title={props.control.words.loading()} />
         </Match>
         <Match when={props.source.browser.status() === 'failed'}>
-          <Message role="alert" title={t('botBrowser.loadFailed')}>
+          <Message role="alert" title={props.control.words.loadFailed()}>
             <Button
               size="sm"
               variant="secondary"

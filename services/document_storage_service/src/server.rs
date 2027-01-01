@@ -2328,6 +2328,33 @@ async fn run_server() -> anyhow::Result<()> {
     let open_browsers = browser_service
         .clone()
         .map(|service| -> Arc<dyn bots_core::browser_access::ports::OpenBrowsers> { service });
+    // Bots' computers, where E2B's are configured.
+    let computer_service =
+        crate::bot_computers::e2b(config.bot_computer_e2b_api_key.value()).map(|host| {
+            crate::bot_computers::connect(
+                &db,
+                bot_browsers.access.clone(),
+                host,
+                config.bot_computer_price_per_hour_micros,
+            )
+        });
+    if let Some(service) = &computer_service {
+        consumer_tracker.spawn(
+            service
+                .clone()
+                .look_after(consumer_cancellation_token.clone()),
+        );
+    }
+    let open_computers = computer_service
+        .clone()
+        .map(|service| -> Arc<dyn bots_core::browser_access::ports::OpenBrowsers> { service });
+    let open_machines = crate::bot_computers::open_machines(
+        open_browsers
+            .iter()
+            .cloned()
+            .chain(open_computers)
+            .collect(),
+    );
     let bot_changes = crate::bot_changes::compose(
         &db,
         bots_service.clone(),
@@ -2345,7 +2372,7 @@ async fn run_server() -> anyhow::Result<()> {
             .sessions
             .clone(),
         bot_browsers.access.clone(),
-        open_browsers.clone(),
+        open_machines,
     );
     consumer_tracker.spawn(crate::bot_changes::finish_deletions(
         bot_changes.lifecycle.clone(),
@@ -2892,26 +2919,28 @@ async fn run_server() -> anyhow::Result<()> {
     let extensions_decision =
         extensions_platform.tool_decision_with_advisor_source(extensions_advisors);
     // The agents that run elsewhere, bots' turns and routines' runs among them,
-    // get a personal bot's browser through the same link.
-    let extensions_agent_link = match &browser_service {
-        Some(service) => {
-            let with_browser = Arc::new(crate::bot_browsers::WithBrowser {
-                extensions: extensions_management,
-                decision: extensions_decision,
-                browser: Arc::new(crate::bot_browsers::BrowserTools::new(service.clone())),
-            });
-            extensions::inbound::agent_link::agent_link_router(
-                with_browser.clone(),
-                with_browser,
-                dss_auth_key.as_ref(),
-            )
-        }
-        None => extensions::inbound::agent_link::agent_link_router(
-            extensions_management,
-            extensions_decision,
-            dss_auth_key.as_ref(),
-        ),
-    };
+    // get a personal bot's browser and computer through the same link.
+    let mut machines: Vec<Arc<dyn crate::bot_machines::BotTools>> = Vec::new();
+    if let Some(service) = &browser_service {
+        machines.push(Arc::new(crate::bot_browsers::BrowserTools::new(
+            service.clone(),
+        )));
+    }
+    if let Some(service) = &computer_service {
+        machines.push(Arc::new(crate::bot_computers::ComputerTools::new(
+            service.clone(),
+        )));
+    }
+    let with_bot_tools = Arc::new(crate::bot_machines::WithBotTools {
+        extensions: extensions_management,
+        decision: extensions_decision,
+        machines,
+    });
+    let extensions_agent_link = extensions::inbound::agent_link::agent_link_router(
+        with_bot_tools.clone(),
+        with_bot_tools,
+        dss_auth_key.as_ref(),
+    );
     let extensions_curator_queue_state =
         extensions::inbound::http::curator_queue::CuratorQueueRouterState {
             queue: Arc::new(extensions::domain::curator_queue::CuratorQueueService::new(
@@ -4111,6 +4140,15 @@ async fn run_server() -> anyhow::Result<()> {
         ),
         bot_browser_access_state: bots_inbound::browser_access::BrowserAccessRouterState::new(
             crate::bot_browsers::owners_access(&db, open_browsers)?,
+            authorization_state.clone(),
+        ),
+        bot_computer_screens_state: bots_inbound::computer_screens::ComputerScreensRouterState::new(
+            Arc::new(bots_core::computer_screens::ComputerScreens::new(
+                bot_browsers.access.clone(),
+                computer_service.map(
+                    |service| -> Arc<dyn bots_core::computer_screens::ComputerControl> { service },
+                ),
+            )),
             authorization_state.clone(),
         ),
         bot_browser_screens_state: bots_inbound::browser_screens::BrowserScreensRouterState::new(

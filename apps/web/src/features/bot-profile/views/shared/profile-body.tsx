@@ -124,8 +124,14 @@ function DeletingNotice(props: { screen: ProfileScreen }) {
 /** The way to the bot's browser while one is open. */
 function ProfileBrowser(props: { botId: string; name: string }) {
   const { capabilities } = useBotProfile();
-  const source = capabilities.browser(() => props.botId);
-  return <BrowserStatus source={source} botName={props.name} />;
+  const browser = capabilities.browser(() => props.botId);
+  const computer = capabilities.computer(() => props.botId);
+  return (
+    <>
+      <BrowserStatus source={browser} botName={props.name} />
+      <BrowserStatus source={computer} botName={props.name} />
+    </>
+  );
 }
 
 /** The chosen tab under the bot's notices, or what stands in for the bot. */

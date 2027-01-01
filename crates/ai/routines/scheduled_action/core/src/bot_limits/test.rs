@@ -287,7 +287,7 @@ async fn a_browser_counts_toward_the_day_and_a_runs_browser_toward_its_run() {
     let other_may_use = |micros| {
         let mut browsers = world.browsers.lock().unwrap();
         let asking = browsers.iter_mut().find(|browser| browser.run_id == own);
-        asking.unwrap().run_browsers_micros = micros;
+        asking.unwrap().run_machines_micros = micros;
     };
     other_may_use(12);
     let error = keeper

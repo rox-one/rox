@@ -90,6 +90,9 @@ maybe_env_vars! {
     pub struct BotBrowserCloudflareAccountId;
     /// API token of that account with "Browser Run - Edit". A secret.
     pub struct BotBrowserCloudflareApiToken;
+    /// API key of the E2B account whose sandboxes give bots their computers. A
+    /// secret. Without it bots have no computers.
+    pub struct BotComputerE2bApiKey;
     /// The shared support account, by email address. Goes together with the
     /// operators; without both there is no support desk.
     pub struct SupportUserEmail;
@@ -146,6 +149,12 @@ pub struct Config {
     /// what Cloudflare adds for more than ten browsers at once.
     #[rox_config_default(90_000)]
     pub bot_browser_price_per_hour_micros: u32,
+    pub bot_computer_e2b_api_key: BotComputerE2bApiKey,
+    /// What an hour of a bot's computer takes from its owner's daily limit for
+    /// bots, in micro-dollars. The default is E2B's price for 2 CPUs and 2 GiB,
+    /// $0.1332 (read on 2027-01-01 at <https://e2b.dev/pricing>).
+    #[rox_config_default(133_200)]
+    pub bot_computer_price_per_hour_micros: u32,
     /// Required PostHog project key for backend feature flags.
     pub posthog_api_key: PosthogApiKey,
     /// Where feature flags come from (`FEATURE_FLAGS_SOURCE`): `posthog`

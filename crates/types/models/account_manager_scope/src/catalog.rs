@@ -2064,6 +2064,27 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("GET", "/bots/{bot_id}/browser/sites", NEVER),
     ("DELETE", "/bots/{bot_id}/browser/sites/{site}", NEVER),
     ("PUT", "/bots/{bot_id}/browser/sites/{site}", NEVER),
+    ("GET", "/bots/{bot_id}/computer", NEVER),
+    (
+        "DELETE",
+        "/bots/{bot_id}/computer/sessions/{computer_id}",
+        NEVER,
+    ),
+    (
+        "POST",
+        "/bots/{bot_id}/computer/sessions/{computer_id}/handback",
+        NEVER,
+    ),
+    (
+        "POST",
+        "/bots/{bot_id}/computer/sessions/{computer_id}/screen",
+        NEVER,
+    ),
+    (
+        "POST",
+        "/bots/{bot_id}/computer/sessions/{computer_id}/takeover",
+        NEVER,
+    ),
     ("GET", "/bots/{bot_id}/external-actions", NEVER),
     ("POST", "/bots/{bot_id}/pause", NEVER),
     ("POST", "/bots/{bot_id}/proposals", NEVER),

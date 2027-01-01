@@ -33,7 +33,7 @@ mod test;
 mod tools;
 
 pub(crate) use service::BotBrowserService;
-pub(crate) use tools::{BrowserTools, WithBrowser};
+pub(crate) use tools::BrowserTools;
 
 use notices::IngressBrowserNotices;
 use service::ConnectedServices;

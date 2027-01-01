@@ -25,7 +25,7 @@ export function ControlProblemLine(props: { control: BrowserControl }) {
     <Show when={props.control.problem()}>
       {(problem) => (
         <p role="alert" class="text-sm text-failure">
-          {t(`botBrowser.problem_${problem()}`)}
+          {props.control.words.problem(problem())}
         </p>
       )}
     </Show>
@@ -114,10 +114,10 @@ function CloseQuestion(props: {
     <ConfirmDialog
       open={props.open}
       onOpenChange={props.onOpenChange}
-      title={t('botBrowser.closeQuestion')}
-      body={t('botBrowser.closeDescription', { name: props.botName })}
-      confirmLabel={t('botBrowser.closeBrowser')}
-      cancelLabel={t('botBrowser.keepOpen')}
+      title={props.control.words.closeQuestion()}
+      body={props.control.words.closeDescription(props.botName)}
+      confirmLabel={props.control.words.closeMachine()}
+      cancelLabel={props.control.words.keepOpen()}
       tone="danger"
       pending={props.control.pending()}
       onConfirm={props.onConfirm}
@@ -141,7 +141,7 @@ export function TakeQuestion(props: {
       open={props.open}
       onOpenChange={props.onOpenChange}
       title={t('botBrowser.takeQuestion')}
-      body={t('botBrowser.takeDescription', { name: props.botName })}
+      body={props.control.words.takeDescription(props.botName)}
       confirmLabel={t('botBrowser.takeControl')}
       cancelLabel={t('botBrowser.notNow')}
       pending={props.control.pending()}
@@ -154,7 +154,7 @@ export function TakeQuestion(props: {
 const losesWork = (control: BrowserControl) =>
   control.session()?.state !== 'waiting' && !control.held();
 
-/** Closes the bot's browser from the place that shows it. */
+/** Closes the bot's browser or computer from the place that shows it. */
 export function StopButton(props: {
   control: BrowserControl;
   botName: string;
@@ -193,7 +193,9 @@ export function CancelRequestButton(props: { control: BrowserControl }) {
   return (
     <Show
       when={
-        props.control.held() || requestOpen(props.control.session()?.request)
+        // A computer has no login to leave unsaved.
+        (props.control.held() && props.control.machine === 'browser') ||
+        requestOpen(props.control.session()?.request)
       }
     >
       <Button
@@ -210,16 +212,49 @@ export function CancelRequestButton(props: { control: BrowserControl }) {
   );
 }
 
-function waitsUntil(expiresAt: string): string {
-  const time = new Intl.DateTimeFormat(formatLocale(), {
+const timeOf = (at: string) =>
+  new Intl.DateTimeFormat(formatLocale(), {
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(expiresAt));
-  return t('botBrowser.waitsUntil', { time });
+  }).format(new Date(at));
+
+/** What the owner has to know before they use the computer, and how long it
+ *  stays on. */
+function ComputerText(props: { control: BrowserControl }) {
+  return (
+    <div class="grid min-w-0 gap-0.5 text-sm text-ink-muted empty:hidden">
+      <Switch>
+        <Match when={props.control.held()}>
+          <p>{t('botComputer.limits')}</p>
+        </Match>
+        <Match when={props.control.lost()}>
+          <p role="status">{t('botComputer.lost')}</p>
+        </Match>
+      </Switch>
+      <Show when={props.control.session()?.closesAt}>
+        {(closesAt) => (
+          <p>{t('botComputer.turnsOff', { time: timeOf(closesAt()) })}</p>
+        )}
+      </Show>
+    </div>
+  );
+}
+
+/** What the owner has to know now: what the bot asked for and how long there
+ *  is to do it, or how long the computer stays on. */
+export function RequestText(props: { control: BrowserControl }) {
+  return (
+    <Show
+      when={props.control.machine === 'computer'}
+      fallback={<BrowserText control={props.control} />}
+    >
+      <ComputerText control={props.control} />
+    </Show>
+  );
 }
 
 /** What the bot asked for, and how long there is to do it. */
-export function RequestText(props: { control: BrowserControl }) {
+function BrowserText(props: { control: BrowserControl }) {
   const request = () => {
     const current = props.control.session()?.request;
     return current && requestOpen(current) ? current : undefined;
@@ -253,7 +288,9 @@ export function RequestText(props: { control: BrowserControl }) {
         </Match>
         <Match when={request()}>
           {(open) => (
-            <p class="text-sm text-ink-muted">{waitsUntil(open().expiresAt)}</p>
+            <p class="text-sm text-ink-muted">
+              {t('botBrowser.waitsUntil', { time: timeOf(open().expiresAt) })}
+            </p>
           )}
         </Match>
       </Switch>
@@ -261,7 +298,7 @@ export function RequestText(props: { control: BrowserControl }) {
   );
 }
 
-/** A bot's browser over the whole window, where the owner can take control. */
+/** A bot's browser or computer over the whole window, where the owner can take control. */
 export function BrowserDialog(props: {
   open: boolean;
   onClose(): void;
@@ -348,7 +385,7 @@ export function BrowserDialog(props: {
           <header class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge-muted px-4 py-2">
             <div class="grid min-w-0 flex-1 basis-40">
               <Dialog.Title class="truncate text-base font-semibold text-ink">
-                {t('botBrowser.title', { name: props.botName })}
+                {props.control.words.title(props.botName)}
               </Dialog.Title>
               <Show when={site()}>
                 {(host) => (
@@ -369,7 +406,7 @@ export function BrowserDialog(props: {
                   disabled={props.control.pending()}
                   onClick={askToCloseBrowser}
                 >
-                  {t('botBrowser.closeBrowser')}
+                  {props.control.words.closeMachine()}
                 </Button>
                 <Button
                   size="icon-sm"
@@ -415,8 +452,8 @@ export function BrowserDialog(props: {
       <ConfirmDialog
         open={props.open && leaving()}
         onOpenChange={setLeaving}
-        title={t('botBrowser.leaveQuestion')}
-        body={t('botBrowser.leaveDescription')}
+        title={props.control.words.leaveQuestion()}
+        body={props.control.words.leaveDescription()}
         confirmLabel={t('botBrowser.handBack')}
         cancelLabel={t('botBrowser.keepControl')}
         onCancel={close}

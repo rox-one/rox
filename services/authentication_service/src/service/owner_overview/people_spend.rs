@@ -4,7 +4,7 @@
 //! the same rule as the usage ledger's. Calls no account can be named for are
 //! one row of their own, so the rows always add up to the total.
 
-use ai_usage_core::BROWSER_TIME;
+use ai_usage_core::MACHINE_TIMES;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -55,11 +55,11 @@ async fn read_listing(
     let query = sqlx::query(
         r#"WITH person AS (
              SELECT h.account_id,
-                    COUNT(*) FILTER (WHERE u.model <> $3) AS calls,
+                    COUNT(*) FILTER (WHERE u.model <> ALL($3)) AS calls,
                     SUM(u.input_tokens)::bigint AS input_tokens,
                     SUM(u.output_tokens)::bigint AS output_tokens,
                     SUM(u.total::float8) AS cost_usd,
-                    SUM(u.total::float8) FILTER (WHERE u.model = $3) AS browser_usd,
+                    SUM(u.total::float8) FILTER (WHERE u.model = ANY($3)) AS browser_usd,
                     SUM(u.total::float8) FILTER (WHERE u.agent_api_key_id IS NOT NULL)
                         AS own_key_usd,
                     COUNT(*) FILTER (WHERE u.total IS NULL) AS unpriced_calls
@@ -106,7 +106,7 @@ async fn read_listing(
     )
     .bind(period.from)
     .bind(period.until)
-    .bind(BROWSER_TIME)
+    .bind(&MACHINE_TIMES[..])
     .bind(listed);
     let Some(rows) = owner_probe::fetch(conn, query).await? else {
         return Ok(too_slow());

@@ -6,12 +6,10 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use ai_usage_core::{BotSessions as _, RoutineUsage};
 use anyhow::Context;
 use async_trait::async_trait;
 use bot_id::BotId;
 use bots_core::{
-    action_modes::models::Caller,
     browser_access::{
         BrowserAccess, BrowserAccessError, BrowserLogins,
         models::Site,
@@ -45,6 +43,7 @@ use uuid::Uuid;
 
 use super::charges::charge_until;
 use super::storage::BotBrowserStorage;
+use crate::bot_machines::{WorkingBot, working_bot};
 use crate::extensions_runtime::BotBrowser;
 
 /// The package's code for a page off the owner's list.
@@ -66,17 +65,6 @@ const CHARGED_EVERY_SECS: u64 = 10 * 60;
 #[async_trait]
 pub(super) trait ConnectedServices: Send + Sync + 'static {
     async fn of(&self, owner: &RoxUserIdStr<'static>) -> anyhow::Result<Vec<String>>;
-}
-
-/// A bot at work in an agent session.
-#[derive(Clone, Copy, Debug)]
-pub(super) struct WorkingBot {
-    pub(super) bot: BotId,
-    pub(super) agent_session: Uuid,
-    /// The run it carries out; `None` in a conversation.
-    pub(super) run: Option<RoutineUsage>,
-    /// Whether the owner's daily limit admitted that run.
-    pub(super) held_to_limit: bool,
 }
 
 /// What a bot's step in its browser came to.
@@ -151,24 +139,7 @@ impl<R: BrowserRuntime + 'static> BotBrowserService<R> {
         user: &RoxUserIdStr<'static>,
         agent_session: Uuid,
     ) -> anyhow::Result<Option<WorkingBot>> {
-        let Some(session) = self.sessions.find(agent_session).await? else {
-            return Ok(None);
-        };
-        let bot = BotId::new_from_uuid(session.bot_id);
-        let program = Caller {
-            user: user.clone(),
-            is_program: true,
-        };
-        match self.access.admit(&program, bot, false).await {
-            Ok(()) => Ok(Some(WorkingBot {
-                bot,
-                agent_session,
-                run: session.running,
-                held_to_limit: session.held_to_limit,
-            })),
-            Err(BrowserAccessError::NotFound) => Ok(None),
-            Err(error) => Err(error).context("could not read a bot's browser access"),
-        }
+        working_bot(&self.sessions, &self.access, user, agent_session).await
     }
 
     /// The sites a browser of `bot` may open now; `None` while the bot may

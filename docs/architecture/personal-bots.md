@@ -134,7 +134,7 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
 - The tools are found through tool search, not listed with every request. `RULES`
   in `bot_context.rs` names `browser-open` and says what to answer without it:
   keep that name in step with the tool's.
-- The tools are the bot's own, not an extension's: `WithBrowser` adds them on
+- The tools are the bot's own, not an extension's: `WithBotTools` adds them on
   the internal link agents get package tools through, for a session of a
   personal bot that isn't paused, whether or not its owner has
   `rox.agent-browser` installed. Never attach that package's tools to the
@@ -213,6 +213,48 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
   browsers at once (`OpenBrowsers`). What fails then is caught by `look_after`
   for a pause, by the deletion's retries, and by the engine's own check before
   the next step.
+
+## Its computer
+
+`crates/extensions/extension_packages/src/bot_computer` (the host and the
+tools), `services/document_storage_service/src/bot_computers`,
+`bots_core::computer_screens`, `bots_outbound::computer_sessions`. What it shares
+with the browser is in `bot_machines`. Turning it on and off:
+[bot computers](../runbooks/bot-computers.md).
+
+- Without `BOT_COMPUTER_E2B_API_KEY` no computer tools are listed and
+  `GET /bots/{bot_id}/computer` says `available: false`. `RULES` in
+  `bot_context.rs` names `computer-open` and says what to answer without it.
+- It has no way out to the network, and that is why its steps need no approval
+  (`SESSION` in `action_policy/tools.rs`). Never let it reach a site: a click by
+  coordinates names neither the site nor the element, so the bot's list of sites,
+  the owner's approvals and the rule for protected sites would all be got round.
+  An allow list is no way either: with any domain on it E2B opens DNS too.
+- A bot has one computer at a time, by a unique index, and only the agent session
+  that turned it on uses it. It is off after ten idle minutes, when its money's
+  time is up, 55 minutes at most, and when its bot is paused or deleted. E2B ends
+  it three minutes later by itself. Everything on it is lost then.
+- Money is set aside and charged as for a browser (`BotLimitKeeper::admit_computer`,
+  `bot_computers/charges.rs`), from the same daily limit.
+- **Never show a page that comes from a computer.** Its bot can change what the
+  computer serves, and the page's scripts would run in the owner's app, which has
+  a network. The app draws the screen itself, with noVNC in a sandboxed frame that
+  may connect to that one computer (`browser/computer-screen.tsx`).
+- Only the host's id is stored. The screen has one password to look and another
+  to use it; both are made here, travel in the link's fragment and are replaced
+  before a hand-back counts. Never store or log a link.
+- While the owner has it the bot's steps are refused, and a step during which
+  they had it gives no answer. Programs the bot started before go on, though, and
+  could record what the owner does; what they leave on it the bot can read, the
+  screen's passwords included. The app tells them not to type secrets there.
+- Ports a computer serves are reachable from outside by whoever knows its id. The
+  bot has no way to tell anybody that id without a step that needs approval.
+- A create request whose answer is lost leaves a computer nobody knows of: not
+  charged to anybody, and ended by E2B within 58 minutes.
+- A picture of the screen goes to the model once (`PackageToolResult::shown`) and
+  is kept nowhere. Only the host's own tools may show one.
+- In the app it goes by the browser's panel and controls (`BrowserSource` with
+  `machine: 'computer'`); `machine-words.ts` holds the words that differ.
 
 ## Its automations
 

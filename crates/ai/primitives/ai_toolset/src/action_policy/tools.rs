@@ -293,8 +293,9 @@ const TOOLS: &[(ActionClass, &[&str])] = &[
 ];
 
 /// Work the session does for itself: running code, whose requests are checked
-/// one by one, finding tools, showing or asking the owner something, and
-/// handing them its browser or closing it.
+/// one by one, finding tools, showing or asking the owner something, handing
+/// them its browser or closing it, and everything on its own computer, which has
+/// no way out to the network.
 const SESSION: &[&str] = &[
     "AskUser",
     "DescribeCodeTools",
@@ -308,6 +309,13 @@ const SESSION: &[&str] = &[
     "SearchTools",
     "ext__rox_agent_browser__browser_close",
     "ext__rox_agent_browser__browser_request_takeover",
+    "ext__rox_bot_computer__computer_act",
+    "ext__rox_bot_computer__computer_close",
+    "ext__rox_bot_computer__computer_open",
+    "ext__rox_bot_computer__computer_read_file",
+    "ext__rox_bot_computer__computer_run",
+    "ext__rox_bot_computer__computer_screen",
+    "ext__rox_bot_computer__computer_write_file",
 ];
 
 const READ: &[&str] = &[
