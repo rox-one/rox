@@ -26,3 +26,22 @@ export function homeListStatus(query: ListQuery): {
   if (answered) return { status: 'ready', stale: failed };
   return { status: failed ? 'error' : 'loading', stale: false };
 }
+
+/**
+ * The state of a list made of several. Rows that arrived are shown even when
+ * another part failed; without any, a failure is never told as "nothing".
+ */
+export function combineLists(
+  parts: readonly { status: HomeListStatus; stale: boolean }[],
+  hasRows: boolean
+): { status: HomeListStatus; stale: boolean } {
+  const some = (status: HomeListStatus) =>
+    parts.some((part) => part.status === status);
+  if (hasRows)
+    return {
+      status: 'ready',
+      stale: some('error') || parts.some(({ stale }) => stale),
+    };
+  if (some('error')) return { status: 'error', stale: false };
+  return { status: some('loading') ? 'loading' : 'ready', stale: false };
+}

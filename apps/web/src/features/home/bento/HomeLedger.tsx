@@ -13,20 +13,21 @@ import type { HomeListItem } from './types';
 export function HomeLedgerRow(props: { item: HomeListItem }) {
   let row!: HTMLLIElement;
   const parts = () => props.item.ledger;
+  const lead = () => props.item.lead ?? parts()?.lead;
   onMount(() => {
     if (parts()?.arrived) unfoldRow(row);
   });
   return (
     <li ref={row} data-ledger-row class="relative">
-      <Show when={parts()?.lead}>
-        {(lead) => (
+      <Show when={lead()}>
+        {(draw) => (
           <span
             class={cn(
               'absolute top-0 left-1 z-1 flex h-(--ledger-row-height,2rem) w-6 items-center justify-center text-ink-muted touch:h-11',
               !parts()?.leadActs && 'pointer-events-none'
             )}
           >
-            {lead()()}
+            {draw()()}
           </span>
         )}
       </Show>
@@ -36,7 +37,7 @@ export function HomeLedgerRow(props: { item: HomeListItem }) {
         onClick={() => props.item.onClick?.()}
         class={cn(
           'flex min-h-(--ledger-row-height,2rem) w-full items-center gap-2.5 rounded-lg py-1 pr-2 text-left outline-none enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-edge-focus touch:min-h-11',
-          parts()?.lead ? 'pl-8' : 'pl-2'
+          lead() ? 'pl-8' : 'pl-2'
         )}
       >
         <span class="min-w-0 flex-1">
@@ -68,6 +69,11 @@ export function HomeLedgerRow(props: { item: HomeListItem }) {
           <UnreadIndicator active class="size-1.5" />
         </Show>
         <Show when={parts()?.state}>{(state) => state()()}</Show>
+        <Show when={props.item.live && props.item.badge}>
+          <span class="shrink-0 text-xs font-medium text-success-ink">
+            {props.item.badge}
+          </span>
+        </Show>
         <Show when={props.item.detail}>
           <span
             class={cn(

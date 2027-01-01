@@ -1,4 +1,4 @@
-import { openCalendarView } from '@app/features/calendar-view/calendar-navigation';
+import { openMeeting } from '@app/features/calendar-view/open-meeting';
 import { useCustomersEntry } from '@app/features/crm/customers-entry';
 import { openEntityInSplitFromUnifiedList } from '@app/features/next-soup/utils';
 import {
@@ -21,15 +21,9 @@ import {
 } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { createCalendarOccurrenceQueryRange } from '@queries/calendar/occurrences';
-import { addDays, startOfDay } from 'date-fns';
 import { type Accessor, createMemo } from 'solid-js';
 import type { BriefContext } from './context/brief-context';
-import {
-  BRIEF_SOURCE_IDS,
-  type BriefSourceId,
-  eventInstant,
-} from './core/brief';
+import { BRIEF_SOURCE_IDS, type BriefSourceId } from './core/brief';
 import { createClock } from './primitives/clock';
 import { useBriefSections } from './queries/brief-sections';
 import type { BriefViewProps } from './views/brief-view';
@@ -118,14 +112,9 @@ export function useBriefSetup(
         'daily-brief'
       );
     },
-    openMeeting: ({ eventId, occurrenceKey, start, allDay }) => {
+    openMeeting: (event) => {
       onLeave();
-      const day = startOfDay(eventInstant(start, allDay));
-      openCalendarView({
-        eventId,
-        occurrenceKey,
-        range: createCalendarOccurrenceQueryRange(day, addDays(day, 1)),
-      });
+      openMeeting(event);
     },
     openExternalChat: (chatId) => {
       onLeave();

@@ -86,10 +86,11 @@ const state = (changes: Partial<StubState> = {}): StubState => ({
 async function openHome(
   page: Page,
   changes: Partial<StubState> = {},
-  flags?: Record<string, boolean>
+  flags?: Record<string, boolean>,
+  theme = 'light'
 ): Promise<StubServer> {
   const server = await stubServer(page, state(changes), flags);
-  await page.goto(FIXTURE);
+  await page.goto(`${FIXTURE}?theme=${theme}`);
   await expect(page.getByTestId('home-bento-view')).toBeVisible();
   return server;
 }
@@ -372,3 +373,92 @@ test('nothing scrolls sideways on a phone', async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+const EARLIER = '2026-12-20T09:00:00Z';
+const NOON = new Date('2027-01-11T12:00:00');
+/** An instant of the day the meeting tests run in, or of one after it. */
+const at = (hour: number, day = 11) =>
+  new Date(2027, 0, day, hour).toISOString();
+
+for (const theme of ['light', 'mercury']) {
+  test(`meetings say when they start, not when they changed, in the ${theme} theme`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(NOON);
+    await openHome(
+      page,
+      {
+        shown: ['today-calendar'],
+        meetings: [
+          {
+            id: 'next',
+            title: 'Планёрка завтра',
+            start: at(10, 12),
+            end: at(11, 12),
+          },
+          // Edited a minute ago, which says nothing about when it is.
+          {
+            id: 'today',
+            title: 'Созвон',
+            start: at(15),
+            end: at(16),
+            updatedAt: NOON.toISOString(),
+          },
+          { id: 'now', title: 'Идёт встреча', start: at(11), end: at(13) },
+          { id: 'over', title: 'Уже прошла', start: at(8), end: at(9) },
+        ],
+        calls: [{ id: 'call', name: 'Вчерашний звонок', endedAt: at(9) }],
+      },
+      undefined,
+      theme
+    );
+    const rows = page
+      .getByTestId('today-calendar-widget')
+      .getByRole('listitem');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('Идёт встреча');
+    await expect(rows.nth(0)).toContainText('Сейчас');
+    await expect(rows.nth(1)).toContainText('Созвон');
+    await expect(rows.nth(1)).toContainText(/(15:00|3)/);
+    await expect(rows.nth(2)).toContainText(/Планёрка завтра.*завтра.*10/i);
+    await expect(rows.nth(3)).toContainText('3 ч назад');
+
+    await rows.nth(1).getByRole('button').click();
+    await expect(page.getByTestId('opened')).toHaveText('component:calendar');
+  });
+
+  test(`the team shows names that load after the list, in the ${theme} theme`, async ({
+    page,
+  }) => {
+    const names = Promise.withResolvers<void>();
+    await openHome(
+      page,
+      {
+        shown: ['team-online'],
+        team: [
+          { userId: 'macro|second@example.com', online: true },
+          {
+            userId: 'macro|third@example.com',
+            online: false,
+            lastSeenAt: EARLIER,
+          },
+        ],
+        names: {
+          'macro|second@example.com': ['Вторая', 'Участница'],
+          'macro|third@example.com': ['Третий', 'Участник'],
+        },
+        namesAfter: names.promise,
+      },
+      undefined,
+      theme
+    );
+    const rows = page.getByTestId('team-online-widget').getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).not.toContainText('Вторая');
+    names.resolve();
+    await expect(rows.nth(0)).toContainText('Вторая Участница');
+    await expect(rows.nth(0)).toContainText('В сети');
+    await expect(rows.nth(1)).toContainText('Третий Участник');
+    await expect(rows.nth(1)).not.toContainText('В сети');
+  });
+}

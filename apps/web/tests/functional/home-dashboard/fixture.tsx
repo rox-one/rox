@@ -26,6 +26,7 @@ import type { FeedPost, RoxFeedApi } from '@queries/rox-feed/rox-feed';
 import { QueryClientProvider } from '@tanstack/solid-query';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
+import { match } from 'ts-pattern';
 
 const params = new URLSearchParams(window.location.search);
 const CHECKED_AT = new Date(2026, 11, 28, 1, 40);
@@ -58,7 +59,13 @@ const LISTS: Partial<Record<HomeWidgetId, HomeListState>> = {
   'team-online': {
     ...rows(),
     items: [
-      { id: 'one', label: 'Первый участник (вы)', badge: 'В сети' },
+      {
+        id: 'one',
+        label: 'Первый участник (вы)',
+        badge: 'В сети',
+        live: true,
+        lead: () => <span data-testid="face" class="size-6" />,
+      },
       { id: 'two', label: 'Второй участник', detail: '3 ч', onClick: () => {} },
     ],
   },
@@ -169,7 +176,10 @@ function HomeFixture() {
 
 setInterfaceLanguage('ru');
 applyTheme(
-  params.get('theme') === 'dark' ? macroDarkTheme.id : macroLightTheme.id
+  match(params.get('theme'))
+    .with('dark', () => macroDarkTheme.id)
+    .with('mercury', () => 'rox-mercury-light')
+    .otherwise(() => macroLightTheme.id)
 );
 render(
   () => (

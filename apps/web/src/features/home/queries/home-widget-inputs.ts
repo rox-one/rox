@@ -1,6 +1,5 @@
 import {
   defineQueryFilters,
-  NIL_UUID,
   soupInputFromQuery,
 } from '@app/features/next-soup/filters/filter-store';
 import {
@@ -52,11 +51,8 @@ export const HOME_CRM_INPUT = latest(
   { skipTargets: ['ccf'] }
 );
 
-export const HOME_MEETINGS_INPUT = latest(
-  20,
-  { exclude: { calendarEventId: [NIL_UUID] } },
-  { skipTargets: ['callf'] }
-);
+/** Finished and running calls. Meetings come from the calendar, by their time. */
+export const HOME_CALLS_INPUT = latest(20, {}, { skipTargets: ['callf'] });
 
 const NO_OTHER_KIND = latest(20, {});
 

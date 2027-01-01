@@ -2,7 +2,7 @@ import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
 import { formatLocale, t } from '@app/lib/i18n';
 import InfoIcon from '@icon/system/regular/info.svg';
 import WarningIcon from '@icon/system/regular/warning-circle.svg';
-import { Button, Skeleton } from '@ui';
+import { Button, cn, Skeleton } from '@ui';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { HomeHint } from './HomeHint';
@@ -109,11 +109,19 @@ function HomeListRow(props: { item: HomeListItem }) {
         onClick={() => props.item.onClick?.()}
         class="flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1 text-left outline-none enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-edge-focus touch:min-h-11"
       >
+        <Show when={props.item.lead}>{(lead) => lead()()}</Show>
         <span class="line-clamp-2 min-w-0 flex-1 text-sm text-ink wrap-break-word">
           {props.item.label}
         </span>
         <Show when={props.item.badge}>
-          <span class="shrink-0 rounded-md bg-hover px-1.5 py-0.5 text-xs text-ink-muted">
+          <span
+            class={cn(
+              'shrink-0 rounded-md px-1.5 py-0.5 text-xs',
+              props.item.live
+                ? 'bg-success-bg text-success-ink'
+                : 'bg-hover text-ink-muted'
+            )}
+          >
             {props.item.badge}
           </span>
         </Show>

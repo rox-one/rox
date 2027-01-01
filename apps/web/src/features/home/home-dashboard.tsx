@@ -1,4 +1,3 @@
-import { compactAge } from '@app/features/agents-view/core/format-age';
 import {
   createPersistedComposerDraft,
   HOME_CONVERSATION_DRAFT_KEY,
@@ -12,7 +11,7 @@ import { FavoriteIcon } from '@app/features/favorites/FavoriteIcon';
 import { useOpenFeedPage } from '@app/features/feed/context/feed-context';
 import { FeedWidget } from '@app/features/feed/FeedWidget';
 import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
-import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
 import {
   favoriteSplitContent,
@@ -21,9 +20,7 @@ import {
 import { toast } from '@core/component/Toast/Toast';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
-import { getDisplayName, tryRoxId } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { useOpenDirectMessage } from '@core/util/open-direct-message';
 import { type EntityData, getTaskDueDate, isTaskEntity } from '@entity';
 import type { TaskEntityWithProperties } from '@entity/types/entity';
 import {
@@ -40,8 +37,6 @@ import {
   QUICK_ACCESS_FEED_OPTIONS,
   type SoupItemsQueryOptions,
 } from '@queries/soup/items';
-import { useTeamPresenceQuery } from '@queries/team/activity';
-import { useCurrentTeamQuery } from '@queries/team/teams';
 import type { SoupInitialInput } from '@service-storage/graphql/generated/graphql';
 import { Tabs } from '@ui';
 import { createMemo, mapArray, Show } from 'solid-js';
@@ -71,13 +66,18 @@ import {
   useWidgetState,
 } from './context/home-surface-context';
 import { byUrgency } from './core/session-standing';
-import { byPresence } from './core/team-online';
-import { homeLedgerParts } from './home-ledger-parts';
 import { useHomeChat, useHomeNavigation } from './home-navigation';
 import { type HomePageId, homePageSearch } from './home-page-search';
 import { useHomeSurfaceTracker } from './home-surface';
 import { ConnectedMailAssistantWidget } from './mail-assistant';
-import { createListNews } from './primitives/list-news';
+import { MeetingsWidget } from './meetings-widget';
+import {
+  createRows,
+  kindBadge,
+  LIST_ROWS,
+  type RowText,
+  wayTo,
+} from './primitives/list-rows';
 import { HOME_BENTO_INPUT } from './queries/home-bento-query';
 import {
   HOME_AGENTS_MAIL_INPUT,
@@ -85,7 +85,6 @@ import {
   HOME_CRM_INPUT,
   HOME_DATABASES_INPUT,
   HOME_FILES_INPUT,
-  HOME_MEETINGS_INPUT,
   HOME_SESSIONS_INPUT,
 } from './queries/home-widget-inputs';
 import {
@@ -95,8 +94,8 @@ import {
   useMyOpenTasks,
 } from './queries/use-home-lists';
 import { ConnectedSessionReviewWidget } from './session-review';
+import { TeamOnlineWidget } from './team-online-widget';
 
-const LIST_ROWS = 6;
 const ACTIVITY_ROWS = 12;
 
 const isSession = (entity: EntityData) =>
@@ -109,14 +108,7 @@ const isSessionOrEmail = (entity: EntityData) =>
   entity.type === 'agent_session' || entity.type === 'email';
 const isCrmRecord = (entity: EntityData) =>
   entity.type === 'crm_company' || entity.type === 'crm_contact';
-const isMeetingOrCall = (entity: EntityData) =>
-  entity.type === 'calendar_event' || entity.type === 'call';
 const isNamed = (entity: EntityData) => Boolean(entity.name);
-
-function entityAge(entity: EntityData): string | undefined {
-  const time = entity.updatedAt ? new Date(entity.updatedAt).getTime() : 0;
-  return compactAge(time || 0, Date.now(), formatLocale()) || undefined;
-}
 
 function dueDate(entity: EntityData): string | undefined {
   const due = getTaskDueDate(entity as TaskEntityWithProperties);
@@ -135,84 +127,6 @@ function sessionBadge(entity: EntityData): string | undefined {
     .with('waiting', () => t('home.sessionWaiting'))
     .with('dormant', () => undefined)
     .exhaustive();
-}
-
-const kindBadge = (entity: EntityData): string | undefined =>
-  match(entity.type)
-    .with('agent_session', () => t('home.badgeAgent'))
-    .with('email', () => t('home.badgeEmail'))
-    .with('crm_company', () => t('home.badgeCompany'))
-    .with('crm_contact', () => t('home.badgeContact'))
-    .with('calendar_event', () => t('home.badgeMeeting'))
-    .with('call', () => t('home.badgeCall'))
-    .otherwise(() => undefined);
-
-/** Where the way to a whole section names it, as Mercury's titles do. */
-const wayTo = (name: TranslationKey) => t(isMercuryLive() ? name : 'home.open');
-
-type RowText = {
-  badge?: (entity: EntityData) => string | undefined;
-  detail?: (entity: EntityData) => string | undefined;
-  /** The order Mercury lists them in. */
-  ledgerOrder?: (entities: readonly EntityData[]) => readonly EntityData[];
-  /** Tells a screen reader what finished; one list of a kind does. */
-  announces?: boolean;
-};
-
-/** A list's first rows, each opening its entity. */
-function createRows(
-  list: HomeEntities,
-  limit: number,
-  open: (entity: EntityData) => void,
-  text: RowText = {}
-): HomeListState {
-  const ordered = () =>
-    isMercuryLive() && text.ledgerOrder
-      ? text.ledgerOrder(list.entities())
-      : list.entities();
-  const news = createListNews(list.entities);
-  const items = createMemo<HomeListItem[]>(() =>
-    ordered()
-      .slice(0, limit)
-      .map((entity) => ({
-        id: entity.id,
-        label: entity.name || t('home.untitled'),
-        detail: (text.detail ?? entityAge)(entity),
-        badge: text.badge?.(entity),
-        onClick: () => open(entity),
-        ledger: {
-          ...homeLedgerParts(entity, news().finished.has(entity.id)),
-          kind: kindBadge(entity),
-          arrived: news().arrived.has(entity.id),
-        },
-      }))
-  );
-  return {
-    get status() {
-      return list.status();
-    },
-    get items() {
-      return items();
-    },
-    get stale() {
-      return list.stale();
-    },
-    get checkedAt() {
-      return list.checkedAt();
-    },
-    retry: list.retry,
-    get announcement() {
-      if (!text.announces || !isMercuryLive()) return undefined;
-      const names = list
-        .entities()
-        .filter(({ id }) => news().finished.has(id))
-        .map(({ name }) => name || t('home.untitled'));
-      if (names.length === 0) return undefined;
-      return t('home.sessionsFinished', {
-        names: new Intl.ListFormat(formatLocale()).format(names),
-      });
-    },
-  };
 }
 
 /** A widget listing the latest entities of its kinds. */
@@ -515,86 +429,6 @@ function FeedHomeWidget() {
   );
 }
 
-/** Who on the team is online. Agents aren't counted. */
-function TeamOnlineWidget() {
-  const viewerId = useUserId();
-  const { openSettings } = useSettingsState();
-  const openDirectMessage = useOpenDirectMessage();
-  const team = useCurrentTeamQuery();
-  const teamId = () => (queryReadyGate(team) ? team.data?.team.id : undefined);
-  const presence = useTeamPresenceQuery(teamId);
-  const people = createMemo(() =>
-    queryReadyGate(presence) ? byPresence(presence.data.members) : []
-  );
-  const withoutTeam = () => queryReadyGate(team) && !team.data;
-
-  const rows = mapArray(
-    () => people().slice(0, LIST_ROWS),
-    (person): HomeListItem => {
-      const name = getDisplayName(tryRoxId(person.userId));
-      const isViewer = person.userId === viewerId();
-      return {
-        id: person.userId,
-        label: isViewer ? `${name} ${t('teamMembers.you')}` : name,
-        badge: person.online ? t('home.teamOnlineNow') : undefined,
-        detail:
-          !person.online && person.lastSeenAt
-            ? compactAge(
-                new Date(person.lastSeenAt).getTime(),
-                Date.now(),
-                formatLocale()
-              )
-            : undefined,
-        onClick: isViewer
-          ? undefined
-          : () => fireAndForget(openDirectMessage(person.userId), 'home'),
-      };
-    }
-  );
-  const checkedAt = () =>
-    queryReadyGate(presence) ? new Date(presence.data.checkedAt) : undefined;
-  const status = (): HomeListState['status'] => {
-    if (withoutTeam() || queryReadyGate(presence)) return 'ready';
-    return team.isError || presence.isError ? 'error' : 'loading';
-  };
-  const openMembers = () =>
-    openSettings(withoutTeam() ? 'Team' : 'Team Members');
-
-  return (
-    <HomeWidgetFrame
-      id="team-online"
-      meta={
-        people().length > 0
-          ? t('home.countOf', {
-              shown: people().filter(({ online }) => online).length,
-              total: people().length,
-            })
-          : undefined
-      }
-      checkedAt={checkedAt()}
-      actions={
-        withoutTeam()
-          ? undefined
-          : [{ label: t('home.teamOnlineAction'), onClick: openMembers }]
-      }
-    >
-      <HomeWidgetList
-        state={{
-          status: status(),
-          items: rows(),
-          stale: presence.isError,
-          retry: () => (team.isError ? team.refetch() : presence.refetch()),
-        }}
-        empty={t('home.teamOnlineEmpty')}
-        emptyAction={{
-          label: t('home.teamOnlineEmptyAction'),
-          onClick: openMembers,
-        }}
-      />
-    </HomeWidgetFrame>
-  );
-}
-
 function HomeWidget(props: { id: HomeWidgetId }) {
   const navigation = useHomeNavigation();
   const section = (viewId: string, label = t('home.open')) => ({
@@ -685,17 +519,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
         actions={[section('companies', wayTo('home.allCrm'))]}
       />
     ))
-    .with('today-calendar', (id) => (
-      <RecentWidget
-        id={id}
-        input={HOME_MEETINGS_INPUT}
-        belongs={isMeetingOrCall}
-        text={{ badge: kindBadge }}
-        empty={t('home.meetingsEmpty')}
-        emptyAction={section('calendar', t('home.meetingsAction'))}
-        actions={[section('calendar', wayTo('home.allMeetings'))]}
-      />
-    ))
+    .with('today-calendar', () => <MeetingsWidget />)
     .exhaustive();
 }
 

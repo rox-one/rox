@@ -3,7 +3,9 @@ import { HomeBentoView } from '@app/features/home/bento/HomeBentoView';
 import { HomeSurfaceProvider } from '@app/features/home/context/home-surface-context';
 import { useHomeSurfaceTracker } from '@app/features/home/home-surface';
 import { ConnectedMailAssistantWidget } from '@app/features/home/mail-assistant';
+import { MeetingsWidget } from '@app/features/home/meetings-widget';
 import { ConnectedSessionReviewWidget } from '@app/features/home/session-review';
+import { TeamOnlineWidget } from '@app/features/home/team-online-widget';
 import { MobileSettingsProvider } from '@app/features/settings/context/mobile-settings';
 import { macroDarkTheme } from '@app/features/theme/themes/rox-dark';
 import { macroLightTheme } from '@app/features/theme/themes/rox-light';
@@ -47,6 +49,7 @@ const manager: Partial<SplitManager> = {
   returnFocus: () => {},
   preloadContent: () => {},
   findOpenView: () => undefined,
+  getSplitByContent: () => undefined,
   getOrchestrator: () => ({}) as BlockOrchestrator,
   openWithSplit: (next) => {
     setOpened(next);
@@ -71,6 +74,8 @@ function HomeWidgetsFixture() {
             match(id)
               .with('mail-assistant', () => <ConnectedMailAssistantWidget />)
               .with('session-review', () => <ConnectedSessionReviewWidget />)
+              .with('today-calendar', () => <MeetingsWidget />)
+              .with('team-online', () => <TeamOnlineWidget />)
               .otherwise(() => null)
           }
           renderActivityDock={() => null}
@@ -111,7 +116,11 @@ function App() {
 
 setInterfaceLanguage(params.get('lang') === 'en' ? 'en' : 'ru');
 applyTheme(
-  params.get('theme') === 'dark' ? macroDarkTheme.id : macroLightTheme.id
+  match(params.get('theme'))
+    .with('dark', () => macroDarkTheme.id)
+    .with('mercury', () => 'rox-mercury-light')
+    .with('mercury-dark', () => 'rox-mercury-dark')
+    .otherwise(() => macroLightTheme.id)
 );
 
 const root = document.getElementById('root');

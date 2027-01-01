@@ -1,9 +1,7 @@
 import { useCalendarSources } from '@app/features/calendar/hooks/use-calendar-sources';
-import {
-  type CalendarEvent,
-  TEAM_OOO_SOURCE_ID,
-} from '@app/features/calendar/types';
+import type { CalendarEvent } from '@app/features/calendar/types';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
+import { isOwnMeeting } from '@app/features/meetings/core/own-meeting';
 import { agendaCalendarEvents } from '@app/features/meetings/queries/upcoming-calendar-events';
 import { calendarStoppedSyncing } from '@core/email-link/consent';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -23,12 +21,6 @@ import {
   meetingReason,
 } from '../core/brief';
 import { failedStatus } from './access-refusal';
-
-/** The person's own events: no teammate's, no focus time, no birthdays. */
-const isOwnMeeting = (event: CalendarEvent) =>
-  (event.eventType ?? 'default') === 'default' &&
-  !event.teamProjection &&
-  !event.sourceCalendarIds.includes(TEAM_OOO_SOURCE_ID);
 
 const awaitsAnswer = (event: CalendarEvent) =>
   event.attendees.some(

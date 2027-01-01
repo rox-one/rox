@@ -6,7 +6,8 @@ const FIXTURE = '/tests/functional/home-dashboard/index.html';
 async function openHome(
   page: Page,
   width = 1280,
-  server: ApplicableHomeLayouts = { canEditTeam: false }
+  server: ApplicableHomeLayouts = { canEditTeam: false },
+  theme = 'light'
 ) {
   await page.setViewportSize({ width, height: 900 });
   await page.addInitScript(() => {
@@ -24,7 +25,7 @@ async function openHome(
     server[owner] = request.postDataJSON();
     return route.fulfill({ json: server[owner] });
   });
-  await page.goto(FIXTURE);
+  await page.goto(`${FIXTURE}?theme=${theme}`);
   await expect(page.getByTestId('home-bento-view')).toBeVisible();
 }
 
@@ -148,16 +149,21 @@ test('adds the feed from setup and shows its posts', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('adds the team online widget from setup', async ({ page }) => {
-  await openHome(page, 390);
-  await expect(page.getByTestId('team-online-widget')).toHaveCount(0);
-  await customize(page).click();
-  await page
-    .getByRole('checkbox', { name: 'Команда онлайн' })
-    .first()
-    .press('Space');
-  await page.getByRole('button', { name: 'Готово' }).click();
-  const widget = page.getByTestId('team-online-widget');
-  await expect(widget.getByText('В сети')).toBeVisible();
-  await expect(widget.getByText('Второй участник')).toBeVisible();
-});
+for (const theme of ['light', 'mercury']) {
+  test(`shows who of the team is online in the ${theme} theme`, async ({
+    page,
+  }) => {
+    await openHome(page, 390, undefined, theme);
+    await expect(page.getByTestId('team-online-widget')).toHaveCount(0);
+    await customize(page).click();
+    await page
+      .getByRole('checkbox', { name: 'Команда онлайн' })
+      .first()
+      .press('Space');
+    await page.getByRole('button', { name: 'Готово' }).click();
+    const widget = page.getByTestId('team-online-widget');
+    await expect(widget.getByText('В сети', { exact: true })).toBeVisible();
+    await expect(widget.getByTestId('face')).toBeVisible();
+    await expect(widget.getByText('Второй участник')).toBeVisible();
+  });
+}
