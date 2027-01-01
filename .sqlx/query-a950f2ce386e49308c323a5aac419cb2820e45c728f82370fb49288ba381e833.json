@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH own AS MATERIALIZED (\n            SELECT entity_type, entity_id, max(occurred_at) AS last_at\n            FROM activity_events\n            WHERE actor_id = $1\n                AND actor_id LIKE 'macro|%'\n                AND agent_correlation_id IS NULL\n                AND action <> ALL (ARRAY['opened', 'appearance_changed'])\n                AND occurred_at >= $2\n                AND occurred_at < $3\n                AND entity_type IN ('agent_session', 'chat')\n            GROUP BY entity_type, entity_id\n            ORDER BY last_at DESC\n            LIMIT $4\n        )\n        SELECT session.name AS \"name!\", own.last_at AS \"last_at!\", TRUE AS \"is_agent!\"\n        FROM own\n        JOIN agent_session session ON session.id = own.entity_id::UUID\n        WHERE own.entity_type = 'agent_session'\n            AND session.owner_id = $1\n            AND session.visibility <> 'hidden'\n        UNION ALL\n        SELECT chat.name, own.last_at, FALSE\n        FROM own\n        JOIN \"Chat\" chat ON chat.id = own.entity_id\n        WHERE own.entity_type = 'chat'\n            AND chat.\"userId\" = $1\n            AND chat.\"deletedAt\" IS NULL\n        ORDER BY 2 DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "last_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "is_agent!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a950f2ce386e49308c323a5aac419cb2820e45c728f82370fb49288ba381e833"
+}

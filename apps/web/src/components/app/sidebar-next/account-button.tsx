@@ -1,3 +1,4 @@
+import { AvatarSign } from '@app/features/living-profile/surfaces/avatar-sign';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
@@ -81,12 +82,14 @@ export const AccountButton = (props: { active: boolean }) => {
               fallback={<span class="block size-full rounded-full bg-ink/10" />}
             >
               {(id) => (
-                <UserIcon
-                  id={id()}
-                  size="fill"
-                  suppressClick
-                  showTooltip={false}
-                />
+                <AvatarSign>
+                  <UserIcon
+                    id={id()}
+                    size="fill"
+                    suppressClick
+                    showTooltip={false}
+                  />
+                </AvatarSign>
               )}
             </Show>
           </span>

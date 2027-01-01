@@ -23,6 +23,7 @@ use rig_agent::agent::{AgentBuilder, PromptResponse};
 use rig_agent::completion::{Prompt, PromptError};
 use rig_core::OneOrMany;
 use rig_core::completion::{CompletionError, CompletionModel};
+use rig_core::http_client::HttpClientExt;
 use rig_core::message::Message;
 use {ai_usage_core::UsageContext, ai_usage_core::UsageRecorder};
 
@@ -74,7 +75,7 @@ async fn complete_inner<M: ToString>(
     let metering = MeteringContext::for_operation(recorder, &ctx);
     MeteringContext::carry(metering, async {
         let model = model.to_string();
-        let (routed, served) = route(&model, &ctx).await?;
+        let (routed, served) = route(&model, Reach::ByPolicy, &ctx).await?;
         let telemetry = telemetry_for(&ctx, &routed);
         let protocol = routed.protocol();
         let finished = Arc::new(AtomicBool::new(false));
@@ -140,19 +141,40 @@ async fn complete_inner<M: ToString>(
     .await
 }
 
+/// Where a call may go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reach {
+    /// To any provider, unless [`crate::direct_policy`] holds the person's calls
+    /// to the direct one.
+    ByPolicy,
+    /// Only to the direct provider itself, whoever the person is. Fails rather
+    /// than going anywhere else.
+    Private,
+}
+
 /// The model serving `ctx`'s call for `model`, and the id its usage is recorded
 /// under.
 async fn route<'a>(
     model: &'a str,
+    reach: Reach,
     ctx: &UsageContext,
 ) -> Result<(RoutedModel<'a>, String), AgentError> {
-    let router = ModelRouter::shared()?;
-    if requires_direct(ctx).await {
-        let routed = router.route_direct(model)?;
-        let served = routed.id();
-        return Ok((routed, served));
-    }
-    Ok((router.route_or_default(model)?, model.to_owned()))
+    route_on(ModelRouter::shared()?, model, reach, ctx).await
+}
+
+async fn route_on<'a, H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static>(
+    router: &ModelRouter<H>,
+    model: &'a str,
+    reach: Reach,
+    ctx: &UsageContext,
+) -> Result<(RoutedModel<'a, H>, String), AgentError> {
+    let routed = match reach {
+        Reach::Private => router.route_private(model)?,
+        Reach::ByPolicy if requires_direct(ctx).await => router.route_direct(model)?,
+        Reach::ByPolicy => return Ok((router.route_or_default(model)?, model.to_owned())),
+    };
+    let served = routed.id();
+    Ok((routed, served))
 }
 
 /// Send a system prompt + conversation history and return the model's text
@@ -184,11 +206,33 @@ pub async fn complete_with_history_and_params<M: ToString>(
     recorder: &dyn UsageRecorder,
     ctx: UsageContext,
 ) -> anyhow::Result<String> {
+    complete_reaching(
+        Reach::ByPolicy,
+        model,
+        system_prompt,
+        messages,
+        additional_params,
+        recorder,
+        ctx,
+    )
+    .await
+}
+
+/// [`complete_with_history_and_params`], going only where `reach` allows.
+pub(crate) async fn complete_reaching<M: ToString>(
+    reach: Reach,
+    model: M,
+    system_prompt: &str,
+    messages: Vec<Message>,
+    additional_params: Option<serde_json::Value>,
+    recorder: &dyn UsageRecorder,
+    ctx: UsageContext,
+) -> anyhow::Result<String> {
     MeteringContext::require_usage(&ctx)?;
     let metering = MeteringContext::for_operation(recorder, &ctx);
     MeteringContext::carry(metering, async {
         let model = model.to_string();
-        let (routed, served) = route(&model, &ctx).await?;
+        let (routed, served) = route(&model, reach, &ctx).await?;
         let telemetry = telemetry_for(&ctx, &routed);
         let protocol = routed.protocol();
         let response = match routed {

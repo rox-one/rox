@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM person_profile_closed_topic WHERE user_id = $1 AND topic = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5e1ec89b64b2c32db56398acf0dd232c38bab41386e8c6cee2982ff2743e9c02"
+}

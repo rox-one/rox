@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                count(*) AS \"facts!\",\n                COALESCE(bool_or(answer_key = $2), FALSE) AS \"answered!\"\n            FROM person_profile_fact\n            WHERE user_id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "facts!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "answered!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "f84049a2da73e72b1b74f097b9286a9685087a7611f14e7aa6a7c9a22c8d0320"
+}

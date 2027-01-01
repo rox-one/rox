@@ -10,6 +10,7 @@ import {
 import { FavoriteIcon } from '@app/features/favorites/FavoriteIcon';
 import { useOpenFeedPage } from '@app/features/feed/context/feed-context';
 import { FeedWidget } from '@app/features/feed/FeedWidget';
+import { LivingProfileWidget } from '@app/features/living-profile/surfaces/home-widget';
 import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
 import { formatLocale, t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
@@ -397,6 +398,7 @@ function HomeWidget(props: { id: HomeWidgetId; place: HomeWidgetPlace }) {
       />
     ))
     .with('work-factory', () => <WorkFactoryWidget />)
+    .with('living-profile', () => <LivingProfileWidget />)
     .with('shortcuts', () => <ShortcutsWidget />)
     .with('video-lessons', () => <VideoLessonsWidget />)
     .with('recent-sessions', () => <RecentSessionsWidget />)

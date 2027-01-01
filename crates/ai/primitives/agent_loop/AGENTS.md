@@ -42,3 +42,4 @@ Add or change models with the `upgrade-model` skill; pricing is in `ai_usage`.
 - With `GOOGLE_MAIL_DIRECT_AI` on, calls for people with Google mail run only on
   the direct provider's own models (`src/direct_policy.rs`, `src/model/direct.rs`);
   a process without an installed `DirectAiPolicy` treats everyone so.
+- `private_structured_completion` is for content no provider may train on.

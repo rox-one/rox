@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE person_profile_prediction\n        SET outcome_text = NULL, outcome_source = NULL\n        WHERE user_id = $1 AND outcome_source <> ALL($2)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "812c40e7f71da25b6857e240b5e4a496167957318665dbcda3e477ded9049d6c"
+}

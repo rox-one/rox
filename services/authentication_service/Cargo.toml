@@ -245,6 +245,9 @@ team_usage_outbound = {workspace = true, features = ["postgres"], default-featur
 daily_briefs_core = {workspace = true, default-features = false}
 daily_briefs_inbound = {workspace = true, default-features = false}
 daily_briefs_outbound = {workspace = true, features = ["postgres"], default-features = false}
+person_profile_core = {workspace = true, default-features = false}
+person_profile_inbound = {workspace = true, default-features = false}
+person_profile_outbound = {workspace = true, features = ["postgres"], default-features = false}
 home_layouts_core = {workspace = true, default-features = false}
 home_layouts_inbound = {workspace = true, default-features = false}
 home_layouts_outbound = {workspace = true, features = ["postgres"], default-features = false}

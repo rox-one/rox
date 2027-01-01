@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            request.owner || '/' || request.repo AS \"repository!\",\n            request.title AS \"title!\",\n            COALESCE(request.status, 'unknown') AS \"status!\",\n            COALESCE(request.github_updated_at, request.updated_at) AS \"changed_at!\"\n        FROM github_links link\n        JOIN github_pull_request request ON request.author_github_user_id = link.github_user_id\n        WHERE link.rox_id = $1\n            AND request.title IS NOT NULL\n            AND COALESCE(request.github_updated_at, request.updated_at) >= $2\n            AND COALESCE(request.github_updated_at, request.updated_at) < $3\n        ORDER BY 4 DESC\n        LIMIT $4\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "repository!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "changed_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "b205e81503c7eba467ae924b837bc28eb3fb1c0869350bcaa61976adb253302b"
+}

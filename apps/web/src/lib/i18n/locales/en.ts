@@ -215,6 +215,7 @@ import inboxLink from './en/inbox-link';
 import inboxLinkReturn from './en/inbox-link-return';
 import itemLists from './en/item-lists';
 import kb from './en/kb';
+import livingProfile from './en/living-profile';
 import localRuntime from './en/local-runtime';
 import mailCompose from './en/mail-compose';
 import mailImport from './en/mail-import';
@@ -458,6 +459,7 @@ export default {
   emailViews,
   entityActions,
   examples,
+  livingProfile,
   entityIcons,
   extActionReview,
   extActivityBoard,

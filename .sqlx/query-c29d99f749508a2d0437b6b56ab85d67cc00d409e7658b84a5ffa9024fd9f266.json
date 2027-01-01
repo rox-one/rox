@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO person_profile (user_id, time_zone, language)\n            VALUES ($1, $2, $3)\n            ON CONFLICT (user_id) DO UPDATE SET\n                time_zone = EXCLUDED.time_zone,\n                language = EXCLUDED.language\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c29d99f749508a2d0437b6b56ab85d67cc00d409e7658b84a5ffa9024fd9f266"
+}

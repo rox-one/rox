@@ -114,6 +114,15 @@ import type {
   JoinTeamByInviteLinkResponse,
   ListGtmInviteLinksParams,
   ListTeamAgentMailParams,
+  LivingProfileConfirmFactRequest,
+  LivingProfileExplainPredictionRequest,
+  LivingProfileFactDetail,
+  LivingProfileFacts,
+  LivingProfileStart,
+  LivingProfileState,
+  LivingProfileTellFactRequest,
+  LivingProfileTopic,
+  LivingProfileTopicRequest,
   LookupRequest,
   MergeGithubPullRequestRequest,
   MergeGithubPullRequestResponse,
@@ -12679,6 +12688,726 @@ export const getUserLinkExists = async (
     status: res.status,
     headers: res.headers,
   } as getUserLinkExistsResponse;
+};
+
+export type getLivingProfileResponse200 = {
+  data: LivingProfileState;
+  status: 200;
+};
+
+export type getLivingProfileResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getLivingProfileResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getLivingProfileResponseSuccess = getLivingProfileResponse200 & {
+  headers: Headers;
+};
+export type getLivingProfileResponseError = (
+  | getLivingProfileResponse401
+  | getLivingProfileResponse500
+) & {
+  headers: Headers;
+};
+
+export type getLivingProfileResponse =
+  | getLivingProfileResponseSuccess
+  | getLivingProfileResponseError;
+
+export const getGetLivingProfileUrl = () => {
+  return `/user/living-profile`;
+};
+
+/**
+ * @summary The caller's living profile at a glance, or that it is off.
+ */
+export const getLivingProfile = async (
+  options?: RequestInit
+): Promise<getLivingProfileResponse> => {
+  const res = await fetch(getGetLivingProfileUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getLivingProfileResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getLivingProfileResponse;
+};
+
+export type putLivingProfileResponse200 = {
+  data: LivingProfileState;
+  status: 200;
+};
+
+export type putLivingProfileResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type putLivingProfileResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type putLivingProfileResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type putLivingProfileResponseSuccess = putLivingProfileResponse200 & {
+  headers: Headers;
+};
+export type putLivingProfileResponseError = (
+  | putLivingProfileResponse400
+  | putLivingProfileResponse401
+  | putLivingProfileResponse500
+) & {
+  headers: Headers;
+};
+
+export type putLivingProfileResponse =
+  | putLivingProfileResponseSuccess
+  | putLivingProfileResponseError;
+
+export const getPutLivingProfileUrl = () => {
+  return `/user/living-profile`;
+};
+
+/**
+ * @summary Switch the caller's living profile on, or change what it may learn from.
+What was learned only from a source that is left out is deleted.
+ */
+export const putLivingProfile = async (
+  livingProfileStart: LivingProfileStart,
+  options?: RequestInit
+): Promise<putLivingProfileResponse> => {
+  const res = await fetch(getPutLivingProfileUrl(), {
+    ...options,
+    ...jsonRequestOptions('PUT', livingProfileStart, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putLivingProfileResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as putLivingProfileResponse;
+};
+
+export type deleteLivingProfileResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteLivingProfileResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type deleteLivingProfileResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type deleteLivingProfileResponseSuccess =
+  deleteLivingProfileResponse204 & {
+    headers: Headers;
+  };
+export type deleteLivingProfileResponseError = (
+  | deleteLivingProfileResponse401
+  | deleteLivingProfileResponse500
+) & {
+  headers: Headers;
+};
+
+export type deleteLivingProfileResponse =
+  | deleteLivingProfileResponseSuccess
+  | deleteLivingProfileResponseError;
+
+export const getDeleteLivingProfileUrl = () => {
+  return `/user/living-profile`;
+};
+
+/**
+ * @summary Switch the caller's living profile off and delete everything in it.
+ */
+export const deleteLivingProfile = async (
+  options?: RequestInit
+): Promise<deleteLivingProfileResponse> => {
+  const res = await fetch(getDeleteLivingProfileUrl(), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteLivingProfileResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteLivingProfileResponse;
+};
+
+export type getLivingProfileFactsResponse200 = {
+  data: LivingProfileFacts;
+  status: 200;
+};
+
+export type getLivingProfileFactsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getLivingProfileFactsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getLivingProfileFactsResponseSuccess =
+  getLivingProfileFactsResponse200 & {
+    headers: Headers;
+  };
+export type getLivingProfileFactsResponseError = (
+  | getLivingProfileFactsResponse401
+  | getLivingProfileFactsResponse500
+) & {
+  headers: Headers;
+};
+
+export type getLivingProfileFactsResponse =
+  | getLivingProfileFactsResponseSuccess
+  | getLivingProfileFactsResponseError;
+
+export const getGetLivingProfileFactsUrl = () => {
+  return `/user/living-profile/facts`;
+};
+
+/**
+ * @summary Everything the caller's living profile knows, what it was told to forget,
+and the topics it leaves alone.
+ */
+export const getLivingProfileFacts = async (
+  options?: RequestInit
+): Promise<getLivingProfileFactsResponse> => {
+  const res = await fetch(getGetLivingProfileFactsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getLivingProfileFactsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getLivingProfileFactsResponse;
+};
+
+export type postLivingProfileFactResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type postLivingProfileFactResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type postLivingProfileFactResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type postLivingProfileFactResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type postLivingProfileFactResponse409 = {
+  data: ErrorResponse;
+  status: 409;
+};
+
+export type postLivingProfileFactResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type postLivingProfileFactResponseSuccess =
+  postLivingProfileFactResponse204 & {
+    headers: Headers;
+  };
+export type postLivingProfileFactResponseError = (
+  | postLivingProfileFactResponse400
+  | postLivingProfileFactResponse401
+  | postLivingProfileFactResponse404
+  | postLivingProfileFactResponse409
+  | postLivingProfileFactResponse500
+) & {
+  headers: Headers;
+};
+
+export type postLivingProfileFactResponse =
+  | postLivingProfileFactResponseSuccess
+  | postLivingProfileFactResponseError;
+
+export const getPostLivingProfileFactUrl = () => {
+  return `/user/living-profile/facts`;
+};
+
+/**
+ * @summary Store something the caller says about themselves as a confirmed fact.
+ */
+export const postLivingProfileFact = async (
+  livingProfileTellFactRequest: LivingProfileTellFactRequest,
+  options?: RequestInit
+): Promise<postLivingProfileFactResponse> => {
+  const res = await fetch(getPostLivingProfileFactUrl(), {
+    ...options,
+    ...jsonRequestOptions(
+      'POST',
+      livingProfileTellFactRequest,
+      options?.headers
+    ),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postLivingProfileFactResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as postLivingProfileFactResponse;
+};
+
+export type getLivingProfileFactResponse200 = {
+  data: LivingProfileFactDetail;
+  status: 200;
+};
+
+export type getLivingProfileFactResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getLivingProfileFactResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type getLivingProfileFactResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getLivingProfileFactResponseSuccess =
+  getLivingProfileFactResponse200 & {
+    headers: Headers;
+  };
+export type getLivingProfileFactResponseError = (
+  | getLivingProfileFactResponse401
+  | getLivingProfileFactResponse404
+  | getLivingProfileFactResponse500
+) & {
+  headers: Headers;
+};
+
+export type getLivingProfileFactResponse =
+  | getLivingProfileFactResponseSuccess
+  | getLivingProfileFactResponseError;
+
+export const getGetLivingProfileFactUrl = (factId: string) => {
+  return `/user/living-profile/facts/${factId}`;
+};
+
+/**
+ * @summary One fact with what it rests on, how it changed and what was expected
+because of it.
+ */
+export const getLivingProfileFact = async (
+  factId: string,
+  options?: RequestInit
+): Promise<getLivingProfileFactResponse> => {
+  const res = await fetch(getGetLivingProfileFactUrl(factId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getLivingProfileFactResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getLivingProfileFactResponse;
+};
+
+export type putLivingProfileFactResponse200 = {
+  data: LivingProfileFactDetail;
+  status: 200;
+};
+
+export type putLivingProfileFactResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type putLivingProfileFactResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type putLivingProfileFactResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type putLivingProfileFactResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type putLivingProfileFactResponseSuccess =
+  putLivingProfileFactResponse200 & {
+    headers: Headers;
+  };
+export type putLivingProfileFactResponseError = (
+  | putLivingProfileFactResponse400
+  | putLivingProfileFactResponse401
+  | putLivingProfileFactResponse404
+  | putLivingProfileFactResponse500
+) & {
+  headers: Headers;
+};
+
+export type putLivingProfileFactResponse =
+  | putLivingProfileFactResponseSuccess
+  | putLivingProfileFactResponseError;
+
+export const getPutLivingProfileFactUrl = (factId: string) => {
+  return `/user/living-profile/facts/${factId}`;
+};
+
+/**
+ * @summary Agree with a fact, or rewrite it.
+ */
+export const putLivingProfileFact = async (
+  factId: string,
+  livingProfileConfirmFactRequest: LivingProfileConfirmFactRequest,
+  options?: RequestInit
+): Promise<putLivingProfileFactResponse> => {
+  const res = await fetch(getPutLivingProfileFactUrl(factId), {
+    ...options,
+    ...jsonRequestOptions(
+      'PUT',
+      livingProfileConfirmFactRequest,
+      options?.headers
+    ),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putLivingProfileFactResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as putLivingProfileFactResponse;
+};
+
+export type deleteLivingProfileFactResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteLivingProfileFactResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type deleteLivingProfileFactResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type deleteLivingProfileFactResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type deleteLivingProfileFactResponseSuccess =
+  deleteLivingProfileFactResponse204 & {
+    headers: Headers;
+  };
+export type deleteLivingProfileFactResponseError = (
+  | deleteLivingProfileFactResponse401
+  | deleteLivingProfileFactResponse404
+  | deleteLivingProfileFactResponse500
+) & {
+  headers: Headers;
+};
+
+export type deleteLivingProfileFactResponse =
+  | deleteLivingProfileFactResponseSuccess
+  | deleteLivingProfileFactResponseError;
+
+export const getDeleteLivingProfileFactUrl = (factId: string) => {
+  return `/user/living-profile/facts/${factId}`;
+};
+
+/**
+ * @summary Forget a fact. Only its text is kept, so that it is not learned again.
+ */
+export const deleteLivingProfileFact = async (
+  factId: string,
+  options?: RequestInit
+): Promise<deleteLivingProfileFactResponse> => {
+  const res = await fetch(getDeleteLivingProfileFactUrl(factId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteLivingProfileFactResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteLivingProfileFactResponse;
+};
+
+export type deleteLivingProfileForgottenResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteLivingProfileForgottenResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type deleteLivingProfileForgottenResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type deleteLivingProfileForgottenResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type deleteLivingProfileForgottenResponseSuccess =
+  deleteLivingProfileForgottenResponse204 & {
+    headers: Headers;
+  };
+export type deleteLivingProfileForgottenResponseError = (
+  | deleteLivingProfileForgottenResponse401
+  | deleteLivingProfileForgottenResponse404
+  | deleteLivingProfileForgottenResponse500
+) & {
+  headers: Headers;
+};
+
+export type deleteLivingProfileForgottenResponse =
+  | deleteLivingProfileForgottenResponseSuccess
+  | deleteLivingProfileForgottenResponseError;
+
+export const getDeleteLivingProfileForgottenUrl = (factId: string) => {
+  return `/user/living-profile/forgotten/${factId}`;
+};
+
+/**
+ * @summary Delete the kept text of a forgotten fact. The app may then learn it again.
+ */
+export const deleteLivingProfileForgotten = async (
+  factId: string,
+  options?: RequestInit
+): Promise<deleteLivingProfileForgottenResponse> => {
+  const res = await fetch(getDeleteLivingProfileForgottenUrl(factId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteLivingProfileForgottenResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteLivingProfileForgottenResponse;
+};
+
+export type putLivingProfilePredictionResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type putLivingProfilePredictionResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type putLivingProfilePredictionResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type putLivingProfilePredictionResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type putLivingProfilePredictionResponseSuccess =
+  putLivingProfilePredictionResponse204 & {
+    headers: Headers;
+  };
+export type putLivingProfilePredictionResponseError = (
+  | putLivingProfilePredictionResponse401
+  | putLivingProfilePredictionResponse404
+  | putLivingProfilePredictionResponse500
+) & {
+  headers: Headers;
+};
+
+export type putLivingProfilePredictionResponse =
+  | putLivingProfilePredictionResponseSuccess
+  | putLivingProfilePredictionResponseError;
+
+export const getPutLivingProfilePredictionUrl = (predictionId: string) => {
+  return `/user/living-profile/predictions/${predictionId}`;
+};
+
+/**
+ * @summary Say why a prediction was wrong: an exception, or the fact no longer holds.
+ */
+export const putLivingProfilePrediction = async (
+  predictionId: string,
+  livingProfileExplainPredictionRequest: LivingProfileExplainPredictionRequest,
+  options?: RequestInit
+): Promise<putLivingProfilePredictionResponse> => {
+  const res = await fetch(getPutLivingProfilePredictionUrl(predictionId), {
+    ...options,
+    ...jsonRequestOptions(
+      'PUT',
+      livingProfileExplainPredictionRequest,
+      options?.headers
+    ),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putLivingProfilePredictionResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as putLivingProfilePredictionResponse;
+};
+
+export type putLivingProfileTopicResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type putLivingProfileTopicResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type putLivingProfileTopicResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type putLivingProfileTopicResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type putLivingProfileTopicResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type putLivingProfileTopicResponseSuccess =
+  putLivingProfileTopicResponse204 & {
+    headers: Headers;
+  };
+export type putLivingProfileTopicResponseError = (
+  | putLivingProfileTopicResponse400
+  | putLivingProfileTopicResponse401
+  | putLivingProfileTopicResponse404
+  | putLivingProfileTopicResponse500
+) & {
+  headers: Headers;
+};
+
+export type putLivingProfileTopicResponse =
+  | putLivingProfileTopicResponseSuccess
+  | putLivingProfileTopicResponseError;
+
+export const getPutLivingProfileTopicUrl = (topic: LivingProfileTopic) => {
+  return `/user/living-profile/topics/${topic}`;
+};
+
+/**
+ * @summary Close a topic, so that the app neither asks nor learns about it, or open
+it again.
+ */
+export const putLivingProfileTopic = async (
+  topic: LivingProfileTopic,
+  livingProfileTopicRequest: LivingProfileTopicRequest,
+  options?: RequestInit
+): Promise<putLivingProfileTopicResponse> => {
+  const res = await fetch(getPutLivingProfileTopicUrl(topic), {
+    ...options,
+    ...jsonRequestOptions('PUT', livingProfileTopicRequest, options?.headers),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putLivingProfileTopicResponse['data'] = body
+    ? JSON.parse(body)
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as putLivingProfileTopicResponse;
 };
 
 export type getUserInfoResponse200 = {

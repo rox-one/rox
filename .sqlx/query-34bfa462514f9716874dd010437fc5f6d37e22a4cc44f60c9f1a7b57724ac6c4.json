@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM person_profile_fact\n        WHERE user_id = $1 AND status = 'guess' AND NOT sources && ($2 || ARRAY['person'])\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "34bfa462514f9716874dd010437fc5f6d37e22a4cc44f60c9f1a7b57724ac6c4"
+}

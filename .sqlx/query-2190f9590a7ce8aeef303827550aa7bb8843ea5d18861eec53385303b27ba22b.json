@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE person_profile_fact\n            SET status = 'forgotten', confidence = 0, sources = '{}'\n            WHERE id = $1 AND user_id = $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2190f9590a7ce8aeef303827550aa7bb8843ea5d18861eec53385303b27ba22b"
+}

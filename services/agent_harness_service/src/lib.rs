@@ -1153,6 +1153,7 @@ pub async fn run() -> anyhow::Result<()> {
             coding_agent_tool_context: late_bound_coding_agents.tool_context(),
             schedule_tool_context: late_bound_routines.tool_context(),
             auth_rpc_client: auth_rpc_client.clone(),
+            email_rpc_client: email_rpc_client.clone(),
             search_service_client: Arc::clone(&dss_rpc_client),
             crm_record_changes: crm_record_changes.clone(),
         },

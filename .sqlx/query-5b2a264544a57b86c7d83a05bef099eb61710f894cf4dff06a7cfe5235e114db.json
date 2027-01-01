@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO person_profile_fact\n            (id, user_id, topic, text, status, confidence, noticed_at, supported_at)\n        SELECT learned.id, $1, learned.topic, learned.text, 'guess', learned.confidence, $6, $6\n        FROM unnest($2::UUID[], $3::TEXT[], $4::TEXT[], $5::SMALLINT[])\n            AS learned (id, topic, text, confidence)\n        WHERE NOT EXISTS (\n                SELECT 1 FROM person_profile_closed_topic closed\n                WHERE closed.user_id = $1 AND closed.topic = learned.topic\n            )\n            AND NOT EXISTS (\n                SELECT 1 FROM person_profile_fact fact\n                WHERE fact.user_id = $1 AND lower(fact.text) = lower(learned.text)\n            )\n        RETURNING id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray",
+        "TextArray",
+        "TextArray",
+        "Int2Array",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5b2a264544a57b86c7d83a05bef099eb61710f894cf4dff06a7cfe5235e114db"
+}

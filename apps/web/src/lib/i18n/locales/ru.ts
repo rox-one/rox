@@ -114,6 +114,7 @@ import inboxLink from './ru/inbox-link';
 import inboxLinkReturn from './ru/inbox-link-return';
 import itemLists from './ru/item-lists';
 import kb from './ru/kb';
+import livingProfile from './ru/living-profile';
 import localRuntime from './ru/local-runtime';
 import mailCompose from './ru/mail-compose';
 import mailImport from './ru/mail-import';
@@ -355,6 +356,7 @@ export default {
   emailViews,
   entityActions,
   examples,
+  livingProfile,
   entityIcons,
   githubConnect,
   home,

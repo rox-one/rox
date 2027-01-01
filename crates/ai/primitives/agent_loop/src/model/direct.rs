@@ -18,6 +18,17 @@ mod test;
 /// The provider every direct call goes to.
 pub(crate) const DIRECT_PROVIDER: &str = "groq";
 
+/// The provider's own host. Its terms forbid training on requests
+/// (<https://console.groq.com/docs/legal/services-agreement>, section 4.2).
+const DIRECT_HOST: &str = "api.groq.com";
+
+/// Whether `base_url` is the provider itself, not a gateway or a stand-in that
+/// `GROQ_API_BASE` names.
+pub(crate) fn is_the_provider(base_url: &str) -> bool {
+    reqwest::Url::parse(base_url)
+        .is_ok_and(|url| url.scheme() == "https" && url.host_str() == Some(DIRECT_HOST))
+}
+
 const GPT_OSS_120B: &str = "openai/gpt-oss-120b";
 
 /// The images one request may carry (<https://console.groq.com/docs/vision>).
