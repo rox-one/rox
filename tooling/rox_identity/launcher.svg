@@ -8,5 +8,5 @@
   </radialGradient></defs>
   <rect width="100" height="100" rx="26" fill="url(#rox-plate)" fill-opacity="0.97"/>
   <rect width="100" height="100" rx="26" fill="url(#rox-pool)"/>
-<path id="form" fill="none" stroke="#4F91BC" stroke-width="9.2" stroke-linecap="round" stroke-linejoin="round" d="M35.37 26.6C31.91 26.6 29.1 29.74 29.1 33.62 29.1 46.88 29.1 60.14 29.1 73.4M35.37 26.6C43.35 26.6 51.32 26.6 59.3 26.6 65.71 26.6 70.9 32.41 70.9 39.59M70.9 39.59C70.9 46.76 65.71 52.57 59.3 52.57 56.79 52.57 54.28 52.57 51.78 52.57M29.1 52.57C36.66 52.57 44.22 52.57 51.78 52.57 58.15 59.52 64.53 66.46 70.9 73.4"/>
+<g id="form"><path fill="#14507f" d="M23 23L49 23A26 26 0 0 1 23 49ZM23 77L23 51A26 26 0 0 1 49 77Z"/><path fill="#2586dd" d="M51 49L51 23A26 26 0 0 1 77 49ZM51 77L51 51A26 26 0 0 1 77 77Z"/></g>
 </svg>
