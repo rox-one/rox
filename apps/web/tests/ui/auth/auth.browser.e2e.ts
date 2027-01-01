@@ -7,25 +7,12 @@ import {
   signInWithCode,
 } from './fixture-page';
 
-test('an emailed code preserves case and submits at eight characters', async ({
+test('a pasted code keeps its digits and submits at the sixth', async ({
   page,
 }) => {
   await openFixture(page, '/?page=login');
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await signInWithCode(page, 'returning@example.com', 'aB3k-X9mQ');
-  await expectLanded(page, '/');
-});
-
-test('a six-digit code can be submitted manually during the rollout', async ({
-  page,
-}) => {
-  await openFixture(page, '/?page=login', { code: '424242' });
-  await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await signInWithCode(page, 'returning@example.com', '424242');
-  expect(
-    (await fakeCalls(page)).filter((call) => call.startsWith('verify:'))
-  ).toEqual([]);
-  await page.getByRole('button', { name: 'Подтвердить', exact: true }).click();
+  await signInWithCode(page, 'returning@example.com', '919 513');
   await expectLanded(page, '/');
 });
 
@@ -34,13 +21,13 @@ test('email verification retries cleanup without reusing a consumed code', async
 }) => {
   await openFixture(page, '/?page=login&cleanupFailure=once');
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await signInWithCode(page, 'cleanup@example.com', 'aB3kX9mQ');
+  await signInWithCode(page, 'cleanup@example.com', '919513');
   await expect(
     page.getByRole('status', { name: 'Notifications' })
   ).toContainText('Local cleanup failed');
   const verify = page.getByRole('button', { name: 'Подтвердить', exact: true });
   await expect(verify).toBeEnabled();
-  await expect(page.getByLabel('Одноразовый код')).toHaveValue('aB3kX9mQ');
+  await expect(page.getByLabel('Одноразовый код')).toHaveValue('919513');
   await verify.click();
   await expect(
     page.getByRole('heading', {
@@ -58,14 +45,14 @@ test('changing the email after cleanup failure starts fresh verification', async
 }) => {
   await openFixture(page, '/?page=login&cleanupFailure=once');
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await signInWithCode(page, 'first@example.com', 'aB3kX9mQ');
+  await signInWithCode(page, 'first@example.com', '919513');
   await expect(
     page.getByRole('status', { name: 'Notifications' })
   ).toContainText('Local cleanup failed');
   await page
     .getByRole('button', { name: 'Изменить почту', exact: true })
     .click();
-  await signInWithCode(page, 'second@example.com', 'aB3kX9mQ');
+  await signInWithCode(page, 'second@example.com', '919513');
   await expect(
     page.getByRole('heading', {
       level: 1,
@@ -75,8 +62,8 @@ test('changing the email after cleanup failure starts fresh verification', async
   expect(
     (await fakeCalls(page)).filter((call) => call.startsWith('verify:'))
   ).toEqual([
-    'verify:first@example.com:aB3kX9mQ',
-    'verify:second@example.com:aB3kX9mQ',
+    'verify:first@example.com:919513',
+    'verify:second@example.com:919513',
   ]);
   expect((await fakeAuth(page)).user?.email).toBe('second@example.com');
 });
@@ -86,7 +73,7 @@ test('a wrong code can be corrected without starting over', async ({
 }) => {
   await openFixture(page, '/?page=login&verifyLatency=300');
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await signInWithCode(page, 'returning@example.com', '11111111');
+  await signInWithCode(page, 'returning@example.com', '111111');
   await expect(page.getByRole('alert')).toHaveText('Неверный код.');
   const code = page.getByLabel('Одноразовый код');
   await expect(code).toHaveValue('');
@@ -97,8 +84,8 @@ test('a wrong code can be corrected without starting over', async ({
   await page.keyboard.press('Enter');
   expect(
     (await fakeCalls(page)).filter((call) => call.startsWith('verify:'))
-  ).toEqual(['verify:returning@example.com:11111111']);
-  await page.keyboard.type('aB3kX9mQ');
+  ).toEqual(['verify:returning@example.com:111111']);
+  await page.keyboard.type('919513');
   await expectLanded(page, '/');
 });
 
@@ -109,11 +96,11 @@ test('a rate-limited code check says to wait instead of calling the code invalid
     codeAttempts: { 'returning@example.com': 5 },
   });
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await signInWithCode(page, 'returning@example.com', 'aB3kX9mQ');
+  await signInWithCode(page, 'returning@example.com', '919513');
   await expect(page.getByRole('alert')).toHaveText(
     'Слишком много попыток. Подождите минуту и попробуйте снова.'
   );
-  await expect(page.getByLabel('Одноразовый код')).toHaveValue('aB3kX9mQ');
+  await expect(page.getByLabel('Одноразовый код')).toHaveValue('919513');
   await expect(page.getByRole('button', { name: 'Подтвердить' })).toBeEnabled();
 });
 
@@ -166,7 +153,7 @@ test('a new user who signs in by email continues into onboarding', async ({
 }) => {
   await openFixture(page, '/?page=login');
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await signInWithCode(page, 'fresh@example.com', 'aB3kX9mQ');
+  await signInWithCode(page, 'fresh@example.com', '919513');
   await expect(
     page.getByRole('heading', {
       level: 1,
@@ -175,58 +162,22 @@ test('a new user who signs in by email continues into onboarding', async ({
   ).toBeVisible();
 });
 
-test('desktop sign-up: slides, Google, then onboarding resumes at the work inbox', async ({
-  page,
-}) => {
-  await openFixture(page, '/?page=signup', { ssoEmail: 'founder@acme.com' });
-  await page
-    .locator('label')
-    .filter({ has: page.getByRole('radio', { name: 'Lilac' }) })
-    .click();
-  await page.getByRole('button', { name: 'Get started' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue with Google' }).click();
-
-  // Back from Google: signed in, onboarding picks up where sign-up left off.
-  await expect(
-    page.getByRole('heading', { level: 1, name: /Connect your work/ })
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Connect work email' }).click();
-  await expect(page.getByText('founder@acme.com')).toBeVisible();
-  expect((await fakeAuth(page)).user).toMatchObject({
-    email: 'founder@acme.com',
-    tutorialComplete: false,
-  });
-  expect(
-    await page.evaluate(
-      () =>
-        JSON.parse(sessionStorage.getItem('auth-fixture:onboarding') ?? '{}')
-          .accent
-    )
-  ).toBe('#b8a1ed');
-});
-
-test('a returning visitor on sign-up can switch to sign in', async ({
+test('a returning visitor can sign in from the sign-up page', async ({
   page,
 }) => {
   await openFixture(page, '/?page=signup');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Create your workspace' })
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Sign in instead' }).click();
-  await expect(
     page.getByRole('heading', { level: 1, name: 'Добро пожаловать в Rox' })
   ).toBeVisible();
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click();
-  await signInWithCode(page, 'returning@example.com', 'aB3kX9mQ');
+  await signInWithCode(page, 'returning@example.com', '919513');
   await expectLanded(page, '/');
 });
 
-test('returning from Google sign-up settles into onboarding without flashing', async ({
+test('returning from Apple sign-up settles into onboarding without flashing', async ({
   page,
 }) => {
-  // Record, from the first paint of every load, whether the signed-out slide
+  // Record, from the first paint of every load, whether the signed-out card
   // ever shows, and whether the placeholder comes back after a real step.
   await page.addInitScript(() => {
     const w = window as unknown as {
@@ -236,13 +187,13 @@ test('returning from Google sign-up settles into onboarding without flashing', a
     let sawStep = false;
     const check = () => {
       const text = document.body?.textContent ?? '';
-      if (text.includes('Your work email becomes your Rox sign-in'))
+      if (text.includes('Добро пожаловать в Rox'))
         w.__frames.signedOut = true;
       const placeholder = !!document.querySelector(
         '[aria-label="Загружаем настройку"]'
       );
       if (sawStep && placeholder) w.__frames.placeholderAfterStep = true;
-      if (document.querySelector('h1')?.textContent?.includes('Connect your'))
+      if (document.querySelector('h1')?.textContent?.includes('Создайте'))
         sawStep = true;
     };
     new MutationObserver(check).observe(document, {
@@ -251,22 +202,22 @@ test('returning from Google sign-up settles into onboarding without flashing', a
       characterData: true,
     });
   });
-  await openFixture(page, '/?page=signup&latency=500&sso=cookie', {
-    ssoEmail: 'founder@acme.com',
+  await openFixture(page, '/?page=signup&apple=true&latency=500&sso=cookie', {
+    ssoEmail: 'founder@example.com',
   });
-  await page.getByRole('button', { name: 'Get started' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await page.getByRole('button', { name: 'Продолжить с Apple' }).click();
 
-  // Back from Google: the session takes 500ms to resolve on the fresh load.
+  // Back from Apple: the session takes 500ms to resolve on the fresh load.
   await expect(
-    page.getByRole('heading', { level: 1, name: /Connect your work/ })
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Создайте рабочее пространство',
+    })
   ).toBeVisible();
-  // Settled: the step's inbox lookup has landed.
-  await expect(
-    page.getByRole('button', { name: 'Connect work email' })
-  ).toBeEnabled();
+  expect((await fakeAuth(page)).user).toMatchObject({
+    email: 'founder@example.com',
+    tutorialComplete: false,
+  });
   expect(
     await page.evaluate(
       () =>
@@ -287,32 +238,12 @@ test('a failed provider sign-up falls back to the email form with the reason', a
   });
   await expect(
     page.getByText(
-      'Вашей организации нужен администратор для подтверждения Rox. Продолжите с электронной почтой.'
+      'Администратор вашей организации должен одобрить доступ к Rox. Продолжите вход по почте.'
     )
   ).toBeVisible();
   await expect(page.getByPlaceholder(/name@company\.com/)).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Continue with Microsoft' })
-  ).toHaveCount(0);
-});
-
-test('with Microsoft sign-up off, the work step is Google only as before', async ({
-  page,
-}) => {
-  await openFixture(page, '/?page=signup&microsoft=off', {
-    ssoEmail: 'founder@example.com',
-  });
-  await page.getByRole('button', { name: 'Get started' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(
-    page.getByRole('heading', { level: 1, name: /Connect your work/ })
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Connect work email' })
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Continue with Microsoft' })
+    page.getByRole('button', { name: 'Продолжить с Microsoft' })
   ).toHaveCount(0);
 });
 
