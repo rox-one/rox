@@ -75,6 +75,11 @@ local development guide. Every rule below is required for a production rollout.
   through `agent_loop`, except those on an agent's own key. Check the Groq
   account's per-model limits first: one agent turn can pass a small plan's
   tokens per minute.
+- The living profile reads people's own traces only on Groq itself, whatever
+  `GOOGLE_MAIL_DIRECT_AI` says. `agent_harness_service` needs `GROQ_API_KEY` and
+  `GROQ_API_BASE` unset or `https://api.groq.com/openai/v1`; otherwise no profile
+  is ever filled. Groq may keep requests up to 30 days to investigate abuse
+  unless zero data retention is on in its console.
 - Never put the Rox API key, Resend key, tunnel token, or JWT secrets into the
   repository, the frontend bundle, screenshots, or logs. The frontend receives
   only non-secret deployment settings.

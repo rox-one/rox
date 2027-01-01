@@ -19,6 +19,10 @@ Served at `/user/living-profile` by authentication_service. Layers:
   (`cognition/profile_schedule.rs`): a few minutes after the start, then at 4 in
   the morning where the person is. The kill switch of memory pauses it too. A
   source that fails is read from the same moment next time.
+- Only a provider that may not train on requests reads a profile
+  (`private_structured_completion` of `agent_loop`). When it cannot, the read
+  waits for the next try. Never give it another model as a fallback: people
+  agreed to this one.
 - A forgotten fact keeps its text, only so that it is not learned again. Never
   show it as known and never send it to an assistant.
 - Topics, sources and the other stored names are the enums' camelCase names:

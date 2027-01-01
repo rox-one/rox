@@ -484,3 +484,46 @@ async fn activated_one_shots_fail_before_routing_without_financial_capability() 
         })
         .await;
 }
+
+/// A private call goes to the direct provider for everyone, without the policy
+/// or its setting, and its usage is recorded as the model that served it.
+#[tokio::test]
+async fn a_private_call_never_falls_back() {
+    let usage = UsageContext::system(ai_usage_core::AiFeature::Memory);
+    let build = |direct: bool| {
+        let completions = |base: &str| {
+            rig_core::providers::openai::CompletionsClient::builder()
+                .api_key("test-key")
+                .base_url(base)
+                .build()
+                .unwrap()
+        };
+        let router = crate::test::test_router::test_router()
+            .with_openai_client("rox", completions("https://gateway.test/v1"))
+            .with_rox_fallback(true);
+        if direct {
+            router.with_direct_client(completions("https://api.groq.com/openai/v1"))
+        } else {
+            router
+        }
+    };
+    let (_, served) = route_on(
+        &build(true),
+        "groq/openai/gpt-oss-120b",
+        Reach::Private,
+        &usage,
+    )
+    .await
+    .unwrap();
+    assert_eq!(served, "groq/openai/gpt-oss-120b");
+    assert!(matches!(
+        route_on(
+            &build(false),
+            "groq/openai/gpt-oss-120b",
+            Reach::Private,
+            &usage
+        )
+        .await,
+        Err(AgentError::DirectOnly(_))
+    ));
+}
