@@ -3,3 +3,7 @@
 
 #[cfg(feature = "postgres")]
 pub mod pg_person_profile_repo;
+#[cfg(feature = "postgres")]
+pub mod pg_profile_readings;
+#[cfg(feature = "postgres")]
+pub mod pg_traces;

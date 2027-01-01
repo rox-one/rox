@@ -1089,4 +1089,13 @@ const OWNER_ONLY: Operations = &[
     // The brief's settings are the person's own and refuse them as well.
     ("PUT", "/user/daily-brief"),
     ("POST", "/user/daily-brief/shown"),
+    // So does the living profile: the app reads and learns on its own side.
+    ("PUT", "/user/living-profile"),
+    ("DELETE", "/user/living-profile"),
+    ("POST", "/user/living-profile/facts"),
+    ("PUT", "/user/living-profile/facts/{fact_id}"),
+    ("DELETE", "/user/living-profile/facts/{fact_id}"),
+    ("DELETE", "/user/living-profile/forgotten/{fact_id}"),
+    ("PUT", "/user/living-profile/topics/{topic}"),
+    ("PUT", "/user/living-profile/predictions/{prediction_id}"),
 ];

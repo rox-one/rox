@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            event.title,\n            occurrence.starts_at AS \"starts_at!\",\n            (EXTRACT(EPOCH FROM occurrence.ends_at - occurrence.starts_at) / 60)::BIGINT\n                AS \"minutes!\",\n            cardinality(event.recurrence_lines) > 0 AS \"recurs!\"\n        FROM calendar_event_occurrences occurrence\n        JOIN calendar_events event ON event.id = occurrence.event_id\n        WHERE occurrence.owner_id = $1\n            AND NOT occurrence.is_cancelled\n            AND occurrence.timed_span && tstzrange($2, $3)\n            AND occurrence.starts_at >= $2\n            AND event.status <> 'cancelled'\n            AND event.visibility NOT IN ('private', 'confidential')\n            AND NOT EXISTS (\n                SELECT 1 FROM calendar_event_attendees attendee\n                WHERE attendee.event_id = event.id\n                    AND attendee.is_self\n                    AND attendee.response_status = 'declined'\n            )\n        ORDER BY occurrence.starts_at DESC\n        LIMIT $4\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "starts_at!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "minutes!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "recurs!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "19ea6a456015d460ca8b17e7be99f714d30e9ecae9ae2bc27bf57a13972d8db0"
+}

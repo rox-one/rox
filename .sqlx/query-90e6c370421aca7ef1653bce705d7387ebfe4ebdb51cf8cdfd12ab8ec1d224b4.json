@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE person_profile\n            SET read_lease_until = $2\n            WHERE user_id = (\n                SELECT user_id FROM person_profile\n                WHERE next_read_at <= $1\n                    AND (read_lease_until IS NULL OR read_lease_until < $1)\n                ORDER BY next_read_at\n                LIMIT 1\n                FOR UPDATE SKIP LOCKED\n            )\n            RETURNING\n                user_id, next_read_at, time_zone, language, failed_reads,\n                read_lease_until AS \"lease_until!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "next_read_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "time_zone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "language",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "failed_reads",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 5,
+        "name": "lease_until!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "90e6c370421aca7ef1653bce705d7387ebfe4ebdb51cf8cdfd12ab8ec1d224b4"
+}

@@ -642,3 +642,15 @@ pub enum PersonProfileError {
     #[error("internal profile error: {0:?}")]
     Internal(rootcause::Report),
 }
+
+impl PersonProfileError {
+    /// What went wrong, without words that could quote the person.
+    pub(crate) fn kind(&self) -> &'static str {
+        match self {
+            Self::Invalid(reason) => reason,
+            Self::NotFound => "not found",
+            Self::Full => "full",
+            Self::Internal(_) => "internal",
+        }
+    }
+}

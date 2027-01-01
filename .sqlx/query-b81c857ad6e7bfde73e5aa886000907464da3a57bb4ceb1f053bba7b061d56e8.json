@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE person_profile_fact fact\n        SET sources = ARRAY(\n            SELECT unnest(fact.sources)\n            UNION\n            SELECT learned.source\n            FROM unnest($2::UUID[], $3::TEXT[]) AS learned (fact_id, source)\n            WHERE learned.fact_id = fact.id\n        )\n        WHERE fact.id = ANY($1)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b81c857ad6e7bfde73e5aa886000907464da3a57bb4ceb1f053bba7b061d56e8"
+}

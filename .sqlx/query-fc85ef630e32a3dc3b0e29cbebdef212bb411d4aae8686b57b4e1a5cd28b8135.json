@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM person_profile_evidence\n        WHERE id IN (\n            SELECT old.id\n            FROM unnest($1::UUID[]) AS changed (fact_id)\n            CROSS JOIN LATERAL (\n                SELECT id FROM person_profile_evidence\n                WHERE person_profile_evidence.fact_id = changed.fact_id\n                ORDER BY observed_at DESC, id DESC\n                OFFSET $2\n            ) old\n        )\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fc85ef630e32a3dc3b0e29cbebdef212bb411d4aae8686b57b4e1a5cd28b8135"
+}

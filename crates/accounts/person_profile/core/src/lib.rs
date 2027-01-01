@@ -10,4 +10,6 @@ pub mod ports;
 
 mod progress;
 
+pub mod reading;
+
 pub mod service;

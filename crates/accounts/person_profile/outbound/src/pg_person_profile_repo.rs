@@ -18,7 +18,7 @@ use person_profile_core::ports::{PersonProfileRepo, TellOutcome, Told};
 use rows::{EvidenceRow, FactRow, HistoryRow, PredictionRow, sources};
 
 /// The most history entries one fact keeps.
-const MAX_HISTORY: i64 = 40;
+pub(crate) const MAX_HISTORY: i64 = 40;
 /// The most predictions one read returns.
 const MAX_PREDICTIONS: i64 = 1000;
 /// The most pieces of evidence and predictions shown with one fact.
