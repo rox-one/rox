@@ -139,6 +139,9 @@ esac
                 "export PATH=\"$STUB_BIN:$PATH\"\nexec bash \"$STUB_SCRIPT\"",
             ])
             .current_dir(root)
+            // CI's dev shell sets `BASH_ENV`, which would put the real commands
+            // back in front of the stubs.
+            .env_remove("BASH_ENV")
             .env("STUB_BIN", root.join("bin"))
             .env(
                 "STUB_SCRIPT",
@@ -540,6 +543,9 @@ impl IntelDecision {
                 "export PATH=\"$STUB_BIN:$PATH\"\nexec bash \"$STUB_SCRIPT\"",
             ])
             .current_dir(root)
+            // CI's dev shell sets `BASH_ENV`, which would put the real commands
+            // back in front of the stubs.
+            .env_remove("BASH_ENV")
             .env("STUB_BIN", root.join("bin"))
             .env(
                 "STUB_SCRIPT",
@@ -841,6 +847,9 @@ esac
                 "export PATH=\"$STUB_BIN:$PATH\"\nexec bash \"$STUB_SCRIPT\"",
             ])
             .current_dir(root)
+            // CI's dev shell sets `BASH_ENV`, which would put the real commands
+            // back in front of the stubs.
+            .env_remove("BASH_ENV")
             .env("STUB_BIN", root.join("bin"))
             .env("STUB_ROOT", root)
             .env(

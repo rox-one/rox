@@ -104,6 +104,9 @@ fn run(fixture: &Fixture, extra: &[(&str, &str)]) -> std::process::Output {
             "export PATH=\"$STUB_BIN:$PATH\"\nexec bash \"$STUB_SCRIPT\"",
         ])
         .current_dir(&fixture.root)
+        // CI's dev shell sets `BASH_ENV`, which would put the real commands
+        // back in front of the stubs.
+        .env_remove("BASH_ENV")
         .env("STUB_BIN", &fixture.bin)
         .env(
             "STUB_SCRIPT",
