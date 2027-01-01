@@ -204,6 +204,7 @@ async fn a_structured_one_shot_inside_withhold_content_records_no_content() {
             model,
             "private instructions",
             vec![Message::user("a private prompt")],
+            ONE_SHOT_MAX_TOKENS,
             telemetry,
             Some(serde_json::json!({"response_format": {"type": "json_object"}})),
         )
@@ -242,6 +243,7 @@ async fn a_context_built_before_withhold_content_records_no_content_inside_it() 
             model,
             "private instructions",
             vec![Message::user("a private prompt")],
+            ONE_SHOT_MAX_TOKENS,
             telemetry,
             None,
         ))
@@ -314,6 +316,7 @@ async fn a_failed_one_shot_inside_withhold_content_records_no_content() {
             model,
             "private instructions",
             vec![Message::user("a private prompt")],
+            ONE_SHOT_MAX_TOKENS,
             telemetry,
             None,
         )
@@ -360,6 +363,7 @@ async fn a_failed_one_shot_inside_withhold_content_records_no_content() {
         model,
         "be brief",
         vec![Message::user("hi")],
+        ONE_SHOT_MAX_TOKENS,
         telemetry,
         None,
     )
@@ -425,6 +429,7 @@ async fn one_shot_history_preserves_provider_parameters_and_traces_the_response(
         model,
         "extract JSON",
         vec![Message::user("hello")],
+        ONE_SHOT_MAX_TOKENS,
         telemetry,
         Some(params.clone()),
     )

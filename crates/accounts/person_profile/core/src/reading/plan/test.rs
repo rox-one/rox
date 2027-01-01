@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::*;
-use crate::models::{Facts, ForgottenFact, Source};
+use crate::models::{Facts, ForgottenFact, MAX_FACTS, Source};
 
 fn now() -> DateTime<Utc> {
     "2027-01-10T01:00:00Z".parse().unwrap()
@@ -48,7 +48,7 @@ fn prediction(fact: &Fact, due_in_hours: i64, text: &str) -> Prediction {
 }
 
 fn plan(known: Known, traces: Vec<Trace>) -> Plan {
-    Plan::new(known, traces, chrono_tz::Europe::Moscow, now())
+    Plan::new(known, traces, chrono_tz::Europe::Moscow, now(), 0)
 }
 
 fn two_traces() -> Vec<Trace> {
@@ -312,22 +312,166 @@ fn the_model_sees_local_time_and_no_secrets() {
     assert!(input.len() < 6_000);
 }
 
+/// Read `traces` part by part, as the service does, and give the texts of each.
+fn parts(traces: &[Trace]) -> Vec<Vec<String>> {
+    let mut left = traces.to_vec();
+    let mut parts = Vec::new();
+    loop {
+        let plan = plan(Known::default(), left.clone());
+        parts.push(plan.traces.iter().map(|trace| trace.text.clone()).collect());
+        let Some(rest_from) = plan.rest_from() else {
+            return parts;
+        };
+        left.retain(|trace| trace.at >= rest_from);
+    }
+}
+
 #[test]
-fn the_newest_traces_are_kept_when_there_are_too_many() {
+fn what_does_not_fit_is_read_next_without_gaps_or_repeats() {
+    let text = |index: i64| format!("number {index} {}", "слово ".repeat(8));
+    let some: Vec<Trace> = (0..100)
+        // Two by two at the same moment.
+        .map(|index| trace(Source::Tasks, index / 2, &text(index)))
+        .collect();
+
+    let parts = parts(&some);
+
+    assert!((2..=MAX_PARTS).contains(&parts.len()), "{}", parts.len());
+    let mut read: Vec<String> = parts.concat();
+    assert!(read[0].starts_with("number 9"));
+    read.sort_unstable();
+    let mut all: Vec<String> = (0..100)
+        .map(|index| text(index).trim().to_owned())
+        .collect();
+    all.sort_unstable();
+    assert_eq!(read, all);
+}
+
+#[test]
+fn only_the_newest_traces_of_too_many_are_read() {
+    let many: Vec<Trace> = (0..2_000)
+        .map(|minutes| Trace {
+            at: now() - Duration::minutes(minutes),
+            ..trace(Source::Tasks, 0, &format!("number {minutes}"))
+        })
+        .collect();
+
+    let parts = parts(&many);
+
+    assert!(parts.len() <= MAX_PARTS + 1, "{}", parts.len());
+    assert_eq!(parts.last().unwrap().last().unwrap(), "number 0");
+
+    // More of one moment than fits cannot hold the profile up.
+    let at_once: Vec<Trace> = (0..500)
+        .map(|index| trace(Source::Tasks, 1, &format!("number {index}")))
+        .collect();
+    assert_eq!(plan(Known::default(), at_once).rest_from(), None);
+}
+
+#[test]
+fn a_read_that_failed_takes_fewer_traces_and_loses_none() {
+    let traces: Vec<Trace> = (0..80)
+        .map(|index| {
+            trace(
+                Source::Tasks,
+                index,
+                &format!("{index} {}", "word ".repeat(20)),
+            )
+        })
+        .collect();
+    let after = |failed_reads| {
+        let zone = chrono_tz::Europe::Moscow;
+        Plan::new(
+            knowing(Vec::new()),
+            traces.clone(),
+            zone,
+            now(),
+            failed_reads,
+        )
+    };
+
+    let (first, second, tenth) = (after(0), after(1), after(10));
+
+    assert!(second.traces() * 2 <= first.traces() + 1);
+    assert!(tenth.traces() > 0 && tenth.traces() < second.traces());
+    assert_eq!(tenth.traces[0], first.traces[0]);
+    assert_eq!(
+        tenth.rest_from(),
+        first.traces.get(tenth.traces()).map(|trace| trace.at)
+    );
+}
+
+#[test]
+fn a_partial_read_neither_judges_nor_predicts() {
+    let base = fact(Topic::RhythmFocus, FactStatus::Guess, 70, "You start early");
+    let known = Known {
+        predictions: vec![prediction(&base, -1, "due")],
+        ..knowing(vec![base])
+    };
     let many = (0..400)
-        .map(|hours| trace(Source::Tasks, hours, &format!("number {hours}")))
+        .map(|hours| trace(Source::Tasks, hours, "a task"))
         .collect();
-    let plan = plan(Known::default(), many);
+    let plan = plan(known, many);
+    assert!(plan.rest_from().is_some());
 
-    assert_eq!(plan.traces(), MAX_TRACES);
-    assert_eq!(plan.traces.last().unwrap().text, "number 0");
+    let reading = plan
+        .reading(answer(json!({
+            "verdicts": [{ "prediction": 1, "outcome": "hit", "trace": 1 }],
+            "predictions": [{ "fact": 1, "text": "You will plan", "days": 1 }]
+        })))
+        .unwrap();
 
-    let long = (0..400)
-        .map(|hours| trace(Source::Tasks, hours, &"слово ".repeat(60)))
+    assert_eq!(reading, Reading::default());
+}
+
+#[test]
+fn a_full_profile_stays_small_and_shows_the_facts_the_traces_name() {
+    let long = "слово ".repeat(40);
+    let mut facts: Vec<Fact> = (0..MAX_FACTS)
+        .map(|index| {
+            fact(
+                Topic::WorkRole,
+                FactStatus::Confirmed,
+                100,
+                &format!("{index} {long}"),
+            )
+        })
         .collect();
-    let plan = super::Plan::new(Known::default(), long, chrono_tz::UTC, now());
-    let length: usize = plan.traces.iter().map(|trace| trace.text.len()).sum();
-    assert!(length <= MAX_TRACE_CHARS && plan.traces() > 50);
+    facts.push(fact(
+        Topic::ProjectsCurrent,
+        FactStatus::Guess,
+        20,
+        "You build Phoenix",
+    ));
+    let predictions = (0..40)
+        .map(|index| prediction(&facts[0], index - 20, &format!("{index} {long}")))
+        .collect();
+    let forgotten = (0..200)
+        .map(|index| ForgottenFact {
+            id: Uuid::now_v7(),
+            topic: Topic::WorkRole,
+            text: format!("{index} {long}"),
+        })
+        .collect();
+    let known = Known {
+        facts: Facts {
+            facts,
+            forgotten,
+            ..Facts::default()
+        },
+        predictions,
+    };
+    let traces = (0..400)
+        .map(|hours| trace(Source::Tasks, hours, &format!("Phoenix {long}")))
+        .collect();
+
+    let plan = plan(known, traces);
+    let input = plan.input();
+
+    assert!(input.contains("You build Phoenix"));
+    // The topics and headings are the only other thing in it.
+    assert!(input.len() < ROOM + 3_000, "{}", input.len());
+    assert!(plan.traces() > 5, "{}", plan.traces());
 }
 
 #[test]

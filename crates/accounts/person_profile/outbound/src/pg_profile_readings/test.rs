@@ -49,6 +49,7 @@ fn update(fact_id: Uuid, change: Change, text: Option<&str>) -> FactUpdate {
 
 fn finished() -> Finished {
     Finished {
+        read_at: night(),
         read_through: night(),
         sources: vec![Source::Tasks],
         next_read_at: night() + Duration::days(1),

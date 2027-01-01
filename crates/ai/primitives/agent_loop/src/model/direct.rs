@@ -54,6 +54,12 @@ const REQUEST_FIELDS: &[&str] = &[
     "top_p",
 ];
 
+/// How long a model thinks before it answers. Every model here takes `low`
+/// (<https://console.groq.com/docs/reasoning>). Other values were written for
+/// another provider's model: some are refused, and the higher ones would spend
+/// the limits on thinking.
+const REASONING_EFFORT: &str = "reasoning_effort";
+
 /// Assistant-message fields holding a model's reasoning, which the provider
 /// does not accept back.
 const REASONING_FIELDS: &[&str] = &["reasoning", "reasoning_content", "reasoning_details"];
@@ -135,7 +141,9 @@ pub(crate) fn attempts(body: &[u8]) -> Vec<DirectAttempt> {
     else {
         return Vec::new();
     };
-    request.retain(|field, _| REQUEST_FIELDS.contains(&field.as_str()));
+    request.retain(|field, value| {
+        REQUEST_FIELDS.contains(&field.as_str()) || (field == REASONING_EFFORT && value == "low")
+    });
     let images = request
         .get_mut("messages")
         .and_then(Value::as_array_mut)

@@ -25,20 +25,30 @@ use super::ports::Known;
 
 const PROMPT: &str = include_str!("prompt.md");
 
-/// The most traces the model reads at once.
-const MAX_TRACES: usize = 300;
-/// The most characters of all traces together.
-const MAX_TRACE_CHARS: usize = 48_000;
+/// The most bytes of everything about the person in one read. The provider of
+/// private calls counts a minute in tokens, question and answer together, and
+/// refuses a question that is larger; three to four bytes are one.
+const ROOM: usize = 8_500;
+/// The parts of [`ROOM`] that what is already known may take. Traces get at
+/// least the rest.
+const KNOWN_ROOM: usize = 2_500;
+const FORGOTTEN_ROOM: usize = 600;
+const DUE_ROOM: usize = 1_200;
+const OPEN_ROOM: usize = 600;
+/// How many reads the traces of one day, or of the first month, may take. What
+/// is older than the newest that fit is left out.
+const MAX_PARTS: usize = 3;
+/// How often a read that failed again takes half as many traces: the question
+/// or the answer may have been too long.
+const MAX_HALVINGS: u32 = 2;
+/// What a line says beside its texts: number, names and time.
+const LINE_BYTES: usize = 45;
 /// The most characters of one trace.
 const MAX_ONE_TRACE_CHARS: usize = 400;
 /// The most characters about what the person did with it.
 const MAX_DETAIL_CHARS: usize = 160;
-/// The most known facts the model sees.
-const MAX_KNOWN: usize = 250;
-/// The most forgotten facts the model sees. Storage is checked against all.
-const MAX_FORGOTTEN: usize = 100;
 /// The most new facts of one read.
-const MAX_NEW_FACTS: usize = 24;
+const MAX_NEW_FACTS: usize = 12;
 /// The most new predictions of one read.
 const MAX_NEW_PREDICTIONS: usize = 3;
 /// The most predictions that wait to be judged.
@@ -175,6 +185,8 @@ pub(super) struct Plan {
     /// The predictions to judge.
     due: Vec<Prediction>,
     traces: Vec<Trace>,
+    /// When the first trace after them was, if some are left for the next read.
+    rest_from: Option<DateTime<Utc>>,
     time_zone: chrono_tz::Tz,
     now: DateTime<Utc>,
 }
@@ -209,12 +221,31 @@ fn same(one: &str, other: &str) -> bool {
     shared * 100 >= all * SAME_PERCENT
 }
 
+/// The first of `lines` that fit into `room` bytes together, and the bytes
+/// they take.
+fn fitting<T>(lines: &[T], room: usize, text: impl Fn(&T) -> usize) -> (usize, usize) {
+    let mut taken = 0;
+    for (index, entry) in lines.iter().enumerate() {
+        let bytes = text(entry) + LINE_BYTES;
+        if taken + bytes > room {
+            return (index, taken);
+        }
+        taken += bytes;
+    }
+    (lines.len(), taken)
+}
+
+fn trace_bytes(trace: &Trace) -> usize {
+    trace.text.len() + trace.detail.len()
+}
+
 impl Plan {
     pub(super) fn new(
         known: Known,
         mut traces: Vec<Trace>,
         time_zone: chrono_tz::Tz,
         now: DateTime<Utc>,
+        failed_reads: u32,
     ) -> Self {
         for trace in &mut traces {
             let masked = secret_masking::mask(&trace.text);
@@ -222,20 +253,6 @@ impl Plan {
             trace.detail = line(&trace.detail, MAX_DETAIL_CHARS);
         }
         traces.retain(|trace| !trace.text.is_empty());
-        // The newest matter the most; the model then reads them in order.
-        traces.sort_by_key(|trace| std::cmp::Reverse(trace.at));
-        let mut left = MAX_TRACE_CHARS;
-        let fitting = traces
-            .iter()
-            .take(MAX_TRACES)
-            .take_while(|trace| {
-                let fits = trace.text.len() <= left;
-                left = left.saturating_sub(trace.text.len());
-                fits
-            })
-            .count();
-        traces.truncate(fitting);
-        traces.reverse();
 
         let mut shown: Vec<Fact> = known
             .facts
@@ -243,18 +260,46 @@ impl Plan {
             .iter()
             .map(|fact| fact.clone().at(now))
             .collect();
-        shown.sort_by_key(|fact| std::cmp::Reverse((fact.confidence, fact.supported_at)));
-        shown.truncate(MAX_KNOWN);
+        let seen: HashSet<String> = traces.iter().flat_map(|trace| words(&trace.text)).collect();
+        let mut facts_with: HashMap<String, usize> = HashMap::new();
+        for word in shown.iter().flat_map(|fact| words(&fact.text)) {
+            *facts_with.entry(word).or_default() += 1;
+        }
+        // What the traces may speak of comes first, then what is surest. A word
+        // that many facts share says little about which one is meant.
+        shown.sort_by_cached_key(|fact| {
+            let named: usize = words(&fact.text)
+                .intersection(&seen)
+                .filter_map(|word| 1_000_usize.checked_div(*facts_with.get(word)?))
+                .sum();
+            std::cmp::Reverse((named, fact.confidence, fact.supported_at))
+        });
+        let (count, known_bytes) = fitting(&shown, KNOWN_ROOM, |fact| fact.text.len());
+        shown.truncate(count);
         shown.sort_by_key(|fact| fact.topic);
 
-        let due = known
+        // One that does not fit stays open and is judged by the next read.
+        let mut due: Vec<Prediction> = known
             .predictions
             .iter()
             .filter(|prediction| prediction.outcome == Outcome::Open && prediction.due_at <= now)
             .cloned()
             .collect();
+        due.sort_by_key(|prediction| prediction.due_at);
+        let (count, due_bytes) = fitting(&due, DUE_ROOM, |prediction| prediction.text.len());
+        due.truncate(count);
+
+        let room = ROOM - FORGOTTEN_ROOM - OPEN_ROOM - known_bytes - due_bytes;
+        keep_newest(&mut traces, room * MAX_PARTS);
+        let rest_from = part(&mut traces, room >> failed_reads.min(MAX_HALVINGS));
+        if rest_from.is_some() {
+            // What is expected is judged, and expected anew, by the read that
+            // sees the newest traces.
+            due.clear();
+        }
 
         Self {
+            rest_from,
             known,
             shown,
             due,
@@ -262,6 +307,11 @@ impl Plan {
             time_zone,
             now,
         }
+    }
+
+    /// Where the next read goes on, when the traces did not fit into this one.
+    pub(super) fn rest_from(&self) -> Option<DateTime<Utc>> {
+        self.rest_from
     }
 
     /// Whether there is nothing to ask the model about.
@@ -304,7 +354,9 @@ impl Plan {
             );
         }
         input.push_str("\n# Forgotten, never to be written again\n");
-        for fact in self.known.facts.forgotten.iter().take(MAX_FORGOTTEN) {
+        let forgotten = &self.known.facts.forgotten;
+        let (count, _) = fitting(forgotten, FORGOTTEN_ROOM, |fact| fact.text.len());
+        for fact in forgotten.iter().take(count) {
             line_to(&mut input, format_args!("- {}", fact.text));
         }
         input.push_str("\n# Predictions to judge\n");
@@ -321,7 +373,9 @@ impl Plan {
             );
         }
         input.push_str("\n# Predictions still open\n");
-        for prediction in self.still_open() {
+        let open: Vec<&Prediction> = self.still_open().collect();
+        let (count, _) = fitting(&open, OPEN_ROOM, |prediction| prediction.text.len());
+        for prediction in open.iter().take(count) {
             line_to(&mut input, format_args!("- {}", prediction.text));
         }
         input.push_str("\n# Traces\n");
@@ -539,7 +593,10 @@ impl Plan {
         let answer: Answer = serde_json::from_value(answer)
             .map_err(|_| PersonProfileError::Invalid("the model's answer has another shape"))?;
         let facts = self.new_facts(answer.facts);
-        let predictions = self.predictions(answer.predictions, &facts);
+        let predictions = match self.rest_from {
+            Some(_) => Vec::new(),
+            None => self.predictions(answer.predictions, &facts),
+        };
 
         Ok(Reading {
             updates: self.updates(answer.support, answer.against),
@@ -548,6 +605,32 @@ impl Plan {
             facts: facts.into_iter().map(|(_, fact)| fact).collect(),
         })
     }
+}
+
+/// Leave in `traces` the newest that fit into `room`, oldest first.
+fn keep_newest(traces: &mut Vec<Trace>, room: usize) {
+    traces.sort_by_key(|trace| std::cmp::Reverse(trace.at));
+    let (count, _) = fitting(traces, room, trace_bytes);
+    traces.truncate(count);
+    traces.reverse();
+}
+
+/// Leave in `traces` the oldest that fit into `room`, and tell when the others
+/// begin. They are in order already.
+fn part(traces: &mut Vec<Trace>, room: usize) -> Option<DateTime<Utc>> {
+    let (count, _) = fitting(traces, room, trace_bytes);
+    let rest_from = traces.get(count)?.at;
+    // Traces of one moment stay together, as the next read starts at a moment.
+    let whole = traces.partition_point(|trace| trace.at < rest_from);
+    if whole > 0 {
+        traces.truncate(whole);
+        return Some(rest_from);
+    }
+    // More of one moment than a read takes: the others are left out.
+    let later = traces.iter().find(|trace| trace.at > rest_from);
+    let later = later.map(|trace| trace.at);
+    traces.truncate(count);
+    later
 }
 
 /// Add a line; writing to a `String` cannot fail.
