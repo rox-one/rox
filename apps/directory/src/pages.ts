@@ -1,3 +1,4 @@
+import { movingMark } from '../../web/src/lib/core/identity/mark-svg';
 import {
   GROUPS,
   ORDER,
@@ -13,8 +14,9 @@ export const ORIGIN = 'https://rox.directory';
 const CATALOG = 'https://rox.one/plugins';
 const MAIL = 'hi@rox.one';
 
-const MARK =
-  '<svg viewBox="23 23 54 54" aria-hidden="true"><path fill="currentColor" d="M23 23L49 23A26 26 0 0 1 23 49ZM23 77L23 51A26 26 0 0 1 49 77Z"/><path fill="currentColor" d="M51 49L51 23A26 26 0 0 1 77 49ZM51 77L51 51A26 26 0 0 1 77 77Z"/></svg>';
+// The same turning mark as the main site, drawn without script.
+const TURNING = movingMark(['#14507f', '#2586dd']);
+const MARK = `<svg viewBox="23 23 54 54" aria-hidden="true">${TURNING}</svg>`;
 
 const escapeHtml = (text: string) =>
   text.replace(
@@ -234,4 +236,4 @@ export function render(version: string): {
   return { pages, missing: layout(missing, version) };
 }
 
-export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="26" fill="#fff"/><path fill="#14507f" d="M23 23L49 23A26 26 0 0 1 23 49ZM23 77L23 51A26 26 0 0 1 49 77Z"/><path fill="#2586dd" d="M51 49L51 23A26 26 0 0 1 77 49ZM51 77L51 51A26 26 0 0 1 77 77Z"/></svg>`;
+export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="26" fill="#fff"/>${TURNING}</svg>`;

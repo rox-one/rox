@@ -149,9 +149,9 @@ a {
   white-space: nowrap;
 }
 .brand svg {
-  width: 21px;
+  width: 24px;
   height: 24px;
-  color: #3f7fa8;
+  overflow: visible;
 }
 .menu {
   display: flex;
