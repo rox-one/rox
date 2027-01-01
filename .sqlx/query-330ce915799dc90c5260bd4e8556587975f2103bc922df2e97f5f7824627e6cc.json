@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM bot_initiative_refusal AS refusal\n            USING bots AS bot\n            WHERE refusal.id = $1 AND bot.id = refusal.bot_id AND bot.owner_user_id = $2\n              AND bot.personal AND bot.deleted_at IS NULL\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "330ce915799dc90c5260bd4e8556587975f2103bc922df2e97f5f7824627e6cc"
+}

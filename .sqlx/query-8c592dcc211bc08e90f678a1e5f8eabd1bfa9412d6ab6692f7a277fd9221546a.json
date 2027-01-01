@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH returned AS (\n                UPDATE bot_initiative_proposal\n                SET message_id = $2, postponed_until = NULL, state = 'open',\n                    position = ARRAY_POSITION($1, id)\n                WHERE id = ANY($1) AND state = 'postponed'\n                RETURNING bot_id\n            )\n            UPDATE bot_background_initiative\n            SET last_proposal = $3\n            WHERE bot_id IN (SELECT bot_id FROM returned)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8c592dcc211bc08e90f678a1e5f8eabd1bfa9412d6ab6692f7a277fd9221546a"
+}
