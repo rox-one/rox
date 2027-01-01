@@ -27,7 +27,8 @@ fn every_status_keeps_every_symbol_and_returns_to_the_start() {
 fn native_deadlines_skip_holds_and_never_drift_after_a_slow_paint() {
     let mut next = 3 * PERIOD_MS;
     for ms in (0..next).rev() {
-        if frame_index(ms) != frame_index(ms + 1) {
+        // The launch ends at the loop wrap, so a wrap wakes even on the same frame.
+        if frame_index(ms) != frame_index(ms + 1) || (ms + 1) % PERIOD_MS == 0 {
             next = ms + 1;
         }
         assert_eq!(next_change(ms), next - ms, "at {ms}");

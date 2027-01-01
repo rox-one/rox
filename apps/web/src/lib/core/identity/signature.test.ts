@@ -67,11 +67,9 @@ it('exports the same loop without script', () => {
     const angles = values.split(';').map(Number);
     expect([times[0], times.at(-1)]).toEqual([0, 1]);
     expect(angles).toHaveLength(times.length);
-    for (const [i, time] of times.entries()) {
-      if (i) expect(time).toBeGreaterThan(times[i - 1]);
-      if (time < 1)
-        expect(angles[i] / 90).toBeCloseTo(turnsAt(time * signatureMs)[q], 3);
-    }
+    expect(times).toEqual([...new Set(times)].sort((a, b) => a - b));
+    for (const [i, time] of times.slice(0, -1).entries())
+      expect(angles[i] / 90).toBeCloseTo(turnsAt(time * signatureMs)[q], 3);
     expect((angles.at(-1) ?? 0) % 360).toBe((letters[0][q] * 90) % 360);
   }
 });
