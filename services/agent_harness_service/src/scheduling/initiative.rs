@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agent_loop::types::{ChatMessage, ChatMessageContent, Role};
-use agent_loop::{AgentLoop, PredefinedModel, ReasoningEffort, StreamPart};
+use agent_loop::{AgentLoop, ReasoningEffort, StreamPart};
 use agent_tools::{AiHost, ToolServiceContext, tools_for};
 use ai_toolset::AsyncToolCollection;
 use ai_usage_core::{AiFeature, UsageContext, UsageEvent, UsageRecorder};
@@ -44,11 +44,10 @@ mod test;
 /// comes only minutes before it.
 pub(super) const INTERVAL: Duration = Duration::from_secs(2 * 60);
 
-/// Reads first. Most looks find nothing, and reading is what they cost, so the
-/// cheapest model that can use tools does it.
-const SCOUT: &str = "anthropic/claude-haiku-5-5";
-/// Writes to the owner, only when the scout found something.
-const WRITER: PredefinedModel = PredefinedModel::Sonnet5_5;
+/// Reads first and, only when that found something, writes to the owner. It is
+/// the direct provider's, which may not train on what a look reads, and the
+/// cheapest of its models that is careful enough with tools.
+const MODEL: &str = "groq/openai/gpt-oss-120b";
 const EFFORT: ReasoningEffort = ReasoningEffort::Medium;
 /// The most steps the scout may take on a daily look.
 const SCOUT_STEPS: usize = 40;
@@ -149,18 +148,17 @@ impl ReadingWriter {
         }
     }
 
-    /// What `model` answers `asked` after reading for `bot` in at most `steps`.
+    /// What [`MODEL`] answers `asked` after reading for `bot` in at most `steps`.
     #[tracing::instrument(
         name = "bot_initiative.ask",
         skip_all,
-        fields(bot_id = %bot.bot_id, model = %model, calls = tracing::field::Empty),
+        fields(bot_id = %bot.bot_id, model = MODEL, calls = tracing::field::Empty),
         err
     )]
     async fn ask(
         &self,
         bot: &InitiativeBot,
         run: &InitiativeRun,
-        model: impl std::fmt::Display,
         steps: usize,
         asked: String,
     ) -> Result<String> {
@@ -174,7 +172,8 @@ impl ReadingWriter {
         context.recorder = Arc::clone(&recorder);
 
         let agent = AgentLoop::new(recorder)
-            .with_model(&model)
+            .with_model(MODEL)
+            .with_private_reach()
             .with_reasoning_effort(EFFORT)
             .with_max_turns(steps);
         let system = agent_prompts::compose(&[
@@ -243,7 +242,9 @@ impl ProposalWriter for ReadingWriter {
             Look::Events(_) => SCOUT_EVENT_STEPS,
         };
         let asked = request::scouting(&known, look);
-        let scouted = self.ask(bot, run, SCOUT, steps, asked).await?;
+        // What is read is the owner's mail and chats: no trace may show it.
+        let scout = self.ask(bot, run, steps, asked);
+        let scouted = genai_telemetry::withhold_content(scout).await?;
         let scouted = request::scouted(&scouted)?;
         tracing::Span::current().record("found", matches!(scouted, Scouted::Finds(_)));
         match scouted {
@@ -253,7 +254,8 @@ impl ProposalWriter for ReadingWriter {
             }),
             Scouted::Finds(finds) => {
                 let asked = request::request(&known, look, &finds);
-                let written = self.ask(bot, run, WRITER, WRITER_STEPS, asked).await?;
+                let writer = self.ask(bot, run, WRITER_STEPS, asked);
+                let written = genai_telemetry::withhold_content(writer).await?;
                 request::written(&written)
             }
         }

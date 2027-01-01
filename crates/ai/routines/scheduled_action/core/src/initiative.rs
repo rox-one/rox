@@ -68,6 +68,8 @@ const AT_ONCE: usize = 4;
 pub struct Initiative {
     /// Its owner has it on.
     pub enabled: bool,
+    /// No bot can look around on this server, so it can't be turned on.
+    pub unavailable: bool,
     /// When it looks and what it may bring.
     #[serde(flatten)]
     pub plan: InitiativePlan,

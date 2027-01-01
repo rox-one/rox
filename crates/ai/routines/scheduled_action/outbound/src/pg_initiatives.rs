@@ -122,6 +122,7 @@ impl InitiativeStore for PgInitiatives {
             }
             Initiative {
                 enabled: row.enabled,
+                unavailable: false,
                 plan: PlanRow {
                     on_schedule: row.on_schedule,
                     on_events: row.on_events,
@@ -187,6 +188,7 @@ impl InitiativeStore for PgInitiatives {
         .await?;
         Ok(row.map(|row| Initiative {
             enabled,
+            unavailable: false,
             plan: plan.clone(),
             last_day: row.last_day,
             last_proposed_at: row.last_proposed_at,

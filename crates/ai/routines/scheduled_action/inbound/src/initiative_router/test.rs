@@ -229,6 +229,7 @@ async fn the_owner_reads_it_and_turns_it_on() {
             "eventLooksADay": 3,
             "lastDay": null,
             "lastProposedAt": null,
+            "unavailable": false,
         })
     );
 

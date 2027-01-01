@@ -1286,7 +1286,7 @@ where
     let initiative_zones: Arc<dyn scheduled_action_core::initiative::OwnerZones> =
         Arc::new(initiative::CalendarZones(Arc::clone(&owner_zones)));
     let initiative_store: Arc<dyn scheduled_action_core::initiative::InitiativeStore> =
-        Arc::new(initiative::closed::Closed(pg_initiatives));
+        initiative::closed::open_when(agent_loop::private_models_reachable(), pg_initiatives);
     let initiatives: initiative::Compose = {
         let (store, limits) = (Arc::clone(&initiative_store), Arc::clone(&bot_limits));
         let zones = Arc::clone(&initiative_zones);

@@ -28,7 +28,7 @@ mod test;
 pub mod types;
 
 pub use accumulator::StreamAccumulator;
-pub use agent_loop::{AgentLoop, Session};
+pub use agent_loop::{AgentLoop, Session, private_models_reachable};
 pub use assistant_rounds::{AssistantRounds, ModelRound};
 pub use completion::{
     complete, complete_about_image, complete_with_history, complete_with_history_and_params,

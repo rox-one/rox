@@ -2,7 +2,7 @@ use crate::direct_policy::requires_direct;
 /// The main entry point: [`AgentLoop`] and [`Session`].
 use crate::error::AgentError;
 use crate::hook::{BridgeInputs, RegisterFn, ToolRouter, UserToolFinisher};
-use crate::model::direct::direct_model_id;
+use crate::model::direct::{DIRECT_DEFAULT_MODEL, direct_model_id};
 use crate::model::metering::MeteringContext;
 use crate::model::metering_http::MeteredHttpClient;
 use crate::model::router::{ModelRouter, ProviderAgent, RoutedModel};
@@ -27,6 +27,13 @@ use tracing::Instrument as _;
 use {ai_usage_core::UsageContext, ai_usage_core::UsageRecorder};
 
 const DEFAULT_MAX_TURNS: usize = 200;
+
+/// Whether this process can serve sessions held by
+/// [`AgentLoop::with_private_reach`]: it has the provider's key, and its calls
+/// go to the provider itself. Says nothing about whether the key still works.
+pub fn private_models_reachable() -> bool {
+    ModelRouter::shared().is_ok_and(|router| router.route_private(DIRECT_DEFAULT_MODEL).is_ok())
+}
 
 /// Factory for creating per-request agent sessions.
 ///
@@ -62,6 +69,8 @@ pub struct AgentLoop {
     hides_model: bool,
     /// See [`Self::with_exact_model`].
     exact_model: bool,
+    /// See [`Self::with_private_reach`].
+    private: bool,
     /// See [`Self::with_connected_integrations`].
     connected_integrations: Option<Vec<String>>,
 }
@@ -93,6 +102,7 @@ impl AgentLoop {
             gemini_replay: None,
             hides_model: false,
             exact_model: false,
+            private: false,
             connected_integrations: None,
         }
     }
@@ -111,6 +121,16 @@ impl AgentLoop {
         self.router = Some(router);
         self.exact_model = true;
         Ok(self)
+    }
+
+    /// Hold every session to the one provider that may not train on requests,
+    /// whoever it is for: for what reads a person's own mail and chats. The
+    /// session runs on the selected model when that provider serves it, on its
+    /// default model otherwise, and sends nothing when the provider can't be
+    /// reached itself (see [`private_models_reachable`]).
+    pub fn with_private_reach(mut self) -> Self {
+        self.private = true;
+        self
     }
 
     /// Pin the selected model as [`Self::with_exact_model`] does, without the
@@ -323,7 +343,7 @@ impl AgentLoop {
         // The frontend selects the model by api id; route it to the provider
         // that serves it. The router decides when fallback is allowed and
         // owns provider-specific agent construction.
-        let direct = requires_direct(&usage_ctx).await;
+        let direct = self.private || requires_direct(&usage_ctx).await;
         let router = match &self.router {
             Some(router) => router,
             None => ModelRouter::shared().expect("failed to initialize model router"),
@@ -664,6 +684,9 @@ impl AgentLoop {
         // A pinned session accepts no other provider in place of its own.
         if self.exact_model && direct_model_id(&self.model).is_none() {
             return Err(AgentError::DirectOnly(self.model.clone()));
+        }
+        if self.private {
+            return router.route_private(&self.model);
         }
         router.route_direct(&self.model)
     }

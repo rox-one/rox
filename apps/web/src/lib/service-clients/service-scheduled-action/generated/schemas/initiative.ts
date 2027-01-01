@@ -23,4 +23,6 @@ export type Initiative = InitiativePlan & {
    * @nullable
    */
   lastProposedAt?: string | null;
+  /** No bot can look around on this server, so it can't be turned on. */
+  unavailable: boolean;
 };

@@ -1400,6 +1400,10 @@ export type Initiative = InitiativePlan & {
      * When it last posted proposals.
      */
     lastProposedAt?: string | null;
+    /**
+     * No bot can look around on this server, so it can't be turned on.
+     */
+    unavailable: boolean;
 };
 
 /**
