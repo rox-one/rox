@@ -22,7 +22,8 @@ export type HomeWidgetId =
   | 'day-summary'
   | 'work-factory'
   | 'day-hero'
-  | 'first-steps';
+  | 'first-steps'
+  | 'living-profile';
 
 /** A panel of a plugin, put on Home as a widget. */
 export type PluginWidgetId = `ext-${string}`;

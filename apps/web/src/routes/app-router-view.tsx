@@ -97,6 +97,7 @@ import {
   ForYouRouteView,
   HomeEntityDetailRouteView,
   KbRouteView,
+  LivingProfileRouteView,
   MailRouteView,
   MeetingRouter,
   NotFound,
@@ -221,6 +222,7 @@ import {
   legacyContentRoute,
   licenseRoute,
   linkDeviceRoute,
+  livingProfileRoute,
   loginPopupSuccessRoute,
   loginRoute,
   meetRoute,
@@ -550,6 +552,10 @@ export function appRouteElements(): JSX.Element {
         <Route definition={kbRoute} component={KbRouteView} />
         <Route definition={skillsRoute} component={SkillsRouteView} />
         <Route definition={examplesRoute} component={ExamplesRouteView} />
+        <Route
+          definition={livingProfileRoute}
+          component={LivingProfileRouteView}
+        />
         <Route definition={extensionsRoute} component={ExtensionsRouteView} />
         <Route definition={extensionViewRoute} component={ExtensionRouteView} />
         <Route

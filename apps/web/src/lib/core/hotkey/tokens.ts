@@ -156,6 +156,7 @@ export const TOKENS = {
       passwords: 'sidebar.goTo.passwords',
       bookingLinks: 'sidebar.goTo.bookingLinks',
       examples: 'sidebar.goTo.examples',
+      livingProfile: 'sidebar.goTo.livingProfile',
       feed: 'sidebar.goTo.feed',
       downloads: 'sidebar.goTo.downloads',
       help: 'sidebar.goTo.help',

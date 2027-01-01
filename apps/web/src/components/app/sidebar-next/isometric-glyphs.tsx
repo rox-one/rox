@@ -1581,6 +1581,7 @@ const GLYPH_ALIASES: Record<string, CanonicalGlyphKey> = {
   'booking-links': 'booking-links',
   external: 'external',
   examples: 'examples',
+  'living-profile': 'contacts',
   settings: 'settings',
   search: 'search',
   create: 'create',

@@ -20,6 +20,7 @@ import PhoneCallFillIcon from '@icon/system/fill/phone-call-fill.svg';
 import PlugFillIcon from '@icon/system/fill/plug-fill.svg';
 import AgentFillIcon from '@icon/system/fill/sparkle-fill.svg';
 import BellIcon from '@icon/system/regular/bell.svg';
+import BrainIcon from '@icon/system/regular/brain.svg';
 import BuildingsIcon from '@icon/system/regular/buildings.svg';
 import CalendarBlankIcon from '@icon/system/regular/calendar-blank.svg';
 import CalendarCheckIcon from '@icon/system/regular/calendar-check.svg';
@@ -177,6 +178,14 @@ export const MOBILE_DOCK_VIEWS: readonly MobileDockView[] = [
     },
     icon: ShapesIcon,
     iconActive: ShapesFillIcon,
+  },
+  {
+    id: 'living-profile',
+    get label() {
+      return t('livingProfile.title');
+    },
+    icon: BrainIcon,
+    iconActive: BrainIcon,
   },
 ];
 

@@ -1,6 +1,7 @@
 import type { SectionTone } from '@app/features/theme/site/section-tone';
 import type { TranslationKey } from '@app/lib/i18n';
 import AddressBookIcon from '@icon/system/regular/address-book.svg';
+import BrainIcon from '@icon/system/regular/brain.svg';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import ChatsIcon from '@icon/system/regular/chats-circle.svg';
 import CheckIcon from '@icon/system/regular/check-square.svg';
@@ -366,6 +367,18 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     hint: 'home.stepsHint',
     icon: RocketIcon,
     defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'living-profile',
+    title: 'livingProfile.widgetTitle',
+    plane: 'work',
+    color: 'pink',
+    groups: ['agents', 'rox'],
+    picture: 'figures',
+    hint: 'livingProfile.widgetHint',
+    icon: BrainIcon,
+    defaultSpan: '1/2',
     defaultEnabled: false,
   },
 ];
