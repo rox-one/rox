@@ -1016,6 +1016,19 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter
         ))
     }
 
+    /// Route a call whose content no provider may train on: [`Self::route_direct`],
+    /// refused as well when `GROQ_API_BASE` sends direct calls anywhere but to
+    /// the provider itself.
+    pub(crate) fn route_private(&self, model: &str) -> Result<RoutedModel<'static, H>, AgentError> {
+        if let Some(client) = &self.direct
+            && !direct::is_the_provider(client.base_url())
+        {
+            tracing::error!("direct calls do not go to the provider itself; refusing the call");
+            return Err(AgentError::DirectOnly(model.to_owned()));
+        }
+        self.route_direct(model)
+    }
+
     /// Route a model. Only the legacy catalog allows an unavailable model to
     /// fall back to the default.
     pub(crate) fn route_or_default<'a>(

@@ -3,6 +3,7 @@ use rig_core::message::Message;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::completion::{Reach, complete_reaching, complete_with_history_and_params};
 use crate::model::router::{ModelRouter, RoutedModel};
 
 #[cfg(test)]
@@ -121,7 +122,51 @@ pub async fn dynamic_structured_completion_thinking<M: ToString>(
 ) -> anyhow::Result<serde_json::Value> {
     let model = model.to_string();
     let validator = validate_schema(&schema)?;
-    let structured_prompt = format!(
+    let params = thinking.params(&model);
+    let response = complete_with_history_and_params(
+        model,
+        &structured_prompt(system_prompt, &schema)?,
+        messages,
+        params,
+        recorder,
+        ctx,
+    )
+    .await?;
+
+    parse_and_validate(&response, &validator)
+}
+
+/// [`dynamic_structured_completion`] for content no provider may train on.
+///
+/// Runs only on the direct provider's own models ([`crate::model::direct`]),
+/// never through a gateway, and fails when none of them can answer: the caller
+/// tries again later. `model` is the one tried first, if that provider has it.
+#[tracing::instrument(skip_all, fields(ai.private = true), err)]
+pub async fn private_structured_completion<M: ToString>(
+    model: M,
+    system_prompt: &str,
+    messages: Vec<Message>,
+    schema: DynamicSchema,
+    recorder: &dyn ai_usage_core::UsageRecorder,
+    ctx: ai_usage_core::UsageContext,
+) -> anyhow::Result<serde_json::Value> {
+    let validator = validate_schema(&schema)?;
+    let response = complete_reaching(
+        Reach::Private,
+        model,
+        &structured_prompt(system_prompt, &schema)?,
+        messages,
+        None,
+        recorder,
+        ctx,
+    )
+    .await?;
+
+    parse_and_validate(&response, &validator)
+}
+
+fn structured_prompt(system_prompt: &str, schema: &DynamicSchema) -> anyhow::Result<String> {
+    Ok(format!(
         "{system_prompt}\n\n\
          You MUST respond with ONLY a valid JSON value matching this schema.\n\
          Schema name: {name}\n\
@@ -135,20 +180,7 @@ pub async fn dynamic_structured_completion_thinking<M: ToString>(
             .map(|d| format!("{d}\n"))
             .unwrap_or_default(),
         schema_json = serde_json::to_string_pretty(&schema.schema)?,
-    );
-
-    let params = thinking.params(&model);
-    let response = crate::completion::complete_with_history_and_params(
-        model,
-        &structured_prompt,
-        messages,
-        params,
-        recorder,
-        ctx,
-    )
-    .await?;
-
-    parse_and_validate(&response, &validator)
+    ))
 }
 
 fn parse_and_validate(

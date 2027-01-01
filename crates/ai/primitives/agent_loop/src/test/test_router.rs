@@ -6,7 +6,7 @@ use crate::model::types::Model;
 use crate::model::{PredefinedModel, ReasoningEffort};
 use rig_core::providers::{anthropic, gemini, openai};
 
-fn test_router() -> ModelRouter {
+pub(crate) fn test_router() -> ModelRouter {
     let anthropic = anthropic::Client::builder()
         .api_key("test-anthropic-key")
         .http_client(AnthropicPromptLayout::default())
@@ -552,9 +552,13 @@ fn rox_fallback_routes_fast_and_unknown_models_to_rox_r1_max() {
 
 /// A router whose direct client is told apart by its host.
 fn direct_router() -> ModelRouter {
+    direct_router_at("http://direct.test/v1")
+}
+
+fn direct_router_at(base_url: &str) -> ModelRouter {
     let direct = openai::CompletionsClient::builder()
         .api_key("test-direct-key")
-        .base_url("http://direct.test/v1")
+        .base_url(base_url)
         .build()
         .unwrap();
     test_router()
@@ -585,6 +589,34 @@ fn a_direct_call_without_the_providers_key_is_refused() {
     let router = test_router().with_rox_fallback(true);
     assert!(matches!(
         router.route_direct("anthropic/claude-opus-4-8"),
+        Err(AgentError::DirectOnly(_))
+    ));
+}
+
+#[test]
+fn private_calls_go_to_the_provider_itself_or_nowhere() {
+    let provider = direct_router_at("https://api.groq.com/openai/v1").with_rox_fallback(true);
+    let routed = provider.route_private("groq/openai/gpt-oss-120b").unwrap();
+    assert_eq!(routed.id(), "groq/openai/gpt-oss-120b");
+
+    for elsewhere in [
+        "https://gateway.test/v1",
+        "http://api.groq.com/openai/v1",
+        "https://api.groq.com.gateway.test/v1",
+        "https://gateway.test/api.groq.com/v1",
+    ] {
+        assert!(
+            matches!(
+                direct_router_at(elsewhere).route_private("groq/openai/gpt-oss-120b"),
+                Err(AgentError::DirectOnly(_))
+            ),
+            "`{elsewhere}` was used"
+        );
+    }
+    assert!(matches!(
+        test_router()
+            .with_rox_fallback(true)
+            .route_private("groq/openai/gpt-oss-120b"),
         Err(AgentError::DirectOnly(_))
     ));
 }
