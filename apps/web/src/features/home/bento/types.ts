@@ -21,7 +21,8 @@ export type HomeWidgetId =
   | 'day-timeline'
   | 'day-summary'
   | 'work-factory'
-  | 'day-hero';
+  | 'day-hero'
+  | 'first-steps';
 
 export type HomeWidgetSpan = '1/3' | '1/2' | '2/3' | 'full';
 

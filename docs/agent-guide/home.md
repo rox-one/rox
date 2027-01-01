@@ -66,6 +66,11 @@ Pinned tab, the same favorites.
   the quarters of the logo: what waits for them, what agents run, the next meeting
   (the tasks due when none is left) and what is done today. A dash means that the
   figure is not known, never zero.
+- **First steps** (shown on a Home nobody arranged) has four cards: claim the
+  `@rox.one` address, upload files, connect agents, connect GitHub or GitLab. A
+  step that is done has a tick. **Hide steps** puts them away on every device;
+  the gallery in **Customize** brings them back. Above the cards, ready requests
+  fill the composer and send nothing.
 - **Project factory** (off at first) shows the person's agent sessions and open GitHub
   pull requests and GitLab merge requests in four stages: waiting for them, running, being checked, done today.
   A command an agent asks to run is answered on its card. A session handed over as an
