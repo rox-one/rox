@@ -36,6 +36,7 @@ mod new_session;
 
 mod github_issues;
 mod github_pull_requests;
+mod gitlab;
 mod global_defaults;
 mod health;
 mod inference_keys;
@@ -486,6 +487,7 @@ fn api_router(state: ApiContext) -> Router {
         .nest("/codex", codex::router())
         .nest("/github_issues", github_issues::router())
         .nest("/github_pull_requests", github_pull_requests::router())
+        .nest("/gitlab", gitlab::router())
         .nest(
             "/team",
             teams_inbound::axum_router::teams_router(teams_inbound::axum_router::TeamRouterState {

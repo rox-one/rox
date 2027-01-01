@@ -4444,6 +4444,8 @@ dependencies = [
  "github_outbound",
  "github_pull_requests_core",
  "github_pull_requests_outbound",
+ "gitlab_core",
+ "gitlab_outbound",
  "gtm_invite_core",
  "gtm_invite_inbound",
  "gtm_invite_outbound",
@@ -15282,6 +15284,47 @@ dependencies = [
  "tokio",
  "tracing",
  "uuid",
+ "workspace-hack",
+]
+
+[[package]]
+name = "gitlab_core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "egress_guard",
+ "rootcause",
+ "rox_kms",
+ "rox_user_id",
+ "serde",
+ "thiserror 2.0.18",
+ "tokio",
+ "upstream_error",
+ "url",
+ "utoipa",
+ "workspace-hack",
+]
+
+[[package]]
+name = "gitlab_outbound"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "egress_guard",
+ "gitlab_core",
+ "reqwest 0.13.4",
+ "rox_db_migrator",
+ "rox_kms",
+ "rox_user_id",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "upstream_error",
+ "url",
+ "wiremock",
  "workspace-hack",
 ]
 

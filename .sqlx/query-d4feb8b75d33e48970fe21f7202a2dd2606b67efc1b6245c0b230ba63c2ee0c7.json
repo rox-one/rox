@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                host,\n                username,\n                token_expires_on,\n                token_ciphertext AS \"token_ciphertext: KmsCiphertext\",\n                encryption_version AS \"encryption_version: SchemeVersion\",\n                kms_key_id AS \"kms_key_id: KmsKeyArn\",\n                updated_at\n            FROM gitlab_connections\n            WHERE user_id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "host",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "username",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "token_expires_on",
+        "type_info": "Date"
+      },
+      {
+        "ordinal": 3,
+        "name": "token_ciphertext: KmsCiphertext",
+        "type_info": "Bytea"
+      },
+      {
+        "ordinal": 4,
+        "name": "encryption_version: SchemeVersion",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 5,
+        "name": "kms_key_id: KmsKeyArn",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d4feb8b75d33e48970fe21f7202a2dd2606b67efc1b6245c0b230ba63c2ee0c7"
+}

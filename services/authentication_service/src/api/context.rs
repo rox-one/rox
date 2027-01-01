@@ -463,6 +463,12 @@ impl RoxAuthorizationService for AuthorizationService {
     }
 }
 
+pub(crate) type GitlabServiceType = gitlab_core::service::GitlabService<
+    gitlab_outbound::PgGitlabConnections,
+    gitlab_outbound::KmsGitlabTokenCipher<rox_kms::AwsKms>,
+    gitlab_outbound::HttpGitlabApi,
+>;
+
 pub(crate) type AgentApiKeysType = agent_api_keys_core::AgentKeyService<
     agent_api_keys_outbound::PgAgentKeyRepo,
     agent_api_keys_outbound::KmsAgentKeyCipher<rox_kms::AwsKms>,
@@ -498,6 +504,8 @@ pub(crate) struct ApiContext {
     pub yandex_mail: Option<Arc<crate::yandex_mail::host::YandexMailboxService>>,
     /// Encrypts users' Cursor API keys.
     pub cursor_api_key_cipher: Arc<CursorApiKeyCipher<rox_kms::AwsKms>>,
+    /// People's own GitLab accounts and the work in them.
+    pub gitlab: Arc<GitlabServiceType>,
     /// Agents' own Anthropic and OpenAI API keys.
     pub agent_api_keys: Arc<AgentApiKeysType>,
     /// Who may change an agent, for its API key.

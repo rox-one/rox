@@ -1,0 +1,61 @@
+query OpenMergeRequests($first: Int!) {
+  currentUser {
+    username
+    reviewing: reviewRequestedMergeRequests(
+      state: opened
+      sort: UPDATED_DESC
+      first: $first
+    ) {
+      ...Page
+    }
+    assigned: assignedMergeRequests(
+      state: opened
+      sort: UPDATED_DESC
+      first: $first
+    ) {
+      ...Page
+    }
+    authored: authoredMergeRequests(
+      state: opened
+      sort: UPDATED_DESC
+      first: $first
+    ) {
+      ...Page
+    }
+  }
+}
+
+fragment Page on MergeRequestConnection {
+  pageInfo {
+    hasNextPage
+  }
+  nodes {
+    id
+    iid
+    title
+    draft
+    conflicts
+    approved
+    updatedAt
+    webUrl
+    targetProject {
+      fullPath
+    }
+    headPipeline {
+      status
+    }
+    approvedBy(first: 1) {
+      nodes {
+        username
+      }
+    }
+    reviewers(first: 20) {
+      nodes {
+        username
+        mergeRequestInteraction {
+          reviewState
+        }
+      }
+    }
+  }
+}

@@ -214,6 +214,13 @@ impl Modify for StableTags {
                 /// /github_issues
                 crate::api::github_issues::search_handler,
 
+                /// /gitlab
+                crate::api::gitlab::get_connection_handler,
+                crate::api::gitlab::put_connection_handler,
+                crate::api::gitlab::delete_connection_handler,
+                crate::api::gitlab::merge_requests_handler,
+                crate::api::gitlab::issues_handler,
+
                 /// /github_pull_requests
                 github_pull_requests::handler,
                 github_pull_requests::merge_handler,
@@ -559,6 +566,11 @@ impl Modify for StableTags {
                         GithubPullRequestMergeabilityEntry,
                         GithubPullRequestMergeabilityRequest,
                         GithubPullRequestMergeabilityResponse,
+                        crate::api::gitlab::GitlabConnectionResponse,
+                        crate::api::gitlab::PutGitlabConnectionRequest,
+                        crate::api::gitlab::GitlabErrorResponse,
+                        gitlab_core::models::GitlabMergeRequests,
+                        gitlab_core::models::GitlabIssues,
                         github_core::models::SearchGithubIssuesRequest,
                         github_core::models::SearchGithubIssuesResponse,
 
