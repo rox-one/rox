@@ -1,5 +1,6 @@
 import '../../../src/index.css';
 import { HomeBentoView } from '@app/features/home/bento/HomeBentoView';
+import { HOME_CHARTS } from '@app/features/home/charts/home-charts';
 import { HomeSurfaceProvider } from '@app/features/home/context/home-surface-context';
 import { DayHeroWidget } from '@app/features/home/day-hero-widget';
 import { DaySummaryWidget } from '@app/features/home/day-summary-widget';
@@ -99,6 +100,7 @@ function HomeWidgetsFixture() {
           }
           renderActivityDock={() => null}
           steps={steps}
+          charts={HOME_CHARTS}
           onShown={tracker.setShown}
           pages={
             <button type="button" onClick={() => setBrief(false)}>

@@ -2,11 +2,11 @@ import type {
   HomeLayout,
   HomeWidgetPlacement,
 } from '@service-auth/generated/schemas';
+import { isAddedWidget } from './chart-widget';
 import {
   HOME_WIDGET_CATALOG,
   HOME_WIDGET_META_MAP,
 } from './home-widget-catalog';
-import { isPluginWidget } from './plugin-widget';
 import type {
   HomeDockPanel,
   HomeLayoutPrefs,
@@ -88,7 +88,7 @@ export function normalizeHomeLayout(
       if (
         item &&
         typeof item.id === 'string' &&
-        (item.id in HOME_WIDGET_META_MAP || isPluginWidget(item.id))
+        (item.id in HOME_WIDGET_META_MAP || isAddedWidget(item.id))
       ) {
         savedById.set(item.id, item);
       }
@@ -96,10 +96,10 @@ export function normalizeHomeLayout(
   }
 
   const known = savedById.size > 0 ? catalogWidgets() : startWidgets();
-  const plugins = [...savedById.keys()].filter(isPluginWidget);
+  const added = [...savedById.keys()].filter(isAddedWidget);
   const base = [
     ...known,
-    ...plugins.map((id, index) => ({
+    ...added.map((id, index) => ({
       id,
       enabled: false,
       order: known.length + index,
@@ -196,13 +196,14 @@ export function addWidgetToList(
 
 /**
  * Widgets as the server keeps them: their place in the list is their order. A
- * plugin's widget that is off is not listed: nothing shows it by default.
+ * plugin's widget or a chart that is off is not listed: nothing shows it by
+ * default.
  */
 export function toPlacements(
   widgets: readonly HomeWidgetConfig[]
 ): HomeWidgetPlacement[] {
   return widgets
-    .filter((w) => w.enabled || !isPluginWidget(w.id))
+    .filter((w) => w.enabled || !isAddedWidget(w.id))
     .sort((a, b) => a.order - b.order)
     .map(({ id, enabled, span }) => ({ id, enabled, span }));
 }
@@ -213,14 +214,14 @@ function addToStart(layout: HomeLayout): HomeWidgetConfig[] {
   const start = startWidgets();
   const isAdded = ({ id, enabled }: Pick<HomeWidgetConfig, 'id' | 'enabled'>) =>
     !enabled && named.get(id)?.enabled === true;
-  const plugins = layout.widgets.flatMap(({ id, enabled, span }) => {
+  const added = layout.widgets.flatMap(({ id, enabled, span }) => {
     const key = id as HomeWidgetKey;
-    return enabled && isPluginWidget(key) ? [{ id: key, enabled, span }] : [];
+    return enabled && isAddedWidget(key) ? [{ id: key, enabled, span }] : [];
   });
   return [
     ...start.filter((widget) => widget.enabled),
     ...start.filter(isAdded),
-    ...plugins,
+    ...added,
     ...start.filter((widget) => !widget.enabled && !isAdded(widget)),
   ].map((widget, order) => {
     const saved = named.get(widget.id);

@@ -49,6 +49,7 @@ export type HomeWidgetGroup = 'work' | 'agents' | 'code' | 'rox';
 
 /** What the gallery draws for a widget: its shape, without anyone's data. */
 export type HomeWidgetPicture =
+  | 'bars'
   | 'checks'
   | 'composer'
   | 'faces'

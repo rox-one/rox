@@ -43,10 +43,10 @@ export default defineConfig({
   webServer: {
     cwd: fileURLToPath(new URL('../../', import.meta.url)),
     command:
-      'just ensure-cache-wasm && bunx --bun vite build --config tests/functional/vite.config.ts && bunx --bun vite preview --config tests/functional/vite.config.ts',
+      'just ensure-cache-wasm && just ensure-database-sql-wasm && bunx --bun vite build --config tests/functional/vite.config.ts && bunx --bun vite preview --config tests/functional/vite.config.ts',
     url: `http://127.0.0.1:${port}/tests/functional/optimistic-mutations/index.html`,
     reuseExistingServer: false,
-    timeout: 240_000,
+    timeout: 480_000,
     env: {
       MODE: 'development',
       NODE_ENV: 'production',
