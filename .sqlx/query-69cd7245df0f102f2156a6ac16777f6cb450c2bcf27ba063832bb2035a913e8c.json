@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH old AS (\n                DELETE FROM bot_initiative_look\n                WHERE bot_id = $1 AND at < $2::TIMESTAMPTZ - INTERVAL '30 days'\n            )\n            INSERT INTO bot_initiative_look (bot_id, at, reason, outcome, note)\n            VALUES ($1, $2, $3, $4, $5)\n            ON CONFLICT (bot_id, at) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "69cd7245df0f102f2156a6ac16777f6cb450c2bcf27ba063832bb2035a913e8c"
+}

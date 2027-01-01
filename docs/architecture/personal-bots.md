@@ -287,6 +287,13 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
 - Each look spends from the owner's daily limit and stops at its warning. Keep
   the rest between looks and the daily count: without them a busy inbox starts
   a model run every few minutes.
+- The owner answers each proposal under its message (`initiative/answers.rs`):
+  do it, not now, or no more of this, of anything like it, or of its kind. Only
+  a person answers. Something put off comes back without a model call, inside
+  the owner's hours. "Do it" posts the owner's own message with the proposal's
+  title only: the offer may quote somebody else's mail. Every look leaves a
+  record with why it kept silent, shown in the bot's settings. Turning the
+  initiative off keeps the refusals; deleting the bot deletes all of it.
 - Before a run does something outside Macro, call `RunLog::record_external_action`:
   a repeat of that firing then fails instead of doing it twice.
 

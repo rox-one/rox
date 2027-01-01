@@ -1,3 +1,7 @@
+import type {
+  LookRecord,
+  Refusal,
+} from '@service-scheduled-action/generated/schemas';
 import { render } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { BotProfileRoot } from '../bot-profile-root';
@@ -46,6 +50,8 @@ type Stored = {
   modes: ModeSetting[];
   grants: Grant[];
   initiative: Initiative;
+  looks: LookRecord[];
+  refusals: Refusal[];
   /** The provider of a saved API key. */
   apiKey?: string;
   automations: number;
@@ -91,6 +97,8 @@ const EMPTY: Stored = {
     weekends: false,
     eventLooksADay: 3,
   },
+  looks: [],
+  refusals: [],
   automations: 0,
   timeZone: 'UTC',
   schedule: { own: [], others: [] },
@@ -244,6 +252,14 @@ export function createFakeService(
       change: (changed) =>
         change(({ initiative }) => ({
           initiative: { ...initiative, ...changed },
+        })),
+    }),
+    initiativeHistory: () => ({
+      looks: read(({ looks }) => looks),
+      refusals: read(({ refusals }) => refusals),
+      forget: (id) =>
+        change(({ refusals }) => ({
+          refusals: refusals.filter((refusal) => refusal.id !== id),
         })),
     }),
     apiKey: () => ({

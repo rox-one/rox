@@ -14,6 +14,7 @@ import { useBotSource } from './bot';
 import { useBotLogins, useBrowserSource, useSitesSource } from './browser';
 import { bothReads, readOf } from './http';
 import { useInitiativeSource } from './initiative';
+import { useInitiativeHistory } from './initiative-answers';
 import { useProfileLinks } from './links';
 import { useMemoryRead, useMemorySource } from './memory';
 import { usePermissionsSource } from './permissions';
@@ -69,6 +70,7 @@ export const botProfileCapabilities: BotProfileCapabilities = {
   skills: useSkillsSource,
   permissions: usePermissionsSource,
   initiative: useInitiativeSource,
+  initiativeHistory: useInitiativeHistory,
   apiKey: useApiKeySource,
   belongings: useBelongings,
   connectedApps: useConnectedApps,

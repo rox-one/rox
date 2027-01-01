@@ -35,6 +35,7 @@ import appearance from './en/appearance';
 import artifacts from './en/artifacts';
 import bookingPage from './en/booking-page';
 import botBrowser from './en/bot-browser';
+import botInitiative from './en/bot-initiative';
 import botProfile from './en/bot-profile';
 import botProposals from './en/bot-proposals';
 import botScenarios from './en/bot-scenarios';
@@ -407,6 +408,7 @@ export default {
   appearance,
   bookingPage,
   botBrowser,
+  botInitiative,
   botProfile,
   botProposals,
   botScenarios,

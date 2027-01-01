@@ -16,7 +16,7 @@ fn several_are_numbered_and_ask_for_a_number() {
         proposal(ProposalKind::Insight, "A gap", None),
     ];
     assert_eq!(
-        message(&found, Wording::English),
+        message(&found, Occasion::Found, Wording::English),
         "**1. Scenario: Answer Bea**\n\nBea asked twice.\n\n→ Write a draft.\n\n\
          **2. Insight: A gap**\n\nBea asked twice.\n\n\
          Answer with a number and I'll do it. Nothing happens until you say so."
@@ -31,13 +31,17 @@ fn one_asks_for_a_yes_only_when_there_is_something_to_do() {
         Some("Писать его."),
     )];
     assert_eq!(
-        message(&work, Wording::Russian),
+        message(&work, Occasion::Found, Wording::Russian),
         "**Автоматизация: Отчёт**\n\nBea asked twice.\n\n→ Писать его.\n\n\
          Ответьте «да», и я сделаю. Без вашего ответа ничего не произойдёт."
     );
     let brief = [proposal(ProposalKind::Brief, "The call", None)];
     assert_eq!(
-        message(&brief, Wording::English),
+        message(&brief, Occasion::Found, Wording::English),
         "**Brief: The call**\n\nBea asked twice."
+    );
+    assert_eq!(
+        message(&brief, Occasion::Returned, Wording::English),
+        "You asked me to come back to this later.\n\n**Brief: The call**\n\nBea asked twice."
     );
 }

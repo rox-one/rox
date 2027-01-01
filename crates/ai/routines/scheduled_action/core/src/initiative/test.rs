@@ -1,6 +1,10 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use super::answers::{
+    BroughtProposal, DeclineScope, InitiativeAnswers, KeptAnswer, Later, ProposalAnswer,
+    ProposalState,
+};
 use super::proposals::Proposal;
 use super::settings::ProposalKind;
 use super::signals::{InitiativeSignals, Notified};
@@ -35,6 +39,11 @@ struct Bots {
     /// Whether the writer got to its last step.
     finished: AtomicBool,
     posted: Mutex<Vec<String>>,
+    /// What it brought, with each text.
+    brought: Mutex<Vec<(BroughtProposal, Proposal)>>,
+    refused: Mutex<Vec<Refusal>>,
+    silence: Mutex<Option<String>>,
+    log: Mutex<Vec<LookRecord>>,
 }
 
 fn proposal(kind: ProposalKind, title: &str) -> Proposal {
@@ -64,12 +73,17 @@ fn bots() -> Arc<Bots> {
         looks: Mutex::default(),
         finished: AtomicBool::new(false),
         posted: Mutex::default(),
+        brought: Mutex::default(),
+        refused: Mutex::default(),
+        silence: Mutex::default(),
+        log: Mutex::default(),
     })
 }
 
 impl Bots {
     fn initiatives(self: &Arc<Self>) -> Initiatives {
         Initiatives::new(
+            Arc::clone(self) as _,
             Arc::clone(self) as _,
             Arc::clone(self) as _,
             self.world.keeper(),
@@ -197,10 +211,133 @@ impl InitiativeStore for Bots {
     async fn is_on(&self, _: BotId) -> Result<bool> {
         Ok(self.enabled.load(Ordering::SeqCst) && !self.paused.load(Ordering::SeqCst))
     }
+}
 
-    async fn proposed(&self, _: BotId, proposal: &str, _: DateTime<Utc>) -> Result<()> {
-        self.recent.lock().unwrap().insert(0, proposal.to_owned());
+#[async_trait::async_trait]
+impl AnswerStore for Bots {
+    async fn brought(
+        &self,
+        _: BotId,
+        posted: &Posted,
+        proposals: &[Proposal],
+        _: DateTime<Utc>,
+    ) -> Result<()> {
+        self.recent.lock().unwrap().insert(0, posted.text.clone());
+        for proposal in proposals {
+            let brought = BroughtProposal {
+                id: rox_uuid::generate_uuid_v7(),
+                message_id: posted.message_id,
+                kind: proposal.kind,
+                title: proposal.title.clone(),
+                offer: proposal.offer.clone(),
+                state: ProposalState::Open,
+                postponed_until: None,
+                declined: None,
+            };
+            let mut all = self.brought.lock().unwrap();
+            all.push((brought, proposal.clone()));
+        }
         Ok(())
+    }
+
+    async fn recent(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        bot: BotId,
+    ) -> Result<Option<Vec<BroughtProposal>>> {
+        let all = self.brought.lock().unwrap();
+        Ok((bot == self.bot).then(|| all.iter().map(|(one, _)| one.clone()).collect()))
+    }
+
+    async fn find(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        proposal: rox_uuid::Uuid,
+    ) -> Result<Option<(BotId, BroughtProposal)>> {
+        let all = self.brought.lock().unwrap();
+        let found = all.iter().find(|(one, _)| one.id == proposal);
+        Ok(found.map(|(one, _)| (self.bot, one.clone())))
+    }
+
+    async fn answer(&self, proposal: rox_uuid::Uuid, answer: KeptAnswer) -> Result<bool> {
+        let mut all = self.brought.lock().unwrap();
+        let (one, _) = all.iter_mut().find(|(one, _)| one.id == proposal).unwrap();
+        if (one.state == ProposalState::Open) == (answer == KeptAnswer::Reopened) {
+            return Ok(false);
+        }
+        one.postponed_until = None;
+        one.state = match answer {
+            KeptAnswer::Accepted => ProposalState::Accepted,
+            KeptAnswer::Reopened => ProposalState::Open,
+            KeptAnswer::Declined(_) => ProposalState::Declined,
+            KeptAnswer::Postponed(until) => {
+                one.postponed_until = Some(until);
+                ProposalState::Postponed
+            }
+        };
+        if matches!(
+            answer,
+            KeptAnswer::Declined(DeclineScope::This | DeclineScope::Similar)
+        ) {
+            self.refused.lock().unwrap().push(Refusal {
+                id: one.id,
+                kind: one.kind,
+                title: one.title.clone(),
+                similar: answer == KeptAnswer::Declined(DeclineScope::Similar),
+            });
+        }
+        Ok(true)
+    }
+
+    async fn take_due(
+        &self,
+        _: BotId,
+        now: DateTime<Utc>,
+        retry: DateTime<Utc>,
+    ) -> Result<Vec<(rox_uuid::Uuid, Proposal)>> {
+        let mut due = Vec::new();
+        for (one, proposal) in &mut *self.brought.lock().unwrap() {
+            if one.postponed_until.is_some_and(|until| until <= now) {
+                one.postponed_until = Some(retry);
+                due.push((one.id, proposal.clone()));
+            }
+        }
+        Ok(due)
+    }
+
+    async fn returned(&self, proposals: &[rox_uuid::Uuid], posted: &Posted) -> Result<()> {
+        for (one, _) in &mut *self.brought.lock().unwrap() {
+            if proposals.contains(&one.id) {
+                one.state = ProposalState::Open;
+                one.postponed_until = None;
+                one.message_id = posted.message_id;
+            }
+        }
+        Ok(())
+    }
+
+    async fn refused(&self, _: BotId) -> Result<Vec<Refusal>> {
+        Ok(self.refused.lock().unwrap().clone())
+    }
+
+    async fn forget_refusal(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        refusal: rox_uuid::Uuid,
+    ) -> Result<bool> {
+        let mut refused = self.refused.lock().unwrap();
+        let before = refused.len();
+        refused.retain(|one| one.id != refusal);
+        Ok(refused.len() < before)
+    }
+
+    async fn looked(&self, _: BotId, look: &LookRecord) -> Result<()> {
+        self.log.lock().unwrap().push(look.clone());
+        Ok(())
+    }
+
+    async fn looks(&self, _: BotId) -> Result<Vec<LookRecord>> {
+        Ok(self.log.lock().unwrap().clone())
     }
 }
 
@@ -235,8 +372,10 @@ impl ProposalWriter for Bots {
         &self,
         _: &InitiativeBot,
         look: &Look,
+        refused: &[Refusal],
         run: &InitiativeRun,
-    ) -> Result<Vec<Proposal>> {
+    ) -> Result<Written> {
+        assert_eq!(refused, *self.refused.lock().unwrap());
         self.looks.lock().unwrap().push(look.clone());
         run.goes_on().await?;
         if let Some(happens) = &*self.between.lock().unwrap() {
@@ -244,18 +383,32 @@ impl ProposalWriter for Bots {
         }
         run.goes_on().await?;
         self.finished.store(true, Ordering::SeqCst);
-        Ok(self.proposes.lock().unwrap().clone())
+        Ok(Written {
+            proposals: self.proposes.lock().unwrap().clone(),
+            silence: self.silence.lock().unwrap().clone(),
+        })
     }
 }
 
 #[async_trait::async_trait]
 impl BotChats for Bots {
-    async fn post(&self, bot: &InitiativeBot, proposals: &[Proposal]) -> Result<String> {
+    async fn post(
+        &self,
+        bot: &InitiativeBot,
+        proposals: &[Proposal],
+        occasion: Occasion,
+    ) -> Result<Posted> {
         assert_eq!((bot.bot_id, &bot.owner), (self.bot, &owner()));
         let titles: Vec<_> = proposals.iter().map(|one| one.title.as_str()).collect();
-        let text = titles.join("; ");
+        let text = match occasion {
+            Occasion::Found => titles.join("; "),
+            Occasion::Returned => format!("again: {}", titles.join("; ")),
+        };
         self.posted.lock().unwrap().push(text.clone());
-        Ok(text)
+        Ok(Posted {
+            message_id: rox_uuid::generate_uuid_v7(),
+            text,
+        })
     }
 }
 
@@ -533,4 +686,172 @@ async fn only_the_kinds_its_owner_chose_are_posted() {
     ];
     bots.look(morning()).await;
     assert_eq!(bots.posted(), ["The call"]);
+}
+
+impl Bots {
+    /// Its owner answers the first thing it brought.
+    async fn answer(
+        self: &Arc<Self>,
+        answer: ProposalAnswer,
+        now: DateTime<Utc>,
+    ) -> Result<BroughtProposal> {
+        let id = self.brought.lock().unwrap()[0].0.id;
+        let answers = InitiativeAnswers::new(
+            Arc::clone(self) as _,
+            Arc::clone(self) as _,
+            Arc::clone(self) as _,
+        );
+        answers
+            .answer(Requester::Person, &owner(), id, answer, now)
+            .await
+    }
+
+    fn log(&self) -> Vec<(LookReason, LookOutcome, Option<String>)> {
+        let log = self.log.lock().unwrap();
+        log.iter()
+            .map(|look| (look.reason, look.outcome, look.note.clone()))
+            .collect()
+    }
+}
+
+#[tokio::test]
+async fn what_was_put_off_comes_back_once_without_another_look() {
+    let bots = after_the_daily_look().await;
+    let until = Later::TwoHours;
+    let later = bots
+        .answer(ProposalAnswer::Postpone { until }, morning())
+        .await
+        .unwrap();
+    assert_eq!(later.state, ProposalState::Postponed);
+    assert_eq!(later.postponed_until, Some(morning() + minutes(120)));
+    bots.look(morning() + minutes(119)).await;
+    assert_eq!(bots.posted(), ["Answer Ada"]);
+
+    for minute in [120, 122, 140] {
+        bots.look(morning() + minutes(minute)).await;
+    }
+    assert_eq!(bots.posted(), ["Answer Ada", "again: Answer Ada"]);
+    assert_eq!(bots.looks(), 1);
+    let (again, _) = bots.brought.lock().unwrap()[0].clone();
+    assert_eq!(again.state, ProposalState::Open);
+    assert_ne!(again.message_id, later.message_id);
+}
+
+#[tokio::test]
+async fn nothing_comes_back_to_who_turned_it_off_or_took_it_up() {
+    let until = Later::TwoHours;
+    let due = morning() + minutes(120);
+    let off = after_the_daily_look().await;
+    off.answer(ProposalAnswer::Postpone { until }, morning())
+        .await
+        .unwrap();
+    off.enabled.store(false, Ordering::SeqCst);
+    off.look(due).await;
+    assert_eq!(off.posted().len(), 1);
+
+    let done = after_the_daily_look().await;
+    for answer in [
+        ProposalAnswer::Postpone { until },
+        ProposalAnswer::Reopen {},
+        ProposalAnswer::Accept {},
+    ] {
+        done.answer(answer, morning()).await.unwrap();
+    }
+    done.look(due).await;
+    assert_eq!(done.posted().len(), 1);
+}
+
+#[tokio::test]
+async fn what_its_owner_refused_is_not_brought_again() {
+    let bots = after_the_daily_look().await;
+    let scope = DeclineScope::Similar;
+    bots.answer(ProposalAnswer::Decline { scope }, morning())
+        .await
+        .unwrap();
+    *bots.proposes.lock().unwrap() = vec![
+        proposal(ProposalKind::Scenario, "answer ada"),
+        proposal(ProposalKind::Brief, "The call"),
+    ];
+    bots.look(morning() + chrono::Duration::days(1)).await;
+    assert_eq!(bots.posted(), ["Answer Ada", "The call"]);
+}
+
+#[tokio::test]
+async fn refusing_a_kind_takes_it_out_of_the_plan_and_the_last_one_turns_it_off() {
+    let bots = after_the_daily_look().await;
+    let refuse = ProposalAnswer::Decline {
+        scope: DeclineScope::Kind,
+    };
+    bots.answer(refuse, morning()).await.unwrap();
+    assert!(!bots.view().plan.kinds.contains(&ProposalKind::Scenario));
+    assert!(bots.view().enabled);
+
+    let last = after_the_daily_look().await;
+    last.plan.lock().unwrap().kinds = vec![ProposalKind::Scenario];
+    last.answer(refuse, morning()).await.unwrap();
+    assert!(!last.view().enabled);
+    assert_eq!(last.view().plan.kinds, [ProposalKind::Scenario]);
+}
+
+#[tokio::test]
+async fn an_answer_is_given_once_and_only_by_a_person() {
+    let bots = after_the_daily_look().await;
+    bots.answer(ProposalAnswer::Accept {}, morning())
+        .await
+        .unwrap();
+    let twice = bots.answer(ProposalAnswer::Accept {}, morning()).await;
+    assert_eq!(
+        twice.unwrap_err().downcast_ref(),
+        Some(&InitiativeError::AnsweredAlready)
+    );
+
+    let answers = InitiativeAnswers::new(
+        Arc::clone(&bots) as _,
+        Arc::clone(&bots) as _,
+        Arc::clone(&bots) as _,
+    );
+    let id = bots.brought.lock().unwrap()[0].0.id;
+    for program in [
+        Requester::Program,
+        Requester::Credential,
+        Requester::AccountManager,
+    ] {
+        let reopen = ProposalAnswer::Reopen {};
+        let error = answers
+            .answer(program, &owner(), id, reopen, morning())
+            .await
+            .unwrap_err();
+        assert_eq!(error.downcast_ref(), Some(&InitiativeError::OnlyOwner));
+        let error = answers
+            .forget_refusal(program, &owner(), id)
+            .await
+            .unwrap_err();
+        assert_eq!(error.downcast_ref(), Some(&InitiativeError::OnlyOwner));
+    }
+}
+
+#[tokio::test]
+async fn every_look_is_in_the_log_with_why_it_kept_silent() {
+    let bots = bots();
+    *bots.proposes.lock().unwrap() = Vec::new();
+    *bots.silence.lock().unwrap() = Some("Two letters,\nboth answered.".into());
+    bots.look(morning()).await;
+    *bots.proposes.lock().unwrap() = vec![proposal(ProposalKind::Brief, "The call")];
+    bots.look(morning() + chrono::Duration::days(1)).await;
+    *bots.between.lock().unwrap() =
+        Some(Box::new(|bots| bots.enabled.store(false, Ordering::SeqCst)));
+    bots.look(morning() + chrono::Duration::days(2)).await;
+    let schedule = LookReason::Schedule;
+    assert_eq!(
+        bots.log(),
+        [
+            (
+                schedule,
+                LookOutcome::Silent,
+                Some("Two letters, both answered.".into())
+            ),
+            (schedule, LookOutcome::Wrote, None),
+            (schedule, LookOutcome::Stopped, None),
+        ]
+    );
 }

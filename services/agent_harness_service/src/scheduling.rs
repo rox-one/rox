@@ -48,6 +48,7 @@ use scheduled_action_core::drafts::finding::DraftFinding;
 use scheduled_action_core::drafts::jobs::DraftJobs;
 use scheduled_action_core::dry_run::{DryRuns, RecordedEvents};
 use scheduled_action_core::event_rollout::FlaggedEventRoutines;
+use scheduled_action_core::initiative::answers::{AnswerStore, InitiativeAnswers};
 use scheduled_action_core::initiative::signals::{InitiativeSignals, SignalStore};
 use scheduled_action_core::initiative::{InitiativeSettings, Initiatives};
 use scheduled_action_core::models::CreatedItem;
@@ -1281,18 +1282,23 @@ where
     let waiting_ready = ready.clone();
     let pg_initiatives = Arc::new(PgInitiatives::new(db.clone()));
     let initiative_signals: Arc<dyn SignalStore> = pg_initiatives.clone();
+    let initiative_answers: Arc<dyn AnswerStore> = pg_initiatives.clone();
+    let initiative_zones: Arc<dyn scheduled_action_core::initiative::OwnerZones> =
+        Arc::new(initiative::CalendarZones(Arc::clone(&owner_zones)));
     let initiative_store: Arc<dyn scheduled_action_core::initiative::InitiativeStore> =
         pg_initiatives;
     let initiatives: initiative::Compose = {
         let (store, limits) = (Arc::clone(&initiative_store), Arc::clone(&bot_limits));
-        let zones = Arc::new(initiative::CalendarZones(Arc::clone(&owner_zones)));
+        let zones = Arc::clone(&initiative_zones);
         let signals = Arc::clone(&initiative_signals);
+        let answers = Arc::clone(&initiative_answers);
         Arc::new(move |writer, chats| {
             Initiatives::new(
                 Arc::clone(&store),
                 Arc::clone(&signals),
+                Arc::clone(&answers),
                 Arc::clone(&limits),
-                Arc::clone(&zones) as _,
+                Arc::clone(&zones),
                 writer,
                 chats,
             )
@@ -1856,6 +1862,11 @@ where
         authorization_state: authorization_state.clone(),
     };
     let initiative_state = InitiativeRouterState {
+        answers: InitiativeAnswers::new(
+            Arc::clone(&initiative_store),
+            initiative_answers,
+            initiative_zones,
+        ),
         settings: InitiativeSettings::new(initiative_store),
         authorization_state: authorization_state.clone(),
     };

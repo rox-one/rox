@@ -101,7 +101,7 @@ export function useOwnPersonalBot(
   botId: Accessor<string | undefined>
 ): Accessor<ProfileBot | undefined> {
   const userId = useUserId();
-  const agents = useAgentsQuery();
+  const agents = useAgentsQuery(() => botId() !== undefined);
   return createMemo(() => {
     const id = botId();
     if (!id || !queryReadyGate(agents)) return undefined;

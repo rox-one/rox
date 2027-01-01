@@ -50,6 +50,7 @@ import {
   type RoxdMachine,
   StatusWidget,
 } from './bento/widgets/StatusWidget';
+import { HOME_CHARTS } from './charts/home-charts';
 import { HomeAskComposer } from './components/HomeAskComposer';
 import { HomeSurfaceProvider } from './context/home-surface-context';
 import { DayHeroWidget } from './day-hero-widget';
@@ -468,6 +469,7 @@ export function HomeDashboard() {
   return (
     <HomeSurfaceProvider tracker={tracker}>
       <HomeBentoView
+        charts={HOME_CHARTS}
         pages={
           <Tabs<HomePageId>
             size="sm"
