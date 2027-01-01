@@ -1,4 +1,7 @@
-import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
+import {
+  homeWidgetColors,
+  isMercuryLive,
+} from '@app/features/theme/signals/themeSignals';
 import { formatLocale, t } from '@app/lib/i18n';
 import InfoIcon from '@icon/system/regular/info.svg';
 import WarningIcon from '@icon/system/regular/warning-circle.svg';
@@ -48,6 +51,7 @@ export function HomeWidgetFrame(props: {
       aria-label={title()}
       data-plane={catalog().plane}
       data-section-tone={catalog().tone}
+      data-widget-color={homeWidgetColors() ? catalog().color : undefined}
       class="flex h-full min-w-0 flex-col rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-(--card-padding) shadow-card"
     >
       <header

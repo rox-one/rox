@@ -1,3 +1,7 @@
+import {
+  homeWidgetColors,
+  setHomeWidgetColors,
+} from '@app/features/theme/signals/themeSignals';
 import { type TranslationKey, t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -19,6 +23,7 @@ import {
 } from 'solid-js';
 import {
   WidgetCatalog,
+  WidgetColors,
   WidgetControls,
   widgetTitle,
 } from './HomeWidgetControls';
@@ -168,6 +173,7 @@ function EditBanner(props: {
         shown={props.layout.visibleWidgets().map((widget) => widget.id)}
         onToggle={props.layout.toggleWidget}
       />
+      <WidgetColors on={homeWidgetColors()} onChange={setHomeWidgetColors} />
       <Show when={props.layout.team.canEdit()}>
         <TeamDefault team={props.layout.team} />
       </Show>

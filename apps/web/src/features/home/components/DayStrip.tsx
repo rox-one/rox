@@ -70,7 +70,7 @@ export function DayStrip(props: {
         </For>
         <span
           data-testid="day-now"
-          class="absolute z-2 -translate-x-1/2 rounded-full bg-accent px-1.5 font-medium whitespace-nowrap text-accent-contrast"
+          class="absolute z-2 -translate-x-1/2 rounded-full bg-accent px-1.5 font-medium whitespace-nowrap text-button-accent-ink"
           style={{ left: `clamp(1.5rem, ${present()}%, calc(100% - 1.5rem))` }}
         >
           <span class="sr-only">{`${props.nowLabel} `}</span>

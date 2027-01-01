@@ -167,3 +167,56 @@ for (const theme of ['light', 'mercury']) {
     await expect(widget.getByText('Второй участник')).toBeVisible();
   });
 }
+
+const colors = (page: Page) =>
+  page
+    .locator('[data-plane]')
+    .evaluateAll((widgets) =>
+      widgets.map((widget) => widget.getAttribute('data-widget-color'))
+    );
+
+const wells = (page: Page) =>
+  page
+    .locator('[data-plane="work"] > [data-plane-body]')
+    .evaluateAll((bodies) =>
+      bodies.map((body) => getComputedStyle(body).backgroundColor)
+    );
+
+test('gives every widget its own color, until it is switched off', async ({
+  page,
+}) => {
+  await openHome(page, 1280, undefined, 'mercury');
+  const shown = await colors(page);
+  expect(shown).not.toContain(null);
+  expect(new Set(shown).size).toBe(shown.length);
+  const colored = await wells(page);
+  expect(new Set(colored).size).toBe(colored.length);
+
+  await customize(page).click();
+  const own = page
+    .getByRole('checkbox', { name: 'Свой цвет у каждого блока' })
+    .first();
+  await expect(own).toBeChecked();
+  await own.press('Space');
+  await expect.poll(async () => new Set(await wells(page)).size).toBe(1);
+
+  await page.reload();
+  await expect(page.getByTestId('home-bento-view')).toBeVisible();
+  expect(new Set(await colors(page))).toEqual(new Set([null]));
+});
+
+test('leaves the look of a browser that already had one', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('macro-selected-theme', '"rox-mercury-light"')
+  );
+  await openHome(page, 1280, undefined, 'mercury');
+  expect(new Set(await colors(page))).toEqual(new Set([null]));
+  expect(new Set(await wells(page)).size).toBe(1);
+
+  await customize(page).click();
+  await page
+    .getByRole('checkbox', { name: 'Свой цвет у каждого блока' })
+    .first()
+    .press('Space');
+  await expect.poll(() => colors(page)).not.toContain(null);
+});

@@ -53,6 +53,29 @@ export function WidgetCatalog(props: {
   );
 }
 
+/** Whether every widget has its own color; takes effect at once. */
+export function WidgetColors(props: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <div>
+      <Checkbox
+        checked={props.on}
+        onChange={props.onChange}
+        class="flex min-h-6 items-center gap-2 text-sm text-ink touch:min-h-9"
+      >
+        <Checkbox.Input />
+        <Checkbox.Control>
+          <Checkbox.Indicator />
+        </Checkbox.Control>
+        <Checkbox.Label>{t('home.widgetColors')}</Checkbox.Label>
+      </Checkbox>
+      <p class="text-xs text-ink-muted">{t('home.widgetColorsHelp')}</p>
+    </div>
+  );
+}
+
 /** A widget's bar while Home is arranged: place, width and visibility. */
 export function WidgetControls(props: {
   id: HomeWidgetId;

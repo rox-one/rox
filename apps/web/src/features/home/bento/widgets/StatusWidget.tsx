@@ -1,4 +1,5 @@
 import { relativeAge } from '@app/features/agents-view/core/format-age';
+import { homeWidgetColors } from '@app/features/theme/signals/themeSignals';
 import { t } from '@app/lib/i18n';
 import CheckIcon from '@icon/system/regular/check-square.svg';
 import HardDrivesIcon from '@icon/system/regular/hard-drives.svg';
@@ -7,6 +8,7 @@ import { Button, cn } from '@ui';
 import { For, type JSX, Show } from 'solid-js';
 import { HomeHint } from '../HomeHint';
 import { formatCheckedAt } from '../HomeWidgetFrame';
+import { HOME_WIDGET_META_MAP } from '../home-widget-catalog';
 
 /** A computer with ROXD the viewer's agents can run on. */
 export type RoxdMachine = {
@@ -244,11 +246,13 @@ function Indicator(props: {
 
 /** The indicators at the top of Home, each explaining what it counts. */
 export function StatusWidget(props: StatusWidgetProps) {
+  const catalog = HOME_WIDGET_META_MAP['mac-status'];
   return (
     <section
       data-testid="mac-status-widget"
       aria-label={t('home.statusTitle')}
       data-plane="strip"
+      data-widget-color={homeWidgetColors() ? catalog.color : undefined}
       class="@container/status h-full rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-1.5 shadow-card"
     >
       <div

@@ -215,4 +215,6 @@ export default {
   summaryTasks: 'My tasks',
   summaryEmpty: 'Nothing to sum up yet: no tasks due, no work of agents.',
   summaryNeedsYou: 'needs you',
+  widgetColors: 'A color for every widget',
+  widgetColorsHelp: 'Applies at once, in this browser only.',
 };

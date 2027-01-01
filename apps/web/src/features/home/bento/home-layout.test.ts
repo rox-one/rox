@@ -7,10 +7,20 @@ import {
   reorderWidgetList,
   toPlacements,
 } from './home-layout';
+import { HOME_WIDGET_META_MAP } from './home-widget-catalog';
 import type { HomeWidgetConfig, HomeWidgetId } from './types';
 
 const shownIds = (widgets: HomeWidgetConfig[]): HomeWidgetId[] =>
   widgets.filter((w) => w.enabled).map((w) => w.id);
+
+describe('widget colors', () => {
+  it('differ between neighbors on a Home nobody has arranged', () => {
+    const shown = shownIds(createDefaultHomeLayout().widgets).map(
+      (id) => HOME_WIDGET_META_MAP[id].color
+    );
+    expect(new Set(shown).size).toBe(shown.length);
+  });
+});
 
 describe('widget order', () => {
   const widgets = createDefaultHomeLayout().widgets;
