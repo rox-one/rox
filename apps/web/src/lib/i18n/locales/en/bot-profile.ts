@@ -187,6 +187,8 @@ export default {
     'The bot looks through your mail, messages, calendar and tasks by itself and writes in its chat what it found and what it could do. It only reads: it does nothing until you agree. Tell it in the chat what was useful and what was not, and it takes that into account.',
   initiativeCost:
     'Each look spends from the daily limit of your bots, and stops first when the limit runs low.',
+  initiativeUnavailable:
+    'Not available on this server yet: looks will open once they go straight to one AI provider that does not train on your data.',
   initiativeLoading: 'Loading suggestions',
   initiativeOnSchedule: 'Each morning',
   initiativeOnScheduleDescription: 'Once a day, when your day starts.',

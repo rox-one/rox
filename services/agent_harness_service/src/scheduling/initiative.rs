@@ -34,6 +34,7 @@ use super::run_results::ResultChats;
 use crate::routine_code::OwnerTimeZones;
 use request::{Known, Scouted};
 
+pub(super) mod closed;
 mod message;
 mod request;
 #[cfg(test)]

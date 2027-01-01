@@ -331,6 +331,19 @@ describe('settings', () => {
     expect(suggesting().checked).toBe(true);
   });
 
+  it('says why suggestions cannot be turned on', () => {
+    renderProfile(
+      createFakeService({ initiativeUnavailable: true }),
+      'settings'
+    );
+    const control = screen.getByRole<HTMLInputElement>('switch', {
+      name: 'Look for things to suggest',
+    });
+    expect(control.checked).toBe(false);
+    expect(control.disabled).toBe(true);
+    screen.getByText(/Not available on this server yet/);
+  });
+
   it('lets the owner choose when the bot looks and what it may bring', async () => {
     const service = createFakeService();
     renderProfile(service, 'settings');
