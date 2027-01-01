@@ -11,7 +11,7 @@
   const steps = [[2,4,2,1],[2,2,2,2],[4,2,4,1]];
   const windows = [[0,0.6896551724137931],[0.10344827586206896,0.793103448275862],[0.20689655172413793,0.896551724137931],[0.31034482758620685,1]];
   const centers = [[36,36],[64,36],[36,64],[64,64]];
-  const inks = ["#14507f","#2586dd"];
+  const inks = ["#14507f","#2586dd","#14507f","#7d5be6"];
   let timer;
   let previous;
   function draw() {
@@ -41,7 +41,7 @@
         ctx.beginPath();
         ctx.moveTo(-13, -13);
         ctx.arc(-13, -13, 26, 0, Math.PI / 2);
-        ctx.fillStyle = inks[q % 2];
+        ctx.fillStyle = inks[q];
         ctx.fill();
         ctx.restore();
       });

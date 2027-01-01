@@ -16,6 +16,8 @@ enum RoxOptics {
     static let windows: [[Double]] = [[0, 0.6896551724137931], [0.10344827586206896, 0.793103448275862], [0.20689655172413793, 0.896551724137931], [0.31034482758620685, 1]]
     static let centers: [[CGFloat]] = [[36, 36], [64, 36], [36, 64], [64, 64]]
     static let side: CGFloat = 26
+    /// The stem, the bowl or the leg: the color of each quarter.
+    static let parts: [Int] = [0, 1, 0, 2]
     static let radius: CGFloat = 26
     static let lightX: CGFloat = 21
     static let lightY: CGFloat = 18
@@ -192,6 +194,7 @@ extension RoxMaterial {
                 shade: Color(red: 66/255, green: 127/255, blue: 168/255),
                 stem: Color(red: 20/255, green: 80/255, blue: 127/255),
                 bowl: Color(red: 37/255, green: 134/255, blue: 221/255),
+                leg: Color(red: 125/255, green: 91/255, blue: 230/255),
                 rim: Color(red: 200/255, green: 229/255, blue: 249/255),
                 specular: Color(red: 122/255, green: 198/255, blue: 233/255),
                 opacity: 0.97
@@ -204,6 +207,7 @@ extension RoxMaterial {
                 shade: Color(red: 53/255, green: 77/255, blue: 107/255),
                 stem: Color(red: 12/255, green: 13/255, blue: 15/255),
                 bowl: Color(red: 23/255, green: 102/255, blue: 168/255),
+                leg: Color(red: 125/255, green: 91/255, blue: 230/255),
                 rim: Color(red: 120/255, green: 148/255, blue: 175/255),
                 specular: Color(red: 155/255, green: 175/255, blue: 198/255),
                 opacity: 0.91
@@ -216,6 +220,7 @@ extension RoxMaterial {
                 shade: Color(red: 57/255, green: 50/255, blue: 111/255),
                 stem: Color(red: 12/255, green: 13/255, blue: 15/255),
                 bowl: Color(red: 20/255, green: 80/255, blue: 127/255),
+                leg: Color(red: 88/255, green: 64/255, blue: 161/255),
                 rim: Color(red: 132/255, green: 117/255, blue: 203/255),
                 specular: Color(red: 130/255, green: 217/255, blue: 238/255),
                 opacity: 0.77

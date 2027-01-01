@@ -8,7 +8,7 @@ export function RoxAppIcon(props: {
   return (
     <img
       class="rx-app-icon"
-      src="/rox-intro.svg?v=58d6c61a8658"
+      src="/rox-intro.svg?v=5766f7ae6653"
       alt=""
       width={props.size}
       height={props.size}

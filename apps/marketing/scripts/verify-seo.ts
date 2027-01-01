@@ -188,7 +188,7 @@ function verifyTabIcon(route: string, doc: ReturnType<typeof parse>) {
   assert.equal(doc.querySelectorAll('link[rel="icon"]').length, 1, route);
   assert.equal(
     doc.querySelector('link[rel="icon"]')?.getAttribute('href'),
-    '/rox-intro.svg?v=58d6c61a8658',
+    '/rox-intro.svg?v=5766f7ae6653',
     `${route}: missing animated tab icon`
   );
   assert.equal(
