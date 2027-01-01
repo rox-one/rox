@@ -101,6 +101,105 @@ async fn seeded_pricing_is_available(pool: PgPool) {
     assert_eq!(repo.get_pricing("nonexistent-model").await.unwrap(), None);
 }
 
+/// The Claude rates, as Anthropic lists them: base input, output, cache hits
+/// and 5m cache writes. Cache hits are not always 0.1x input, so each model is
+/// spelled out.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn claude_models_are_priced_at_the_published_rates(pool: PgPool) {
+    let repo = PgUsageRepo::new(pool);
+    for (model, input, output, cache_read, cache_write) in [
+        ("claude-fable-5-1", 10.0, 50.0, 0.25, 12.5),
+        ("claude-fable-5", 10.0, 50.0, 1.0, 12.5),
+        ("claude-mythos-5", 10.0, 50.0, 1.0, 12.5),
+        ("claude-opus-5-5", 4.0, 20.0, 0.2, 5.0),
+        ("claude-opus-5-5:fast", 8.0, 40.0, 0.4, 10.0),
+        ("claude-opus-5", 5.0, 25.0, 0.5, 6.25),
+        ("claude-opus-4-8", 5.0, 25.0, 0.5, 6.25),
+        ("claude-opus-4-7", 5.0, 25.0, 0.5, 6.25),
+        ("claude-opus-4-6", 5.0, 25.0, 0.5, 6.25),
+        ("claude-opus-4-5", 5.0, 25.0, 0.5, 6.25),
+        ("claude-opus-4-1", 15.0, 75.0, 1.5, 18.75),
+        ("claude-opus-4-0", 15.0, 75.0, 1.5, 18.75),
+        ("claude-sonnet-5-5", 2.0, 10.0, 0.1, 2.5),
+        ("claude-sonnet-5", 2.0, 10.0, 0.2, 2.5),
+        ("claude-sonnet-4-6", 3.0, 15.0, 0.3, 3.75),
+        ("claude-sonnet-4-5", 3.0, 15.0, 0.3, 3.75),
+        ("claude-sonnet-4-0", 3.0, 15.0, 0.3, 3.75),
+        ("claude-haiku-5-5", 0.1, 0.5, 0.01, 0.125),
+        ("claude-haiku-5-5:long", 0.5, 2.5, 0.05, 0.625),
+        ("claude-haiku-4-5", 1.0, 5.0, 0.1, 1.25),
+    ] {
+        assert_eq!(
+            repo.get_pricing(model).await.unwrap(),
+            Some(ModelPricing::Tokens {
+                input,
+                output,
+                cache_read: Some(cache_read),
+                cache_write: Some(cache_write),
+            }),
+            "{model}"
+        );
+    }
+}
+
+/// The correction replaces the seeded rate and nothing else: a price set at
+/// runtime stays, and recorded usage keeps what it was recorded at.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn the_sonnet_5_5_correction_keeps_runtime_prices_and_recorded_usage(pool: PgPool) {
+    const MODEL: &str = "claude-sonnet-5-5";
+    let correction: &str = &ROX_DB_MIGRATIONS
+        .iter()
+        .find(|migration| migration.version == 20_270_101_191_202)
+        .expect("the correction is a migration")
+        .sql;
+    let repo = PgUsageRepo::new(pool.clone());
+    let tokens = |input, cache_read| ModelPricing::Tokens {
+        input,
+        output: 10.0,
+        cache_read: Some(cache_read),
+        cache_write: Some(2.5),
+    };
+
+    repo.set_pricing(MODEL, tokens(2.0, 0.2)).await.unwrap();
+    let mut usage = completion(AiFeature::Chat, MODEL, 0, 0);
+    usage.cost.amount = UsageAmount::Tokens {
+        input: 0,
+        output: 0,
+        cache_read: 1_000_000,
+        cache_write: 0,
+    };
+    usage.cost.price = Price::compute(tokens(2.0, 0.2), usage.cost.amount);
+    repo.insert_usage(&usage, true).await.unwrap();
+    sqlx::raw_sql(correction).execute(&pool).await.unwrap();
+    assert_eq!(
+        repo.get_pricing(MODEL).await.unwrap(),
+        Some(tokens(2.0, 0.1))
+    );
+    let recorded: Option<f32> =
+        sqlx::query_scalar!("SELECT total FROM ai_usage WHERE model = $1", MODEL)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(recorded, Some(0.2));
+
+    let runtime = |output, cache_write| ModelPricing::Tokens {
+        input: 2.0,
+        output,
+        cache_read: Some(0.2),
+        cache_write: Some(cache_write),
+    };
+    for runtime in [
+        tokens(2.0, 0.15),
+        tokens(3.0, 0.2),
+        runtime(12.0, 2.5),
+        runtime(10.0, 3.0),
+    ] {
+        repo.set_pricing(MODEL, runtime).await.unwrap();
+        sqlx::raw_sql(correction).execute(&pool).await.unwrap();
+        assert_eq!(repo.get_pricing(MODEL).await.unwrap(), Some(runtime));
+    }
+}
+
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn gemini_4_global_standard_rates_bill_cached_input_and_thoughts(pool: PgPool) {
     let repo = PgUsageRepo::new(pool);
