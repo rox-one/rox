@@ -1,5 +1,5 @@
-//! Personal bots' background initiative in this process: the model that looks
-//! around, with tools that can only read, and the chat it posts proposals in.
+//! Personal bots' background initiative in this process: the models that look
+//! around, with tools that can only read, and the chat proposals are posted in.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,6 +32,7 @@ use scheduled_action_core::initiative::{
 use super::readers::Readers;
 use super::run_results::ResultChats;
 use crate::routine_code::OwnerTimeZones;
+use request::{Known, Scouted};
 
 mod message;
 mod request;
@@ -42,14 +43,18 @@ mod test;
 /// comes only minutes before it.
 pub(super) const INTERVAL: Duration = Duration::from_secs(2 * 60);
 
-/// Sonnet at medium effort, as memory's research runs: many reads and a short
-/// answer.
-const MODEL: PredefinedModel = PredefinedModel::Sonnet5_5;
+/// Reads first. Most looks find nothing, and reading is what they cost, so the
+/// cheapest model that can use tools does it.
+const SCOUT: &str = "anthropic/claude-haiku-5-5";
+/// Writes to the owner, only when the scout found something.
+const WRITER: PredefinedModel = PredefinedModel::Sonnet5_5;
 const EFFORT: ReasoningEffort = ReasoningEffort::Medium;
-/// The most steps a daily look may take.
-const MAX_STEPS: usize = 40;
-/// The most steps one after events may take: it is told where to start.
-const MAX_EVENT_STEPS: usize = 15;
+/// The most steps the scout may take on a daily look.
+const SCOUT_STEPS: usize = 40;
+/// The most it may take after events: it is told where to start.
+const SCOUT_EVENT_STEPS: usize = 15;
+/// The most steps the writer may take, to read again what it relies on.
+const WRITER_STEPS: usize = 12;
 
 /// What a bot reads with on its own. Nothing here writes, sends, starts work
 /// or loads other tools, and nothing reaches the web, where an address could
@@ -142,18 +147,22 @@ impl ReadingWriter {
             }
         }
     }
-}
 
-#[async_trait::async_trait]
-impl ProposalWriter for ReadingWriter {
-    #[tracing::instrument(name = "bot_initiative.write", skip_all, fields(bot_id = %bot.bot_id), err)]
-    async fn write(
+    /// What `model` answers `asked` after reading for `bot` in at most `steps`.
+    #[tracing::instrument(
+        name = "bot_initiative.ask",
+        skip_all,
+        fields(bot_id = %bot.bot_id, model = %model, calls = tracing::field::Empty),
+        err
+    )]
+    async fn ask(
         &self,
         bot: &InitiativeBot,
-        look: &Look,
-        refused: &[Refusal],
         run: &InitiativeRun,
-    ) -> Result<Written> {
+        model: impl std::fmt::Display,
+        steps: usize,
+        asked: String,
+    ) -> Result<String> {
         run.goes_on().await?;
         let recorder: Arc<dyn UsageRecorder> = Arc::new(BackgroundOf {
             bot: bot.bot_id,
@@ -163,12 +172,8 @@ impl ProposalWriter for ReadingWriter {
         let mut context = self.context.clone();
         context.recorder = Arc::clone(&recorder);
 
-        let steps = match look {
-            Look::Scheduled => MAX_STEPS,
-            Look::Events(_) => MAX_EVENT_STEPS,
-        };
         let agent = AgentLoop::new(recorder)
-            .with_model(MODEL)
+            .with_model(&model)
             .with_reasoning_effort(EFFORT)
             .with_max_turns(steps);
         let system = agent_prompts::compose(&[
@@ -184,27 +189,73 @@ impl ProposalWriter for ReadingWriter {
                 UsageContext::new(AiFeature::BotBackground, bot.owner.clone()),
             )
             .await;
-        let (notes, wording) = tokio::join!(self.notes(bot), self.readers.wording(&bot.owner));
         let messages = agent_loop::to_rig_messages(&[ChatMessage {
-            content: ChatMessageContent::Text(request::request(
-                bot, look, &notes, refused, wording,
-            )),
+            content: ChatMessageContent::Text(asked),
             role: Role::User,
             attachments: None,
         }]);
 
         let mut output = String::new();
+        let mut calls = 0_u32;
         let mut stream = session.send_message(messages).await?;
         while let Some(part) = stream.next().await {
             match part? {
                 StreamPart::Content(text) => output.push_str(&text),
                 // One model call ended: ask before the next. Dropping the
                 // stream ends the loop.
-                StreamPart::Usage(_) => run.goes_on().await?,
+                StreamPart::Usage(_) => {
+                    calls += 1;
+                    run.goes_on().await?;
+                }
                 _ => {}
             }
         }
-        request::written(&output)
+        tracing::Span::current().record("calls", calls);
+        Ok(output)
+    }
+}
+
+#[async_trait::async_trait]
+impl ProposalWriter for ReadingWriter {
+    #[tracing::instrument(
+        name = "bot_initiative.write",
+        skip_all,
+        fields(bot_id = %bot.bot_id, found = tracing::field::Empty),
+        err
+    )]
+    async fn write(
+        &self,
+        bot: &InitiativeBot,
+        look: &Look,
+        refused: &[Refusal],
+        run: &InitiativeRun,
+    ) -> Result<Written> {
+        let (notes, wording) = tokio::join!(self.notes(bot), self.readers.wording(&bot.owner));
+        let known = Known {
+            bot,
+            notes: &notes,
+            refused,
+            wording,
+        };
+        let steps = match look {
+            Look::Scheduled => SCOUT_STEPS,
+            Look::Events(_) => SCOUT_EVENT_STEPS,
+        };
+        let asked = request::scouting(&known, look);
+        let scouted = self.ask(bot, run, SCOUT, steps, asked).await?;
+        let scouted = request::scouted(&scouted)?;
+        tracing::Span::current().record("found", matches!(scouted, Scouted::Finds(_)));
+        match scouted {
+            Scouted::Nothing(silence) => Ok(Written {
+                silence,
+                ..Written::default()
+            }),
+            Scouted::Finds(finds) => {
+                let asked = request::request(&known, look, &finds);
+                let written = self.ask(bot, run, WRITER, WRITER_STEPS, asked).await?;
+                request::written(&written)
+            }
+        }
     }
 }
 
