@@ -7,6 +7,7 @@ import {
   HomeWidgetFrame,
   HomeWidgetList,
 } from '@app/features/home/bento/HomeWidgetFrame';
+import type { HomePlugin } from '@app/features/home/bento/plugin-widget';
 import type {
   HomeListState,
   HomeWidgetId,
@@ -21,6 +22,7 @@ import { macroDarkTheme } from '@app/features/theme/themes/rox-dark';
 import { macroLightTheme } from '@app/features/theme/themes/rox-light';
 import { applyTheme } from '@app/features/theme/utils/themeUtils';
 import { setInterfaceLanguage, t } from '@app/lib/i18n';
+import KanbanIcon from '@icon/system/regular/kanban.svg';
 import { queryClient } from '@queries/client';
 import type { FeedPost, RoxFeedApi } from '@queries/rox-feed/rox-feed';
 import { QueryClientProvider } from '@tanstack/solid-query';
@@ -72,6 +74,13 @@ const LISTS: Partial<Record<HomeWidgetId, HomeListState>> = {
   'team-chats': { status: 'loading', items: [] },
   'drive-pinned': { status: 'ready', items: [] },
   'agents-mail': { status: 'error', items: [], retry: () => {} },
+};
+
+const BOARD: HomePlugin = {
+  id: 'ext-board-panel',
+  title: 'Доска',
+  source: 'Расширение доски',
+  icon: KanbanIcon,
 };
 
 const feedApi: Partial<RoxFeedApi> = {
@@ -165,6 +174,11 @@ function HomeFixture() {
     <div class="h-dvh">
       <HomeBentoView
         renderWidget={renderWidget}
+        plugins={{
+          list: () => [BOARD],
+          render: () => <p>{t('home.tasksTitle')}</p>,
+          openCatalog: () => setSent('catalog'),
+        }}
         renderActivityDock={() => (
           <HomeWidgetList state={rows('Правка в документе')} empty="" />
         )}

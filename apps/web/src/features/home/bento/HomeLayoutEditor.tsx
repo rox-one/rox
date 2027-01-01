@@ -1,12 +1,17 @@
 import type { HomeWidgetPlacement } from '@service-auth/generated/schemas';
 import { createMemo, For } from 'solid-js';
-import { WidgetCatalog, WidgetControls } from './HomeWidgetControls';
+import {
+  WidgetCatalog,
+  WidgetControls,
+  widgetTitle,
+} from './HomeWidgetControls';
 import {
   createDefaultHomeLayout,
   fromLayout,
   moveWidgetInList,
   toPlacements,
 } from './home-layout';
+import { isPluginWidget } from './plugin-widget';
 import type { HomeWidgetConfig, HomeWidgetId } from './types';
 
 /**
@@ -24,7 +29,10 @@ export function HomeLayoutEditor(props: {
       : createDefaultHomeLayout().widgets
   );
   const shown = createMemo(() => widgets().filter((w) => w.enabled));
-  const ids = createMemo(() => shown().map((w) => w.id));
+  // A plugin is each person's own, so a default names only the app's widgets.
+  const ids = createMemo(() =>
+    shown().flatMap((w) => (isPluginWidget(w.id) ? [] : [w.id]))
+  );
 
   const change = (next: HomeWidgetConfig[]) =>
     props.onChange(toPlacements(next));
@@ -43,8 +51,8 @@ export function HomeLayoutEditor(props: {
             <li>
               <WidgetControls
                 alwaysWidths
-                id={id}
-                span={shown()[index()]?.span ?? 'full'}
+                title={widgetTitle(id)}
+                span={shown().find((w) => w.id === id)?.span ?? 'full'}
                 first={index() === 0}
                 last={index() === ids().length - 1}
                 onMove={(step) => change(moveWidgetInList(widgets(), id, step))}

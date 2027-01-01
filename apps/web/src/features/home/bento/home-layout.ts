@@ -6,11 +6,13 @@ import {
   HOME_WIDGET_CATALOG,
   HOME_WIDGET_META_MAP,
 } from './home-widget-catalog';
+import { isPluginWidget } from './plugin-widget';
 import type {
   HomeDockPanel,
   HomeLayoutPrefs,
   HomeWidgetConfig,
   HomeWidgetId,
+  HomeWidgetKey,
   HomeWidgetSpan,
 } from './types';
 
@@ -57,6 +59,9 @@ function startWidgets(): HomeWidgetConfig[] {
   ].map((widget, order) => ({ ...widget, order }));
 }
 
+/** How wide a widget is that no catalog has a width for. */
+const NEW_SPAN: HomeWidgetSpan = '1/2';
+
 /** The built-in arrangement, for a Home nobody has arranged. */
 export function createDefaultHomeLayout(): HomeLayoutPrefs {
   return {
@@ -77,20 +82,30 @@ export function normalizeHomeLayout(
 ): HomeLayoutPrefs {
   if (!raw || typeof raw !== 'object') return createDefaultHomeLayout();
 
-  const savedById = new Map<HomeWidgetId, Partial<HomeWidgetConfig>>();
+  const savedById = new Map<HomeWidgetKey, Partial<HomeWidgetConfig>>();
   if (Array.isArray(raw.widgets)) {
     for (const item of raw.widgets) {
       if (
         item &&
         typeof item.id === 'string' &&
-        item.id in HOME_WIDGET_META_MAP
+        (item.id in HOME_WIDGET_META_MAP || isPluginWidget(item.id))
       ) {
-        savedById.set(item.id as HomeWidgetId, item);
+        savedById.set(item.id, item);
       }
     }
   }
 
-  const base = savedById.size > 0 ? catalogWidgets() : startWidgets();
+  const known = savedById.size > 0 ? catalogWidgets() : startWidgets();
+  const plugins = [...savedById.keys()].filter(isPluginWidget);
+  const base = [
+    ...known,
+    ...plugins.map((id, index) => ({
+      id,
+      enabled: false,
+      order: known.length + index,
+      span: NEW_SPAN,
+    })),
+  ];
   const widgets: HomeWidgetConfig[] = base.map((def, idx) => {
     const saved = savedById.get(def.id);
     if (!saved) return def;
@@ -129,8 +144,8 @@ export function normalizeHomeLayout(
 
 export function reorderWidgetList(
   widgets: HomeWidgetConfig[],
-  sourceId: HomeWidgetId,
-  targetId: HomeWidgetId
+  sourceId: HomeWidgetKey,
+  targetId: HomeWidgetKey
 ): HomeWidgetConfig[] {
   if (sourceId === targetId) return widgets;
   const sorted = [...widgets].sort((a, b) => a.order - b.order);
@@ -147,7 +162,7 @@ export function reorderWidgetList(
 /** Moves a shown widget by `step` places among the shown ones. */
 export function moveWidgetInList(
   widgets: HomeWidgetConfig[],
-  id: HomeWidgetId,
+  id: HomeWidgetKey,
   step: -1 | 1
 ): HomeWidgetConfig[] {
   const shown = widgets
@@ -158,11 +173,36 @@ export function moveWidgetInList(
   return reorderWidgetList(widgets, id, target.id);
 }
 
-/** Widgets as the server keeps them: their place in the list is their order. */
+/** Shows a widget before `before`, or after every other shown one. */
+export function addWidgetToList(
+  widgets: HomeWidgetConfig[],
+  id: HomeWidgetKey,
+  before?: HomeWidgetKey
+): HomeWidgetConfig[] {
+  const sorted = [...widgets].sort((a, b) => a.order - b.order);
+  const known = sorted.find((w) => w.id === id);
+  const others = sorted.filter((w) => w.id !== id);
+  const target = others.findIndex((w) => w.id === before);
+  const place =
+    target === -1 ? others.findLastIndex((w) => w.enabled) + 1 : target;
+  others.splice(place, 0, {
+    id,
+    order: place,
+    span: known?.span ?? NEW_SPAN,
+    enabled: true,
+  });
+  return others.map((w, order) => ({ ...w, order }));
+}
+
+/**
+ * Widgets as the server keeps them: their place in the list is their order. A
+ * plugin's widget that is off is not listed: nothing shows it by default.
+ */
 export function toPlacements(
   widgets: readonly HomeWidgetConfig[]
 ): HomeWidgetPlacement[] {
-  return [...widgets]
+  return widgets
+    .filter((w) => w.enabled || !isPluginWidget(w.id))
     .sort((a, b) => a.order - b.order)
     .map(({ id, enabled, span }) => ({ id, enabled, span }));
 }
@@ -171,11 +211,16 @@ export function toPlacements(
 function addToStart(layout: HomeLayout): HomeWidgetConfig[] {
   const named = new Map(layout.widgets.map((widget) => [widget.id, widget]));
   const start = startWidgets();
-  const isAdded = ({ id, enabled }: HomeWidgetConfig) =>
+  const isAdded = ({ id, enabled }: Pick<HomeWidgetConfig, 'id' | 'enabled'>) =>
     !enabled && named.get(id)?.enabled === true;
+  const plugins = layout.widgets.flatMap(({ id, enabled, span }) => {
+    const key = id as HomeWidgetKey;
+    return enabled && isPluginWidget(key) ? [{ id: key, enabled, span }] : [];
+  });
   return [
     ...start.filter((widget) => widget.enabled),
     ...start.filter(isAdded),
+    ...plugins,
     ...start.filter((widget) => !widget.enabled && !isAdded(widget)),
   ].map((widget, order) => {
     const saved = named.get(widget.id);
@@ -202,7 +247,7 @@ export function fromLayout(layout: HomeLayout): HomeWidgetConfig[] {
   return normalizeHomeLayout({
     widgets: layout.widgets.map((widget, index) => ({
       ...widget,
-      id: widget.id as HomeWidgetId,
+      id: widget.id as HomeWidgetKey,
       order: first + index,
     })),
   }).widgets;

@@ -78,7 +78,7 @@ export function WidgetColors(props: {
 
 /** A widget's bar while Home is arranged: place, width and visibility. */
 export function WidgetControls(props: {
-  id: HomeWidgetId;
+  title: string;
   span: HomeWidgetSpan;
   first: boolean;
   last: boolean;
@@ -90,7 +90,7 @@ export function WidgetControls(props: {
   /** Offer widths in a narrow container too: this is not Home itself. */
   alwaysWidths?: boolean;
 }) {
-  const title = () => widgetTitle(props.id);
+  const title = () => props.title;
   let earlier!: HTMLButtonElement;
   let later!: HTMLButtonElement;
   /** Moving a widget moves its buttons, and an element that moves loses focus. */

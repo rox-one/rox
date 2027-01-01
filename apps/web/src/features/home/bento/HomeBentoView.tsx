@@ -22,18 +22,19 @@ import {
   Show,
 } from 'solid-js';
 import {
-  WidgetCatalog,
   WidgetColors,
   WidgetControls,
   widgetTitle,
 } from './HomeWidgetControls';
-import { HOME_WIDGET_META_MAP } from './home-widget-catalog';
-import type { HomeWidgetId, HomeWidgetSpan } from './types';
+import { type HomePlugins, isPluginWidget } from './plugin-widget';
+import type { HomeWidgetId, HomeWidgetKey, HomeWidgetSpan } from './types';
 import {
   type FirstStepsDismissal,
   type HomeLayoutSource,
   useHomeLayout,
 } from './use-home-layout';
+import { WidgetCorner } from './WidgetCorner';
+import { WidgetGallery } from './WidgetGallery';
 
 const SPAN_CLASS: Record<HomeWidgetSpan, string> = {
   '1/3': '@3xl/home:col-span-2',
@@ -55,6 +56,8 @@ export type HomeBentoViewProps = {
   renderActivityDock: () => JSX.Element;
   /** Whether the person put the first steps away. */
   steps?: FirstStepsDismissal;
+  /** The panels of plugins that can be put on Home. */
+  plugins?: HomePlugins;
   /** Told which widgets are on screen, first to last, once arranging is over. */
   onShown?: (ids: readonly HomeWidgetId[]) => void;
   /** Beside the title: the switch between Home's pages. */
@@ -117,6 +120,8 @@ function EditBanner(props: {
   layout: HomeLayout;
   onFinish: () => void;
   announcement: string;
+  galleryOpen: boolean;
+  onOpenGallery: () => void;
 }) {
   let heading!: HTMLHeadingElement;
   const save = () =>
@@ -141,11 +146,11 @@ function EditBanner(props: {
           <h2
             ref={heading}
             tabIndex={-1}
-            class="text-sm font-medium text-ink outline-none"
+            class="text-2xl font-light tracking-tight text-ink outline-none"
           >
             {t('home.editTitle')}
           </h2>
-          <p class="text-xs text-ink-muted">{t('home.editHelp')}</p>
+          <p class="text-sm text-ink-muted">{t('home.editHelp')}</p>
           <Show when={props.layout.source()}>
             {(source) => (
               <p class="text-xs text-ink-muted">{t(SOURCE_LABEL[source()])}</p>
@@ -153,6 +158,16 @@ function EditBanner(props: {
           </Show>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <Show when={!props.galleryOpen}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => props.onOpenGallery()}
+            >
+              <PlusIcon class="size-4" />
+              {t('home.addWidget')}
+            </Button>
+          </Show>
           <Button
             variant="ghost"
             size="sm"
@@ -183,10 +198,6 @@ function EditBanner(props: {
       <span class="sr-only" aria-live="polite">
         {props.announcement}
       </span>
-      <WidgetCatalog
-        shown={props.layout.visibleWidgets().map((widget) => widget.id)}
-        onToggle={props.layout.toggleWidget}
-      />
       <WidgetColors on={homeWidgetColors()} onChange={setHomeWidgetColors} />
       <Show when={props.layout.team.canEdit()}>
         <TeamDefault team={props.layout.team} />
@@ -198,26 +209,48 @@ function EditBanner(props: {
 /** Home's widget grid, its edit mode and the activity panel beside it. */
 export function HomeBentoView(props: HomeBentoViewProps) {
   const layout = useHomeLayout(props.steps);
-  const [draggedId, setDraggedId] = createSignal<HomeWidgetId>();
-  const [targetId, setTargetId] = createSignal<HomeWidgetId>();
+  const [draggedId, setDraggedId] = createSignal<HomeWidgetKey>();
+  const [targetId, setTargetId] = createSignal<HomeWidgetKey>();
+  const [galleryOpen, setGalleryOpen] = createSignal(false);
   const [announcement, setAnnouncement] = createSignal('');
   let customizeButton: HTMLButtonElement | undefined;
+  let grid!: HTMLDivElement;
 
-  const visibleIds = createMemo(() => layout.visibleWidgets().map((w) => w.id));
+  const plugins = () => props.plugins?.list() ?? [];
+  // A plugin that is off keeps its place in the layout and shows nothing.
+  const visibleIds = createMemo(() =>
+    layout
+      .visibleWidgets()
+      .map((w) => w.id)
+      .filter((id) => !isPluginWidget(id) || plugins().some((p) => p.id === id))
+  );
+  const titleOf = (id: HomeWidgetKey) =>
+    isPluginWidget(id)
+      ? (plugins().find((plugin) => plugin.id === id)?.title ?? id)
+      : widgetTitle(id);
   createEffect(
     on(
       [visibleIds, layout.editing, () => props.page],
       ([ids, editing, page]) => {
-        if (!editing && !page) props.onShown?.(ids);
+        if (!editing && !page)
+          props.onShown?.(ids.filter((id) => !isPluginWidget(id)));
       }
     )
   );
-  const activityOpen = () => layout.layout().activeDockPanel === 'activity';
+  const arranging = () => layout.editing() && !props.page;
+  const activityOpen = () =>
+    layout.layout().activeDockPanel === 'activity' && !arranging();
 
-  const announcePlace = (id: HomeWidgetId) =>
+  const startEditing = () => {
+    layout.startEditing();
+    // On a narrow screen the gallery would cover what is being arranged.
+    setGalleryOpen(window.matchMedia('(width >= 64rem)').matches);
+  };
+
+  const announcePlace = (id: HomeWidgetKey) =>
     setAnnouncement(
       t('home.moved', {
-        title: widgetTitle(id),
+        title: titleOf(id),
         position: visibleIds().indexOf(id) + 1,
         total: visibleIds().length,
       })
@@ -227,15 +260,28 @@ export function HomeBentoView(props: HomeBentoViewProps) {
     setDraggedId(undefined);
     setTargetId(undefined);
   };
+  const addWidget = (id: HomeWidgetKey, before?: HomeWidgetKey) => {
+    layout.addWidget(id, before);
+    announcePlace(id);
+    queueMicrotask(() =>
+      grid
+        .querySelector(`[data-testid="bento-slot-${id}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    );
+  };
   // A drop between two widgets counts for the one the pointer passed last.
   const drop = () => {
     const source = draggedId();
     const target = targetId();
-    if (source && target && source !== target) {
-      layout.reorderWidgets(source, target);
-      announcePlace(source);
-    }
     endDrag();
+    if (!source || source === target) return;
+    if (!visibleIds().includes(source)) {
+      addWidget(source, target);
+      return;
+    }
+    if (!target) return;
+    layout.reorderWidgets(source, target);
+    announcePlace(source);
   };
 
   const focusCustomize = () => queueMicrotask(() => customizeButton?.focus());
@@ -252,7 +298,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
             {props.pages}
           </div>
           <div class="flex flex-wrap items-center gap-1">
-            <Show when={layout.layout().showActivityToggle}>
+            <Show when={layout.layout().showActivityToggle && !arranging()}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -270,7 +316,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                 }}
                 variant="ghost"
                 size="sm"
-                onClick={() => layout.startEditing()}
+                onClick={startEditing}
               >
                 <SlidersIcon class="size-4" />
                 {t('home.customize')}
@@ -279,16 +325,22 @@ export function HomeBentoView(props: HomeBentoViewProps) {
           </div>
         </header>
 
-        <Show when={layout.editing() && !props.page}>
+        <Show when={arranging()}>
           <EditBanner
             layout={layout}
             announcement={announcement()}
+            galleryOpen={galleryOpen()}
+            onOpenGallery={() => setGalleryOpen(true)}
             onFinish={focusCustomize}
           />
         </Show>
 
         <main
-          class="min-h-0 flex-1 overflow-y-auto px-4 py-3 touch:pb-[calc(max(var(--safe-bottom,0px),var(--mobile-content-inset-bottom,0px))+16px)]"
+          class={cn(
+            'min-h-0 flex-1 overflow-y-auto px-4 py-3 touch:pb-[calc(max(var(--safe-bottom,0px),var(--mobile-content-inset-bottom,0px))+16px)]',
+            arranging() &&
+              'bg-[radial-gradient(var(--color-edge)_1px,transparent_1px)] bg-size-[20px_20px]'
+          )}
           onDragOver={(event) => {
             if (draggedId()) event.preventDefault();
           }}
@@ -298,7 +350,10 @@ export function HomeBentoView(props: HomeBentoViewProps) {
           }}
         >
           <Show when={!props.page} fallback={props.page?.()}>
-            <div class="mx-auto grid max-w-[1440px] grid-cols-1 items-stretch gap-(--card-gap) @3xl/home:grid-cols-6">
+            <div
+              ref={grid}
+              class="mx-auto grid max-w-[1440px] grid-cols-1 items-stretch gap-(--card-gap) @3xl/home:grid-cols-6"
+            >
               <For
                 each={visibleIds()}
                 fallback={
@@ -308,7 +363,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => layout.startEditing()}
+                        onClick={startEditing}
                       >
                         <PlusIcon class="size-4" />
                         {t('home.addWidget')}
@@ -321,7 +376,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                   const span = createMemo(
                     () =>
                       layout.layout().widgets.find((w) => w.id === id)?.span ??
-                      HOME_WIDGET_META_MAP[id].defaultSpan
+                      'full'
                   );
                   return (
                     <div
@@ -339,7 +394,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                       }}
                       onDragEnd={endDrag}
                       class={cn(
-                        'flex min-w-0 flex-col',
+                        'relative flex min-w-0 flex-col',
                         SPAN_CLASS[span()],
                         draggedId() === id && 'opacity-50',
                         targetId() === id &&
@@ -350,7 +405,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                       <Show when={layout.editing()}>
                         <WidgetControls
                           draggable
-                          id={id}
+                          title={titleOf(id)}
                           span={span()}
                           first={index() === 0}
                           last={index() === visibleIds().length - 1}
@@ -363,19 +418,27 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                         />
                       </Show>
                       <div class="min-h-0 flex-1" inert={layout.editing()}>
-                        {props.renderWidget(id, {
-                          hide: () =>
-                            fireAndForget(
-                              layout
-                                .hideWidget(id)
-                                .catch(() =>
-                                  toast.failure(t('home.saveFailed'))
+                        {isPluginWidget(id)
+                          ? props.plugins?.render(id)
+                          : props.renderWidget(id, {
+                              hide: () =>
+                                fireAndForget(
+                                  layout
+                                    .hideWidget(id)
+                                    .catch(() =>
+                                      toast.failure(t('home.saveFailed'))
+                                    ),
+                                  'home-layout'
                                 ),
-                              'home-layout'
-                            ),
-                          shows: (other) => visibleIds().includes(other),
-                        })}
+                              shows: (other) => visibleIds().includes(other),
+                            })}
                       </div>
+                      <Show when={layout.editing()}>
+                        <WidgetCorner
+                          span={span()}
+                          onSpan={(next) => layout.setWidgetSpan(id, next)}
+                        />
+                      </Show>
                     </div>
                   );
                 }}
@@ -384,6 +447,24 @@ export function HomeBentoView(props: HomeBentoViewProps) {
           </Show>
         </main>
       </div>
+
+      <Show when={arranging() && galleryOpen()}>
+        <aside
+          data-testid="widget-gallery"
+          aria-label={t('home.catalogTitle')}
+          class="flex w-96 shrink-0 flex-col border-l border-edge-muted bg-panel max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[80vh] max-lg:w-full max-lg:rounded-t-2xl max-lg:border-t max-lg:border-l-0 max-lg:shadow-xl"
+        >
+          <WidgetGallery
+            shown={visibleIds()}
+            plugins={plugins()}
+            onAdd={addWidget}
+            onHide={(id) => layout.toggleWidget(id, false)}
+            onDrag={(id) => (id ? setDraggedId(id) : endDrag())}
+            onClose={() => setGalleryOpen(false)}
+            onOpenPlugins={props.plugins?.openCatalog}
+          />
+        </aside>
+      </Show>
 
       <Show when={activityOpen()}>
         <aside

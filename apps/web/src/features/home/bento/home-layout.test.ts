@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addWidgetToList,
   createDefaultHomeLayout,
   fromLayout,
   HOME_BENTO_PREFS_KEY,
@@ -9,29 +10,69 @@ import {
   reorderWidgetList,
   toPlacements,
 } from './home-layout';
-import {
-  HOME_WIDGET_CATALOG,
-  HOME_WIDGET_META_MAP,
-} from './home-widget-catalog';
-import type { HomeWidgetConfig, HomeWidgetId } from './types';
+import { HOME_WIDGET_CATALOG } from './home-widget-catalog';
+import { pluginWidgetId } from './plugin-widget';
+import type { HomeWidgetConfig, HomeWidgetKey } from './types';
 
-const CATALOG = HOME_WIDGET_CATALOG.map(({ id }) => id);
+const CATALOG: HomeWidgetKey[] = HOME_WIDGET_CATALOG.map(({ id }) => id);
 
-const shownIds = (widgets: HomeWidgetConfig[]): HomeWidgetId[] =>
+const shownIds = (widgets: HomeWidgetConfig[]): HomeWidgetKey[] =>
   widgets.filter((w) => w.enabled).map((w) => w.id);
 
 describe('widget colors', () => {
   it('differ between neighbors on a Home nobody has arranged', () => {
     const shown = shownIds(createDefaultHomeLayout().widgets).map(
-      (id) => HOME_WIDGET_META_MAP[id].color
+      (id) => HOME_WIDGET_CATALOG.find((meta) => meta.id === id)?.color
     );
     for (const [index, color] of shown.entries())
       expect(shown[index + 1]).not.toBe(color);
   });
 });
 
+describe('a widget of an extension', () => {
+  const id = pluginWidgetId('rox.ext.linear/linear-browser');
+  const start = createDefaultHomeLayout().widgets;
+
+  it('has an id the server takes', () => {
+    expect(id).toBe('ext-rox-ext-linear-linear-browser');
+  });
+
+  it('keeps its place and width through the server', () => {
+    const added = addWidgetToList(start, id, 'ask-rox');
+    const wide = added.map((w) =>
+      w.id === id ? { ...w, span: 'full' as const } : w
+    );
+    const back = fromLayout({ widgets: toPlacements(wide) });
+    expect(back).toEqual(wide);
+    expect(shownIds(back).slice(0, 3)).toEqual(['day-hero', id, 'ask-rox']);
+  });
+
+  it('leaves no trace in the layout once it is taken off', () => {
+    const removed = addWidgetToList(start, id).map((w) =>
+      w.id === id ? { ...w, enabled: false } : w
+    );
+    expect(toPlacements(removed)).toEqual(toPlacements(start));
+  });
+
+  it('goes after the start it was added to', () => {
+    const layout = fromLayout({
+      widgets: [
+        { id: 'day-hero', enabled: true, span: 'full' },
+        { id, enabled: true, span: '1/3' },
+      ],
+    });
+    expect(shownIds(layout)).toEqual([...shownIds(start), id]);
+  });
+});
+
 describe('widget order', () => {
   const widgets = createDefaultHomeLayout().widgets;
+
+  it('puts a new widget after the shown ones', () => {
+    const added = addWidgetToList(widgets, 'feed');
+    expect(shownIds(added)).toEqual([...shownIds(widgets), 'feed']);
+    expect(added).toHaveLength(widgets.length);
+  });
 
   it('steps over hidden widgets, one shown place at a time', () => {
     const hidden = widgets.map((w) =>
