@@ -39,6 +39,10 @@ lists what this group may depend on. `just hakari` reports edges that break it.
 | [`onboarding/core`](onboarding/core/AGENTS.md) (package `onboarding_core`) | Part of `onboarding`: the domain: models, ports and services. No I/O. |
 | [`onboarding/inbound`](onboarding/inbound/AGENTS.md) (package `onboarding_inbound`) | Part of `onboarding`: the inbound adapters: HTTP routes, AI tools, workers and listeners that drive the core. |
 | [`onboarding/outbound`](onboarding/outbound/AGENTS.md) (package `onboarding_outbound`) | Part of `onboarding`: the outbound adapters behind the core's ports: storage, queues and external clients. |
+| [`person_profile`](person_profile/AGENTS.md) | A person's private living profile: what the app knows about them, where it comes from, what it expects them to do and how often that comes true. |
+| [`person_profile/core`](person_profile/core/AGENTS.md) (package `person_profile_core`) | Part of `person_profile`: the domain: models, ports and services. No I/O. |
+| [`person_profile/inbound`](person_profile/inbound/AGENTS.md) (package `person_profile_inbound`) | Part of `person_profile`: the inbound adapters: HTTP routes, AI tools, workers and listeners that drive the core. |
+| [`person_profile/outbound`](person_profile/outbound/AGENTS.md) (package `person_profile_outbound`) | Part of `person_profile`: the outbound adapters behind the core's ports: storage, queues and external clients. |
 | [`system_status`](system_status/AGENTS.md) | Platform status banner: Macro staff set the status (operational, degraded, major outage with a message) and every user sees a banner while it is not operational. |
 | [`system_status/core`](system_status/core/AGENTS.md) (package `system_status_core`) | Part of `system_status`: the domain: models, ports and services. No I/O. |
 | [`system_status/inbound`](system_status/inbound/AGENTS.md) (package `system_status_inbound`) | Part of `system_status`: the inbound adapters: HTTP routes, AI tools, workers and listeners that drive the core. |

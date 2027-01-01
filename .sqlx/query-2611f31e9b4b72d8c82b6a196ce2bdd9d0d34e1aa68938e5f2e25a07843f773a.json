@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE person_profile_fact\n                SET status = 'guess', confidence = LEAST(confidence, $2)\n                WHERE id = $1\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2611f31e9b4b72d8c82b6a196ce2bdd9d0d34e1aa68938e5f2e25a07843f773a"
+}

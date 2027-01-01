@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM person_profile_source WHERE user_id = $1 AND source <> ALL($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9a4a19dd6bd7bbd8b966dc2f2985093b9109082187f7ad01df344c6fd486efba"
+}

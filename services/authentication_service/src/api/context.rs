@@ -51,6 +51,8 @@ use tokio_util::task::TaskTracker;
 use {
     daily_briefs_core::service::DailyBriefsServiceImpl,
     daily_briefs_outbound::pg_daily_briefs_repo::PgDailyBriefsRepo,
+    person_profile_core::service::PersonProfileServiceImpl,
+    person_profile_outbound::pg_person_profile_repo::PgPersonProfileRepo,
 };
 use {
     github_pull_requests_core::service::GithubPullRequestServiceImpl,
@@ -222,6 +224,7 @@ pub(crate) type TeamUsageServiceType = TeamUsageServiceImpl<PgTeamUsageRepo>;
 pub(crate) type TeamConsumptionServiceType = TeamConsumptionServiceImpl<PgTeamUsageRepo>;
 pub(crate) type RecentConsumptionServiceType = RecentConsumptionServiceImpl<PgTeamUsageRepo>;
 pub(crate) type DailyBriefsServiceType = DailyBriefsServiceImpl<PgDailyBriefsRepo>;
+pub(crate) type PersonProfileServiceType = PersonProfileServiceImpl<PgPersonProfileRepo>;
 pub(crate) type HomeLayoutsServiceType = HomeLayoutsServiceImpl<PgHomeLayoutsRepo>;
 pub(crate) type HomeWidgetsServiceType = HomeWidgetsServiceImpl<PgHomeWidgetsRepo>;
 pub(crate) type WorkspaceLayoutsServiceType = WorkspaceLayoutsServiceImpl<PgWorkspaceLayoutsRepo>;
@@ -574,6 +577,7 @@ pub(crate) struct ApiContext {
     /// What a person, or their team, used in the last day, week or month.
     pub recent_consumption_service: Arc<RecentConsumptionServiceType>,
     pub daily_briefs_service: Arc<DailyBriefsServiceType>,
+    pub person_profile_service: Arc<PersonProfileServiceType>,
     pub home_layouts_service: Arc<HomeLayoutsServiceType>,
     pub home_widgets_service: Arc<HomeWidgetsServiceType>,
     pub workspace_layouts_service: Arc<WorkspaceLayoutsServiceType>,

@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT change, confidence, changed_at\n            FROM person_profile_history\n            WHERE fact_id = $1\n            ORDER BY changed_at DESC, id DESC\n            LIMIT $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "change",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "confidence",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 2,
+        "name": "changed_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b6f8ec4f0cb5593e04620e3ef86195f5c6fd00e2e9d2bde84ae617e9c4d9ae2c"
+}

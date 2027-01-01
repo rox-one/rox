@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE person_profile_prediction\n            SET explanation = $3\n            WHERE id = $1 AND user_id = $2 AND outcome = 'miss'\n            RETURNING fact_id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "fact_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f8e8483173a719f489cdb49863ba9bad46668e79042f134240bc6f1ee0325391"
+}
