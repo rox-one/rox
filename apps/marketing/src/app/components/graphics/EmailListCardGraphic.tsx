@@ -24,29 +24,22 @@ export const INK = {
   unreadDot: '#ff8f00',
 };
 
+// The R pose of the mark, as in apps/web/src/lib/core/identity/signature.ts.
+const markR =
+  'M23 23L49 23A26 26 0 0 1 23 49ZM23 77L23 51A26 26 0 0 1 49 77ZM51 49L51 23A26 26 0 0 1 77 49ZM51 77L51 51A26 26 0 0 1 77 77Z';
+
 function RoxLogoIcon(props: { size?: number; color?: string }) {
   const s = props.size ?? 18;
   return (
     <svg
       width={s}
       height={s}
-      viewBox="0 0 18 18"
-      fill="none"
+      viewBox="22 22 56 56"
+      fill={props.color ?? INK.textDim}
       aria-hidden="true"
       style={{ display: 'block', flex: 'none' }}
     >
-      <path
-        d="M0 7.5105V12.6113C0.0044464 12.7565 0.0649188 12.8944 0.16875 12.996L2.22525 14.979L3.72675 14.379V9.05475L1.49925 6.9105L0 7.5105Z"
-        fill={props.color ?? INK.textDim}
-      />
-      <path
-        d="M3.0585 3.6V7.9395L4.0785 8.92125V9.906L9.36075 15L10.8622 14.4L10.8615 9.075L4.5585 3L3.0585 3.6Z"
-        fill={props.color ?? INK.textDim}
-      />
-      <path
-        d="M10.1955 3.6V7.9395L11.2155 8.92275L11.2057 9.89775L16.5 15L18 14.4V9.315C17.9997 9.24051 17.9847 9.16682 17.9557 9.0982C17.9268 9.02958 17.8844 8.96739 17.8312 8.91525L11.6962 3L10.1955 3.6Z"
-        fill={props.color ?? INK.textDim}
-      />
+      <path d={markR} />
     </svg>
   );
 }

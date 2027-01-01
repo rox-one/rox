@@ -27,7 +27,8 @@ fn every_status_keeps_every_symbol_and_returns_to_the_start() {
 fn native_deadlines_skip_holds_and_never_drift_after_a_slow_paint() {
     let mut next = 3 * PERIOD_MS;
     for ms in (0..next).rev() {
-        if frame_index(ms) != frame_index(ms + 1) {
+        // The launch ends at the loop wrap, so a wrap wakes even on the same frame.
+        if frame_index(ms) != frame_index(ms + 1) || (ms + 1) % PERIOD_MS == 0 {
             next = ms + 1;
         }
         assert_eq!(next_change(ms), next - ms, "at {ms}");
@@ -73,26 +74,24 @@ fn all_generated_frames_and_badges_fit_the_native_packs() {
 }
 
 #[test]
-fn reflections_never_shade_the_letter_or_add_a_dark_border() {
+fn reflections_never_shade_the_mark_or_add_a_dark_border() {
     use super::super::model::Material;
-    for (material, expected) in [
-        (Material::Clear, tracks::CLEAR.inks),
-        (Material::Frost, tracks::FROST.inks),
-        (Material::Prism, tracks::PRISM.inks),
+    for (material, finish) in [
+        (Material::Clear, tracks::CLEAR),
+        (Material::Frost, tracks::FROST),
+        (Material::Prism, tracks::PRISM),
     ] {
         let surface = glass::Surface {
             material,
             reflections: true,
         };
         for ms in (0..PERIOD_MS).step_by(200) {
-            let frame = frame_index(ms);
-            let expected = expected[frame];
-            let mut pixels = [0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 255];
-            surface.apply(&mut pixels, 2, 0, ms, frame);
-            assert_eq!(pixels[..3], expected);
-            assert_eq!(pixels[12..15], expected);
+            let mut pixels = [0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 255, 0, 255];
+            surface.apply(&mut pixels, 2, 0, ms);
+            assert_eq!(pixels[..3], finish.stem);
+            assert_eq!(pixels[12..15], finish.bowl);
             assert_eq!(pixels[4..8], [0; 4]);
-            assert!(pixels[8] > expected[0]);
+            assert!(pixels[8] > finish.bowl[0]);
         }
     }
 }

@@ -14,7 +14,7 @@ const CATALOG = 'https://rox.one/plugins';
 const MAIL = 'hi@rox.one';
 
 const MARK =
-  '<svg viewBox="26 23 48 54" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="9.2" stroke-linecap="round" stroke-linejoin="round" d="M35.37 26.6C31.91 26.6 29.1 29.74 29.1 33.62V73.4M35.37 26.6H59.3C65.71 26.6 70.9 32.41 70.9 39.59S65.71 52.57 59.3 52.57H29.1M51.78 52.57 70.9 73.4"/></svg>';
+  '<svg viewBox="23 23 54 54" aria-hidden="true"><path fill="currentColor" d="M23 23L49 23A26 26 0 0 1 23 49ZM23 77L23 51A26 26 0 0 1 49 77Z"/><path fill="currentColor" d="M51 49L51 23A26 26 0 0 1 77 49ZM51 77L51 51A26 26 0 0 1 77 77Z"/></svg>';
 
 const escapeHtml = (text: string) =>
   text.replace(
@@ -234,4 +234,4 @@ export function render(version: string): {
   return { pages, missing: layout(missing, version) };
 }
 
-export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="26" fill="#fff"/><path fill="none" stroke="#4F91BC" stroke-width="9.2" stroke-linecap="round" stroke-linejoin="round" d="M35.37 26.6C31.91 26.6 29.1 29.74 29.1 33.62V73.4M35.37 26.6H59.3C65.71 26.6 70.9 32.41 70.9 39.59S65.71 52.57 59.3 52.57H29.1M51.78 52.57 70.9 73.4"/></svg>`;
+export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="26" fill="#fff"/><path fill="#14507f" d="M23 23L49 23A26 26 0 0 1 23 49ZM23 77L23 51A26 26 0 0 1 49 77Z"/><path fill="#2586dd" d="M51 49L51 23A26 26 0 0 1 77 49ZM51 77L51 51A26 26 0 0 1 77 77Z"/></svg>`;

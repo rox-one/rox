@@ -72,7 +72,7 @@ pub(super) fn tray(signal: Signal, ms: u64, surface: glass::Surface) -> Vec<u8> 
     let mut pixels = tray_frame(index).to_vec();
     let template = cfg!(target_os = "macos");
     if !template {
-        surface.apply(&mut pixels, TRAY_SIZE as usize, 0, ms, index);
+        surface.apply(&mut pixels, TRAY_SIZE as usize, 0, ms);
     }
     if let Some(index) = badge(signal) {
         composite(&mut pixels, tray_frame(index), template);

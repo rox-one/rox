@@ -1,8 +1,10 @@
 import { finishes, type Material, surface } from './finish';
-import { durationOf, flowFrame, presets, type Step } from './flow';
-import { initial, pen, sectionFrame, sections } from './motion';
+import { durationOf, flowFrame, type Step } from './flow';
+import { movingMark, stillMark } from './mark-svg';
+import { pen } from './motion';
+import { busy } from './signature';
 
-// Keep the section's own pictogram on the seal while the shared R morphs.
+// Keep the section's own pictogram on the seal while the mark turns.
 // A 24-unit grid gives each glyph the same optical weight.
 export const productSymbols = {
   home: 'M3 11 12 3 21 11V21H15V14H9V21H3Z',
@@ -62,29 +64,25 @@ function loopAnimation(steps: Step[]) {
   return `<animate attributeName="d" calcMode="discrete" dur="${duration}ms" keyTimes="${times.join(';')}" values="${frames.join(';')}" repeatCount="indefinite"/>`;
 }
 
+/** The mark, a section's seal, or a loading sequence as a file. */
 export function productSvg(
   material: Material,
   product?: Product,
   moving = false,
-  steps: Step[] = presets.Play
+  steps?: Step[]
 ) {
   const id = 'rox';
   const color = finishes[material];
   const symbol = product ? productSymbols[product] : undefined;
-  let animation = '';
-  if (moving && product) {
-    const track = sections[product];
-    const frames = Array.from({ length: 41 }, (_, i) =>
-      sectionFrame(track, i / 40)
-    );
-    animation = `<animate attributeName="d" dur="2.8s" values="${frames.join(';')}" repeatCount="indefinite"/>`;
-  } else if (moving) {
-    animation = loopAnimation(steps);
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  const figure = () => {
+    if (!moving) return stillMark(color.tones);
+    if (!steps) return movingMark(color.tones, product ? undefined : busy);
+    return `<path stroke="${color.ink}" stroke-width="${pen}" d="${flowFrame(steps, 0).path}">${loopAnimation(steps)}</path>`;
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
  ${surface(id, material)}
- <g stroke="${color.ink}" stroke-width="${pen}" transform="${symbol ? 'translate(-1 -1) scale(.84)' : 'scale(1)'}">
- <path d="${initial}">${animation}</path>
+ <g transform="${symbol ? 'translate(-1 -1) scale(.84)' : 'scale(1)'}">
+ ${figure()}
  </g>
  ${symbol ? `<circle cx="79" cy="79" r="16.8" fill="${color.shade}" stroke="white" stroke-width="1.35"/><path d="${symbol}" transform="translate(67 67)" stroke="#fff" stroke-width="2.25"/>` : ''}
  </svg>`;

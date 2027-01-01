@@ -1,14 +1,42 @@
-import { type Flow, flowFrame, presets, type Step } from './flow';
-import { frame, holdMs, type MarkState, still, toneAt } from './motion';
-import { toneCss } from './tone';
+import { type Flow, flowFrame, type Step } from './flow';
+import {
+  holdMs,
+  isSign,
+  type MarkState,
+  markFrame,
+  signFrame,
+  still,
+} from './motion';
 
-// Repeated loaders share one clock and one path calculation per state.
-// The mark spins and morphs for everyone, also under reduced motion: it is
+/** The mark is two filled shapes, each in its own color. Signs and the loading
+ * sequences people make themselves are one line. Only one kind shows. */
+export type MarkParts = {
+  stem: SVGPathElement;
+  bowl: SVGPathElement;
+  line: SVGPathElement;
+};
+
+function set(path: SVGPathElement, d: string) {
+  if (path.getAttribute('d') !== d) path.setAttribute('d', d);
+}
+export function showMark(parts: MarkParts, [stem, bowl]: [string, string]) {
+  set(parts.stem, stem);
+  set(parts.bowl, bowl);
+  set(parts.line, '');
+}
+export function showLine(parts: MarkParts, d: string) {
+  set(parts.stem, '');
+  set(parts.bowl, '');
+  set(parts.line, d);
+}
+
+// Repeated marks share one clock and one calculation per state.
+// The mark turns for everyone, also under reduced motion: it is
 // small, and a pose that only fades reads as a broken logo.
 function createPlayer() {
   const active = new Map<
     SVGPathElement,
-    { state: MarkState; flow?: Flow; tones?: readonly string[] }
+    { parts: MarkParts; state: MarkState; steps?: Step[] }
   >();
   const visible = new Set<SVGPathElement>();
   let request: number | undefined;
@@ -31,11 +59,6 @@ function createPlayer() {
     }
   }
 
-  function paint(path: SVGPathElement, color: string) {
-    if (path.getAttribute('stroke') !== color)
-      path.setAttribute('stroke', color);
-  }
-
   function draw(now: number) {
     request = undefined;
     // Use the display timestamp. Waiting 22 ms after each paint capped a
@@ -43,33 +66,28 @@ function createPlayer() {
     const slot = Math.round((now * 60) / 1000);
     if (slot === lastSlot) return schedule();
     lastSlot = slot;
-    const paths = new Map<MarkState, string>();
+    const marks = new Map<MarkState, [string, string]>();
     const flows = new Map<Step[], ReturnType<typeof flowFrame>>();
     let delay = Infinity;
     for (const path of visible) {
       const item = active.get(path);
       if (!item) continue;
-      const { state, flow, tones } = item;
-      const ms = now;
-      if (state === 'loading' || state === 'sync') {
-        const steps =
-          state === 'sync' ? presets.Bubble : (flow?.steps ?? presets.Play);
-        const sample = flows.get(steps) ?? flowFrame(steps, ms);
+      const { parts, state, steps } = item;
+      if (steps) {
+        const sample = flows.get(steps) ?? flowFrame(steps, now);
         flows.set(steps, sample);
-        if (path.getAttribute('d') !== sample.path)
-          path.setAttribute('d', sample.path);
+        showLine(parts, sample.path);
         delay = Math.min(delay, Math.max(0, sample.delay));
         continue;
       }
-      let d = paths.get(state);
-      if (!d) {
-        d = frame(state, ms);
-        paths.set(state, d);
-        if (delay > 0) delay = Math.min(delay, holdMs(state, ms));
+      delay = Math.min(delay, holdMs(state, now));
+      if (isSign(state)) {
+        showLine(parts, signFrame(state, now));
+        continue;
       }
-      if (path.getAttribute('d') !== d) path.setAttribute('d', d);
-      const tone = tones && toneAt(state, ms);
-      if (tone) paint(path, toneCss(tones, tone));
+      const mark = marks.get(state) ?? markFrame(state, now);
+      marks.set(state, mark);
+      showMark(parts, mark);
     }
     // Sleep only when every visible contour is holding its pose.
     schedule(delay > 0 ? now + delay - performance.now() : 0);
@@ -93,7 +111,6 @@ function createPlayer() {
 
   function remove(path: SVGPathElement) {
     if (!active.delete(path)) return;
-    path.removeAttribute('stroke');
     visible.delete(path);
     observer?.unobserve(path);
     if (!visible.size) schedule();
@@ -107,19 +124,16 @@ function createPlayer() {
     schedule();
   }
 
-  return (
-    path: SVGPathElement,
-    state: MarkState,
-    flow?: Flow,
-    tones?: readonly string[]
-  ) => {
+  return (parts: MarkParts, state: MarkState, steps?: Step[]) => {
     if (!active.size) {
       document.addEventListener('visibilitychange', resume);
     }
+    // Watch a part that is drawn: an empty path has no place on the screen.
+    const path = steps || isSign(state) ? parts.line : parts.stem;
     active.set(path, {
+      parts,
       state: state === 'intro' ? 'idle' : state,
-      flow,
-      tones,
+      steps,
     });
     if (observer) observer.observe(path);
     else visible.add(path);
@@ -128,14 +142,12 @@ function createPlayer() {
   };
 }
 let player: ReturnType<typeof createPlayer> | undefined;
-/** `tones` are the letters' colors. Without them the path keeps its stroke. */
-export function animateMark(
-  path: SVGPathElement,
-  state: MarkState,
-  flow?: Flow,
-  tones?: readonly string[]
-) {
-  path.setAttribute('d', still(state));
+/** `flow` is the person's own loading sequence, drawn in place of the mark. */
+export function animateMark(parts: MarkParts, state: MarkState, flow?: Flow) {
+  const steps = state === 'loading' ? flow?.steps : undefined;
+  if (steps) showLine(parts, flowFrame(steps, 0).path);
+  else if (isSign(state)) showLine(parts, still(state));
+  else showMark(parts, markFrame(state, 0));
   if (
     state === 'error' ||
     state === 'success' ||
@@ -143,5 +155,5 @@ export function animateMark(
   )
     return;
   player ??= createPlayer();
-  return player(path, state, flow, tones);
+  return player(parts, state, steps);
 }

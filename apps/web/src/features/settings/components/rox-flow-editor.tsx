@@ -15,6 +15,7 @@ import {
   setLoadingFlow,
 } from '@core/identity/material';
 import { pen } from '@core/identity/motion';
+import { busy, loopMs } from '@core/identity/signature';
 import { startFileDownload } from '@core/util/createFileDownload';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createMediaQuery } from '@solid-primitives/media';
@@ -30,6 +31,9 @@ import {
   Show,
 } from 'solid-js';
 import { SettingsSelect } from './settings-select';
+
+/** The mark itself turns while Rox loads, unless a person picks a sequence. */
+const MARK = 'rox';
 
 const symbols: Record<Glyph, () => string> = {
   play: () => '▷ Play',
@@ -187,9 +191,13 @@ export function RoxFlowEditor(props: { onEdit: () => void }) {
   createEffect(on(reduce, stop));
   // Changing a symbol or its easing should keep the same preview phase.
   // Only a new preset, closing the editor or Loop resumes the live clock.
-  createEffect(on(steps, stop, { defer: true }));
+  // A reset from outside removes the sequence and the closing handler with it.
+  createEffect(
+    on(steps, () => (loadingFlow() ? stop() : seek()), { defer: true })
+  );
 
   const selected = createMemo(() => {
+    if (!loadingFlow()) return MARK;
     const value = JSON.stringify(steps());
     return presetNames.find((key) => JSON.stringify(presets[key]) === value);
   });
@@ -233,180 +241,197 @@ export function RoxFlowEditor(props: { onEdit: () => void }) {
             label={t('appearance.roxPreset')}
             value={selected()}
             placeholder={t('appearance.roxCustom')}
-            options={presetNames.map((id) => ({
-              id,
-              name: `${id} · ${(durationOf(presets[id]) / 1000).toFixed(2)} s`,
-            }))}
+            options={[
+              {
+                id: MARK,
+                name: `Rox · ${(loopMs(busy) / 1000).toFixed(2)} s`,
+              },
+              ...presetNames.map((id) => ({
+                id,
+                name: `${id} · ${(durationOf(presets[id]) / 1000).toFixed(2)} s`,
+              })),
+            ]}
             onChange={(key) => {
-              if (!isPreset(key)) return;
               seek();
+              if (key === MARK) {
+                props.onEdit();
+                setLoadingFlow(undefined);
+                return;
+              }
+              if (!isPreset(key)) return;
               save(presets[key], 0);
             }}
           />
         </div>
-        <Button variant="ghost" onClick={() => downloadSteps(steps())}>
-          {t('appearance.roxJson')}
-        </Button>
+        <Show when={loadingFlow()}>
+          <Button variant="ghost" onClick={() => downloadSteps(steps())}>
+            {t('appearance.roxJson')}
+          </Button>
+        </Show>
       </div>
-      <details
-        onToggle={(event) => {
-          if (!event.currentTarget.open) seek();
-        }}
-      >
-        <summary class="cursor-pointer text-sm">
-          {t('appearance.roxEdit')} · {steps().length} ·{' '}
-          {(durationOf(steps()) / 1000).toFixed(2)} s
-        </summary>
-        <div class="flex flex-wrap gap-1.5 my-3">
-          <Index each={steps()}>
-            {(step, i) => (
-              <button
-                type="button"
-                class="size-9 rounded-lg border border-edge aria-pressed:border-accent aria-pressed:bg-accent/10"
-                aria-pressed={index() === i}
-                aria-label={`${t('appearance.roxStep')} ${i + 1} · ${symbols[glyphs[step().symbol]]()}`}
+      <Show when={loadingFlow()}>
+        <details
+          onToggle={(event) => {
+            if (!event.currentTarget.open) seek();
+          }}
+        >
+          <summary class="cursor-pointer text-sm">
+            {t('appearance.roxEdit')} · {steps().length} ·{' '}
+            {(durationOf(steps()) / 1000).toFixed(2)} s
+          </summary>
+          <div class="flex flex-wrap gap-1.5 my-3">
+            <Index each={steps()}>
+              {(step, i) => (
+                <button
+                  type="button"
+                  class="size-9 rounded-lg border border-edge aria-pressed:border-accent aria-pressed:bg-accent/10"
+                  aria-pressed={index() === i}
+                  aria-label={`${t('appearance.roxStep')} ${i + 1} · ${symbols[glyphs[step().symbol]]()}`}
+                  onClick={() => {
+                    setCursor(i);
+                    seek(0);
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 100 100"
+                    fill="none"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d={contour(
+                        glyphs[step().symbol],
+                        glyphs[step().symbol],
+                        0,
+                        1
+                      )}
+                      stroke-width={pen}
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              )}
+            </Index>
+          </div>
+          <div class="flex items-center gap-2 text-xs flex-wrap mb-3">
+            <span>
+              {symbols[glyphs[current().symbol]]()} →{' '}
+              {symbols[glyphs[target().symbol]]()}
+            </span>
+            <Show when={!reduce()}>
+              <Button variant="ghost" onClick={replay}>
+                {playing() ? t('video.pause') : t('video.play')}
+              </Button>
+            </Show>
+            <Show when={phase() !== undefined}>
+              <Button variant="ghost" onClick={() => seek()}>
+                {t('appearance.roxLoop')}
+              </Button>
+            </Show>
+            <input
+              class="w-full cursor-pointer"
+              type="range"
+              min="0"
+              max="1000"
+              step="1"
+              aria-label={t('appearance.roxEffect')}
+              value={Math.round((phase() ?? 0) * 1000)}
+              aria-valuetext={`${Math.round((phase() ?? 0) * 100)}%`}
+              onInput={(event) =>
+                seek(event.currentTarget.valueAsNumber / 1000)
+              }
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="min-w-0">
+              {t('appearance.roxSymbol')}
+              <SettingsSelect
+                label={t('appearance.roxSymbol')}
+                options={symbolOptions()}
+                value={String(current().symbol)}
+                onChange={(value) => edit({ symbol: Number(value) })}
+              />
+            </div>
+            <div class="min-w-0">
+              {t('appearance.roxEffect')}
+              <SettingsSelect
+                label={t('appearance.roxEffect')}
+                options={effectOptions}
+                value={String(current().fx)}
+                onChange={(value) => edit({ fx: Number(value) })}
+              />
+            </div>
+            <Index each={['hold', 'move'] as const}>
+              {(key) => (
+                <label class="min-w-0">
+                  {key() === 'hold'
+                    ? t('appearance.roxHold')
+                    : t('appearance.roxMove')}
+                  <input
+                    class="settings-input w-full"
+                    type="number"
+                    min={key() === 'hold' ? 0 : 100}
+                    max={key() === 'hold' ? 30000 : 10000}
+                    step="1"
+                    value={Math.round(current()[key()] * 1000)}
+                    onChange={(event) => timing(key(), event.currentTarget)}
+                  />
+                </label>
+              )}
+            </Index>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-3 items-center">
+            <button
+              type="button"
+              class="size-9 rounded-lg border border-edge disabled:opacity-40"
+              aria-label={t('appearance.roxBack')}
+              disabled={index() === 0}
+              onClick={() => move(-1)}
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              class="size-9 rounded-lg border border-edge disabled:opacity-40"
+              aria-label={t('appearance.roxNext')}
+              disabled={index() === steps().length - 1}
+              onClick={() => move(1)}
+            >
+              →
+            </button>
+            <Show when={steps().length < 40}>
+              <Button
+                variant="ghost"
                 onClick={() => {
-                  setCursor(i);
+                  const next = steps().slice();
+                  next.splice(index() + 1, 0, {
+                    ...current(),
+                    symbol: glyph.play,
+                  });
                   seek(0);
+                  save(next, index() + 1);
                 }}
               >
-                <svg
-                  viewBox="0 0 100 100"
-                  fill="none"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    d={contour(
-                      glyphs[step().symbol],
-                      glyphs[step().symbol],
-                      0,
-                      1
-                    )}
-                    stroke-width={pen}
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </button>
-            )}
-          </Index>
-        </div>
-        <div class="flex items-center gap-2 text-xs flex-wrap mb-3">
-          <span>
-            {symbols[glyphs[current().symbol]]()} →{' '}
-            {symbols[glyphs[target().symbol]]()}
-          </span>
-          <Show when={!reduce()}>
-            <Button variant="ghost" onClick={replay}>
-              {playing() ? t('video.pause') : t('video.play')}
-            </Button>
-          </Show>
-          <Show when={phase() !== undefined}>
-            <Button variant="ghost" onClick={() => seek()}>
-              {t('appearance.roxLoop')}
-            </Button>
-          </Show>
-          <input
-            class="w-full cursor-pointer"
-            type="range"
-            min="0"
-            max="1000"
-            step="1"
-            aria-label={t('appearance.roxEffect')}
-            value={Math.round((phase() ?? 0) * 1000)}
-            aria-valuetext={`${Math.round((phase() ?? 0) * 100)}%`}
-            onInput={(event) => seek(event.currentTarget.valueAsNumber / 1000)}
-          />
-        </div>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <div class="min-w-0">
-            {t('appearance.roxSymbol')}
-            <SettingsSelect
-              label={t('appearance.roxSymbol')}
-              options={symbolOptions()}
-              value={String(current().symbol)}
-              onChange={(value) => edit({ symbol: Number(value) })}
-            />
+                {t('appearance.roxAdd')}
+              </Button>
+            </Show>
+            <Show when={steps().length > 1}>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  save(
+                    steps().filter((_, i) => i !== index()),
+                    index()
+                  )
+                }
+              >
+                {t('appearance.roxDelete')}
+              </Button>
+            </Show>
           </div>
-          <div class="min-w-0">
-            {t('appearance.roxEffect')}
-            <SettingsSelect
-              label={t('appearance.roxEffect')}
-              options={effectOptions}
-              value={String(current().fx)}
-              onChange={(value) => edit({ fx: Number(value) })}
-            />
-          </div>
-          <Index each={['hold', 'move'] as const}>
-            {(key) => (
-              <label class="min-w-0">
-                {key() === 'hold'
-                  ? t('appearance.roxHold')
-                  : t('appearance.roxMove')}
-                <input
-                  class="settings-input w-full"
-                  type="number"
-                  min={key() === 'hold' ? 0 : 100}
-                  max={key() === 'hold' ? 30000 : 10000}
-                  step="1"
-                  value={Math.round(current()[key()] * 1000)}
-                  onChange={(event) => timing(key(), event.currentTarget)}
-                />
-              </label>
-            )}
-          </Index>
-        </div>
-        <div class="flex flex-wrap gap-2 mt-3 items-center">
-          <button
-            type="button"
-            class="size-9 rounded-lg border border-edge disabled:opacity-40"
-            aria-label={t('appearance.roxBack')}
-            disabled={index() === 0}
-            onClick={() => move(-1)}
-          >
-            ←
-          </button>
-          <button
-            type="button"
-            class="size-9 rounded-lg border border-edge disabled:opacity-40"
-            aria-label={t('appearance.roxNext')}
-            disabled={index() === steps().length - 1}
-            onClick={() => move(1)}
-          >
-            →
-          </button>
-          <Show when={steps().length < 40}>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                const next = steps().slice();
-                next.splice(index() + 1, 0, {
-                  ...current(),
-                  symbol: glyph.play,
-                });
-                seek(0);
-                save(next, index() + 1);
-              }}
-            >
-              {t('appearance.roxAdd')}
-            </Button>
-          </Show>
-          <Show when={steps().length > 1}>
-            <Button
-              variant="ghost"
-              onClick={() =>
-                save(
-                  steps().filter((_, i) => i !== index()),
-                  index()
-                )
-              }
-            >
-              {t('appearance.roxDelete')}
-            </Button>
-          </Show>
-        </div>
-      </details>
+        </details>
+      </Show>
     </div>
   );
 }

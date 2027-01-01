@@ -4,7 +4,7 @@ import SwiftUI
 
 @available(iOS 17, macOS 14, visionOS 1, *)
 struct Glass {
-    let sky, base, ink, shade, rim, specular: Color
+    let sky, base, ink, shade, stem, bowl, rim, specular: Color
     let opacity: Double
 }
 
@@ -61,8 +61,40 @@ private struct SymbolShape: Shape {
     }
 }
 
-/// A shared outline for the full-color tile and monochrome system surfaces.
-/// With no supplied pose the foreground view follows the three-letter loop.
+/// A quarter disc with its right angle at the top left.
+@available(iOS 17, macOS 14, visionOS 1, *)
+private struct Quarter: Shape {
+    func path(in rect: CGRect) -> Path {
+        let corner = CGPoint(x: rect.minX, y: rect.minY)
+        var path = Path()
+        path.move(to: corner)
+        path.addArc(center: corner, radius: rect.width,
+                    startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+        path.closeSubpath()
+        return path
+    }
+}
+
+extension RoxOptics {
+    /// The same sequence as `turnsAt` in the web app's signature.ts.
+    static func turns(at seconds: Double) -> [Double] {
+        let beat = hold + move
+        let time = seconds.truncatingRemainder(dividingBy: beat * Double(starts.count))
+        let letter = min(starts.count - 1, Int(time / beat))
+        let phase = max(0, time - Double(letter) * beat - hold) / move
+        return windows.indices.map { index in
+            let from = windows[index][0]
+            let to = windows[index][1]
+            let part = min(1, max(0, (phase - from) / (to - from)))
+            let eased = part < 0.5 ? 16 * pow(part, 5) : 1 - pow(2 - 2 * part, 5) / 2
+            return starts[letter][index] + steps[letter][index] * eased
+        }
+    }
+}
+
+/// The mark for the full-color tile and monochrome system surfaces. R, O and X
+/// are four turning quarters, every other symbol is a line. With no supplied
+/// pose the foreground view follows the three-letter loop.
 /// WidgetKit and ActivityKit provide poses on their own update schedule.
 @available(iOS 17, macOS 14, visionOS 1, *)
 public struct RoxSpatialGlyph: View {
@@ -70,10 +102,33 @@ public struct RoxSpatialGlyph: View {
     @Environment(\.scenePhase) private var scenePhase
     private let size: CGFloat
     private let symbol: RoxSymbol?
+    private var stem = AnyShapeStyle(.foreground)
+    private var bowl = AnyShapeStyle(.foreground)
 
     public init(size: CGFloat, symbol: RoxSymbol? = nil) {
         self.size = size
         self.symbol = symbol
+    }
+
+    init(size: CGFloat, symbol: RoxSymbol?, glass: Glass) {
+        self.init(size: size, symbol: symbol)
+        stem = AnyShapeStyle(glass.stem)
+        bowl = AnyShapeStyle(glass.bowl)
+    }
+
+    private func quarters(_ turns: [Double]) -> some View {
+        let scale = size / 100
+        return ZStack {
+            ForEach(RoxOptics.centers.indices, id: \.self) { index in
+                Quarter()
+                    .fill(index % 2 == 0 ? stem : bowl)
+                    .frame(width: RoxOptics.side * scale, height: RoxOptics.side * scale)
+                    .rotationEffect(.degrees(turns[index] * 90))
+                    .position(x: RoxOptics.centers[index][0] * scale,
+                              y: RoxOptics.centers[index][1] * scale)
+            }
+        }
+        .frame(width: size, height: size)
     }
 
     private func outline(_ pose: RoxSymbol) -> some View {
@@ -83,17 +138,23 @@ public struct RoxSpatialGlyph: View {
             .frame(width: size, height: size)
     }
 
+    @ViewBuilder private func still(_ pose: RoxSymbol) -> some View {
+        if let turns = pose.turns {
+            quarters(turns)
+        } else {
+            outline(pose)
+        }
+    }
+
     public var body: some View {
         if let symbol {
-            outline(symbol)
-                .animation(reduceMotion ? nil : .easeInOut(duration: RoxOptics.move), value: symbol)
+            still(symbol)
+                .animation(reduceMotion ? nil : .easeInOut(duration: RoxOptics.change), value: symbol)
         } else if reduceMotion || scenePhase != .active {
-            outline(.r)
+            still(.r)
         } else {
-            PhaseAnimator([RoxSymbol.r, .o, .x]) { pose in
-                outline(pose)
-            } animation: { _ in
-                .easeInOut(duration: RoxOptics.move).delay(RoxOptics.hold)
+            TimelineView(.animation) { context in
+                quarters(RoxOptics.turns(at: context.date.timeIntervalSinceReferenceDate))
             }
         }
     }
@@ -157,7 +218,7 @@ public struct RoxSpatialMark: View {
                 .offset(z: moves ? scale * 5 * RoxOptics.sheenDepth : 0)
                 #endif
             }
-            RoxSpatialGlyph(size: size, symbol: symbol)
+            RoxSpatialGlyph(size: size, symbol: symbol, glass: glass)
                 .foregroundStyle(ink)
                 #if os(visionOS)
                 .offset(z: moves ? scale * 5 * RoxOptics.glyphDepth : 0)

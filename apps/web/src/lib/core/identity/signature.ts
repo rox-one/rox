@@ -1,133 +1,110 @@
-import type { Gesture } from './geometry';
-import { oToPlus, plusToX, rToSquare, squareToO, xToR } from './letters';
+/** The mark: four equal quarter discs in a square. They never move or change
+ * shape, they only turn in place, and their turns spell R, O and X. */
 
-type Beat = {
-  from: 'r' | 'square' | 'o' | 'plus' | 'x';
-  /** Index in `Finish.tones` while the symbol rests. */
-  tone: number;
-  hold: number;
-  move: number;
-  path: (t: number) => string;
-};
+/** Side of one quarter and the gap between two, in a 100-unit tile. */
+export const side = 26;
+const GAP = 2;
+const START = (100 - 2 * side - GAP) / 2;
+const [near, far] = [START + side / 2, START + side * 1.5 + GAP];
 
-const { PI, pow, sin, exp } = Math;
-const smooth = (t: number) => t * t * (3 - 2 * t);
-/** Leaves at once and settles slowly. */
-const dart = (t: number) => 1 - pow(1 - t, 2.6);
-/** Swings back before it goes and past the end before it rests. */
-const swing = (t: number) => {
-  const c = 1.9;
-  return t < 0.5
-    ? (pow(2 * t, 2) * ((c + 1) * 2 * t - c)) / 2
-    : (pow(2 * t - 2, 2) * ((c + 1) * (2 * t - 2) + c) + 2) / 2;
-};
-/** A shake that starts and ends at zero. */
-const jelly = (t: number, turns: number) =>
-  sin(2 * PI * turns * t) * exp(-3.2 * t) * (1 - t);
+/** Centers of the quarters: top left, top right, bottom left, bottom right. */
+export const centers = [
+  [near, near],
+  [far, near],
+  [near, far],
+  [far, far],
+] as const;
 
-const step =
-  (
-    shape: (t: number, move?: Gesture) => string,
-    curve: (t: number) => number,
-    move: (t: number) => Gesture
-  ) =>
-  (t: number) =>
-    shape(curve(t), move(t));
+/** The left column is the stem of R, the right one its bowl and leg. Each keeps
+ * its own color while the letters change: see `Finish.tones`. */
+export const columns = [
+  [0, 2],
+  [1, 3],
+] as const;
 
-/** Places in `Finish.tones`. The three letters share one color, the shapes
- * between them another. On the way every color passes through the ink of the
- * page, so no hue is seen that the website does not use. */
-const LETTER = 0;
-const SHAPE = 1;
-const INK = 2;
+/** One value per quarter, in the order of `centers`. */
+export type Turns = [number, number, number, number];
 
-/** R, O and X rest; a square and a plus only pass between them. Every symbol
- * spins while it turns into the next, each by its own angle, and every frame in
- * between is a whole figure. No two steps take equally long. Times are in ms
- * and multiples of 40, the step of every exported track. */
-export const signature: Beat[] = [
-  {
-    from: 'r',
-    tone: LETTER,
-    hold: 640,
-    move: 720,
-    // It rolls back onto its side and lands as a square.
-    path: step(rToSquare, smooth, (t) => ({ turn: -0.5 * PI * swing(t) })),
-  },
-  {
-    from: 'square',
-    tone: SHAPE,
-    hold: 120,
-    move: 600,
-    // It tumbles on, its corners wear off, and it wobbles to rest as O.
-    path: step(squareToO, dart, (t) => ({
-      turn: -0.5 * PI * dart(t),
-      x: 1 - 0.2 * jelly(t, 2),
-      y: 1 + 0.2 * jelly(t, 2),
-    })),
-  },
-  {
-    from: 'o',
-    tone: LETTER,
-    hold: 560,
-    move: 640,
-    path: step(oToPlus, smooth, (t) => ({ turn: PI * smooth(t) })),
-  },
-  {
-    from: 'plus',
-    tone: SHAPE,
-    hold: 120,
-    move: 880,
-    // One and an eighth turns, slow to start, past the end and back.
-    path: step(plusToX, smooth, (t) => ({ turn: 2 * PI * swing(t) })),
-  },
-  {
-    from: 'x',
-    tone: LETTER,
-    hold: 600,
-    move: 960,
-    // X looks the same after half a turn. It is back upright when R is written.
-    path: step(
-      xToR,
-      (t) => smooth(Math.max(0, (t - 0.28) / 0.72)),
-      (t) => ({ turn: PI * (swing(Math.min(1, t / 0.62)) - 1) })
-    ),
-  },
+/** Quarter turns clockwise. At 0 the right-angled corner points to the top left. */
+export const letters: Turns[] = [
+  [0, 3, 3, 3], // R
+  [2, 3, 1, 0], // O
+  [0, 1, 3, 2], // X
 ];
-export const signatureMs = signature.reduce((n, b) => n + b.hold + b.move, 0);
-export const beatStarts = signature.map((_, i) =>
-  signature.slice(0, i).reduce((n, b) => n + b.hold + b.move, 0)
+
+const wrap = (n: number) => ((n % 4) + 4) % 4;
+
+/** Always forward: a quarter that looks the same in both letters turns fully. */
+export const steps = letters.map(
+  (from, i) =>
+    from.map(
+      (turn, q) => wrap(letters[(i + 1) % letters.length][q] - turn) || 4
+    ) as Turns
 );
 
-export function signatureAt(ms: number) {
-  let t = ms % signatureMs;
-  let index = 0;
-  while (t >= signature[index].hold + signature[index].move) {
-    t -= signature[index].hold + signature[index].move;
-    index++;
-  }
-  const beat = signature[index];
-  const next = signature[(index + 1) % signature.length];
+/** Where each letter starts, counted without going back to zero. */
+export const starts = letters.map(
+  (_, i) =>
+    letters[0].map(
+      (turn, q) => turn + steps.slice(0, i).reduce((n, step) => n + step[q], 0)
+    ) as Turns
+);
+
+/** How long a letter rests and how long it takes to become the next, in ms.
+ * Multiples of 40, the step of the packs for the Dock and the tray. */
+export type Tempo = { hold: number; move: number };
+export const calm: Tempo = { hold: 920, move: 1760 };
+/** A loader rests only long enough to be read. */
+export const busy: Tempo = { hold: 200, move: 1040 };
+
+export const loopMs = ({ hold, move }: Tempo) => (hold + move) * letters.length;
+export const signatureMs = loopMs(calm);
+
+/** The quarters leave one after another, so the turn runs through the mark. */
+const LAG = 0.15;
+const SPAN = 1 + LAG * (centers.length - 1);
+
+/** The part of a letter's move in which one quarter turns. */
+export const windowOf = (quarter: number) =>
+  [(LAG * quarter) / SPAN, (1 + LAG * quarter) / SPAN] as const;
+
+const ease = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (2 - 2 * t) ** 5 / 2);
+
+/** The letter on screen, its rest still to come and how far its move is. */
+export function letterAt(ms: number, { hold, move }: Tempo = calm) {
+  const t = ms % loopMs({ hold, move });
+  const index = Math.floor(t / (hold + move));
+  const since = t - index * (hold + move);
   return {
-    beat,
-    next,
-    rest: beat.hold - t,
-    phase: Math.max(0, t - beat.hold) / beat.move,
+    index,
+    rest: hold - since,
+    phase: Math.max(0, since - hold) / move,
   };
 }
 
-export const signaturePath = (ms: number) => {
-  const { beat, phase } = signatureAt(ms);
-  return beat.path(phase);
-};
+export function turnsAt(ms: number, tempo: Tempo = calm): Turns {
+  const { index, phase } = letterAt(ms, tempo);
+  return starts[index].map((turn, q) => {
+    const [from, to] = windowOf(q);
+    const t = Math.min(1, Math.max(0, (phase - from) / (to - from)));
+    return turn + steps[index][q] * ease(t);
+  }) as Turns;
+}
 
-/** Two indices in `Finish.tones` and how far the color is from the first. */
-export type Tone = { from: number; to: number; mix: number };
+function quarter(index: number, turns: number) {
+  const angle = (turns * Math.PI) / 2;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const [cx, cy] = centers[index];
+  const half = side / 2;
+  const at = (x: number, y: number) =>
+    `${+(cx + x * cos - y * sin).toFixed(2)} ${+(cy + x * sin + y * cos).toFixed(2)}`;
+  return `M${at(-half, -half)}L${at(half, -half)}A${side} ${side} 0 0 1 ${at(-half, half)}Z`;
+}
 
-/** The color runs ahead of the shape: to ink and out of it again. */
-export function signatureTone(ms: number): Tone {
-  const { beat, next, phase } = signatureAt(ms);
-  const way = 2 * smooth(Math.min(1, phase / 0.8));
-  if (way <= 1) return { from: beat.tone, to: INK, mix: way };
-  return { from: INK, to: next.tone, mix: way - 1 };
+/** Filled outlines of the stem and of the bowl, one for each color. */
+export function outlines(turns: Turns): [stem: string, bowl: string] {
+  const [stem, bowl] = columns.map((column) =>
+    column.map((q) => quarter(q, turns[q])).join('')
+  );
+  return [stem, bowl];
 }

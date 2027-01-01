@@ -7,12 +7,10 @@ const master = readFileSync(resolve(__dirname, '../../../../../tooling/rox_ident
 const retinaSuffix = '@2x';
 const apple = '../gen/apple/Assets.xcassets';
 const android = '../gen/android/app/src/main/res';
-const glyph = master.match(/<path [^>]+\/>/g);
-if (glyph?.length !== 1) throw new Error('Expected a single stroked path in launcher.svg');
-const path = glyph[0].match(/ d="([^"]+)"/)[1];
-const weight = glyph[0].match(/stroke-width="([^"]+)"/)[1];
-// The same vector is used at every scale. Render the exact cubic curves
-// instead of reconstructing an approximate R from lines and circles.
+const glyph = master.match(/<g id="form">.*<\/g>/)?.[0];
+const shapes = [...(glyph ?? '').matchAll(/ d="([^"]+)"/g)].map((match) => match[1]);
+if (shapes.length !== 2) throw new Error('Expected the stem and the bowl in launcher.svg');
+// The same vector is used at every scale.
 async function draw(size, kind) {
   const square = kind === 'apple' || kind === 'mask';
   let svg = master;
@@ -20,9 +18,9 @@ async function draw(size, kind) {
   if (kind === 'round') svg = svg.replaceAll(/rx="[^"]+"/g, 'rx="50"');
   if (kind === 'mac') svg = svg.replace('0 0 100 100', '-12.5 -12.5 125 125');
   if (kind === 'foreground') {
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-25 -25 150 150">${glyph[0]}</svg>`;
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-25 -25 150 150">${glyph}</svg>`;
   }
-  if (kind === 'mask') svg = svg.replace('<path ', '<path transform="translate(5 5) scale(.9)" ');
+  if (kind === 'mask') svg = svg.replace('<g id="form">', '<g transform="translate(5 5) scale(.9)">');
   const image = sharp(Buffer.from(svg)).resize(size, size);
   const output = square ? image.removeAlpha() : image.ensureAlpha();
   return { pixels: await output.raw().toBuffer(), channels: square ? 3 : 4 };
@@ -158,7 +156,7 @@ async function appleAssets() {
   // CallKit tints the alpha channel of a 40-point template. Use the same
   // inset as the Android notification mask and leave the tile transparent.
   const call = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="12.5 12.5 75 75">
-    ${glyph[0].replace(/stroke="[^"]+"/, 'stroke="#fff"')}
+    ${glyph.replaceAll(/fill="[^"]+"/g, 'fill="#fff"')}
   </svg>`;
   for (const [name, points] of [['LaunchMark', 96], ['CallMark', 40]]) {
     const images = [];
@@ -181,7 +179,7 @@ async function appleAssets() {
   }
 }
 
-// Export only the master stroke for system tinting. The plate and its
+// Export only the master shapes for system tinting. The plate and its
 // highlight would otherwise become part of the silhouette on themed launchers.
 function androidMask(dp, viewport) {
   const offset = (viewport - 100) / 2;
@@ -189,10 +187,8 @@ function androidMask(dp, viewport) {
     android:width="${dp}dp" android:height="${dp}dp"
     android:viewportWidth="${viewport}" android:viewportHeight="${viewport}">
     <group android:translateX="${offset}" android:translateY="${offset}">
-        <path android:fillColor="@android:color/transparent"
-            android:strokeColor="#FFFFFFFF" android:strokeWidth="${weight}"
-            android:strokeLineJoin="round" android:strokeLineCap="round"
-            android:pathData="${path}" />
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="${shapes.join('')}" />
     </group>
 </vector>
 `;
