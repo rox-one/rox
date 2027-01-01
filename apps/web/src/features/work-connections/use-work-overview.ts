@@ -1,0 +1,247 @@
+import { agentConversationsSoupInput } from '@app/features/agents-view/queries/agent-conversations-query';
+import {
+  type HomeEntities,
+  useHomeEntities,
+} from '@app/features/home/queries/use-home-lists';
+import { useConnectedRepositories } from '@app/features/reviews-view/queries/use-connected-repositories';
+import {
+  MAX_ISSUE_REPOSITORIES,
+  useGithubIssuesQuery,
+} from '@app/features/reviews-view/queries/use-github-issues-query';
+import { useReviewsFacetsQuery } from '@app/features/reviews-view/queries/use-reviews-facets-query';
+import { useReviewsMergeabilityQuery } from '@app/features/reviews-view/queries/use-reviews-mergeability-query';
+import { reviewsSoupInput } from '@app/features/reviews-view/queries/use-reviews-query';
+import { DEFAULT_REVIEWS_FILTERS } from '@app/features/reviews-view/reviews-types';
+import { useUserId } from '@core/context/user';
+import { fireAndForget } from '@core/util/fireAndForget';
+import { type EntityData, isGithubPrEntity } from '@entity';
+import { useAgentsQuery } from '@queries/agents/agents';
+import { isPairedRuntime } from '@queries/agents/paired-runtime';
+import { useGithubLinkStatusQuery } from '@queries/auth/github-link';
+import { queryReadyGate } from '@queries/gate';
+import { useHarnessesQuery } from '@queries/harnesses/harnesses';
+import { type Accessor, createMemo } from 'solid-js';
+import type {
+  WorkAgent,
+  WorkIssue,
+  WorkItem,
+  WorkPullRequest,
+  WorkSession,
+  WorkSourceId,
+  WorkSourceStatus,
+} from './core/work';
+import { countSessions, orderWork } from './core/work-feed';
+import {
+  connectionOfHarness,
+  type GithubViewer,
+  toWorkIssue,
+  toWorkPullRequest,
+  toWorkSession,
+} from './queries/to-work-item';
+
+export type WorkSource = {
+  status: Accessor<WorkSourceStatus>;
+  /** The server has more than the overview loads. */
+  hasMore: Accessor<boolean>;
+  retry: () => void;
+};
+
+export type WorkOverview = {
+  agents: Accessor<WorkAgent[]>;
+  sessions: Accessor<WorkSession[]>;
+  pullRequests: Accessor<WorkPullRequest[]>;
+  issues: Accessor<WorkIssue[]>;
+  /** Sessions, pull requests and issues in one order. */
+  feed: Accessor<WorkItem[]>;
+  /** Each source loads and fails on its own. */
+  sources: Record<WorkSourceId, WorkSource>;
+};
+
+const SURFACE = 'work-overview';
+
+const isSession = (entity: EntityData) => entity.type === 'agent_session';
+
+const fromList = (list: HomeEntities): WorkSource => ({
+  status: list.status,
+  hasMore: list.hasMore,
+  retry: list.retry,
+});
+
+function useAgentWork() {
+  const userId = useUserId();
+  const input = createMemo(() => {
+    const ownerId = userId();
+    return ownerId
+      ? agentConversationsSoupInput(ownerId, { showUnlistedRuns: false })
+      : undefined;
+  });
+  const list = useHomeEntities(input, () => isSession);
+  const sessions = createMemo(() =>
+    list
+      .entities()
+      .flatMap((entity) =>
+        entity.type === 'agent_session' && !entity.archivedAt
+          ? [toWorkSession(entity)]
+          : []
+      )
+  );
+
+  const saved = useAgentsQuery();
+  const harnesses = useHarnessesQuery();
+  const machineOnline = (harnessId: string | null | undefined) =>
+    queryReadyGate(harnesses)
+      ? harnesses.data.find(({ id }) => id === harnessId)?.connected
+      : undefined;
+  const agents = createMemo(() =>
+    countSessions(
+      queryReadyGate(saved)
+        ? saved.data.map((agent) => ({
+            id: agent.bot.id,
+            name: agent.bot.name,
+            connectionId: connectionOfHarness(agent.harness),
+            online: isPairedRuntime(agent.harness)
+              ? machineOnline(agent.harness_id)
+              : undefined,
+          }))
+        : [],
+      sessions()
+    )
+  );
+  const agentsStatus = (): WorkSourceStatus => {
+    if (queryReadyGate(saved)) return 'ready';
+    return saved.isError ? 'error' : 'loading';
+  };
+  return {
+    sessions,
+    agents,
+    sessionsSource: fromList(list),
+    agentsSource: {
+      status: agentsStatus,
+      hasMore: () => false,
+      retry: () => fireAndForget(saved.refetch(), SURFACE),
+    } satisfies WorkSource,
+  };
+}
+
+/** What a code host's source reads as before its account is known. */
+function useGithubViewer() {
+  const link = useGithubLinkStatusQuery();
+  const viewer = createMemo((): GithubViewer | undefined => {
+    if (!queryReadyGate(link) || link.data.status !== 'linked')
+      return undefined;
+    return { userId: link.data.userId, login: link.data.username };
+  });
+  const gate = (source: WorkSource): WorkSource => ({
+    status: () => {
+      if (viewer()) return source.status();
+      if (queryReadyGate(link)) return 'off';
+      return link.isError ? 'error' : 'loading';
+    },
+    hasMore: () => viewer() !== undefined && source.hasMore(),
+    retry: () =>
+      viewer() ? source.retry() : fireAndForget(link.refetch(), SURFACE),
+  });
+  return { viewer, gate };
+}
+
+function useGithubPullRequests(viewer: Accessor<GithubViewer | undefined>) {
+  const input = createMemo(() =>
+    viewer()
+      ? reviewsSoupInput('recently_updated', {
+          scope: 'involving',
+          filters: DEFAULT_REVIEWS_FILTERS,
+        })
+      : undefined
+  );
+  const list = useHomeEntities(input, () => isGithubPrEntity, {
+    showSupportedForeignEntities: true,
+  });
+  const open = createMemo(() =>
+    list
+      .entities()
+      .filter(isGithubPrEntity)
+      .filter((entity) => entity.metadata.status === 'open')
+  );
+  const { hasConflicts } = useReviewsMergeabilityQuery(
+    () => open().map(({ metadata }) => metadata),
+    () => open().length > 0
+  );
+  const pullRequests = createMemo(() => {
+    const account = viewer();
+    if (!account) return [];
+    return open().map((entity) =>
+      toWorkPullRequest(entity, account, hasConflicts(entity.metadata))
+    );
+  });
+  return { pullRequests, source: fromList(list) };
+}
+
+function useGithubIssues(viewer: Accessor<GithubViewer | undefined>) {
+  const connected = useConnectedRepositories(useReviewsFacetsQuery());
+  const names = createMemo(() =>
+    connected.repositories().map(({ owner, name }) => ({ owner, repo: name }))
+  );
+  const asked = () =>
+    viewer() !== undefined && connected.isComplete() && names().length > 0;
+  const query = useGithubIssuesQuery(
+    () => ({
+      repositories: names().slice(0, MAX_ISSUE_REPOSITORIES),
+      involvement: 'assigned',
+      state: 'open',
+    }),
+    asked
+  );
+  const issues = createMemo(() => {
+    const account = viewer();
+    return account
+      ? query.issues().map((issue) => toWorkIssue(issue, account))
+      : [];
+  });
+  const status = (): WorkSourceStatus => {
+    if (connected.isError()) return 'error';
+    if (!connected.isComplete()) return 'loading';
+    if (names().length === 0) return 'ready';
+    if (query.error() && issues().length === 0) return 'error';
+    return query.isLoading() ? 'loading' : 'ready';
+  };
+  const source: WorkSource = {
+    status,
+    // Repositories past the search limit are not asked about either.
+    hasMore: () => query.hasMore() || names().length > MAX_ISSUE_REPOSITORIES,
+    retry: () => {
+      if (connected.isError()) connected.retry();
+      else fireAndForget(query.retry(), SURFACE);
+    },
+  };
+  return { issues, source };
+}
+
+/**
+ * The person's own work across connected agents and GitHub. A source that
+ * fails or is not connected never hides the others.
+ */
+export function useWorkOverview(): WorkOverview {
+  const agentWork = useAgentWork();
+  const github = useGithubViewer();
+  const reviews = useGithubPullRequests(github.viewer);
+  const tasks = useGithubIssues(github.viewer);
+  return {
+    agents: agentWork.agents,
+    sessions: agentWork.sessions,
+    pullRequests: reviews.pullRequests,
+    issues: tasks.issues,
+    feed: createMemo(() =>
+      orderWork([
+        ...agentWork.sessions(),
+        ...reviews.pullRequests(),
+        ...tasks.issues(),
+      ])
+    ),
+    sources: {
+      agents: agentWork.agentsSource,
+      sessions: agentWork.sessionsSource,
+      pullRequests: github.gate(reviews.source),
+      issues: github.gate(tasks.source),
+    },
+  };
+}
