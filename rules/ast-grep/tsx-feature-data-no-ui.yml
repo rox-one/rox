@@ -80,6 +80,7 @@ files:
   - apps/web/src/features/meetings/primitives/**
   - 'apps/web/src/features/{block-spreadsheet,property/tags}/queries/**'
   - 'apps/web/src/features/{block-spreadsheet,property/tags}/primitives/**'
+  - apps/web/src/features/work-connections/queries/**
   - apps/web/src/features/activity/queries/**
   - apps/web/src/features/daily-brief/queries/**
   - apps/web/src/features/drive-view/queries/**
