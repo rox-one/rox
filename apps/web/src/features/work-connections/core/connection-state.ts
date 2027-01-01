@@ -75,3 +75,16 @@ export function githubConnection(
     ? { ...facts, state: 'connected' }
     : { ...facts, state: 'attention', reason: 'sign_in_expired' };
 }
+
+/** `refused`: GitLab no longer takes the stored token. */
+export function gitlabConnection(
+  connection: Answer<{ account: string } | null>,
+  refused: boolean
+): WorkConnection {
+  const id = 'gitlab';
+  if (connection === undefined) return { id, ...NO_ANSWER };
+  if (connection === null) return { id, state: 'not_connected' };
+  return refused
+    ? { id, ...connection, state: 'attention', reason: 'token_refused' }
+    : { id, ...connection, state: 'connected' };
+}

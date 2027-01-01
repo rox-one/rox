@@ -8,7 +8,11 @@ import type {
   GithubPullRequestEntity,
 } from '@entity/types/entity';
 import { isPairedRuntime } from '@queries/agents/paired-runtime';
-import type { GithubIssue } from '@service-auth/generated/schemas';
+import type {
+  GithubIssue,
+  GitlabIssue,
+  GitlabMergeRequest,
+} from '@service-auth/generated/schemas';
 import type {
   WorkConnectionId,
   WorkIssue,
@@ -113,5 +117,49 @@ export function toWorkIssue(
     assignedToViewer:
       login !== undefined &&
       issue.assigneeLogins.some((assignee) => assignee.toLowerCase() === login),
+  };
+}
+
+/** GitLab answers only for the connected account, so its part is settled. */
+export function toGitlabPullRequest(
+  request: GitlabMergeRequest
+): WorkPullRequest {
+  const facts = {
+    draft: request.draft,
+    checks: request.pipeline ?? 'unknown',
+    review: request.review ?? 'unknown',
+    conflicts: request.conflicts,
+  } as const;
+  return {
+    kind: 'pull_request',
+    connectionId: 'gitlab',
+    id: request.id,
+    title: request.title,
+    repository: request.project,
+    number: request.number,
+    url: request.url,
+    updatedAt: isoTime(request.updatedAt),
+    ...facts,
+    ...pullRequestStanding({
+      ...facts,
+      authored: request.owned,
+      reviewRequested: request.reviewRequested,
+    }),
+  };
+}
+
+export function toGitlabIssue(issue: GitlabIssue): WorkIssue {
+  return {
+    kind: 'issue',
+    connectionId: 'gitlab',
+    id: issue.id,
+    title: issue.title,
+    standing: 'todo',
+    repository: issue.project,
+    number: issue.number,
+    url: issue.url,
+    updatedAt: isoTime(issue.updatedAt),
+    assignedToViewer: true,
+    dueAt: issue.dueOn ?? undefined,
   };
 }

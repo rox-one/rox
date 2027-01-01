@@ -23,8 +23,8 @@ export type WorkConnectionReason =
   | 'sign_in_expired'
   | 'machine_offline'
   | 'agent_not_reported'
-  | 'no_answer'
-  | 'not_available';
+  | 'token_refused'
+  | 'no_answer';
 
 export type WorkConnection = {
   id: WorkConnectionId;
@@ -48,6 +48,13 @@ export type WorkStanding =
 
 /** `off`: the source is not connected, so it has nothing to load. */
 export type WorkSourceStatus = 'loading' | 'ready' | 'error' | 'off';
+
+export type WorkSource = {
+  status: () => WorkSourceStatus;
+  /** The server has more than the overview loads. */
+  hasMore: () => boolean;
+  retry: () => void;
+};
 
 export type WorkSourceId = 'agents' | 'sessions' | 'pullRequests' | 'issues';
 
@@ -107,7 +114,7 @@ export type WorkPullRequest = HostedItem & {
 export type WorkIssue = HostedItem & {
   kind: 'issue';
   assignedToViewer: boolean;
-  /** GitHub issues carry none. */
+  /** The due day, `YYYY-MM-DD`. GitHub issues carry none. */
   dueAt?: string;
 };
 

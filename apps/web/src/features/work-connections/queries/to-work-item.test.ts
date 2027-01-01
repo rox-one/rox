@@ -2,9 +2,18 @@ import type {
   AgentSessionEntity,
   GithubPullRequestEntity,
 } from '@entity/types/entity';
-import type { GithubIssue } from '@service-auth/generated/schemas';
+import type {
+  GithubIssue,
+  GitlabMergeRequest,
+} from '@service-auth/generated/schemas';
 import { describe, expect, it } from 'vitest';
-import { toWorkIssue, toWorkPullRequest, toWorkSession } from './to-work-item';
+import {
+  toGitlabIssue,
+  toGitlabPullRequest,
+  toWorkIssue,
+  toWorkPullRequest,
+  toWorkSession,
+} from './to-work-item';
 
 const SESSION: AgentSessionEntity = {
   type: 'agent_session',
@@ -92,5 +101,56 @@ describe('to work items', () => {
   it('matches the assignee by login whatever its case', () => {
     expect(toWorkIssue(ISSUE, { login: 'octo' }).assignedToViewer).toBe(true);
     expect(toWorkIssue(ISSUE, {}).assignedToViewer).toBe(false);
+  });
+});
+
+const MERGE_REQUEST: GitlabMergeRequest = {
+  id: 'gid://gitlab/MergeRequest/1',
+  number: 7,
+  title: 'Add search',
+  project: 'acme/tools/app',
+  url: 'https://gitlab.com/acme/tools/app/-/merge_requests/7',
+  updatedAt: '2027-01-02T11:00:00Z',
+  draft: false,
+  conflicts: false,
+  owned: false,
+  reviewRequested: true,
+};
+
+describe('GitLab work', () => {
+  it('waits for the person when their review is asked', () => {
+    expect(toGitlabPullRequest(MERGE_REQUEST)).toMatchObject({
+      connectionId: 'gitlab',
+      repository: 'acme/tools/app',
+      standing: 'waiting',
+      waitsForViewer: true,
+      checks: 'unknown',
+      review: 'unknown',
+    });
+  });
+
+  it('shows a failed pipeline of their own merge request', () => {
+    expect(
+      toGitlabPullRequest({
+        ...MERGE_REQUEST,
+        owned: true,
+        reviewRequested: false,
+        pipeline: 'failed',
+      })
+    ).toMatchObject({ standing: 'failed', checks: 'failed' });
+  });
+
+  it('keeps the due day of an issue', () => {
+    expect(
+      toGitlabIssue({
+        id: 'gid://gitlab/Issue/2',
+        number: 2,
+        title: 'Write docs',
+        project: 'acme/app',
+        url: 'https://gitlab.com/acme/app/-/issues/2',
+        updatedAt: '2027-01-02T11:00:00Z',
+        dueOn: '2027-01-05',
+      })
+    ).toMatchObject({ assignedToViewer: true, dueAt: '2027-01-05' });
   });
 });
