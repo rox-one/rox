@@ -122,11 +122,17 @@ describe('sessionOutcome', () => {
   it.each<[string, Part]>([
     [
       'a permission',
-      { kind: 'permission', outcome: { kind: 'pending' } } as Part,
+      {
+        kind: 'permission',
+        requestId: 0,
+        toolCall: 'call',
+        options: [],
+        outcome: { kind: 'pending' },
+      } as Part,
     ],
     ['a form', { kind: 'elicitation', outcome: { kind: 'pending' } } as Part],
     ['a held call', { kind: 'tool_approval', status: 'pending' } as Part],
-  ])('never offers to answer %s', (_name, part) => {
+  ])('never offers to go on past %s', (_name, part) => {
     const outcome = sessionOutcome(
       reply([text('## Next steps\n- Delete it'), part], null)
     );

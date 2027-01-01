@@ -13,6 +13,7 @@ import {
 } from 'solid-js';
 import { match } from 'ts-pattern';
 import type { AnswerPhase } from '../../core/session-answer';
+import type { SessionAsk } from '../../core/session-ask';
 import { canAnswer, type SessionOutcome } from '../../core/session-outcome';
 import {
   HomeListError,
@@ -21,6 +22,7 @@ import {
   HomeWidgetNotice,
 } from '../HomeWidgetFrame';
 import type { HomeListStatus } from '../types';
+import { AskStatus, SessionAskPrompt } from './SessionAskPrompt';
 
 export type ReviewedSession = {
   id: string;
@@ -57,6 +59,14 @@ export type SessionAnswering = {
   onComment: (comment: string | undefined) => void;
   onApprove: () => void;
   onSendComment: () => void;
+};
+
+/** The request the session waits on, when this person may answer it here. */
+export type SessionAsking = {
+  ask: SessionAsk | undefined;
+  sentence: (ask: SessionAsk) => string;
+  phase: AnswerPhase;
+  onAnswer: (allow: boolean) => void;
 };
 
 function CommentForm(props: { comment: string; answering: SessionAnswering }) {
@@ -209,6 +219,7 @@ export function SessionReviewCard(props: {
   /** Whether to show the next steps and the answers. */
   nextSteps: boolean;
   answering: SessionAnswering;
+  asking: SessionAsking;
   onOpen: () => void;
   onRetry: () => void;
 }) {
@@ -275,13 +286,31 @@ export function SessionReviewCard(props: {
         <Match when={ready()}>
           {(review) => (
             <>
-              <Show when={review().outcome.kind !== 'working'}>
+              <Show
+                when={
+                  review().outcome.summary ||
+                  (review().outcome.kind !== 'working' &&
+                    review().outcome.kind !== 'asks')
+                }
+              >
                 <p class="line-clamp-4 text-sm text-ink wrap-break-word">
                   {review().outcome.summary || t('homeWidgets.noSummary')}
                 </p>
               </Show>
               <Show when={props.nextSteps}>
                 <Switch>
+                  <Match when={props.asking.ask}>
+                    {(ask) => (
+                      <SessionAskPrompt
+                        name={name()}
+                        sentence={props.asking.sentence(ask())}
+                        text={ask().text}
+                        phase={props.asking.phase}
+                        onAnswer={props.asking.onAnswer}
+                        onOpen={props.onOpen}
+                      />
+                    )}
+                  </Match>
                   <Match when={review().outcome.kind === 'asks'}>
                     <p class="text-sm text-ink-muted">
                       {t('homeWidgets.asksInSession')}
@@ -304,6 +333,9 @@ export function SessionReviewCard(props: {
                   </Match>
                 </Switch>
                 <AnswerStatus phase={props.answering.phase} />
+                <Show when={!props.asking.ask}>
+                  <AskStatus phase={props.asking.phase} />
+                </Show>
               </Show>
             </>
           )}

@@ -1,6 +1,7 @@
 import { plainMessageLine } from '@core/util/plain-message-line';
 import type { FoldedMessage } from '@service-agent-fold/generated/types';
 import { lastTurnMessage } from '../../block-agent/state/control-message';
+import { type SessionAsk, sessionAsk } from './session-ask';
 
 /** The most steps one tap may send on; a longer plan is read in the session. */
 export const MAX_NEXT_STEPS = 10;
@@ -10,8 +11,8 @@ const MAX_SUMMARY_LENGTH = 400;
 /** What a session's latest turn left for the person. */
 export type SessionOutcome = {
   /**
-   * `asks` waits on an answer only the session can take: a permission, a form
-   * or a held tool call. `failed` ended without a reply.
+   * `asks` waits on a permission, a form or a held tool call. `failed` ended
+   * without a reply.
    */
   kind: 'none' | 'working' | 'asks' | 'stopped' | 'failed' | 'finished';
   /**
@@ -25,6 +26,8 @@ export type SessionOutcome = {
   nextSteps: readonly string[];
   /** The agent listed more than one tap may send. */
   tooManySteps: boolean;
+  /** What `asks` waits on, when it can be answered beside the session. */
+  ask?: SessionAsk;
 };
 
 const NEXT_STEPS_HEADING =
@@ -114,7 +117,12 @@ export function sessionOutcome(
 
   const { prose, steps } = readNextSteps(closingText(last));
   const summary = clip(plainMessageLine(prose), MAX_SUMMARY_LENGTH);
-  if (asksForAnswer(last)) return { ...nothing('asks', last.key), summary };
+  if (asksForAnswer(last))
+    return {
+      ...nothing('asks', last.key),
+      summary,
+      ask: sessionAsk(last),
+    };
   if (!last.stop) return nothing('working', last.key);
   if (last.stop.kind === 'failed')
     return { ...nothing('failed', last.key), summary };

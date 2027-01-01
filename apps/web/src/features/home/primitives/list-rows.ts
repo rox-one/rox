@@ -34,6 +34,7 @@ export const wayTo = (name: TranslationKey) =>
 export type RowText = {
   badge?: (entity: EntityData) => string | undefined;
   detail?: (entity: EntityData) => string | undefined;
+  below?: (entity: EntityData) => HomeListItem['below'];
   /** The order Mercury lists them in. */
   ledgerOrder?: (entities: readonly EntityData[]) => readonly EntityData[];
   /** Tells a screen reader what finished; one list of a kind does. */
@@ -60,6 +61,7 @@ export function createRows(
         label: entity.name || t('home.untitled'),
         detail: (text.detail ?? entityAge)(entity),
         badge: text.badge?.(entity),
+        below: text.below?.(entity),
         onClick: () => open(entity),
         ledger: {
           ...homeLedgerParts(entity, news().finished.has(entity.id)),
