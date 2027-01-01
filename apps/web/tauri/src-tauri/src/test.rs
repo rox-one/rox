@@ -3,9 +3,10 @@ use url::Url;
 
 /// The main webview runs the app with its native commands, so a page
 /// navigation loads only the app's own documents. Any other page, including
-/// Pipedream Connect, opens in the system browser: the webview's navigation
-/// handler cannot tell a frame from the page, so allowing a third-party
-/// document anywhere would also let it replace the app.
+/// Pipedream Connect, opens in the system browser: WebKit's navigation handler
+/// cannot tell a frame from the page, so allowing a third-party document
+/// anywhere would also let it replace the app. Chromium's (macOS, Windows) is
+/// asked about the page only.
 #[test]
 fn main_webview_loads_only_the_apps_own_documents() {
     let navigation = navigation_plugin();
