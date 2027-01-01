@@ -600,6 +600,11 @@ the shimmer.
   lists the connected apps with **Add connections** and **Manage connections**.
   Home’s **Connect your tools** and agent replies’ **Connect app** chips open this
   Integrations page. It shows installed tools above the app catalog, with personal Gmail/GitHub account links in a separate section above.
+- Settings → Integrations → **Agents and code** (`/app/settings/agents-and-code`)
+  lists what a person connects: Claude Code, Codex, Cursor and another agent,
+  then GitHub and GitLab. Each card is one button with the connection's state and
+  opens its steps. GitLab takes an address and an access token with `read_api`;
+  a refused token shows **Needs a new token** on the card.
 - Ask the agent to connect an MCP server by URL (for example "connect the MCP
   server at https://mcp.example.com/mcp"). It calls **ConnectMcpServer**, which
   adds a public `https` server to Settings → Integrations and renders a **Connected MCP
