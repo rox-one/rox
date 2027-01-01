@@ -926,6 +926,9 @@ fn an_artifact_page_deletes_nothing_for_good() {
         "cognition.removeManagedConnector",
         "storage.deleteUserApiKey",
         "storage.revokeAccountManagerGrant",
+        "auth.deleteLivingProfile",
+        "auth.deleteLivingProfileFact",
+        "auth.deleteLivingProfileForgotten",
     ];
     // Static files' deletes, which code mode's catalog leaves out;
     // `static_file_service`'s tests hold a page to them.
