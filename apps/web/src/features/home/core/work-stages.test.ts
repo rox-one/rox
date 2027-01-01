@@ -123,9 +123,9 @@ describe('shownConnections', () => {
       { id: 'cursor', state: 'unknown', reason: 'no_answer' },
       { id: 'other-agents', state: 'offline', reason: 'machine_offline' },
       { id: 'github', state: 'attention', reason: 'sign_in_expired' },
-      { id: 'gitlab', state: 'not_connected', reason: 'not_available' },
+      { id: 'gitlab', state: 'not_connected' },
     ]);
     expect(shown.made.map(({ id }) => id)).toEqual(['other-agents', 'github']);
-    expect(shown.offered.map(({ id }) => id)).toEqual(['codex']);
+    expect(shown.offered.map(({ id }) => id)).toEqual(['codex', 'gitlab']);
   });
 });

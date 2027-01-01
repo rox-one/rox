@@ -226,14 +226,12 @@ export default {
   factoryHint:
     'Сессии ваших агентов и ваши открытые запросы на слияние в GitHub по стадиям: что ждёт вас, что в работе, что проверяется и что готово сегодня. Учитываются последние сессии. Нажмите на карточку, чтобы открыть.',
   factoryConnections: 'Подключённые сервисы',
-  factoryMachines: 'Мои компьютеры',
   factoryConnected: 'подключено',
   factoryOffline: 'не в сети',
   factorySignIn: 'войдите снова',
   factoryConnect: 'Подключить {{name}}',
   factoryReviews: 'Проверки',
   factoryAgentsFailed: 'Не удалось загрузить сессии агентов.',
-  factoryGithubFailed: 'Не удалось загрузить запросы на слияние.',
   factoryWaiting: 'Ждут вас',
   factoryWorking: 'В работе',
   factoryChecking: 'Проверяются',
@@ -251,7 +249,9 @@ export default {
   factoryChecksRunning: 'Идут проверки',
   factoryDraft: 'Черновик',
   factoryReviewAwaited: 'Ждёт проверки',
-  factoryGithubOff:
-    'Подключите GitHub, чтобы видеть, как проверяются ваши изменения.',
   factoryNotLoaded: 'Не удалось загрузить.',
+  factoryHostOff:
+    'Подключите GitHub или GitLab, чтобы видеть, как проверяются ваши изменения.',
+  factoryRequestsFailed: 'Не удалось загрузить запросы на слияние.',
+  factoryLess: 'Свернуть',
 };

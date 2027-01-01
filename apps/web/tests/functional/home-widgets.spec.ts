@@ -787,7 +787,7 @@ test('without GitHub the factory offers to connect it', async ({ page }) => {
   ).toBeVisible();
   await expect(
     factory(page).getByRole('button', { name: 'Подключить GitLab' })
-  ).toHaveCount(0);
+  ).toBeVisible();
   await expect(stage(page, 'Проверяются')).toContainText('Подключите GitHub');
   await expect(stage(page, 'В работе')).toContainText('Ускорить каталог');
 });
@@ -800,4 +800,51 @@ test('a failed GitHub list leaves the agents and says so', async ({ page }) => {
     { timeout: 20_000 }
   );
   await expect(stage(page, 'В работе')).toContainText('Ускорить каталог');
+});
+
+test('GitLab stands beside GitHub and opens its own page', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  const url = 'https://gitlab.com/acme/stock/-/merge_requests/7';
+  await openHome(page, {
+    ...FACTORY(),
+    gitlab: [
+      {
+        id: 'gid://gitlab/MergeRequest/7',
+        number: 7,
+        title: 'Остатки по складам',
+        project: 'acme/stock',
+        url,
+        updatedAt: NOON.toISOString(),
+        draft: false,
+        conflicts: false,
+        owned: true,
+        reviewRequested: false,
+        pipeline: 'running',
+      },
+    ],
+  });
+  await expect(
+    factory(page).getByRole('button', { name: /^GitLab/ })
+  ).toBeVisible();
+  const card = stage(page, 'Проверяются').getByRole('button', {
+    name: /acme\/stock #7.*Остатки по складам.*Идут проверки/,
+  });
+  await page.context().route(url, (route) => route.fulfill({ body: 'GitLab' }));
+  const opened = page.waitForEvent('popup');
+  await card.click();
+  expect((await opened).url()).toBe(url);
+});
+
+test('a token GitLab refuses leaves GitHub and the agents', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...FACTORY(), gitlab: 'refused' });
+  await expect(factory(page).getByRole('alert')).toContainText(
+    'Не удалось загрузить запросы на слияние'
+  );
+  await expect(
+    factory(page).getByRole('button', { name: /^GitLab.*войдите снова/ })
+  ).toBeVisible();
+  await expect(stage(page, 'Проверяются')).toContainText('acme/shop #94');
 });

@@ -1,3 +1,4 @@
+import { connectionName } from '@app/features/work-connections/components/connection-identity';
 import type {
   WorkConnection,
   WorkConnectionId,
@@ -6,13 +7,9 @@ import { t } from '@app/lib/i18n';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { Button, cn } from '@ui';
 import { createMemo, Index, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 import { match } from 'ts-pattern';
 import { shownConnections } from '../core/work-stages';
-import { CONNECTION_MARK, CONNECTION_NAME } from './work-marks';
-
-const nameOf = (id: WorkConnectionId) =>
-  CONNECTION_NAME[id] ?? t('home.factoryMachines');
+import { WorkMark } from './WorkMark';
 
 const stateOf = ({ state }: WorkConnection) =>
   match(state)
@@ -49,12 +46,8 @@ export function WorkConnections(props: {
               size="sm"
               onClick={() => props.onOpen(connection().id)}
             >
-              <Dynamic
-                component={CONNECTION_MARK[connection().id]}
-                class="size-4 shrink-0"
-                aria-hidden="true"
-              />
-              {nameOf(connection().id)}
+              <WorkMark connectionId={connection().id} />
+              {connectionName(connection().id)}
               <Show when={(connection().units ?? 0) > 1}>
                 <span class="tabular-nums text-ink-muted" aria-hidden="true">
                   {connection().units}
@@ -86,12 +79,12 @@ export function WorkConnections(props: {
               variant="ghost"
               size="sm"
               aria-label={t('home.factoryConnect', {
-                name: nameOf(connection().id),
+                name: connectionName(connection().id),
               })}
               onClick={() => props.onOpen(connection().id)}
             >
               <PlusIcon class="size-3.5" aria-hidden="true" />
-              {nameOf(connection().id)}
+              {connectionName(connection().id)}
             </Button>
           </li>
         )}

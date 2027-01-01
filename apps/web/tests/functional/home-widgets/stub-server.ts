@@ -3,6 +3,7 @@ import type { HomeWidgetId } from '../../../src/features/home/bento/types';
 import type { FoldedMessage } from '../../../src/lib/service-clients/service-agent-fold/generated/types';
 import type { ControlRequest } from '../../../src/lib/service-clients/service-agent-harness/generated/schemas';
 import type {
+  GitlabMergeRequest,
   HomeLayout,
   HomeSurfaceReport,
   HomeWidgetSettings,
@@ -235,6 +236,8 @@ export type StubState = {
   tasks?: StubTask[];
   /** The pull requests of the linked GitHub account; none is linked without. */
   github?: StubPullRequest[] | 'broken';
+  /** Merge requests of the connected GitLab account; none is without. */
+  gitlab?: GitlabMergeRequest[] | 'refused';
   team?: TeamMemberPresence[];
   /** Names the server knows, by account id. */
   names?: Record<string, [first: string, last: string]>;
@@ -374,6 +377,27 @@ export async function stubServer(
       await route.fulfill({
         json: { repositories: [{ url: 'https://github.com/acme/shop' }] },
       });
+      return;
+    }
+    if (pathname === '/auth/gitlab/connection') {
+      const connection = state.gitlab && {
+        host: 'https://gitlab.com',
+        username: 'anna',
+        updatedAt: '2026-01-01T00:00:00Z',
+      };
+      await route.fulfill({ json: { connection: connection ?? null } });
+      return;
+    }
+    if (pathname === '/auth/gitlab/merge_requests') {
+      await route.fulfill(
+        state.gitlab === 'refused'
+          ? { status: 409, json: { code: 'token_refused', message: 'no' } }
+          : { json: { mergeRequests: state.gitlab ?? [], hasMore: false } }
+      );
+      return;
+    }
+    if (pathname === '/auth/gitlab/issues') {
+      await route.fulfill({ json: { issues: [], hasMore: false } });
       return;
     }
     if (pathname === '/auth/github_issues/search') {

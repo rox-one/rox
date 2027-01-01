@@ -63,11 +63,12 @@ Pinned tab, the same favorites.
   tasks due by today and today's sessions. From 17:00 the open ones are named
   **To carry over**.
 - **Project factory** (off at first) shows the person's agent sessions and open GitHub
-  pull requests in four stages: waiting for them, running, being checked, done today.
+  pull requests and GitLab merge requests in four stages: waiting for them, running, being checked, done today.
   A command an agent asks to run is answered on its card. A session handed over as an
   open pull request is listed once, as that request. Above the stages stand the
   connections and, with a plus, those that can be made; one whose state is unknown is
-  left out. GitHub failing leaves the agents on screen.
+  left out. A GitLab card opens GitLab. One host failing
+  leaves the other and the agents on screen.
 - **Disk** counts uploads of the person's own files, the trash included. "At
   least" means files from before counting began are not in the number yet
   ([recount](../runbooks/storage-usage-recount.md)).

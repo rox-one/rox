@@ -1,5 +1,6 @@
 import { compactAge } from '@app/features/agents-view/core/format-age';
 import { createClock } from '@app/features/daily-brief/primitives/clock';
+import { connectionName } from '@app/features/work-connections/components/connection-identity';
 import type {
   WorkItem,
   WorkSourceId,
@@ -8,6 +9,7 @@ import { useOpenConnect } from '@app/features/work-connections/use-open-connect'
 import { useWorkConnections } from '@app/features/work-connections/use-work-connections';
 import { useWorkOverview } from '@app/features/work-connections/use-work-overview';
 import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
+import { openExternalUrl } from '@core/util/url';
 import { Button } from '@ui';
 import { createMemo, For, Show } from 'solid-js';
 import { match } from 'ts-pattern';
@@ -15,7 +17,6 @@ import { HomeWidgetFrame, HomeWidgetList } from './bento/HomeWidgetFrame';
 import type { HomeListState } from './bento/types';
 import { WorkConnections } from './components/WorkConnections';
 import { type WorkCard, WorkStages } from './components/WorkStages';
-import { CONNECTION_NAME } from './components/work-marks';
 import { useHomeSurface, useWidgetState } from './context/home-surface-context';
 import {
   type PullRequestNote,
@@ -37,7 +38,7 @@ const SOURCES = [
 
 const SOURCE_FAILED = {
   sessions: 'home.factoryAgentsFailed',
-  pullRequests: 'home.factoryGithubFailed',
+  pullRequests: 'home.factoryRequestsFailed',
 } as const satisfies Record<(typeof SOURCES)[number], TranslationKey>;
 
 const PR_NOTE: Record<
@@ -74,7 +75,7 @@ function toCard(item: WorkItem, now: Date): WorkCard {
         age,
         source:
           session.agentName ||
-          (session.connectionId && CONNECTION_NAME[session.connectionId]) ||
+          (session.connectionId && connectionName(session.connectionId)) ||
           t('home.badgeAgent'),
         note:
           session.standing === 'failed'
@@ -143,7 +144,7 @@ export function WorkFactoryWidget() {
     const source = stage === 'checking' ? 'pullRequests' : 'sessions';
     return match(work.sources[source].status())
       .with('ready', () => t(NOTHING[stage]))
-      .with('off', () => t('home.factoryGithubOff'))
+      .with('off', () => t('home.factoryHostOff'))
       .with('error', () => t('home.factoryNotLoaded'))
       .with('loading', () => undefined)
       .exhaustive();
@@ -151,6 +152,11 @@ export function WorkFactoryWidget() {
   const waiting: HomeListState = { status: 'loading', items: [] };
   const open = (item: WorkItem) => {
     surface.count(ID, 'open_item');
+    // Rox keeps its own copy of GitHub's pull requests only.
+    if (item.connectionId === 'gitlab' && item.kind !== 'session') {
+      openExternalUrl(item.url);
+      return;
+    }
     navigation.openContent({
       type: item.kind === 'session' ? 'agent' : 'pr',
       id: item.id,
@@ -170,10 +176,7 @@ export function WorkFactoryWidget() {
       ]}
     >
       <div class="px-2 pb-1 mercury:pt-3">
-        <WorkConnections
-          connections={connections()}
-          onOpen={(id) => openConnect(id)}
-        />
+        <WorkConnections connections={connections()} onOpen={openConnect} />
         <For each={failed()}>
           {(id) => (
             <div role="alert" class="flex flex-wrap items-center gap-2 pb-3">
@@ -212,11 +215,6 @@ export function WorkFactoryWidget() {
               </Show>
             )}
             onOpen={open}
-            onOpenAll={(stage) =>
-              navigation.openSection(
-                stage === 'checking' ? 'reviews' : 'agents'
-              )
-            }
           />
         </Show>
       </div>

@@ -110,9 +110,8 @@ export function shownConnections(connections: readonly WorkConnection[]): {
       ({ state }) => state !== 'unknown' && state !== 'not_connected'
     ),
     offered: connections.filter(
-      ({ id, state, reason }) =>
+      ({ id, state }) =>
         state === 'not_connected' &&
-        reason !== 'not_available' &&
         // Claude Code and Codex lead to the same screen and say more.
         id !== 'other-agents'
     ),

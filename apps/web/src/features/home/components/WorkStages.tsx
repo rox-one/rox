@@ -3,10 +3,9 @@ import { t } from '@app/lib/i18n';
 import GitBranchIcon from '@icon/system/regular/git-branch.svg';
 import { Key } from '@solid-primitives/keyed';
 import { Button, cn, Skeleton } from '@ui';
-import { For, type JSX, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { createSignal, For, type JSX, Show } from 'solid-js';
 import { WORK_STAGES, type WorkStage } from '../core/work-stages';
-import { markOf } from './work-marks';
+import { WorkMark } from './WorkMark';
 
 /** Cards of a stage on screen; the number beside its name counts them all. */
 const STAGE_CARDS = 4;
@@ -54,11 +53,7 @@ function Card(props: {
         class="flex w-full min-w-0 flex-col gap-1.5 rounded-xl p-3 text-left outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-edge-focus"
       >
         <span class="flex w-full min-w-0 items-center gap-2 text-xs text-ink-muted">
-          <Dynamic
-            component={markOf(props.card.item)}
-            class="size-4 shrink-0 text-ink"
-            aria-hidden="true"
-          />
+          <WorkMark connectionId={props.card.item.connectionId} />
           <span class="min-w-0 flex-1 truncate">{props.card.source}</span>
           <Show when={props.card.age}>
             <span class="shrink-0 tabular-nums">{props.card.age}</span>
@@ -98,7 +93,6 @@ export function WorkStages(props: {
   more: (stage: WorkStage) => boolean;
   below: (item: WorkItem) => JSX.Element;
   onOpen: (item: WorkItem) => void;
-  onOpenAll: (stage: WorkStage) => void;
 }) {
   return (
     <div class="@container/stages">
@@ -107,6 +101,7 @@ export function WorkStages(props: {
           {(stage) => {
             const cards = () => props.stages[stage];
             const hidden = () => cards().length - STAGE_CARDS;
+            const [all, setAll] = createSignal(false);
             return (
               <section aria-label={props.titles[stage]} class="min-w-0">
                 <h3 class="flex items-center gap-2 pb-2 text-sm text-ink">
@@ -148,7 +143,7 @@ export function WorkStages(props: {
                 >
                   <ul class="flex flex-col gap-2">
                     <Key
-                      each={cards().slice(0, STAGE_CARDS)}
+                      each={all() ? cards() : cards().slice(0, STAGE_CARDS)}
                       by={({ item }) => item.id}
                     >
                       {(card) => (
@@ -166,9 +161,12 @@ export function WorkStages(props: {
                       variant="ghost"
                       size="xs"
                       class="mt-1"
-                      onClick={() => props.onOpenAll(stage)}
+                      aria-expanded={all()}
+                      onClick={() => setAll(!all())}
                     >
-                      {t('home.dayMore', { count: hidden() })}
+                      {all()
+                        ? t('home.factoryLess')
+                        : t('home.dayMore', { count: hidden() })}
                     </Button>
                   </Show>
                 </Show>
