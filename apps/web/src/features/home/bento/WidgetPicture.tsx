@@ -65,6 +65,18 @@ function Plates(props: { heights: readonly string[] }) {
 
 const draw = (picture: HomeWidgetPicture): JSX.Element =>
   match(picture)
+    .with('bars', () => (
+      <span class="flex h-14 items-end gap-2">
+        <For each={['h-2/5', 'h-3/5', 'h-1/2', 'h-4/5', 'h-3/5', 'h-full']}>
+          {(height, index) => (
+            <Ink
+              class={cn('flex-1 rounded-t-sm', height)}
+              strong={index() === 5}
+            />
+          )}
+        </For>
+      </span>
+    ))
     .with('rows', () => <Lines mark="rounded-sm" strong />)
     .with('checks', () => <Lines mark="rounded-sm" strong />)
     .with('faces', () => <Lines mark="rounded-full" strong />)

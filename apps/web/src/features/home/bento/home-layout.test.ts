@@ -175,3 +175,13 @@ it('takes an untouched copy of the former start for nobody’s choice', () => {
   expect(layoutOnlyInThisBrowser()).toBeDefined();
   localStorage.clear();
 });
+
+it('keeps a chart on a Home through the server, and forgets one taken off', () => {
+  const chart = 'chart-week-01a2f000-0000-7000-8000-000000000950';
+  const added = addWidgetToList(createDefaultHomeLayout().widgets, chart);
+  expect(shownIds(fromLayout({ widgets: toPlacements(added) }))).toContain(
+    chart
+  );
+  const off = added.map((w) => (w.id === chart ? { ...w, enabled: false } : w));
+  expect(toPlacements(off).map(({ id }) => id)).not.toContain(chart);
+});

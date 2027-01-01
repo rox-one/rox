@@ -27,8 +27,11 @@ export type HomeWidgetId =
 /** A panel of a plugin, put on Home as a widget. */
 export type PluginWidgetId = `ext-${string}`;
 
+/** A chart of a database, which its id describes in full. */
+export type ChartWidgetId = `chart-${string}`;
+
 /** Whatever can have a place on Home. */
-export type HomeWidgetKey = HomeWidgetId | PluginWidgetId;
+export type HomeWidgetKey = HomeWidgetId | PluginWidgetId | ChartWidgetId;
 
 export type HomeWidgetSpan = '1/3' | '1/2' | '2/3' | 'full';
 

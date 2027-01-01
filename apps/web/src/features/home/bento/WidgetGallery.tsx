@@ -1,4 +1,5 @@
 import { type TranslationKey, t } from '@app/lib/i18n';
+import ChartIcon from '@icon/system/regular/chart-bar.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
@@ -14,6 +15,7 @@ import {
   Show,
 } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { NEW_CHART } from './chart-widget';
 import {
   HOME_WIDGET_CATALOG,
   type HomeWidgetColor,
@@ -57,6 +59,18 @@ const pluginItem = (plugin: HomePlugin): GalleryItem => ({
   color: 'cyan',
   picture: 'page',
   groups: ['plugins'],
+});
+
+/** Each press makes one more chart, so it is never on Home already. */
+const chartItem = (): GalleryItem => ({
+  id: NEW_CHART,
+  title: t('home.chartTitle'),
+  source: t('home.chartSource'),
+  about: t('home.chartHelp'),
+  icon: ChartIcon,
+  color: 'blue',
+  picture: 'bars',
+  groups: ['work'],
 });
 
 const appItems = (): GalleryItem[] =>
@@ -119,6 +133,8 @@ function GalleryCard(props: {
 export function WidgetGallery(props: {
   shown: readonly HomeWidgetKey[];
   plugins: readonly HomePlugin[];
+  /** Whether charts of databases can be made. */
+  charts: boolean;
   onAdd: (id: HomeWidgetKey) => void;
   onHide: (id: HomeWidgetKey) => void;
   /** A widget is being dragged out of the gallery; `undefined` once it isn't. */
@@ -129,6 +145,7 @@ export function WidgetGallery(props: {
   const [query, setQuery] = createSignal('');
   const [group, setGroup] = createSignal<GalleryGroup | 'all'>('all');
   const items = createMemo(() => [
+    ...(props.charts ? [chartItem()] : []),
     ...appItems(),
     ...props.plugins.map(pluginItem),
   ]);

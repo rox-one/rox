@@ -940,3 +940,98 @@ test('an arranged Home drops the steps from its arrangement', async ({
     server.layouts.at(-1)?.widgets.filter(({ enabled }) => enabled)
   ).toEqual([{ id: 'day-hero', enabled: true, span: 'full' }]);
 });
+
+const chartForm = (page: Page) =>
+  page.getByRole('dialog', { name: 'График из базы' });
+
+async function pickIn(form: Locator, field: string, option: string) {
+  await form.getByRole('button', { name: field }).click();
+  await form.page().getByRole('option', { name: option, exact: true }).click();
+}
+
+async function newChart(page: Page) {
+  await page.getByRole('button', { name: 'Настроить', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Показать на Главной: График из базы' })
+    .click();
+}
+
+test('a chart of a database is made, saved and drawn again after a reload', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  const server = await openHome(page, {
+    shown: ['day-hero'],
+    orders: [
+      { paid: at(9), amount: 1200, source: 'Сайт' },
+      { paid: at(10, 4), amount: 300, source: 'Почта' },
+      { paid: at(10, 5), amount: 200, source: 'Сайт' },
+      // Before the twelve weeks a chart by weeks shows.
+      { paid: '2025-06-01T09:00:00Z', amount: 5000 },
+    ],
+  });
+  await newChart(page);
+  const form = chartForm(page);
+  await expect(form.getByRole('heading')).toHaveCount(1);
+  await expect(form.getByText('11 янв.: 1', { exact: true })).toBeAttached();
+  await pickIn(form, 'Что считать', 'Сумма: Выручка');
+  await expect(
+    form.getByText('11 янв.: 1 200', { exact: true })
+  ).toBeAttached();
+  await form.getByRole('textbox').fill('Выручка "за" неделю');
+  await form.getByRole('button', { name: 'Добавить на Главную' }).click();
+  await expect(form).toBeHidden();
+  await page.getByRole('button', { name: 'Готово', exact: true }).click();
+
+  const made = page.getByRole('region', { name: 'Выручка "за" неделю' });
+  await expect(made.getByText('1 700', { exact: true })).toBeVisible();
+  const [question] = server.questions;
+  expect(
+    server.layouts.at(-1)?.widgets.filter(({ enabled }) => enabled)
+  ).toContainEqual({
+    id: `chart-week-${question?.id}`,
+    enabled: true,
+    span: '1/2',
+  });
+  await page.reload();
+  await expect(made.getByText('1 700', { exact: true })).toBeVisible();
+  await expect(made.getByText('4 янв.: 500', { exact: true })).toBeAttached();
+  await made.getByRole('button', { name: 'Открыть базу' }).click();
+  await expect(page.getByTestId('opened')).toHaveText(/^database:/);
+  expect(server.errors).toEqual([]);
+});
+
+test('a chart by a choice adds up what each choice holds', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  const server = await openHome(page, {
+    shown: ['day-hero'],
+    orders: [
+      { paid: at(9), amount: 1200, source: 'Сайт' },
+      { paid: at(10), amount: 200, source: 'Сайт' },
+      { paid: at(11), amount: 300 },
+    ],
+  });
+  await newChart(page);
+  const form = chartForm(page);
+  await pickIn(form, 'По чему разбить', 'Откуда');
+  await expect(form.getByText('Сайт: 2', { exact: true })).toBeAttached();
+  await expect(form.getByText('Не указано: 1', { exact: true })).toBeAttached();
+  await expect(form.getByRole('button', { name: 'Один столбик' })).toHaveCount(
+    0
+  );
+  await form.getByRole('button', { name: 'Отмена' }).click();
+  await expect(form).toBeHidden();
+  expect(server.questions).toEqual([]);
+});
+
+test('a person without databases is told where to make one', async ({
+  page,
+}) => {
+  await openHome(page, { shown: ['day-hero'] });
+  await newChart(page);
+  await expect(chartForm(page).getByRole('status')).toContainText(
+    'У вас пока нет баз'
+  );
+  await chartForm(page).getByRole('button', { name: 'Закрыть' }).click();
+  await expect(chartForm(page)).toBeHidden();
+});
