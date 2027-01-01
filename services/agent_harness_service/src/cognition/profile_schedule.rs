@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use agent_loop::structured_output::{CompletionThinking, DynamicSchema};
+use agent_loop::structured_output::DynamicSchema;
 use ai_usage_core::{AiFeature, UsageContext, UsageRecorder};
 use chrono::{DateTime, Utc};
 use email_service_rpc::RecentMail;
@@ -25,8 +25,9 @@ use super::memory_schedule::paused;
 #[cfg(test)]
 mod test;
 
-/// Cheap and quick: one call a day for each person.
-const MODEL: &str = "anthropic/claude-haiku-5-5";
+/// Served by the provider of private calls, and cheap: one call a day for each
+/// person.
+const MODEL: &str = "groq/openai/gpt-oss-120b";
 /// The most sent messages one read takes, each with its text.
 const MAX_SENT: u16 = 100;
 /// How much of each message is read.
@@ -172,7 +173,9 @@ fn sent_trace(
 #[error("the model did not read the profile")]
 struct ModelCallFailed;
 
-/// The model router, metered as the person's memory.
+/// The provider that may not train on what it is sent, metered as the person's
+/// memory. No other model stands in for it: without it the read fails, and the
+/// schedule tries again later.
 struct RouterProfileReader {
     recorder: Arc<dyn UsageRecorder>,
 }
@@ -187,7 +190,7 @@ impl ProfileReader for RouterProfileReader {
         input: String,
         schema: serde_json::Value,
     ) -> Result<serde_json::Value, Self::Err> {
-        let read = agent_loop::structured_output::dynamic_structured_completion_thinking(
+        let read = agent_loop::structured_output::private_structured_completion(
             MODEL,
             &system,
             vec![agent_loop::Message::user(input)],
@@ -196,7 +199,6 @@ impl ProfileReader for RouterProfileReader {
                 name: "profile_reading".to_owned(),
                 description: None,
             },
-            CompletionThinking::Low,
             self.recorder.as_ref(),
             UsageContext::new(AiFeature::Memory, user_id.clone()),
         );

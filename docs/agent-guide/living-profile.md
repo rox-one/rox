@@ -13,7 +13,11 @@ chat messages are off. The first facts come within about five minutes of
 **Start** if `agent_harness_service` runs and the person did something in the
 last 30 days; the page asks the server every 30 seconds until then. Later reads
 happen once a night, at 4 in the morning in the person's time zone. Each read
-that finds something new is one paid model call.
+that finds something new is one paid model call. It goes straight to Groq, whose
+terms forbid training on requests, and never through the Rox gateway: this needs
+`GROQ_API_KEY`, with `GROQ_API_BASE` unset or Groq's own address. Without an
+answer from there the read is skipped and tried again after 30 minutes, 2 hours,
+8 hours, then the next night; no other model stands in.
 
 | Address | Shows |
 | --- | --- |

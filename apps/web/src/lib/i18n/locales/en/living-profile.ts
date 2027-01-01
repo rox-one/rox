@@ -22,7 +22,7 @@ export default {
   startRuleOwn:
     'It reads only what you did or wrote yourself, once a night. Nothing is concluded about other people.',
   startRuleAi:
-    'To draw conclusions, short excerpts from the sources you chose are sent to the AI model Rox works with.',
+    'To draw conclusions, short excerpts from the sources you chose are sent to an outside AI provider whose terms forbid training models on them.',
   startRuleNever:
     'Health, money, family, views and passwords are off limits. If something slips in, delete it and it will not return.',
   startRuleDelete:
