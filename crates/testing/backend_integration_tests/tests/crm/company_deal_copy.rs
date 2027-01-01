@@ -2217,7 +2217,11 @@ async fn renamed_mapped_stage_copies_new_label_without_showing_on_company(pool: 
 
 #[sqlx::test(migrations = false)]
 async fn concurrent_entry_changes_do_not_count_as_company_coverage(pool: PgPool) {
+    let options = pool.connect_options();
     for change in ["reference", "trash", "unshare"] {
+        // `fixture` makes the schema's types again, and a connection keeps the
+        // ids of the types it has used, so each round takes new connections.
+        let pool = PgPool::connect_with((*options).clone()).await.unwrap();
         let team = fixture(&pool, DEAL_COPY).await;
         let original = company(&pool, team, false).await;
         owner(&pool, original, OWNER).await;

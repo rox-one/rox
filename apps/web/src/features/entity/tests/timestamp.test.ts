@@ -155,12 +155,16 @@ describe('formatRelativeTimestamp', () => {
 
   describe('same year older dates', () => {
     it('formats dates in same year as "MMM d"', () => {
-      // Create a date 30 days ago in current year
-      const date = applyDurationToDate(new Date(), { value: -30, unit: 'd' });
+      vi.useFakeTimers();
+      try {
+        // In January a date 30 days ago is in the previous year.
+        vi.setSystemTime(new Date(2026, 6, 11, 18, 0, 0));
+        const date = applyDurationToDate(new Date(), { value: -30, unit: 'd' });
 
-      const result = formatRelativeTimestamp(date);
-      // Should be format like "Jan 15"
-      expect(result).toMatch(/^[A-Z][a-z]{2}\s\d{1,2}$/);
+        expect(formatRelativeTimestamp(date)).toBe('Jun 11');
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

@@ -843,6 +843,9 @@ impl AgentMailboxRepository for PgAgentMailboxRepository {
         .await?;
         if mailbox.revoked_at.is_some() {
             tracing::Span::current().record("outcome", "revoked");
+            // A dropped transaction rolls back later, and the index walk
+            // skips a row that is still locked.
+            transaction.rollback().await?;
             return Ok(SendReservation::Revoked);
         }
 
@@ -941,6 +944,8 @@ impl AgentMailboxRepository for PgAgentMailboxRepository {
         }
         if locked.revoked_at.is_some() {
             tracing::Span::current().record("outcome", "revoked");
+            // As in `reserve_send`: free the row for the index walk now.
+            transaction.rollback().await?;
             return Ok(QueueSend::Revoked);
         }
 

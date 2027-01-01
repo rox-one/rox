@@ -1,5 +1,13 @@
 import { setInterfaceLanguage } from '@app/lib/i18n';
-import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { DatabaseViewColumn } from './database-view';
 import {
   timelineBarColor,
@@ -89,6 +97,13 @@ const launch = {
 };
 
 describe('a bar’s times', () => {
+  // A day outside the current year shows its year.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 11, 18, 0, 0));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('shows the hours within one day, the days and hours across days, and nothing all day', () => {
     expect(
       timelineBarTime(

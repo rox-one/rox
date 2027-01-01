@@ -66,9 +66,11 @@ it('leaves web-hosted/ out of every native bundle', () => {
     const body = justfile.split(`\n${recipe}:`)[1]?.split('\n\n')[0];
     expect(body, recipe).toContain('rm -rf dist/web-hosted');
   }
-  expect(justfile).toMatch(/zip -qr "\$TARGET" \. -x [^\n]*'web-hosted\/\*'/);
-  expect(read('../../infra/stacks/web-app/index.ts')).toContain(
-    'rm -rf ${shellQuote(`${appArchiveOutputPath}/web-hosted`)}'
+  expect(justfile).toMatch(
+    /\ndist-archive: build-prod\n[\s\S]*?bash scripts\/sign-bundle-archive\.sh dist\n/
+  );
+  expect(read('scripts/sign-bundle-archive.sh')).toContain(
+    'rm -rf "$archive_root/web-hosted"'
   );
   expect(read('../../nix/tauri-desktop.nix')).toContain(
     'rm -rf "$out/web-hosted"'

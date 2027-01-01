@@ -464,6 +464,9 @@ printf '%s\n' "$FIXTURE_DOPPLER_JSON"
         let output = Command::new("bash")
             .arg(wrapper)
             .args(["prod", "--yes", "--json"])
+            // CI's dev shell sets `BASH_ENV`, which would put the real cargo
+            // back in front of the stub.
+            .env_remove("BASH_ENV")
             .env("PATH", fixture_path)
             .output()
             .unwrap();

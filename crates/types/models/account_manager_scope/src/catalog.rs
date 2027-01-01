@@ -1415,6 +1415,7 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
         "/passwords/agent/teams/{team}/items/{item}/totp/code",
         NEVER,
     ),
+    ("GET", "/passwords/personal-vault", NEVER),
     ("GET", "/passwords/teams", NEVER),
     (
         "GET",
