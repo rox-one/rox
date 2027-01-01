@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT topic FROM person_profile_closed_topic WHERE user_id = $1 ORDER BY topic",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "topic",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "542c692dd676157a50809ddfdac09f8086073a6449a6a0bbe132bc334e558f77"
+}

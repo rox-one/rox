@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE person_profile\n            SET next_read_at = CASE WHEN next_read_at = $3 THEN $4 ELSE next_read_at END,\n                read_lease_until = NULL,\n                failed_reads = LEAST(failed_reads + 1, 100)\n            WHERE user_id = $1 AND read_lease_until = $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4a256f841da07cdda714301a3713bfd806bafadfd3e880fbd48590bf3d9fca3c"
+}

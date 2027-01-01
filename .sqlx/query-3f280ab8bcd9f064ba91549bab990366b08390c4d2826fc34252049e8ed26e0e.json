@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE person_profile_prediction prediction\n            SET outcome = judged.outcome,\n                outcome_text = judged.text,\n                outcome_source = judged.source,\n                checked_at = $6\n            FROM unnest($2::UUID[], $3::TEXT[], $4::TEXT[], $5::TEXT[])\n                AS judged (id, outcome, text, source)\n            WHERE prediction.id = judged.id\n                AND prediction.user_id = $1\n                AND prediction.outcome = 'open'\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3f280ab8bcd9f064ba91549bab990366b08390c4d2826fc34252049e8ed26e0e"
+}

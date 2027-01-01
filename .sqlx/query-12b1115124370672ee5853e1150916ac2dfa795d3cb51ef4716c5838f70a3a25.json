@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                started_at,\n                last_read_at,\n                ARRAY(\n                    SELECT source FROM person_profile_source\n                    WHERE person_profile_source.user_id = person_profile.user_id\n                ) AS \"sources!\"\n            FROM person_profile\n            WHERE user_id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 1,
+        "name": "last_read_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "sources!",
+        "type_info": "TextArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "12b1115124370672ee5853e1150916ac2dfa795d3cb51ef4716c5838f70a3a25"
+}

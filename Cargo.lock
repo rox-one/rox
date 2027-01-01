@@ -1504,6 +1504,8 @@ dependencies = [
  "opentelemetry_sdk",
  "password_events",
  "permissions_types",
+ "person_profile_core",
+ "person_profile_outbound",
  "png",
  "project_core",
  "project_outbound",
@@ -4479,6 +4481,9 @@ dependencies = [
  "passwords_core",
  "passwords_outbound",
  "permissions_types",
+ "person_profile_core",
+ "person_profile_inbound",
+ "person_profile_outbound",
  "rand 0.10.4",
  "rate_limit_core",
  "redis",
@@ -23188,6 +23193,59 @@ dependencies = [
  "thiserror 2.0.18",
  "tokio",
  "utoipa",
+ "uuid",
+ "workspace-hack",
+]
+
+[[package]]
+name = "person_profile_core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "rootcause",
+ "rox_user_id",
+ "secret_masking",
+ "serde",
+ "serde_json",
+ "strum 0.27.2",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "uuid",
+ "workspace-hack",
+]
+
+[[package]]
+name = "person_profile_inbound"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "model_error_response",
+ "person_profile_core",
+ "rox_authorization_core",
+ "rox_authorization_inbound",
+ "serde",
+ "thiserror 2.0.18",
+ "tracing",
+ "utoipa",
+ "uuid",
+ "workspace-hack",
+]
+
+[[package]]
+name = "person_profile_outbound"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "person_profile_core",
+ "rootcause",
+ "rox_db_migrator",
+ "rox_user_id",
+ "sqlx",
+ "tokio",
+ "tracing",
  "uuid",
  "workspace-hack",
 ]

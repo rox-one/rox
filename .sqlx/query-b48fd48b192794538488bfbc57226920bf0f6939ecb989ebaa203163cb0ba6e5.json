@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM person_profile_evidence evidence\n        USING person_profile_fact fact\n        WHERE fact.user_id = $1\n            AND evidence.fact_id = fact.id\n            AND evidence.source <> 'person'\n            AND evidence.source <> ALL($2)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b48fd48b192794538488bfbc57226920bf0f6939ecb989ebaa203163cb0ba6e5"
+}

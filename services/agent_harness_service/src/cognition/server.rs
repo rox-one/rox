@@ -121,6 +121,8 @@ pub struct CognitionDeps<'a> {
     pub schedule_tool_context: agent_tools::RoutineToolContext,
     /// Internal mTLS authentication RPC client.
     pub auth_rpc_client: authentication_service_rpc::client::AuthRpcClient,
+    /// Internal mTLS mail RPC client.
+    pub email_rpc_client: email_service_rpc::client::EmailRpcClient,
     /// Internal mTLS document storage search RPC client.
     pub search_service_client: Arc<dyn DynSearch>,
     /// Tells the people who can see a CRM record that the cognition routes'
@@ -138,6 +140,7 @@ pub async fn build(config: Config, deps: CognitionDeps<'_>) -> anyhow::Result<Co
         coding_agent_tool_context,
         schedule_tool_context,
         auth_rpc_client,
+        email_rpc_client,
         search_service_client,
         crm_record_changes,
     } = deps;
@@ -1134,6 +1137,14 @@ pub async fn build(config: Config, deps: CognitionDeps<'_>) -> anyhow::Result<Co
     .with_connected_hook(integration_analytics.hook(IntegrationChange::Connected));
 
     let cancellation = tokio_util::sync::CancellationToken::new();
+    super::profile_schedule::start(
+        db.clone(),
+        email_rpc_client,
+        tool_service_context.recorder.clone(),
+        feature_flags.clone(),
+        &event_broker_tracker,
+        cancellation.clone(),
+    )?;
     if !matches!(config.environment, Environment::Local) {
         // Without a PostHog key there is no kill switch, and refresh runs.
         super::memory_schedule::start(

@@ -111,6 +111,18 @@ export const authExcluded = [
   'getDailyBrief',
   'postDailyBriefShown',
   'putDailyBrief',
+  // What the app has learned about a person, for that person only.
+  'deleteLivingProfile',
+  'deleteLivingProfileFact',
+  'deleteLivingProfileForgotten',
+  'getLivingProfile',
+  'getLivingProfileFact',
+  'getLivingProfileFacts',
+  'postLivingProfileFact',
+  'putLivingProfile',
+  'putLivingProfileFact',
+  'putLivingProfilePrediction',
+  'putLivingProfileTopic',
   'getGithubPullRequestMergeability',
   // A live issue search with the person's own GitHub account, for Reviews.
   'searchGithubIssues',

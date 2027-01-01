@@ -309,6 +309,8 @@ integrations_core = {workspace = true, default-features = false}
 integrations_inbound = {workspace = true, default-features = false}
 integration_catalog = { workspace = true }
 memory_core = {workspace = true, default-features = false}
+person_profile_core = { workspace = true }
+person_profile_outbound = { workspace = true, features = ["postgres"] }
 memory_inbound = {workspace = true, default-features = false}
 memory_outbound = {workspace = true, default-features = false}
 message_translation_core = { workspace = true }

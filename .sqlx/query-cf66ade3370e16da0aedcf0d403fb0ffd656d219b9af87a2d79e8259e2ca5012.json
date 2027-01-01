@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT document.name AS \"name!\", entry.minutes, entry.created_at\n        FROM time_entry entry\n        JOIN \"Document\" document ON document.id = entry.task_id\n        WHERE entry.user_id = $1\n            AND entry.entry_date >= ($2::TIMESTAMPTZ)::DATE - 7\n            AND entry.created_at >= $2\n            AND entry.created_at < $3\n            AND document.\"deletedAt\" IS NULL\n        ORDER BY entry.entry_date DESC, entry.id DESC\n        LIMIT $4\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "minutes",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "cf66ade3370e16da0aedcf0d403fb0ffd656d219b9af87a2d79e8259e2ca5012"
+}

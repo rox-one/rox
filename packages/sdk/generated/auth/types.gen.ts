@@ -2471,6 +2471,477 @@ export type Language = 'en' | 'de' | 'fr' | 'es' | 'it' | 'nl' | 'pt-PT' | 'sv' 
  */
 export type LinkShare = 'PUBLIC' | 'TEAM';
 
+/**
+ * How many predictions came true.
+ */
+export type LivingProfileAccuracy = {
+    /**
+     * Predictions that were judged.
+     */
+    checked: number;
+    /**
+     * Predictions that came true.
+     */
+    hits: number;
+};
+
+/**
+ * One of the twelve areas of a profile.
+ */
+export type LivingProfileArea = 'work' | 'goals' | 'projects' | 'people' | 'rhythm' | 'voice' | 'decisions' | 'rules' | 'skills' | 'tools' | 'promises' | 'interests';
+
+/**
+ * A number of facts in an area.
+ */
+export type LivingProfileAreaCount = {
+    /**
+     * The area.
+     */
+    area: LivingProfileArea;
+    /**
+     * Facts.
+     */
+    facts: number;
+};
+
+/**
+ * Progress in one area.
+ */
+export type LivingProfileAreaProgress = {
+    /**
+     * Predictions of the last 30 days.
+     */
+    accuracy: LivingProfileAccuracy;
+    /**
+     * The area.
+     */
+    area: LivingProfileArea;
+    /**
+     * The average confidence of its facts, from 0 to 100.
+     */
+    confidence: number;
+    /**
+     * Facts the person agreed with.
+     */
+    confirmed: number;
+    /**
+     * Facts known.
+     */
+    facts: number;
+    /**
+     * Topics nothing is known about, most useful first. Closed ones are left
+     * out.
+     */
+    gaps: Array<LivingProfileTopic>;
+};
+
+/**
+ * How a fact changed.
+ */
+export type LivingProfileChange = 'noticed' | 'strengthened' | 'weakened' | 'refined' | 'confirmed' | 'corrected' | 'told';
+
+/**
+ * Whether the person rewrites the fact they agree with.
+ */
+export type LivingProfileConfirmFactRequest = {
+    /**
+     * The corrected fact; leave it out to agree with it as it is.
+     */
+    text?: string | null;
+};
+
+/**
+ * What a fact rests on.
+ */
+export type LivingProfileEvidence = {
+    /**
+     * When.
+     */
+    observedAt: string;
+    /**
+     * Where it was seen.
+     */
+    source: LivingProfileSource;
+    /**
+     * What the person did or said, in short.
+     */
+    text: string;
+};
+
+/**
+ * Why a prediction was wrong.
+ */
+export type LivingProfileExplainPredictionRequest = {
+    /**
+     * The reason.
+     */
+    explanation: LivingProfileExplanation;
+};
+
+/**
+ * What the person says about a wrong prediction.
+ */
+export type LivingProfileExplanation = 'exception' | 'changed';
+
+/**
+ * One thing known about the person.
+ */
+export type LivingProfileFact = {
+    /**
+     * The area its topic is in.
+     */
+    area: LivingProfileArea;
+    /**
+     * How sure the app is, from 0 to 100. A guess nothing supports fades.
+     */
+    confidence: number;
+    /**
+     * The fact.
+     */
+    id: string;
+    /**
+     * When it was first noticed.
+     */
+    noticedAt: string;
+    /**
+     * Where its evidence comes from.
+     */
+    sources: Array<LivingProfileSource>;
+    /**
+     * Whether the person agreed with it.
+     */
+    status: LivingProfileFactStatus;
+    /**
+     * The last time something supported it.
+     */
+    supportedAt: string;
+    /**
+     * What is known, one sentence addressed to the person.
+     */
+    text: string;
+    /**
+     * Its topic.
+     */
+    topic: LivingProfileTopic;
+};
+
+/**
+ * Everything about one fact.
+ */
+export type LivingProfileFactDetail = {
+    /**
+     * What it rests on, newest first.
+     */
+    evidence: Array<LivingProfileEvidence>;
+    /**
+     * The fact.
+     */
+    fact: LivingProfileFact;
+    /**
+     * How it changed, newest first.
+     */
+    history: Array<LivingProfileHistoryEntry>;
+    /**
+     * What was expected because of it, newest first.
+     */
+    predictions: Array<LivingProfilePrediction>;
+};
+
+/**
+ * Whether the person has agreed with a fact.
+ */
+export type LivingProfileFactStatus = 'guess' | 'confirmed';
+
+/**
+ * The facts of a profile and what it must leave alone.
+ */
+export type LivingProfileFacts = {
+    /**
+     * Topics the app neither asks nor learns about.
+     */
+    closedTopics: Array<LivingProfileTopic>;
+    /**
+     * What is known, by topic.
+     */
+    facts: Array<LivingProfileFact>;
+    /**
+     * What the person told the app to forget.
+     */
+    forgotten: Array<LivingProfileForgottenFact>;
+};
+
+/**
+ * A fact the person told the app to forget. Its text is kept only so that the
+ * app does not conclude it again.
+ */
+export type LivingProfileForgottenFact = {
+    /**
+     * The fact.
+     */
+    id: string;
+    /**
+     * What was known.
+     */
+    text: string;
+    /**
+     * Its topic.
+     */
+    topic: LivingProfileTopic;
+};
+
+/**
+ * One change of a fact.
+ */
+export type LivingProfileHistoryEntry = {
+    /**
+     * What changed.
+     */
+    change: LivingProfileChange;
+    /**
+     * When.
+     */
+    changedAt: string;
+    /**
+     * How sure the app was after it.
+     */
+    confidence: number;
+};
+
+/**
+ * How much the app understands. Each level opens something for the person.
+ */
+export type LivingProfileLevel = 'acquaintance' | 'habits' | 'connections' | 'foresight' | 'trust';
+
+/**
+ * Whether the person did what was expected.
+ */
+export type LivingProfileOutcome = 'open' | 'hit' | 'miss' | 'unclear';
+
+/**
+ * The whole profile at a glance.
+ */
+export type LivingProfileOverview = {
+    /**
+     * Predictions of the last 30 days.
+     */
+    accuracy: LivingProfileAccuracy;
+    /**
+     * All twelve areas, in their fixed order.
+     */
+    areas: Array<LivingProfileAreaProgress>;
+    /**
+     * Facts known.
+     */
+    facts: number;
+    /**
+     * How the profile grew, oldest first.
+     */
+    growth: Array<LivingProfileWeekCount>;
+    /**
+     * The latest predictions, newest first.
+     */
+    predictions: Array<LivingProfilePrediction>;
+    /**
+     * What the person allows.
+     */
+    settings: LivingProfileSettings;
+    /**
+     * Every source, in its fixed order.
+     */
+    sources: Array<LivingProfileSourceProgress>;
+    /**
+     * How much the app understands.
+     */
+    understanding: LivingProfileUnderstanding;
+};
+
+/**
+ * Something the app expects the person to do, because of a fact.
+ */
+export type LivingProfilePrediction = {
+    /**
+     * The area of that topic.
+     */
+    area: LivingProfileArea;
+    /**
+     * When it was judged.
+     */
+    checkedAt?: string | null;
+    /**
+     * When it can be judged.
+     */
+    dueAt: string;
+    explanation?: null | LivingProfileExplanation;
+    /**
+     * The fact it rests on.
+     */
+    factId: string;
+    /**
+     * The prediction.
+     */
+    id: string;
+    /**
+     * When it was made.
+     */
+    madeAt: string;
+    /**
+     * Whether it came true.
+     */
+    outcome: LivingProfileOutcome;
+    /**
+     * What the person did instead or as expected, in short.
+     */
+    outcomeText?: string | null;
+    /**
+     * The sources of that fact.
+     */
+    sources: Array<LivingProfileSource>;
+    /**
+     * What is expected.
+     */
+    text: string;
+    /**
+     * The topic of that fact.
+     */
+    topic: LivingProfileTopic;
+};
+
+/**
+ * What the person allows, and how far the app has read.
+ */
+export type LivingProfileSettings = {
+    /**
+     * The last time the app read them. Empty until the first read.
+     */
+    lastReadAt?: string | null;
+    /**
+     * The parts of the app the profile learns from.
+     */
+    sources: Array<LivingProfileSource>;
+    /**
+     * When the person switched the profile on.
+     */
+    startedAt: string;
+};
+
+/**
+ * A part of the app or a connected service a profile learns from.
+ */
+export type LivingProfileSource = 'tasks' | 'calendar' | 'documents' | 'agents' | 'github' | 'chats' | 'mail' | 'person';
+
+/**
+ * What one source gave.
+ */
+export type LivingProfileSourceProgress = {
+    /**
+     * Predictions of the last 30 days that rest on it.
+     */
+    accuracy: LivingProfileAccuracy;
+    /**
+     * Facts it supports, by area. Areas without facts are left out.
+     */
+    areas: Array<LivingProfileAreaCount>;
+    /**
+     * Whether the profile learns from it now.
+     */
+    enabled: boolean;
+    /**
+     * The source.
+     */
+    source: LivingProfileSource;
+};
+
+/**
+ * What a person chooses when switching the profile on.
+ */
+export type LivingProfileStart = {
+    /**
+     * The language to write facts in, as a BCP 47 tag.
+     */
+    language: string;
+    /**
+     * The parts of the app the profile may learn from.
+     */
+    sources: Array<LivingProfileSource>;
+    /**
+     * The person's time zone, as an IANA name.
+     */
+    timeZone: string;
+};
+
+/**
+ * A person's profile, or that it is off.
+ */
+export type LivingProfileState = {
+    profile?: null | LivingProfileOverview;
+};
+
+/**
+ * Something the person says about themselves.
+ */
+export type LivingProfileTellFactRequest = {
+    /**
+     * Names the answer. Sending the same key again changes nothing.
+     */
+    key: string;
+    /**
+     * What they say, at most 280 characters.
+     */
+    text: string;
+    /**
+     * The topic it answers.
+     */
+    topic: LivingProfileTopic;
+};
+
+/**
+ * A question about the person that facts answer, inside one [`Area`].
+ * The stored names never change.
+ */
+export type LivingProfileTopic = 'workRole' | 'workCompany' | 'workResponsibility' | 'workCustomers' | 'goalsQuarter' | 'goalsWeek' | 'goalsYear' | 'goalsAvoid' | 'projectsCurrent' | 'projectsDeadlines' | 'projectsRisks' | 'projectsNext' | 'peopleClosest' | 'peopleSubjects' | 'peopleChannels' | 'peopleReplies' | 'rhythmFocus' | 'rhythmMeetings' | 'rhythmMail' | 'rhythmRest' | 'voiceTone' | 'voiceLength' | 'voiceWords' | 'voiceAudiences' | 'decisionsCriteria' | 'decisionsAdvisers' | 'decisionsSpeed' | 'decisionsSettled' | 'rulesWithoutAsking' | 'rulesAskFirst' | 'rulesNever' | 'rulesAnswers' | 'skillsStrong' | 'skillsGrowing' | 'skillsDelegated' | 'toolsDaily' | 'toolsOccasional' | 'toolsDropped' | 'promisesOwed' | 'promisesAwaited' | 'interestsReading' | 'interestsLearning' | 'interestsFollowing';
+
+/**
+ * Whether the app leaves a topic alone.
+ */
+export type LivingProfileTopicRequest = {
+    /**
+     * True to neither ask nor learn about it.
+     */
+    closed: boolean;
+};
+
+/**
+ * The level, and what is missing to the next one.
+ */
+export type LivingProfileUnderstanding = {
+    /**
+     * More facts needed for the next level.
+     */
+    factsToNext: number;
+    /**
+     * More true predictions needed for the next level.
+     */
+    hitsToNext: number;
+    /**
+     * The level reached.
+     */
+    level: LivingProfileLevel;
+};
+
+/**
+ * Facts known at the end of a week.
+ */
+export type LivingProfileWeekCount = {
+    /**
+     * Facts noticed before it.
+     */
+    facts: number;
+    /**
+     * The end of the week.
+     */
+    until: string;
+};
+
 export type LookupRequest = {
     email: string;
 };
@@ -9376,6 +9847,268 @@ export type GetUserLinkExistsResponses = {
 };
 
 export type GetUserLinkExistsResponse = GetUserLinkExistsResponses[keyof GetUserLinkExistsResponses];
+
+export type DeleteLivingProfileData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/user/living-profile';
+};
+
+export type DeleteLivingProfileErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DeleteLivingProfileError = DeleteLivingProfileErrors[keyof DeleteLivingProfileErrors];
+
+export type DeleteLivingProfileResponses = {
+    204: void;
+};
+
+export type DeleteLivingProfileResponse = DeleteLivingProfileResponses[keyof DeleteLivingProfileResponses];
+
+export type GetLivingProfileData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/user/living-profile';
+};
+
+export type GetLivingProfileErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetLivingProfileError = GetLivingProfileErrors[keyof GetLivingProfileErrors];
+
+export type GetLivingProfileResponses = {
+    200: LivingProfileState;
+};
+
+export type GetLivingProfileResponse = GetLivingProfileResponses[keyof GetLivingProfileResponses];
+
+export type PutLivingProfileData = {
+    body: LivingProfileStart;
+    path?: never;
+    query?: never;
+    url: '/user/living-profile';
+};
+
+export type PutLivingProfileErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PutLivingProfileError = PutLivingProfileErrors[keyof PutLivingProfileErrors];
+
+export type PutLivingProfileResponses = {
+    200: LivingProfileState;
+};
+
+export type PutLivingProfileResponse = PutLivingProfileResponses[keyof PutLivingProfileResponses];
+
+export type GetLivingProfileFactsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/user/living-profile/facts';
+};
+
+export type GetLivingProfileFactsErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetLivingProfileFactsError = GetLivingProfileFactsErrors[keyof GetLivingProfileFactsErrors];
+
+export type GetLivingProfileFactsResponses = {
+    200: LivingProfileFacts;
+};
+
+export type GetLivingProfileFactsResponse = GetLivingProfileFactsResponses[keyof GetLivingProfileFactsResponses];
+
+export type PostLivingProfileFactData = {
+    body: LivingProfileTellFactRequest;
+    path?: never;
+    query?: never;
+    url: '/user/living-profile/facts';
+};
+
+export type PostLivingProfileFactErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PostLivingProfileFactError = PostLivingProfileFactErrors[keyof PostLivingProfileFactErrors];
+
+export type PostLivingProfileFactResponses = {
+    204: void;
+};
+
+export type PostLivingProfileFactResponse = PostLivingProfileFactResponses[keyof PostLivingProfileFactResponses];
+
+export type DeleteLivingProfileFactData = {
+    body?: never;
+    path: {
+        /**
+         * The fact
+         */
+        fact_id: string;
+    };
+    query?: never;
+    url: '/user/living-profile/facts/{fact_id}';
+};
+
+export type DeleteLivingProfileFactErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DeleteLivingProfileFactError = DeleteLivingProfileFactErrors[keyof DeleteLivingProfileFactErrors];
+
+export type DeleteLivingProfileFactResponses = {
+    204: void;
+};
+
+export type DeleteLivingProfileFactResponse = DeleteLivingProfileFactResponses[keyof DeleteLivingProfileFactResponses];
+
+export type GetLivingProfileFactData = {
+    body?: never;
+    path: {
+        /**
+         * The fact
+         */
+        fact_id: string;
+    };
+    query?: never;
+    url: '/user/living-profile/facts/{fact_id}';
+};
+
+export type GetLivingProfileFactErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetLivingProfileFactError = GetLivingProfileFactErrors[keyof GetLivingProfileFactErrors];
+
+export type GetLivingProfileFactResponses = {
+    200: LivingProfileFactDetail;
+};
+
+export type GetLivingProfileFactResponse = GetLivingProfileFactResponses[keyof GetLivingProfileFactResponses];
+
+export type PutLivingProfileFactData = {
+    body: LivingProfileConfirmFactRequest;
+    path: {
+        /**
+         * The fact
+         */
+        fact_id: string;
+    };
+    query?: never;
+    url: '/user/living-profile/facts/{fact_id}';
+};
+
+export type PutLivingProfileFactErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PutLivingProfileFactError = PutLivingProfileFactErrors[keyof PutLivingProfileFactErrors];
+
+export type PutLivingProfileFactResponses = {
+    200: LivingProfileFactDetail;
+};
+
+export type PutLivingProfileFactResponse = PutLivingProfileFactResponses[keyof PutLivingProfileFactResponses];
+
+export type DeleteLivingProfileForgottenData = {
+    body?: never;
+    path: {
+        /**
+         * The forgotten fact
+         */
+        fact_id: string;
+    };
+    query?: never;
+    url: '/user/living-profile/forgotten/{fact_id}';
+};
+
+export type DeleteLivingProfileForgottenErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DeleteLivingProfileForgottenError = DeleteLivingProfileForgottenErrors[keyof DeleteLivingProfileForgottenErrors];
+
+export type DeleteLivingProfileForgottenResponses = {
+    204: void;
+};
+
+export type DeleteLivingProfileForgottenResponse = DeleteLivingProfileForgottenResponses[keyof DeleteLivingProfileForgottenResponses];
+
+export type PutLivingProfilePredictionData = {
+    body: LivingProfileExplainPredictionRequest;
+    path: {
+        /**
+         * The prediction
+         */
+        prediction_id: string;
+    };
+    query?: never;
+    url: '/user/living-profile/predictions/{prediction_id}';
+};
+
+export type PutLivingProfilePredictionErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PutLivingProfilePredictionError = PutLivingProfilePredictionErrors[keyof PutLivingProfilePredictionErrors];
+
+export type PutLivingProfilePredictionResponses = {
+    204: void;
+};
+
+export type PutLivingProfilePredictionResponse = PutLivingProfilePredictionResponses[keyof PutLivingProfilePredictionResponses];
+
+export type PutLivingProfileTopicData = {
+    body: LivingProfileTopicRequest;
+    path: {
+        /**
+         * The topic
+         */
+        topic: LivingProfileTopic;
+    };
+    query?: never;
+    url: '/user/living-profile/topics/{topic}';
+};
+
+export type PutLivingProfileTopicErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PutLivingProfileTopicError = PutLivingProfileTopicErrors[keyof PutLivingProfileTopicErrors];
+
+export type PutLivingProfileTopicResponses = {
+    204: void;
+};
+
+export type PutLivingProfileTopicResponse = PutLivingProfileTopicResponses[keyof PutLivingProfileTopicResponses];
 
 export type DeleteUserData = {
     body?: never;

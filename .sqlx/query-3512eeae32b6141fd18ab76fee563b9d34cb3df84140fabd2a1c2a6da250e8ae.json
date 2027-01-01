@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO person_profile_fact\n                (id, user_id, topic, text, status, confidence, sources, answer_key)\n            VALUES ($1, $2, $3, $4, 'confirmed', 100, ARRAY['person'], $5)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3512eeae32b6141fd18ab76fee563b9d34cb3df84140fabd2a1c2a6da250e8ae"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE person_profile_prediction\n        SET outcome = 'unclear', checked_at = $3\n        WHERE user_id = $1 AND outcome = 'open' AND due_at < $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1821cead386be3cf1122571b70f49fba328ff0b2cb6950cf7a4404dbde896ca4"
+}

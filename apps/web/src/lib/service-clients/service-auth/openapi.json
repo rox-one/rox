@@ -11120,6 +11120,624 @@
         }
       }
     },
+    "/user/living-profile": {
+      "get": {
+        "tags": ["user"],
+        "summary": "The caller's living profile at a glance, or that it is off.",
+        "operationId": "get_living_profile",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivingProfileState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["user"],
+        "summary": "Switch the caller's living profile on, or change what it may learn from.\nWhat was learned only from a source that is left out is deleted.",
+        "operationId": "put_living_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivingProfileStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivingProfileState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["user"],
+        "summary": "Switch the caller's living profile off and delete everything in it.",
+        "operationId": "delete_living_profile",
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/living-profile/facts": {
+      "get": {
+        "tags": ["user"],
+        "summary": "Everything the caller's living profile knows, what it was told to forget,\nand the topics it leaves alone.",
+        "operationId": "get_living_profile_facts",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivingProfileFacts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["user"],
+        "summary": "Store something the caller says about themselves as a confirmed fact.",
+        "operationId": "post_living_profile_fact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivingProfileTellFactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/living-profile/facts/{fact_id}": {
+      "get": {
+        "tags": ["user"],
+        "summary": "One fact with what it rests on, how it changed and what was expected\nbecause of it.",
+        "operationId": "get_living_profile_fact",
+        "parameters": [
+          {
+            "name": "fact_id",
+            "in": "path",
+            "description": "The fact",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivingProfileFactDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["user"],
+        "summary": "Agree with a fact, or rewrite it.",
+        "operationId": "put_living_profile_fact",
+        "parameters": [
+          {
+            "name": "fact_id",
+            "in": "path",
+            "description": "The fact",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivingProfileConfirmFactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivingProfileFactDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["user"],
+        "summary": "Forget a fact. Only its text is kept, so that it is not learned again.",
+        "operationId": "delete_living_profile_fact",
+        "parameters": [
+          {
+            "name": "fact_id",
+            "in": "path",
+            "description": "The fact",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/living-profile/forgotten/{fact_id}": {
+      "delete": {
+        "tags": ["user"],
+        "summary": "Delete the kept text of a forgotten fact. The app may then learn it again.",
+        "operationId": "delete_living_profile_forgotten",
+        "parameters": [
+          {
+            "name": "fact_id",
+            "in": "path",
+            "description": "The forgotten fact",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/living-profile/predictions/{prediction_id}": {
+      "put": {
+        "tags": ["user"],
+        "summary": "Say why a prediction was wrong: an exception, or the fact no longer holds.",
+        "operationId": "put_living_profile_prediction",
+        "parameters": [
+          {
+            "name": "prediction_id",
+            "in": "path",
+            "description": "The prediction",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivingProfileExplainPredictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/living-profile/topics/{topic}": {
+      "put": {
+        "tags": ["user"],
+        "summary": "Close a topic, so that the app neither asks nor learns about it, or open\nit again.",
+        "operationId": "put_living_profile_topic",
+        "parameters": [
+          {
+            "name": "topic",
+            "in": "path",
+            "description": "The topic",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LivingProfileTopic"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivingProfileTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/user/me": {
       "get": {
         "tags": ["user::get_user_info"],
@@ -15996,6 +16614,709 @@
         "type": "string",
         "description": "Defines who can access an item through its share link.",
         "enum": ["PUBLIC", "TEAM"]
+      },
+      "LivingProfileAccuracy": {
+        "type": "object",
+        "description": "How many predictions came true.",
+        "required": ["hits", "checked"],
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Predictions that were judged.",
+            "minimum": 0
+          },
+          "hits": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Predictions that came true.",
+            "minimum": 0
+          }
+        }
+      },
+      "LivingProfileArea": {
+        "type": "string",
+        "description": "One of the twelve areas of a profile.",
+        "enum": [
+          "work",
+          "goals",
+          "projects",
+          "people",
+          "rhythm",
+          "voice",
+          "decisions",
+          "rules",
+          "skills",
+          "tools",
+          "promises",
+          "interests"
+        ]
+      },
+      "LivingProfileAreaCount": {
+        "type": "object",
+        "description": "A number of facts in an area.",
+        "required": ["area", "facts"],
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/LivingProfileArea",
+            "description": "The area."
+          },
+          "facts": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Facts.",
+            "minimum": 0
+          }
+        }
+      },
+      "LivingProfileAreaProgress": {
+        "type": "object",
+        "description": "Progress in one area.",
+        "required": [
+          "area",
+          "facts",
+          "confirmed",
+          "confidence",
+          "gaps",
+          "accuracy"
+        ],
+        "properties": {
+          "accuracy": {
+            "$ref": "#/components/schemas/LivingProfileAccuracy",
+            "description": "Predictions of the last 30 days."
+          },
+          "area": {
+            "$ref": "#/components/schemas/LivingProfileArea",
+            "description": "The area."
+          },
+          "confidence": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The average confidence of its facts, from 0 to 100.",
+            "minimum": 0
+          },
+          "confirmed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Facts the person agreed with.",
+            "minimum": 0
+          },
+          "facts": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Facts known.",
+            "minimum": 0
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileTopic"
+            },
+            "description": "Topics nothing is known about, most useful first. Closed ones are left\nout."
+          }
+        }
+      },
+      "LivingProfileChange": {
+        "type": "string",
+        "description": "How a fact changed.",
+        "enum": [
+          "noticed",
+          "strengthened",
+          "weakened",
+          "refined",
+          "confirmed",
+          "corrected",
+          "told"
+        ]
+      },
+      "LivingProfileConfirmFactRequest": {
+        "type": "object",
+        "description": "Whether the person rewrites the fact they agree with.",
+        "properties": {
+          "text": {
+            "type": ["string", "null"],
+            "description": "The corrected fact; leave it out to agree with it as it is."
+          }
+        }
+      },
+      "LivingProfileEvidence": {
+        "type": "object",
+        "description": "What a fact rests on.",
+        "required": ["source", "text", "observedAt"],
+        "properties": {
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When."
+          },
+          "source": {
+            "$ref": "#/components/schemas/LivingProfileSource",
+            "description": "Where it was seen."
+          },
+          "text": {
+            "type": "string",
+            "description": "What the person did or said, in short."
+          }
+        }
+      },
+      "LivingProfileExplainPredictionRequest": {
+        "type": "object",
+        "description": "Why a prediction was wrong.",
+        "required": ["explanation"],
+        "properties": {
+          "explanation": {
+            "$ref": "#/components/schemas/LivingProfileExplanation",
+            "description": "The reason."
+          }
+        }
+      },
+      "LivingProfileExplanation": {
+        "type": "string",
+        "description": "What the person says about a wrong prediction.",
+        "enum": ["exception", "changed"]
+      },
+      "LivingProfileFact": {
+        "type": "object",
+        "description": "One thing known about the person.",
+        "required": [
+          "id",
+          "topic",
+          "area",
+          "text",
+          "status",
+          "confidence",
+          "sources",
+          "noticedAt",
+          "supportedAt"
+        ],
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/LivingProfileArea",
+            "description": "The area its topic is in."
+          },
+          "confidence": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How sure the app is, from 0 to 100. A guess nothing supports fades.",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The fact."
+          },
+          "noticedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was first noticed."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileSource"
+            },
+            "description": "Where its evidence comes from."
+          },
+          "status": {
+            "$ref": "#/components/schemas/LivingProfileFactStatus",
+            "description": "Whether the person agreed with it."
+          },
+          "supportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last time something supported it."
+          },
+          "text": {
+            "type": "string",
+            "description": "What is known, one sentence addressed to the person."
+          },
+          "topic": {
+            "$ref": "#/components/schemas/LivingProfileTopic",
+            "description": "Its topic."
+          }
+        }
+      },
+      "LivingProfileFactDetail": {
+        "type": "object",
+        "description": "Everything about one fact.",
+        "required": ["fact", "evidence", "history", "predictions"],
+        "properties": {
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileEvidence"
+            },
+            "description": "What it rests on, newest first."
+          },
+          "fact": {
+            "$ref": "#/components/schemas/LivingProfileFact",
+            "description": "The fact."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileHistoryEntry"
+            },
+            "description": "How it changed, newest first."
+          },
+          "predictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfilePrediction"
+            },
+            "description": "What was expected because of it, newest first."
+          }
+        }
+      },
+      "LivingProfileFactStatus": {
+        "type": "string",
+        "description": "Whether the person has agreed with a fact.",
+        "enum": ["guess", "confirmed"]
+      },
+      "LivingProfileFacts": {
+        "type": "object",
+        "description": "The facts of a profile and what it must leave alone.",
+        "required": ["facts", "forgotten", "closedTopics"],
+        "properties": {
+          "closedTopics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileTopic"
+            },
+            "description": "Topics the app neither asks nor learns about."
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileFact"
+            },
+            "description": "What is known, by topic."
+          },
+          "forgotten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileForgottenFact"
+            },
+            "description": "What the person told the app to forget."
+          }
+        }
+      },
+      "LivingProfileForgottenFact": {
+        "type": "object",
+        "description": "A fact the person told the app to forget. Its text is kept only so that the\napp does not conclude it again.",
+        "required": ["id", "topic", "text"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The fact."
+          },
+          "text": {
+            "type": "string",
+            "description": "What was known."
+          },
+          "topic": {
+            "$ref": "#/components/schemas/LivingProfileTopic",
+            "description": "Its topic."
+          }
+        }
+      },
+      "LivingProfileHistoryEntry": {
+        "type": "object",
+        "description": "One change of a fact.",
+        "required": ["change", "confidence", "changedAt"],
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/LivingProfileChange",
+            "description": "What changed."
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When."
+          },
+          "confidence": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How sure the app was after it.",
+            "minimum": 0
+          }
+        }
+      },
+      "LivingProfileLevel": {
+        "type": "string",
+        "description": "How much the app understands. Each level opens something for the person.",
+        "enum": ["acquaintance", "habits", "connections", "foresight", "trust"]
+      },
+      "LivingProfileOutcome": {
+        "type": "string",
+        "description": "Whether the person did what was expected.",
+        "enum": ["open", "hit", "miss", "unclear"]
+      },
+      "LivingProfileOverview": {
+        "type": "object",
+        "description": "The whole profile at a glance.",
+        "required": [
+          "settings",
+          "facts",
+          "accuracy",
+          "understanding",
+          "areas",
+          "sources",
+          "growth",
+          "predictions"
+        ],
+        "properties": {
+          "accuracy": {
+            "$ref": "#/components/schemas/LivingProfileAccuracy",
+            "description": "Predictions of the last 30 days."
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileAreaProgress"
+            },
+            "description": "All twelve areas, in their fixed order."
+          },
+          "facts": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Facts known.",
+            "minimum": 0
+          },
+          "growth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileWeekCount"
+            },
+            "description": "How the profile grew, oldest first."
+          },
+          "predictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfilePrediction"
+            },
+            "description": "The latest predictions, newest first."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/LivingProfileSettings",
+            "description": "What the person allows."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileSourceProgress"
+            },
+            "description": "Every source, in its fixed order."
+          },
+          "understanding": {
+            "$ref": "#/components/schemas/LivingProfileUnderstanding",
+            "description": "How much the app understands."
+          }
+        }
+      },
+      "LivingProfilePrediction": {
+        "type": "object",
+        "description": "Something the app expects the person to do, because of a fact.",
+        "required": [
+          "id",
+          "factId",
+          "topic",
+          "area",
+          "sources",
+          "text",
+          "madeAt",
+          "dueAt",
+          "outcome"
+        ],
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/LivingProfileArea",
+            "description": "The area of that topic."
+          },
+          "checkedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When it was judged."
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it can be judged."
+          },
+          "explanation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LivingProfileExplanation",
+                "description": "What the person said about a miss."
+              }
+            ]
+          },
+          "factId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The fact it rests on."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The prediction."
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was made."
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LivingProfileOutcome",
+            "description": "Whether it came true."
+          },
+          "outcomeText": {
+            "type": ["string", "null"],
+            "description": "What the person did instead or as expected, in short."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileSource"
+            },
+            "description": "The sources of that fact."
+          },
+          "text": {
+            "type": "string",
+            "description": "What is expected."
+          },
+          "topic": {
+            "$ref": "#/components/schemas/LivingProfileTopic",
+            "description": "The topic of that fact."
+          }
+        }
+      },
+      "LivingProfileSettings": {
+        "type": "object",
+        "description": "What the person allows, and how far the app has read.",
+        "required": ["sources", "startedAt"],
+        "properties": {
+          "lastReadAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The last time the app read them. Empty until the first read."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileSource"
+            },
+            "description": "The parts of the app the profile learns from."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the person switched the profile on."
+          }
+        }
+      },
+      "LivingProfileSource": {
+        "type": "string",
+        "description": "A part of the app or a connected service a profile learns from.",
+        "enum": [
+          "tasks",
+          "calendar",
+          "documents",
+          "agents",
+          "github",
+          "chats",
+          "mail",
+          "person"
+        ]
+      },
+      "LivingProfileSourceProgress": {
+        "type": "object",
+        "description": "What one source gave.",
+        "required": ["source", "enabled", "areas", "accuracy"],
+        "properties": {
+          "accuracy": {
+            "$ref": "#/components/schemas/LivingProfileAccuracy",
+            "description": "Predictions of the last 30 days that rest on it."
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileAreaCount"
+            },
+            "description": "Facts it supports, by area. Areas without facts are left out."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the profile learns from it now."
+          },
+          "source": {
+            "$ref": "#/components/schemas/LivingProfileSource",
+            "description": "The source."
+          }
+        }
+      },
+      "LivingProfileStart": {
+        "type": "object",
+        "description": "What a person chooses when switching the profile on.",
+        "required": ["sources", "timeZone", "language"],
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "The language to write facts in, as a BCP 47 tag."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LivingProfileSource"
+            },
+            "description": "The parts of the app the profile may learn from."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "The person's time zone, as an IANA name."
+          }
+        }
+      },
+      "LivingProfileState": {
+        "type": "object",
+        "description": "A person's profile, or that it is off.",
+        "properties": {
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LivingProfileOverview",
+                "description": "The profile; empty while the person has not switched it on."
+              }
+            ]
+          }
+        }
+      },
+      "LivingProfileTellFactRequest": {
+        "type": "object",
+        "description": "Something the person says about themselves.",
+        "required": ["topic", "text", "key"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Names the answer. Sending the same key again changes nothing."
+          },
+          "text": {
+            "type": "string",
+            "description": "What they say, at most 280 characters."
+          },
+          "topic": {
+            "$ref": "#/components/schemas/LivingProfileTopic",
+            "description": "The topic it answers."
+          }
+        }
+      },
+      "LivingProfileTopic": {
+        "type": "string",
+        "description": "A question about the person that facts answer, inside one [`Area`].\nThe stored names never change.",
+        "enum": [
+          "workRole",
+          "workCompany",
+          "workResponsibility",
+          "workCustomers",
+          "goalsQuarter",
+          "goalsWeek",
+          "goalsYear",
+          "goalsAvoid",
+          "projectsCurrent",
+          "projectsDeadlines",
+          "projectsRisks",
+          "projectsNext",
+          "peopleClosest",
+          "peopleSubjects",
+          "peopleChannels",
+          "peopleReplies",
+          "rhythmFocus",
+          "rhythmMeetings",
+          "rhythmMail",
+          "rhythmRest",
+          "voiceTone",
+          "voiceLength",
+          "voiceWords",
+          "voiceAudiences",
+          "decisionsCriteria",
+          "decisionsAdvisers",
+          "decisionsSpeed",
+          "decisionsSettled",
+          "rulesWithoutAsking",
+          "rulesAskFirst",
+          "rulesNever",
+          "rulesAnswers",
+          "skillsStrong",
+          "skillsGrowing",
+          "skillsDelegated",
+          "toolsDaily",
+          "toolsOccasional",
+          "toolsDropped",
+          "promisesOwed",
+          "promisesAwaited",
+          "interestsReading",
+          "interestsLearning",
+          "interestsFollowing"
+        ]
+      },
+      "LivingProfileTopicRequest": {
+        "type": "object",
+        "description": "Whether the app leaves a topic alone.",
+        "required": ["closed"],
+        "properties": {
+          "closed": {
+            "type": "boolean",
+            "description": "True to neither ask nor learn about it."
+          }
+        }
+      },
+      "LivingProfileUnderstanding": {
+        "type": "object",
+        "description": "The level, and what is missing to the next one.",
+        "required": ["level", "factsToNext", "hitsToNext"],
+        "properties": {
+          "factsToNext": {
+            "type": "integer",
+            "format": "int32",
+            "description": "More facts needed for the next level.",
+            "minimum": 0
+          },
+          "hitsToNext": {
+            "type": "integer",
+            "format": "int32",
+            "description": "More true predictions needed for the next level.",
+            "minimum": 0
+          },
+          "level": {
+            "$ref": "#/components/schemas/LivingProfileLevel",
+            "description": "The level reached."
+          }
+        }
+      },
+      "LivingProfileWeekCount": {
+        "type": "object",
+        "description": "Facts known at the end of a week.",
+        "required": ["until", "facts"],
+        "properties": {
+          "facts": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Facts noticed before it.",
+            "minimum": 0
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The end of the week."
+          }
+        }
       },
       "LookupRequest": {
         "type": "object",
