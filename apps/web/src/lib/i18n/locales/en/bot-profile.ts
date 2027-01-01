@@ -188,7 +188,7 @@ export default {
   initiativeCost:
     'Each look spends from the daily limit of your bots, and stops first when the limit runs low.',
   initiativeUnavailable:
-    'Not available on this server yet: looks will open once they go straight to one AI provider that does not train on your data.',
+    'Not available on this server: it is not connected to an AI provider that is barred from training on your data.',
   initiativeLoading: 'Loading suggestions',
   initiativeOnSchedule: 'Each morning',
   initiativeOnScheduleDescription: 'Once a day, when your day starts.',

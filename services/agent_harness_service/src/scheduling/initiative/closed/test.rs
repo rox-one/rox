@@ -33,13 +33,18 @@ async fn no_bot_looks_whoever_turned_it_on(pool: PgPool) {
     );
     assert_eq!(open.enabled().await.unwrap().len(), 1);
 
-    let closed = Closed(Arc::clone(&open));
+    let closed = open_when(false, Arc::clone(&open));
     assert!(closed.enabled().await.unwrap().is_empty());
     assert!(!closed.is_on(id).await.unwrap());
     assert!(!closed.take_day(id, now.date_naive(), now).await.unwrap());
     let took = closed.take_event_look(id, now.date_naive(), 3, now, now);
     assert!(!took.await.unwrap());
-    assert!(!closed.get(owner, id).await.unwrap().unwrap().enabled);
+    let read = closed.get(owner, id).await.unwrap().unwrap();
+    assert!(!read.enabled && read.unavailable);
+    // Where looks are served privately it is the store itself.
+    let served = open_when(true, Arc::clone(&open));
+    let read = served.get(owner, id).await.unwrap().unwrap();
+    assert!(read.enabled && !read.unavailable);
 
     // Turning it on says it stays off, and keeps the plan.
     let set = closed.set(owner, id, true, &plan).await.unwrap().unwrap();

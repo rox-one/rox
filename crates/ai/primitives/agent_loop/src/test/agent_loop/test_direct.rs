@@ -17,6 +17,22 @@ const ANSWER: &str = concat!(
     "\n\ndata: [DONE]\n\n",
 );
 
+/// [`router`] whose direct calls go to `base_url`.
+fn router_at(
+    elsewhere: &ScriptedProvider,
+    direct: &ScriptedProvider,
+    base_url: &str,
+) -> ModelRouter<ScriptedProvider> {
+    router(elsewhere, None).with_direct_client(
+        openai::CompletionsClient::builder()
+            .api_key("test-key")
+            .base_url(base_url)
+            .http_client(direct.clone())
+            .build()
+            .unwrap(),
+    )
+}
+
 /// `elsewhere` serves every provider but the direct one.
 fn router(
     elsewhere: &ScriptedProvider,
@@ -135,4 +151,33 @@ async fn a_pinned_model_of_the_direct_provider_still_runs() {
     .await;
     assert!(collected.error.is_none(), "{:?}", collected.error);
     assert_eq!(direct.bodies()[0]["model"], json!("openai/gpt-oss-20b"));
+}
+
+#[tokio::test]
+async fn a_private_session_reaches_only_the_provider_itself() {
+    let private = || {
+        util::test_loop()
+            .with_model("groq/openai/gpt-oss-120b")
+            .with_private_reach()
+    };
+    let (elsewhere, direct) = (
+        ScriptedProvider::default(),
+        ScriptedProvider::new([ANSWER.to_owned()]),
+    );
+    let provider = router_at(&elsewhere, &direct, "https://api.groq.com/openai/v1");
+    let (collected, _) = run(private(), &provider).await;
+    assert!(collected.error.is_none(), "{:?}", collected.error);
+    assert_eq!(direct.bodies()[0]["model"], json!("openai/gpt-oss-120b"));
+
+    // A gateway in the provider's place, or no key for it, gets nothing.
+    let gateway = ScriptedProvider::new([ANSWER.to_owned()]);
+    for router in [
+        router_at(&elsewhere, &gateway, "https://gateway.example.com/v1"),
+        router(&elsewhere, None),
+    ] {
+        let (collected, _) = run(private(), &router).await;
+        assert!(matches!(collected.error, Some(AgentError::DirectOnly(_))));
+    }
+    assert!(gateway.requests().is_empty());
+    assert!(elsewhere.requests().is_empty());
 }

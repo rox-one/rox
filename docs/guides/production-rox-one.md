@@ -80,6 +80,9 @@ local development guide. Every rule below is required for a production rollout.
   `GROQ_API_BASE` unset or `https://api.groq.com/openai/v1`; otherwise no profile
   is ever filled. Groq may keep requests up to 30 days to investigate abuse
   unless zero data retention is on in its console.
+- Bots' own looks read their owner's mail and chats only on Groq itself too,
+  with the same two settings of `agent_harness_service`. Without them no look
+  runs, nobody can turn looks on, and the bot's settings say so.
 - Never put the Rox API key, Resend key, tunnel token, or JWT secrets into the
   repository, the frontend bundle, screenshots, or logs. The frontend receives
   only non-secret deployment settings.

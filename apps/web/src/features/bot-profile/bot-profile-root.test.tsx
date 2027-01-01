@@ -332,16 +332,15 @@ describe('settings', () => {
   });
 
   it('says why suggestions cannot be turned on', () => {
-    renderProfile(
-      createFakeService({ initiativeUnavailable: true }),
-      'settings'
-    );
+    const { initiative } = createFakeService().stored();
+    const closed = { ...initiative, unavailable: true };
+    renderProfile(createFakeService({ initiative: closed }), 'settings');
     const control = screen.getByRole<HTMLInputElement>('switch', {
       name: 'Look for things to suggest',
     });
     expect(control.checked).toBe(false);
     expect(control.disabled).toBe(true);
-    screen.getByText(/Not available on this server yet/);
+    screen.getByText(/Not available on this server/);
   });
 
   it('lets the owner choose when the bot looks and what it may bring', async () => {

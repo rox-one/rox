@@ -145,6 +145,7 @@ impl Bots {
             plan: self.plan.lock().unwrap().clone(),
             last_day: *self.last_day.lock().unwrap(),
             last_proposed_at: None,
+            unavailable: false,
         }
     }
 }

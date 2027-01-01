@@ -24,7 +24,11 @@ export type InitiativePlan = {
   eventLooksADay: number;
 };
 
-export type Initiative = InitiativePlan & { enabled: boolean };
+export type Initiative = InitiativePlan & {
+  enabled: boolean;
+  /** No bot can look around on this server. */
+  unavailable: boolean;
+};
 
 /** `kinds` with `kind` added or taken away, in the order they are shown. */
 export function toggledKind(
