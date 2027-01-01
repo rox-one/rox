@@ -11,6 +11,8 @@ export default {
   open: 'Open browser',
   showScreen: 'Show screen',
   hideScreen: 'Hide screen',
+  stop: 'Stop',
+  expand: 'Expand',
   close: 'Close',
   reload: 'Load the screen again',
   rowOpen: '{{name}} is using its browser',
@@ -22,6 +24,9 @@ export default {
   notHere:
     "This app can't show the bot's screen yet. Open Rox in a web browser to see it and take control.",
   noPage: "Nothing is open in the bot's browser right now.",
+  watch: 'Watch',
+  watchHint:
+    'On some sites, such as banks, the bot works only while you watch.',
   closed: 'The browser is closed.',
   closedHint: 'It opens when the bot next uses it.',
   needsYou: '{{name}} needs you',

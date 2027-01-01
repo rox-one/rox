@@ -413,6 +413,13 @@ activity, schedule, memory, browser and connections, spend or settings.
 If browsing is unavailable, **Check again** reads the server's status.
 It never opens a browser or grants a site permission.
 
+When the bot opens its browser, the live screen appears by itself: in a panel
+to the right of the chat in a wide pane, above the composer in a narrow one and on
+touch. **Take control**, **Hand back** and **Stop** are beside the screen;
+**Expand** shows it over the whole window and **Hide screen** folds it until the
+bot opens another browser. A blank screen offers **Watch**, which a protected
+site waits for. The Linux and phone apps show no screen.
+
 In a channel only its owner summons a bot by its tag: a mention by anyone else
 starts nothing. The owner chooses the channels under the profile's
 **Connections**. After a bot is deleted its chat stays, read only.
