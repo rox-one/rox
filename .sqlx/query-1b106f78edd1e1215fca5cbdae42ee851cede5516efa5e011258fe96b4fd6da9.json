@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO gitlab_connections (\n                user_id,\n                host,\n                username,\n                token_expires_on,\n                token_ciphertext,\n                encryption_version,\n                kms_key_id\n            )\n            VALUES ($1, $2, $3, $4, $5, $6, $7)\n            ON CONFLICT (user_id) DO UPDATE SET\n                host               = EXCLUDED.host,\n                username           = EXCLUDED.username,\n                token_expires_on   = EXCLUDED.token_expires_on,\n                token_ciphertext   = EXCLUDED.token_ciphertext,\n                encryption_version = EXCLUDED.encryption_version,\n                kms_key_id         = EXCLUDED.kms_key_id,\n                updated_at         = NOW()\n            RETURNING updated_at\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Date",
+        "Bytea",
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1b106f78edd1e1215fca5cbdae42ee851cede5516efa5e011258fe96b4fd6da9"
+}

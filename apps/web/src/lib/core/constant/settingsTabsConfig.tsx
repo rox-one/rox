@@ -22,6 +22,7 @@ import KeyboardIcon from '@icon/system/regular/keyboard.svg';
 import TasksIcon from '@icon/system/regular/list-checks.svg';
 import PhoneIcon from '@icon/system/regular/phone.svg';
 import PlugIcon from '@icon/system/regular/plug.svg';
+import PlugsConnectedIcon from '@icon/system/regular/plugs-connected.svg';
 import PuzzlePieceIcon from '@icon/system/regular/puzzle-piece.svg';
 import BotIcon from '@icon/system/regular/robot.svg';
 import ShieldCheckIcon from '@icon/system/regular/shield-check.svg';
@@ -380,6 +381,23 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
         icon: TagIcon,
         keywords: ['label', 'category'],
       }),
+      tabItem('tabWorkConnections', {
+        tab: 'Work Connections',
+        icon: PlugsConnectedIcon,
+        keywords: [
+          'claude code',
+          'codex',
+          'cursor',
+          'gemini',
+          'opencode',
+          'github',
+          'gitlab',
+          'agents',
+          'merge request',
+          'подключение',
+          'агенты',
+        ],
+      }),
       tabItem('tabIntegrations', {
         tab: 'Connected',
         icon: CpuIcon,
@@ -529,6 +547,7 @@ const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   Tags: 'tags',
   CRM: 'crm',
   Connected: 'connections',
+  'Work Connections': 'agents-and-code',
   Extensions: 'extensions',
   Email: 'email',
   GitHub: 'github',
@@ -620,6 +639,7 @@ export const useSettingsTabAvailable = () => {
       case 'CRM':
         return true;
       case 'Connected':
+      case 'Work Connections':
       case 'Extensions':
         return true;
       case 'Shortcuts':

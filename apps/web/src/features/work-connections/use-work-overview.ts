@@ -27,10 +27,11 @@ import type {
   WorkItem,
   WorkPullRequest,
   WorkSession,
+  WorkSource,
   WorkSourceId,
   WorkSourceStatus,
 } from './core/work';
-import { countSessions, orderWork } from './core/work-feed';
+import { countSessions, joinStatuses, orderWork } from './core/work-feed';
 import {
   connectionOfHarness,
   type GithubViewer,
@@ -38,13 +39,7 @@ import {
   toWorkPullRequest,
   toWorkSession,
 } from './queries/to-work-item';
-
-export type WorkSource = {
-  status: Accessor<WorkSourceStatus>;
-  /** The server has more than the overview loads. */
-  hasMore: Accessor<boolean>;
-  retry: () => void;
-};
+import { useGitlabWork } from './queries/use-gitlab-work';
 
 export type WorkOverview = {
   agents: Accessor<WorkAgent[]>;
@@ -58,6 +53,15 @@ export type WorkOverview = {
 };
 
 const SURFACE = 'work-overview';
+
+/** The same kind of work on several hosts; a retry asks only who failed. */
+const joinSources = (...hosts: WorkSource[]): WorkSource => ({
+  status: () => joinStatuses(hosts.map((host) => host.status())),
+  hasMore: () => hosts.some((host) => host.hasMore()),
+  retry: () => {
+    for (const host of hosts) if (host.status() === 'error') host.retry();
+  },
+});
 
 const isSession = (entity: EntityData) => entity.type === 'agent_session';
 
@@ -217,31 +221,36 @@ function useGithubIssues(viewer: Accessor<GithubViewer | undefined>) {
 }
 
 /**
- * The person's own work across connected agents and GitHub. A source that
- * fails or is not connected never hides the others.
+ * The person's own work across connected agents, GitHub and GitLab. A source
+ * that fails or is not connected never hides the others.
  */
 export function useWorkOverview(): WorkOverview {
   const agentWork = useAgentWork();
   const github = useGithubViewer();
   const reviews = useGithubPullRequests(github.viewer);
   const tasks = useGithubIssues(github.viewer);
+  const gitlab = useGitlabWork();
+  const pullRequests = createMemo(() => [
+    ...reviews.pullRequests(),
+    ...gitlab.pullRequests(),
+  ]);
+  const issues = createMemo(() => [...tasks.issues(), ...gitlab.issues()]);
   return {
     agents: agentWork.agents,
     sessions: agentWork.sessions,
-    pullRequests: reviews.pullRequests,
-    issues: tasks.issues,
+    pullRequests,
+    issues,
     feed: createMemo(() =>
-      orderWork([
-        ...agentWork.sessions(),
-        ...reviews.pullRequests(),
-        ...tasks.issues(),
-      ])
+      orderWork([...agentWork.sessions(), ...pullRequests(), ...issues()])
     ),
     sources: {
       agents: agentWork.agentsSource,
       sessions: agentWork.sessionsSource,
-      pullRequests: github.gate(reviews.source),
-      issues: github.gate(tasks.source),
+      pullRequests: joinSources(
+        github.gate(reviews.source),
+        gitlab.pullRequestsSource
+      ),
+      issues: joinSources(github.gate(tasks.source), gitlab.issuesSource),
     },
   };
 }

@@ -4,6 +4,7 @@ import type {
   WorkItem,
   WorkReview,
   WorkSession,
+  WorkSourceStatus,
   WorkStanding,
 } from './work';
 
@@ -75,6 +76,19 @@ export function pullRequestStanding(input: {
     standing: input.checks === 'failed' ? 'failed' : 'working',
     waitsForViewer: false,
   };
+}
+
+/**
+ * One status for the same kind of work on several hosts. A host that is off
+ * says nothing; one that failed shows, while the others' items stay listed.
+ */
+export function joinStatuses(
+  statuses: readonly WorkSourceStatus[]
+): WorkSourceStatus {
+  const on = statuses.filter((status) => status !== 'off');
+  if (on.length === 0) return 'off';
+  if (on.includes('error')) return 'error';
+  return on.includes('loading') ? 'loading' : 'ready';
 }
 
 /** Each agent with how many of its sessions run and how many wait. */

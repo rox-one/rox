@@ -24,4 +24,6 @@ export interface EmailConnectionProviders {
    * @nullable
    */
   outlook_admin_consent_url?: string | null;
+  /** Whether a configured and fully wired Yandex OAuth mailbox can be enrolled. */
+  yandex: boolean;
 }
