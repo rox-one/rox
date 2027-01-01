@@ -84,6 +84,7 @@ import { RecentSessionsWidget } from './recent-sessions-widget';
 import { RecentWidget } from './recent-widget';
 import { ConnectedSessionReviewWidget } from './session-review';
 import { TeamOnlineWidget } from './team-online-widget';
+import { WorkFactoryWidget } from './work-factory-widget';
 
 const ACTIVITY_ROWS = 12;
 
@@ -383,6 +384,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
     .with('team-online', () => <TeamOnlineWidget />)
     .with('day-timeline', () => <DayTimelineWidget />)
     .with('day-summary', () => <DaySummaryWidget />)
+    .with('work-factory', () => <WorkFactoryWidget />)
     .with('shortcuts', () => <ShortcutsWidget />)
     .with('video-lessons', () => <VideoLessonsWidget />)
     .with('recent-sessions', () => <RecentSessionsWidget />)

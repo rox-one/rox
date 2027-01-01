@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { pullRequestUrl } from './home-widgets/github-stub';
 import {
   message,
   type StubLetter,
@@ -692,4 +693,111 @@ test('before the evening the summary speaks of what is left', async ({
   const summary = page.getByTestId('day-summary-widget');
   await expect(summary.getByText('Осталось на сегодня')).toBeVisible();
   await expect(summary.getByText('Перенести')).toHaveCount(0);
+});
+
+const FACTORY = (): Partial<StubState> => {
+  const ago = (minutes: number) =>
+    new Date(NOON.getTime() - minutes * 60_000).toISOString();
+  const run = (
+    id: string,
+    name: string,
+    more: Partial<StubSession> = {}
+  ): StubSession => ({
+    id,
+    name,
+    minutes: 0,
+    worked: [ago(60), ago(20)],
+    messages: [],
+    ...more,
+  });
+  return {
+    shown: ['work-factory'],
+    sessions: [
+      { ...QUESTION, worked: [ago(30), ago(4)] },
+      run('runs', 'Ускорить каталог', {
+        turnState: 'running',
+        harness: 'codex',
+        branch: 'web/mobile-speed',
+      }),
+      run('ended', 'Фильтр по размеру'),
+      run('handed', 'Письма о заказе', { pullRequestUrl: pullRequestUrl(94) }),
+    ],
+    github: [
+      {
+        number: 218,
+        title: 'Новая страница доставки',
+        updatedAt: ago(22),
+        asksViewer: true,
+      },
+      {
+        number: 94,
+        title: 'Письма о статусе заказа',
+        updatedAt: ago(9),
+        checks: 'failure',
+      },
+    ],
+  };
+};
+const factory = (page: Page) => page.getByTestId('work-factory-widget');
+const stage = (page: Page, name: string) =>
+  factory(page).getByRole('region', { name });
+
+test('the factory puts agents and pull requests at their stages', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  const server = await openHome(page, FACTORY());
+  await expect(stage(page, 'Ждут вас').getByRole('listitem')).toHaveText([
+    /Очистка черновиков/,
+    /acme\/shop #218.*Новая страница доставки.*Нужна ваша проверка/,
+  ]);
+  await expect(stage(page, 'В работе').getByRole('listitem')).toHaveText(
+    /Ускорить каталог.*web\/mobile-speed/
+  );
+  await expect(stage(page, 'Проверяются').getByRole('listitem')).toHaveText(
+    /acme\/shop #94.*Письма о статусе заказа.*Проверки не прошли/
+  );
+  // The session handed over as the request above is not listed again.
+  await expect(stage(page, 'Готово сегодня').getByRole('listitem')).toHaveText(
+    /Фильтр по размеру/
+  );
+  await stage(page, 'Проверяются').getByRole('button').click();
+  await expect(page.getByTestId('opened')).toHaveText('pr:pr-94');
+  await stage(page, 'В работе').getByRole('button').click();
+  await expect(page.getByTestId('opened')).toHaveText('agent:runs');
+  expect(server.errors).toEqual([]);
+});
+
+test('an agent is answered from the factory', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  const asks = commandAsk('npm run db:migrate', { minutes: 4 });
+  const server = await openHome(page, { ...FACTORY(), sessions: [asks] });
+  const waiting = stage(page, 'Ждут вас');
+  await expect(waiting).toContainText('npm run db:migrate');
+  await allow(waiting).click();
+  await expect.poll(() => server.prompts).toHaveLength(1);
+  expect(server.prompts[0]?.sessionId).toBe(asks.id);
+});
+
+test('without GitHub the factory offers to connect it', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...FACTORY(), github: undefined });
+  await expect(
+    factory(page).getByRole('button', { name: 'Подключить GitHub' })
+  ).toBeVisible();
+  await expect(
+    factory(page).getByRole('button', { name: 'Подключить GitLab' })
+  ).toHaveCount(0);
+  await expect(stage(page, 'Проверяются')).toContainText('Подключите GitHub');
+  await expect(stage(page, 'В работе')).toContainText('Ускорить каталог');
+});
+
+test('a failed GitHub list leaves the agents and says so', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...FACTORY(), github: 'broken' });
+  await expect(factory(page).getByRole('alert')).toContainText(
+    'Не удалось загрузить запросы на слияние',
+    { timeout: 20_000 }
+  );
+  await expect(stage(page, 'В работе')).toContainText('Ускорить каталог');
 });

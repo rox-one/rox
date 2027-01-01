@@ -10,6 +10,7 @@ import DatabaseIcon from '@icon/system/regular/database.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg';
 import FileIcon from '@icon/system/regular/file-text.svg';
 import FlagIcon from '@icon/system/regular/flag.svg';
+import FactoryIcon from '@icon/system/regular/git-pull-request.svg';
 import KeyboardIcon from '@icon/system/regular/keyboard.svg';
 import NewspaperIcon from '@icon/system/regular/newspaper.svg';
 import PulseIcon from '@icon/system/regular/pulse.svg';
@@ -262,6 +263,16 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     tone: 'task',
     hint: 'home.summaryHint',
     icon: FlagIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'work-factory',
+    title: 'home.factoryTitle',
+    plane: 'work',
+    color: 'violet',
+    hint: 'home.factoryHint',
+    icon: FactoryIcon,
     defaultSpan: 'full',
     defaultEnabled: false,
   },
