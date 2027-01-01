@@ -2081,6 +2081,387 @@
         }
       }
     },
+    "/gitlab/connection": {
+      "get": {
+        "tags": ["crate::api::gitlab"],
+        "summary": "The caller's GitLab connection, as stored. Does not ask GitLab.",
+        "operationId": "get_gitlab_connection",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabConnectionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["crate::api::gitlab"],
+        "summary": "Connects a GitLab account, or replaces its token. The token is tried first,\nso a refused one changes nothing.",
+        "operationId": "put_gitlab_connection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutGitlabConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabConnectionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The address or the token is malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The address is not a GitLab",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "GitLab refuses the token, or it lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["crate::api::gitlab"],
+        "summary": "Forgets the caller's GitLab connection. Does not revoke the token in\nGitLab; succeeds when there was none.",
+        "operationId": "delete_gitlab_connection",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabConnectionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/gitlab/issues": {
+      "get": {
+        "tags": ["crate::api::gitlab"],
+        "summary": "Open issues assigned to the caller, last changed first.",
+        "operationId": "list_gitlab_issues",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabIssues"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No GitLab account is connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "GitLab refuses the stored token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/gitlab/merge_requests": {
+      "get": {
+        "tags": ["crate::api::gitlab"],
+        "summary": "Open merge requests the caller wrote, is assigned to or reviews, last\nchanged first.",
+        "operationId": "list_gitlab_merge_requests",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabMergeRequests"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No GitLab account is connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "GitLab refuses the stored token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitlabErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/global-defaults": {
       "get": {
         "tags": ["crate::api::global_defaults"],
@@ -3233,6 +3614,103 @@
             }
           },
           "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/link/yandex": {
+      "post": {
+        "tags": ["link::yandex"],
+        "operationId": "init_yandex_link",
+        "parameters": [
+          {
+            "name": "original_url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reconnect_link_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitYandexLinkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "",
             "content": {
               "application/json": {
@@ -13439,7 +13917,7 @@
       "EmailConnectionProviders": {
         "type": "object",
         "description": "What the provider selector offers the requesting user.",
-        "required": ["gmail", "imap", "outlook"],
+        "required": ["gmail", "yandex", "imap", "outlook"],
         "properties": {
           "gmail": {
             "type": "boolean"
@@ -13455,6 +13933,10 @@
           "outlook_admin_consent_url": {
             "type": ["string", "null"],
             "description": "Where a Microsoft 365 administrator approves Macro for their whole\ndirectory. Present when Outlook is configured and the request named an\n`original_url` for the administrator's browser to return to."
+          },
+          "yandex": {
+            "type": "boolean",
+            "description": "Whether a configured and fully wired Yandex OAuth mailbox can be enrolled."
           }
         }
       },
@@ -14540,6 +15022,248 @@
           }
         }
       },
+      "GitlabConnection": {
+        "type": "object",
+        "description": "A person's connected GitLab account. Never includes the token.",
+        "required": ["host", "username", "updatedAt"],
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/GitlabHost",
+            "description": "The GitLab it is on, such as `https://gitlab.com`."
+          },
+          "tokenExpiresOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "The last day the token works, when GitLab told."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the token was last replaced."
+          },
+          "username": {
+            "type": "string",
+            "description": "The connected account's username, without `@`."
+          }
+        }
+      },
+      "GitlabConnectionResponse": {
+        "type": "object",
+        "description": "The caller's GitLab connection.",
+        "properties": {
+          "connection": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GitlabConnection",
+                "description": "The connected account; `null` when none is."
+              }
+            ]
+          }
+        }
+      },
+      "GitlabErrorCode": {
+        "type": "string",
+        "description": "What went wrong, for a client to say what to do.",
+        "enum": [
+          "not_connected",
+          "invalid_host",
+          "malformed_token",
+          "token_refused",
+          "missing_scope",
+          "not_gitlab",
+          "internal"
+        ]
+      },
+      "GitlabErrorResponse": {
+        "type": "object",
+        "description": "A failed GitLab request.",
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/GitlabErrorCode",
+            "description": "Which failure it is."
+          },
+          "message": {
+            "type": "string",
+            "description": "The same in words."
+          }
+        }
+      },
+      "GitlabHost": {
+        "type": "string",
+        "description": "The GitLab a person uses: `https://gitlab.com`, or their company's own.\n\nOnly the origin of a public `https` address. Its name may still resolve to\na private address, which the HTTP adapter refuses when it connects."
+      },
+      "GitlabIssue": {
+        "type": "object",
+        "description": "An open issue assigned to the connected account.",
+        "required": ["id", "number", "title", "project", "url", "updatedAt"],
+        "properties": {
+          "dueOn": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "The day it is due, when it has one."
+          },
+          "id": {
+            "type": "string",
+            "description": "GitLab's global id."
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number people see, unique within the project.",
+            "minimum": 0
+          },
+          "project": {
+            "type": "string",
+            "description": "The project's full path, such as `group/project`."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it last changed."
+          },
+          "url": {
+            "type": "string",
+            "description": "The issue's page."
+          }
+        }
+      },
+      "GitlabIssues": {
+        "type": "object",
+        "description": "The newest issues, last changed first.",
+        "required": ["issues", "hasMore"],
+        "properties": {
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether GitLab holds more than these."
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitlabIssue"
+            },
+            "description": "The issues."
+          }
+        }
+      },
+      "GitlabMergeRequest": {
+        "type": "object",
+        "description": "An open merge request the connected account has a part in.",
+        "required": [
+          "id",
+          "number",
+          "title",
+          "project",
+          "url",
+          "draft",
+          "conflicts",
+          "owned",
+          "reviewRequested",
+          "updatedAt"
+        ],
+        "properties": {
+          "conflicts": {
+            "type": "boolean",
+            "description": "Whether it conflicts with its target branch."
+          },
+          "draft": {
+            "type": "boolean",
+            "description": "Whether it is a draft."
+          },
+          "id": {
+            "type": "string",
+            "description": "GitLab's global id."
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number people see, unique within the project.",
+            "minimum": 0
+          },
+          "owned": {
+            "type": "boolean",
+            "description": "Whether the connected account wrote it or is assigned to it."
+          },
+          "pipeline": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GitlabPipeline",
+                "description": "Its latest pipeline; `null` when it has none."
+              }
+            ]
+          },
+          "project": {
+            "type": "string",
+            "description": "The project's full path, such as `group/project`."
+          },
+          "review": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GitlabReview",
+                "description": "Its review; `null` when nobody was asked and nobody approved."
+              }
+            ]
+          },
+          "reviewRequested": {
+            "type": "boolean",
+            "description": "Whether the connected account was asked for a review it has not given."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it last changed."
+          },
+          "url": {
+            "type": "string",
+            "description": "The merge request's page."
+          }
+        }
+      },
+      "GitlabMergeRequests": {
+        "type": "object",
+        "description": "The newest merge requests, last changed first.",
+        "required": ["mergeRequests", "hasMore"],
+        "properties": {
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether GitLab holds more than these."
+          },
+          "mergeRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitlabMergeRequest"
+            },
+            "description": "Each merge request once, whatever parts the account has in it."
+          }
+        }
+      },
+      "GitlabPipeline": {
+        "type": "string",
+        "description": "How a merge request's latest pipeline stands.",
+        "enum": ["running", "passed", "failed"]
+      },
+      "GitlabReview": {
+        "type": "string",
+        "description": "Where a merge request's review stands.",
+        "enum": ["approved", "changes_requested", "review_required"]
+      },
       "GlobalDefaults": {
         "type": "object",
         "description": "The part of the owner's settings the app itself applies. Plugins and skills\nare applied by the servers that own them, Home by its own layouts.",
@@ -15175,6 +15899,19 @@
             "type": "string",
             "format": "uuid",
             "description": "The link ID for tracking the OAuth flow."
+          }
+        }
+      },
+      "InitYandexLinkResponse": {
+        "type": "object",
+        "required": ["authorization_url", "link_id"],
+        "properties": {
+          "authorization_url": {
+            "type": "string"
+          },
+          "link_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -16208,6 +16945,21 @@
           "modelId": {
             "type": ["string", "null"],
             "description": "A Cursor model id (e.g. `grok-4.6`), or `null` to clear the choice and\nfall back to the deployment default."
+          }
+        }
+      },
+      "PutGitlabConnectionRequest": {
+        "type": "object",
+        "description": "The GitLab and the access token to connect.",
+        "required": ["host", "token"],
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "The address of the GitLab, such as `gitlab.com`. Any page of it works."
+          },
+          "token": {
+            "type": "string",
+            "description": "An access token with the `read_api` scope."
           }
         }
       },

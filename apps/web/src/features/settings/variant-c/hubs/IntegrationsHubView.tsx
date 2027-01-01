@@ -30,6 +30,11 @@ const ExtensionsSettingsTab = lazyNamed(
   'ExtensionsSettingsTab'
 );
 
+const WorkConnectionsView = lazyNamed(
+  () => import('../../../work-connections/views/WorkConnectionsView'),
+  'WorkConnectionsView'
+);
+
 function WithAccountScope(props: { children: JSX.Element }) {
   const existing = useOptionalAccountScope();
   return (
@@ -47,7 +52,7 @@ type IntegrationsHubViewProps = {
   onSubTabChange: (subTab: string) => void;
 };
 
-/** Hub 8 · Integrations & Dev: Catalog · Extensions · Rox MCP server · API & Model keys · Webhook bots. */
+/** Hub 8 · Integrations & Dev: Agents and code · Catalog · Extensions · Rox MCP server · API & Model keys · Webhook bots. */
 export function IntegrationsHubView(props: IntegrationsHubViewProps) {
   const { openSettings } = useSettingsState();
   const tabs = () =>
@@ -65,6 +70,11 @@ export function IntegrationsHubView(props: IntegrationsHubViewProps) {
       />
       <div class="min-h-0 flex-1 overflow-hidden">
         <Switch fallback={<IntegrationsPage />}>
+          <Match when={props.subTab === 'work'}>
+            <Suspense fallback={<SettingsPageSkeleton />}>
+              <WorkConnectionsView />
+            </Suspense>
+          </Match>
           <Match when={props.subTab === 'catalog'}>
             <IntegrationsPage />
           </Match>

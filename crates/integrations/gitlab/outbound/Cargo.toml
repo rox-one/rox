@@ -1,0 +1,28 @@
+[package]
+edition = "2024"
+name = "gitlab_outbound"
+publish = false
+version = "0.1.0"
+
+[dependencies]
+workspace-hack = { version = "0.1", path = "../../../workspace_hack" }
+chrono = { workspace = true }
+egress_guard = { workspace = true }
+gitlab_core = { workspace = true }
+reqwest = { workspace = true, features = ["json"] }
+rox_kms = { workspace = true }
+rox_user_id = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["net"] }
+tracing = { workspace = true }
+upstream_error = { workspace = true, features = ["reqwest"] }
+url = { workspace = true }
+
+[dev-dependencies]
+rox_db_migrator = { workspace = true }
+rox_kms = { workspace = true, features = ["fake"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+wiremock = { workspace = true }

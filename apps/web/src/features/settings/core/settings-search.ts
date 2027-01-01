@@ -519,6 +519,11 @@ const SETTINGS: Setting[] = [
     target: 'Team',
     keywords: 'shared label workspace category',
   },
+  {
+    tab: 'Work Connections',
+    title: 'GitLab',
+    keywords: 'connect merge request pipeline code token repository',
+  },
   // Integrations rows are targeted by name.
   {
     tab: 'Connected',

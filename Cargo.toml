@@ -476,6 +476,8 @@ members = [
   "crates/integrations/github_pull_requests/core",
   "crates/integrations/github_pull_requests/inbound",
   "crates/integrations/github_pull_requests/outbound",
+  "crates/integrations/gitlab/core",
+  "crates/integrations/gitlab/outbound",
   "crates/integrations/granola_sync/core",
   "crates/integrations/granola_sync/inbound",
   "crates/integrations/granola_sync/outbound",
@@ -1444,6 +1446,8 @@ github_pr_notification_types = { path = "crates/notifications/github_pr_notifica
 github_pull_requests_core = { path = "crates/integrations/github_pull_requests/core", default-features = false }
 github_pull_requests_inbound = { path = "crates/integrations/github_pull_requests/inbound", default-features = false }
 github_pull_requests_outbound = { path = "crates/integrations/github_pull_requests/outbound", default-features = false }
+gitlab_core = { path = "crates/integrations/gitlab/core" }
+gitlab_outbound = { path = "crates/integrations/gitlab/outbound" }
 gmail_client = { path = "crates/clients/vendors/gmail_client" }
 gmail_emulator = { path = "crates/testing/gmail_emulator" }
 google_token = { path = "crates/email/google_token" }

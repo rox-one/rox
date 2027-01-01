@@ -32,6 +32,9 @@ lists what this group may depend on. `just hakari` reports edges that break it.
 | [`github_pull_requests/core`](github_pull_requests/core/AGENTS.md) (package `github_pull_requests_core`) | Part of `github_pull_requests`: the domain: models, ports and services. No I/O. |
 | [`github_pull_requests/inbound`](github_pull_requests/inbound/AGENTS.md) (package `github_pull_requests_inbound`) | Part of `github_pull_requests`: the inbound adapters: HTTP routes, AI tools, workers and listeners that drive the core. |
 | [`github_pull_requests/outbound`](github_pull_requests/outbound/AGENTS.md) (package `github_pull_requests_outbound`) | Part of `github_pull_requests`: the outbound adapters behind the core's ports: storage, queues and external clients. |
+| [`gitlab`](gitlab/AGENTS.md) | A person's own GitLab account, connected with an access token, and the open merge requests and issues read through it. |
+| [`gitlab/core`](gitlab/core/AGENTS.md) (package `gitlab_core`) | Part of `gitlab`: the domain: models, ports and services. No I/O. |
+| [`gitlab/outbound`](gitlab/outbound/AGENTS.md) (package `gitlab_outbound`) | Part of `gitlab`: the outbound adapters behind the core's ports: storage, queues and external clients. |
 | [`granola_sync`](granola_sync/AGENTS.md) | Imports Granola meeting notes as private Macro calls. |
 | [`granola_sync/core`](granola_sync/core/AGENTS.md) (package `granola_sync_core`) | Part of `granola_sync`: the domain: models, ports and services. No I/O. |
 | [`granola_sync/inbound`](granola_sync/inbound/AGENTS.md) (package `granola_sync_inbound`) | Part of `granola_sync`: the inbound adapters: HTTP routes, AI tools, workers and listeners that drive the core. |

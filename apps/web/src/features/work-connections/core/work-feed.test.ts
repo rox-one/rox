@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   codexConnection,
   githubConnection,
+  gitlabConnection,
   machineAgentConnection,
   machinesConnection,
 } from './connection-state';
 import type { WorkItem, WorkSession, WorkStanding } from './work';
-import { countSessions, orderWork, pullRequestStanding } from './work-feed';
+import {
+  countSessions,
+  joinStatuses,
+  orderWork,
+  pullRequestStanding,
+} from './work-feed';
 
 const NOW = Date.parse('2027-01-02T12:00:00Z');
 
@@ -162,5 +168,33 @@ describe('connections', () => {
     expect(
       githubConnection({ status: 'reauthentication_required' }, undefined)
     ).toMatchObject({ state: 'attention', reason: 'sign_in_expired' });
+  });
+});
+
+describe('joinStatuses', () => {
+  it('ignores a host that is off and shows one that failed', () => {
+    expect(joinStatuses(['off', 'off'])).toBe('off');
+    expect(joinStatuses(['off', 'ready'])).toBe('ready');
+    expect(joinStatuses(['loading', 'ready'])).toBe('loading');
+    expect(joinStatuses(['ready', 'loading', 'error'])).toBe('error');
+  });
+});
+
+describe('gitlabConnection', () => {
+  it('asks for a new token once GitLab refuses the stored one', () => {
+    const connection = { account: 'octo' };
+    expect(gitlabConnection(connection, false)).toMatchObject({
+      state: 'connected',
+      account: 'octo',
+    });
+    expect(gitlabConnection(connection, true)).toMatchObject({
+      state: 'attention',
+      reason: 'token_refused',
+    });
+  });
+
+  it('tells no connection from no answer', () => {
+    expect(gitlabConnection(null, false).state).toBe('not_connected');
+    expect(gitlabConnection(undefined, false).state).toBe('unknown');
   });
 });

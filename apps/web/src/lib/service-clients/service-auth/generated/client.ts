@@ -86,6 +86,10 @@ import type {
   GithubPullRequestMergeabilityResponse,
   GithubPullRequestMergeOptions,
   GithubPullRequestNumber,
+  GitlabConnectionResponse,
+  GitlabErrorResponse,
+  GitlabIssues,
+  GitlabMergeRequests,
   GlobalDefaults,
   GmailLinkStatusResponse,
   GtmInviteLink,
@@ -104,6 +108,8 @@ import type {
   InitGmailLinkResponse,
   InitOutlookLinkParams,
   InitOutlookLinkResponse,
+  InitYandexLinkParams,
+  InitYandexLinkResponse,
   InviteToTeamRequest,
   JoinTeamByInviteLinkResponse,
   ListGtmInviteLinksParams,
@@ -138,6 +144,7 @@ import type {
   PutAgentApiKeyRequest,
   PutCursorApiKeyRequest,
   PutCursorDefaultModelRequest,
+  PutGitlabConnectionRequest,
   PutProfilePictureFileRequest,
   PutProfilePictureParams,
   PutUserNameParams,
@@ -2571,6 +2578,427 @@ export const setGithubPullRequestState = async (
   } as setGithubPullRequestStateResponse;
 };
 
+export type getGitlabConnectionResponse200 = {
+  data: GitlabConnectionResponse;
+  status: 200;
+};
+
+export type getGitlabConnectionResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getGitlabConnectionResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getGitlabConnectionResponse500 = {
+  data: GitlabErrorResponse;
+  status: 500;
+};
+
+export type getGitlabConnectionResponseSuccess =
+  getGitlabConnectionResponse200 & {
+    headers: Headers;
+  };
+export type getGitlabConnectionResponseError = (
+  | getGitlabConnectionResponse401
+  | getGitlabConnectionResponse403
+  | getGitlabConnectionResponse500
+) & {
+  headers: Headers;
+};
+
+export type getGitlabConnectionResponse =
+  | getGitlabConnectionResponseSuccess
+  | getGitlabConnectionResponseError;
+
+export const getGetGitlabConnectionUrl = () => {
+  return `/gitlab/connection`;
+};
+
+/**
+ * @summary The caller's GitLab connection, as stored. Does not ask GitLab.
+ */
+export const getGitlabConnection = async (
+  options?: RequestInit
+): Promise<getGitlabConnectionResponse> => {
+  const res = await fetch(getGetGitlabConnectionUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getGitlabConnectionResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getGitlabConnectionResponse;
+};
+
+export type putGitlabConnectionResponse200 = {
+  data: GitlabConnectionResponse;
+  status: 200;
+};
+
+export type putGitlabConnectionResponse400 = {
+  data: GitlabErrorResponse;
+  status: 400;
+};
+
+export type putGitlabConnectionResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type putGitlabConnectionResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type putGitlabConnectionResponse422 = {
+  data: GitlabErrorResponse;
+  status: 422;
+};
+
+export type putGitlabConnectionResponse428 = {
+  data: GitlabErrorResponse;
+  status: 428;
+};
+
+export type putGitlabConnectionResponse500 = {
+  data: GitlabErrorResponse;
+  status: 500;
+};
+
+export type putGitlabConnectionResponse502 = {
+  data: UpstreamErrorResponse;
+  status: 502;
+};
+
+export type putGitlabConnectionResponse503 = {
+  data: UpstreamErrorResponse;
+  status: 503;
+};
+
+export type putGitlabConnectionResponseSuccess =
+  putGitlabConnectionResponse200 & {
+    headers: Headers;
+  };
+export type putGitlabConnectionResponseError = (
+  | putGitlabConnectionResponse400
+  | putGitlabConnectionResponse401
+  | putGitlabConnectionResponse403
+  | putGitlabConnectionResponse422
+  | putGitlabConnectionResponse428
+  | putGitlabConnectionResponse500
+  | putGitlabConnectionResponse502
+  | putGitlabConnectionResponse503
+) & {
+  headers: Headers;
+};
+
+export type putGitlabConnectionResponse =
+  | putGitlabConnectionResponseSuccess
+  | putGitlabConnectionResponseError;
+
+export const getPutGitlabConnectionUrl = () => {
+  return `/gitlab/connection`;
+};
+
+/**
+ * @summary Connects a GitLab account, or replaces its token. The token is tried first,
+so a refused one changes nothing.
+ */
+export const putGitlabConnection = async (
+  putGitlabConnectionRequest: PutGitlabConnectionRequest,
+  options?: RequestInit
+): Promise<putGitlabConnectionResponse> => {
+  const res = await fetch(getPutGitlabConnectionUrl(), {
+    ...options,
+    ...jsonRequestOptions('PUT', putGitlabConnectionRequest, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putGitlabConnectionResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as putGitlabConnectionResponse;
+};
+
+export type deleteGitlabConnectionResponse200 = {
+  data: GitlabConnectionResponse;
+  status: 200;
+};
+
+export type deleteGitlabConnectionResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type deleteGitlabConnectionResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type deleteGitlabConnectionResponse500 = {
+  data: GitlabErrorResponse;
+  status: 500;
+};
+
+export type deleteGitlabConnectionResponseSuccess =
+  deleteGitlabConnectionResponse200 & {
+    headers: Headers;
+  };
+export type deleteGitlabConnectionResponseError = (
+  | deleteGitlabConnectionResponse401
+  | deleteGitlabConnectionResponse403
+  | deleteGitlabConnectionResponse500
+) & {
+  headers: Headers;
+};
+
+export type deleteGitlabConnectionResponse =
+  | deleteGitlabConnectionResponseSuccess
+  | deleteGitlabConnectionResponseError;
+
+export const getDeleteGitlabConnectionUrl = () => {
+  return `/gitlab/connection`;
+};
+
+/**
+ * @summary Forgets the caller's GitLab connection. Does not revoke the token in
+GitLab; succeeds when there was none.
+ */
+export const deleteGitlabConnection = async (
+  options?: RequestInit
+): Promise<deleteGitlabConnectionResponse> => {
+  const res = await fetch(getDeleteGitlabConnectionUrl(), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteGitlabConnectionResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteGitlabConnectionResponse;
+};
+
+export type listGitlabIssuesResponse200 = {
+  data: GitlabIssues;
+  status: 200;
+};
+
+export type listGitlabIssuesResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listGitlabIssuesResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type listGitlabIssuesResponse404 = {
+  data: GitlabErrorResponse;
+  status: 404;
+};
+
+export type listGitlabIssuesResponse428 = {
+  data: GitlabErrorResponse;
+  status: 428;
+};
+
+export type listGitlabIssuesResponse500 = {
+  data: GitlabErrorResponse;
+  status: 500;
+};
+
+export type listGitlabIssuesResponse502 = {
+  data: UpstreamErrorResponse;
+  status: 502;
+};
+
+export type listGitlabIssuesResponse503 = {
+  data: UpstreamErrorResponse;
+  status: 503;
+};
+
+export type listGitlabIssuesResponseSuccess = listGitlabIssuesResponse200 & {
+  headers: Headers;
+};
+export type listGitlabIssuesResponseError = (
+  | listGitlabIssuesResponse401
+  | listGitlabIssuesResponse403
+  | listGitlabIssuesResponse404
+  | listGitlabIssuesResponse428
+  | listGitlabIssuesResponse500
+  | listGitlabIssuesResponse502
+  | listGitlabIssuesResponse503
+) & {
+  headers: Headers;
+};
+
+export type listGitlabIssuesResponse =
+  | listGitlabIssuesResponseSuccess
+  | listGitlabIssuesResponseError;
+
+export const getListGitlabIssuesUrl = () => {
+  return `/gitlab/issues`;
+};
+
+/**
+ * @summary Open issues assigned to the caller, last changed first.
+ */
+export const listGitlabIssues = async (
+  options?: RequestInit
+): Promise<listGitlabIssuesResponse> => {
+  const res = await fetch(getListGitlabIssuesUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listGitlabIssuesResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listGitlabIssuesResponse;
+};
+
+export type listGitlabMergeRequestsResponse200 = {
+  data: GitlabMergeRequests;
+  status: 200;
+};
+
+export type listGitlabMergeRequestsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listGitlabMergeRequestsResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type listGitlabMergeRequestsResponse404 = {
+  data: GitlabErrorResponse;
+  status: 404;
+};
+
+export type listGitlabMergeRequestsResponse428 = {
+  data: GitlabErrorResponse;
+  status: 428;
+};
+
+export type listGitlabMergeRequestsResponse500 = {
+  data: GitlabErrorResponse;
+  status: 500;
+};
+
+export type listGitlabMergeRequestsResponse502 = {
+  data: UpstreamErrorResponse;
+  status: 502;
+};
+
+export type listGitlabMergeRequestsResponse503 = {
+  data: UpstreamErrorResponse;
+  status: 503;
+};
+
+export type listGitlabMergeRequestsResponseSuccess =
+  listGitlabMergeRequestsResponse200 & {
+    headers: Headers;
+  };
+export type listGitlabMergeRequestsResponseError = (
+  | listGitlabMergeRequestsResponse401
+  | listGitlabMergeRequestsResponse403
+  | listGitlabMergeRequestsResponse404
+  | listGitlabMergeRequestsResponse428
+  | listGitlabMergeRequestsResponse500
+  | listGitlabMergeRequestsResponse502
+  | listGitlabMergeRequestsResponse503
+) & {
+  headers: Headers;
+};
+
+export type listGitlabMergeRequestsResponse =
+  | listGitlabMergeRequestsResponseSuccess
+  | listGitlabMergeRequestsResponseError;
+
+export const getListGitlabMergeRequestsUrl = () => {
+  return `/gitlab/merge_requests`;
+};
+
+/**
+ * @summary Open merge requests the caller wrote, is assigned to or reviews, last
+changed first.
+ */
+export const listGitlabMergeRequests = async (
+  options?: RequestInit
+): Promise<listGitlabMergeRequestsResponse> => {
+  const res = await fetch(getListGitlabMergeRequestsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listGitlabMergeRequestsResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listGitlabMergeRequestsResponse;
+};
+
 export type getGlobalDefaultsResponse200 = {
   data: GlobalDefaults;
   status: 200;
@@ -3866,6 +4294,94 @@ export const initOutlookLink = async (
     status: res.status,
     headers: res.headers,
   } as initOutlookLinkResponse;
+};
+
+export type initYandexLinkResponse200 = {
+  data: InitYandexLinkResponse;
+  status: 200;
+};
+
+export type initYandexLinkResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type initYandexLinkResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type initYandexLinkResponse402 = {
+  data: ErrorResponse;
+  status: 402;
+};
+
+export type initYandexLinkResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type initYandexLinkResponse429 = {
+  data: ErrorResponse;
+  status: 429;
+};
+
+export type initYandexLinkResponse503 = {
+  data: ErrorResponse;
+  status: 503;
+};
+
+export type initYandexLinkResponseSuccess = initYandexLinkResponse200 & {
+  headers: Headers;
+};
+export type initYandexLinkResponseError = (
+  | initYandexLinkResponse400
+  | initYandexLinkResponse401
+  | initYandexLinkResponse402
+  | initYandexLinkResponse404
+  | initYandexLinkResponse429
+  | initYandexLinkResponse503
+) & {
+  headers: Headers;
+};
+
+export type initYandexLinkResponse =
+  | initYandexLinkResponseSuccess
+  | initYandexLinkResponseError;
+
+export const getInitYandexLinkUrl = (params: InitYandexLinkParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/link/yandex?${stringifiedParams}`
+    : `/link/yandex`;
+};
+
+export const initYandexLink = async (
+  params: InitYandexLinkParams,
+  options?: RequestInit
+): Promise<initYandexLinkResponse> => {
+  const res = await fetch(getInitYandexLinkUrl(params), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: initYandexLinkResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as initYandexLinkResponse;
 };
 
 export type appleLoginResponse200 = {

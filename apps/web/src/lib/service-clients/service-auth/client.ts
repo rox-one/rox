@@ -43,6 +43,9 @@ import type {
   GithubPullRequestMergeabilityResponse,
   GithubPullRequestMergeOptions,
   GithubPullRequestNumber,
+  GitlabConnectionResponse,
+  GitlabIssues,
+  GitlabMergeRequests,
   GmailLinkStatusResponse,
   HomeLayout,
   HomeSurfaceReport,
@@ -57,6 +60,7 @@ import type {
   OwnRecentConsumption,
   PatchUserTutorialRequest,
   PutCursorDefaultModelRequest,
+  PutGitlabConnectionRequest,
   ReadGithubPullRequestMergeStatus,
   RecentWindow,
   SearchGithubIssuesRequest,
@@ -90,6 +94,7 @@ import type { GenericSuccessResponse } from './generated/schemas/genericSuccessR
 import type { GetLegacyUserPermissionsResponse } from './generated/schemas/getLegacyUserPermissionsResponse';
 import type { GetProfilePicturesRequestBody } from './generated/schemas/getProfilePicturesRequestBody';
 import type { GetUserInfo } from './generated/schemas/getUserInfo';
+import { GitlabErrorCode } from './generated/schemas/gitlabErrorCode';
 import type { GtmInviteLink } from './generated/schemas/gtmInviteLink';
 import type { GtmInviteLinkList } from './generated/schemas/gtmInviteLinkList';
 import type { GtmInviteOffer } from './generated/schemas/gtmInviteOffer';
@@ -291,6 +296,28 @@ const cursorApiKeyErrorResponseHandler: ErrorResponseHandler<'CURSOR_API_KEY_ERR
     return {
       code: 'CURSOR_API_KEY_ERROR',
       message: message ?? `HTTP error! status: ${response.status}`,
+    };
+  };
+
+/** What a GitLab route refused with, or `GITLAB_ERROR` when it did not say. */
+export type GitlabClientErrorCode = GitlabErrorCode | 'GITLAB_ERROR';
+
+const GITLAB_ERROR_CODES = new Set<string>(Object.values(GitlabErrorCode));
+
+const isGitlabErrorCode = (code: unknown): code is GitlabErrorCode =>
+  typeof code === 'string' && GITLAB_ERROR_CODES.has(code);
+
+const gitlabErrorResponseHandler: ErrorResponseHandler<GitlabClientErrorCode> =
+  async function handleGitlabErrorResponse(response) {
+    const body: unknown = await response.json().catch(() => undefined);
+    const fields: { code?: unknown; message?: unknown } =
+      typeof body === 'object' && body !== null ? body : {};
+    return {
+      code: isGitlabErrorCode(fields.code) ? fields.code : 'GITLAB_ERROR',
+      message:
+        typeof fields.message === 'string'
+          ? fields.message
+          : `HTTP error! status: ${response.status}`,
     };
   };
 
@@ -1327,6 +1354,50 @@ export const authServiceClient = {
         }
       )
     ).map((result) => result);
+  },
+
+  /** The connected GitLab account, or `null`. Never returns the token. */
+  async getGitlabConnection() {
+    return await fetchWithAuth<GitlabConnectionResponse, GitlabClientErrorCode>(
+      `${authHost}/gitlab/connection`,
+      { method: 'GET', errorResponseHandler: gitlabErrorResponseHandler }
+    );
+  },
+
+  /** Connects a GitLab account. The server tries the token before storing it. */
+  async putGitlabConnection(request: PutGitlabConnectionRequest) {
+    return await fetchWithAuth<GitlabConnectionResponse, GitlabClientErrorCode>(
+      `${authHost}/gitlab/connection`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(request),
+        errorResponseHandler: gitlabErrorResponseHandler,
+      }
+    );
+  },
+
+  /** Forgets the connected account. The token keeps working at GitLab. */
+  async deleteGitlabConnection() {
+    return await fetchWithAuth<GitlabConnectionResponse, GitlabClientErrorCode>(
+      `${authHost}/gitlab/connection`,
+      { method: 'DELETE', errorResponseHandler: gitlabErrorResponseHandler }
+    );
+  },
+
+  /** Open merge requests the connected GitLab account has a part in. */
+  async listGitlabMergeRequests() {
+    return await fetchWithAuth<GitlabMergeRequests, GitlabClientErrorCode>(
+      `${authHost}/gitlab/merge_requests`,
+      { method: 'GET', errorResponseHandler: gitlabErrorResponseHandler }
+    );
+  },
+
+  /** Open issues assigned to the connected GitLab account. */
+  async listGitlabIssues() {
+    return await fetchWithAuth<GitlabIssues, GitlabClientErrorCode>(
+      `${authHost}/gitlab/issues`,
+      { method: 'GET', errorResponseHandler: gitlabErrorResponseHandler }
+    );
   },
 
   /**
