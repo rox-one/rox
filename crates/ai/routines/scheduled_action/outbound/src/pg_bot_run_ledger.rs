@@ -112,8 +112,40 @@ impl LockedRun for PgLockedBrowser {
     }
 }
 
+/// A computer to admit, under the same lock.
+struct PgLockedComputer {
+    tx: Transaction<'static, Postgres>,
+    run: AskingRun,
+}
+
+#[async_trait::async_trait]
+impl LockedRun for PgLockedComputer {
+    fn run(&self) -> &AskingRun {
+        &self.run
+    }
+
+    async fn admit(mut self: Box<Self>, micros: i64) -> Result<()> {
+        let admitted = sqlx::query!(
+            r#"
+            UPDATE bot_computer_sessions SET reserved_micros = $2
+            WHERE id = $1 AND closed_at IS NULL
+            "#,
+            self.run.run_id,
+            micros,
+        )
+        .execute(&mut *self.tx)
+        .await?;
+        anyhow::ensure!(
+            admitted.rows_affected() == 1,
+            "the computer was given up before it was admitted"
+        );
+        self.tx.commit().await?;
+        Ok(())
+    }
+}
+
 /// What `owner`'s bots may still spend besides `asking`: their runs, and the
-/// browsers that no working run pays for.
+/// browsers and computers that no working run pays for.
 async fn reserved_by_others(
     db: &mut PgConnection,
     owner: &str,
@@ -140,18 +172,24 @@ async fn reserved_by_others(
     )
     .fetch_all(&mut *db)
     .await?;
-    // A browser's recorded time is in the day's total already. While the run
-    // that opened it works, the browser is within what that run was given.
-    let browsers = sqlx::query!(
+    // A machine's recorded time is in the day's total already. While the run
+    // that opened it works, the machine is within what that run was given.
+    let machines = sqlx::query!(
         r#"
-        SELECT browser.id, browser.bot_id,
-               browser.reserved_micros - browser.charged_micros AS "left!"
-        FROM bot_browser_sessions AS browser
-        WHERE browser.user_id = $1 AND browser.finished_at IS NULL AND browser.id <> $2
-          AND browser.reserved_micros > browser.charged_micros
+        SELECT machine.id AS "id!", machine.bot_id AS "bot_id!", machine.unspent AS "left!"
+        FROM (
+            SELECT id, bot_id, run_id, reserved_micros - charged_micros AS unspent
+            FROM bot_browser_sessions
+            WHERE user_id = $1 AND finished_at IS NULL
+            UNION ALL
+            SELECT id, bot_id, run_id, reserved_micros - charged_micros AS unspent
+            FROM bot_computer_sessions
+            WHERE user_id = $1 AND finished_at IS NULL
+        ) AS machine
+        WHERE machine.id <> $2 AND machine.unspent > 0
           AND NOT EXISTS (
               SELECT 1 FROM scheduled_action_run AS run
-              WHERE run.run_id = browser.run_id AND run.finished_at IS NULL
+              WHERE run.run_id = machine.run_id AND run.finished_at IS NULL
                 AND run.waiting_until IS NULL
                 AND COALESCE(run.resumed_at, run.started_at) > $3
           )
@@ -168,12 +206,45 @@ async fn reserved_by_others(
         bot_id: BotId::new_from_uuid(run.bot_id),
         reserved_micros: run.reserved_micros,
     });
-    let browsers = browsers.into_iter().map(|browser| AdmittedRun {
-        run_id: browser.id,
-        bot_id: BotId::new_from_uuid(browser.bot_id),
-        reserved_micros: browser.left,
+    let machines = machines.into_iter().map(|machine| AdmittedRun {
+        run_id: machine.id,
+        bot_id: BotId::new_from_uuid(machine.bot_id),
+        reserved_micros: machine.left,
     });
-    Ok(runs.chain(browsers).collect())
+    Ok(runs.chain(machines).collect())
+}
+
+/// What is set aside for the open browsers and computers of `owner`'s run
+/// `run` besides `asking`, and not charged yet.
+async fn reserved_by_machines_of(
+    db: &mut PgConnection,
+    owner: &str,
+    run: Option<Uuid>,
+    asking: Uuid,
+) -> Result<i64> {
+    let Some(run) = run else {
+        return Ok(0);
+    };
+    Ok(sqlx::query_scalar!(
+        r#"
+        SELECT COALESCE(SUM(GREATEST(machine.unspent, 0)), 0)::bigint AS "micros!"
+        FROM (
+            SELECT id, run_id, reserved_micros - charged_micros AS unspent
+            FROM bot_browser_sessions
+            WHERE user_id = $1 AND finished_at IS NULL
+            UNION ALL
+            SELECT id, run_id, reserved_micros - charged_micros AS unspent
+            FROM bot_computer_sessions
+            WHERE user_id = $1 AND finished_at IS NULL
+        ) AS machine
+        WHERE machine.run_id = $2 AND machine.id <> $3
+        "#,
+        owner,
+        run,
+        asking,
+    )
+    .fetch_one(&mut *db)
+    .await?)
 }
 
 fn owner_id(owner: String) -> Result<RoxUserIdStr<'static>> {
@@ -233,7 +304,7 @@ impl BotRunLedger for PgBotRunLedger {
             bot_id: BotId::new_from_uuid(asking.bot_id),
             priority: priority(&asking.bot_priority)?,
             reserved_micros: asking.reserved_micros,
-            run_browsers_micros: 0,
+            run_machines_micros: 0,
         };
         Ok(Some(Box::new(PgLockedRun { tx, run })))
     }
@@ -260,15 +331,7 @@ impl BotRunLedger for PgBotRunLedger {
 
         let asking = sqlx::query!(
             r#"
-            SELECT browser.user_id, browser.bot_id, browser.reserved_micros,
-                   (
-                       SELECT COALESCE(
-                           SUM(GREATEST(other.reserved_micros - other.charged_micros, 0)), 0
-                       )::bigint
-                       FROM bot_browser_sessions AS other
-                       WHERE other.run_id = browser.run_id AND other.user_id = browser.user_id
-                         AND other.id <> browser.id AND other.finished_at IS NULL
-                   ) AS "run_browsers_micros!"
+            SELECT browser.user_id, browser.bot_id, browser.run_id, browser.reserved_micros
             FROM bot_browser_sessions AS browser
             JOIN bots AS bot
                 ON bot.id = browser.bot_id AND bot.owner_user_id = browser.user_id
@@ -283,6 +346,8 @@ impl BotRunLedger for PgBotRunLedger {
             return Ok(None);
         };
 
+        let run_machines_micros =
+            reserved_by_machines_of(&mut tx, &asking.user_id, asking.run_id, browser).await?;
         let run = AskingRun {
             run_id: browser,
             others: reserved_by_others(&mut tx, &asking.user_id, browser).await?,
@@ -291,9 +356,61 @@ impl BotRunLedger for PgBotRunLedger {
             // Whoever opens one is at work already.
             priority: RoutinePriority::Important,
             reserved_micros: asking.reserved_micros,
-            run_browsers_micros: asking.run_browsers_micros,
+            run_machines_micros,
         };
         Ok(Some(Box::new(PgLockedBrowser { tx, run })))
+    }
+
+    async fn lock_computer(&self, computer: Uuid) -> Result<Option<Box<dyn LockedRun>>> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query!("SET LOCAL lock_timeout = '10s'")
+            .execute(&mut *tx)
+            .await?;
+        // The lock runs are admitted under.
+        sqlx::query!(
+            r#"
+            SELECT 1 AS locked
+            FROM pg_advisory_xact_lock(
+                hashtextextended('bot_daily_limit:' || (
+                    SELECT user_id FROM bot_computer_sessions WHERE id = $1
+                ), 0)
+            )
+            "#,
+            computer,
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+
+        let asking = sqlx::query!(
+            r#"
+            SELECT computer.user_id, computer.bot_id, computer.run_id, computer.reserved_micros
+            FROM bot_computer_sessions AS computer
+            JOIN bots AS bot
+                ON bot.id = computer.bot_id AND bot.owner_user_id = computer.user_id
+                AND bot.personal AND bot.deleted_at IS NULL
+            WHERE computer.id = $1 AND computer.closed_at IS NULL
+            "#,
+            computer,
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(asking) = asking else {
+            return Ok(None);
+        };
+
+        let run_machines_micros =
+            reserved_by_machines_of(&mut tx, &asking.user_id, asking.run_id, computer).await?;
+        let run = AskingRun {
+            run_id: computer,
+            others: reserved_by_others(&mut tx, &asking.user_id, computer).await?,
+            owner: owner_id(asking.user_id)?,
+            bot_id: BotId::new_from_uuid(asking.bot_id),
+            // Whoever opens one is at work already.
+            priority: RoutinePriority::Important,
+            reserved_micros: asking.reserved_micros,
+            run_machines_micros,
+        };
+        Ok(Some(Box::new(PgLockedComputer { tx, run })))
     }
 
     async fn reserved(&self, run: Uuid) -> Result<Option<i64>> {

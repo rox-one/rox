@@ -51,6 +51,7 @@ export default {
   total: 'Total',
   nothing: 'No usage recorded for this period.',
   browser: 'Browser for a bot',
+  computer: 'Computer for a bot',
   details: 'Details: {{name}}',
   featureChat: 'Chat',
   featureMemory: 'Memory',

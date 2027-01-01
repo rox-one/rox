@@ -4,26 +4,13 @@
 //! transaction that notes how much of the browser is charged, so no second is
 //! charged twice or lost, whichever instance gets there first.
 
-use ai_usage_core::{
-    AiFeature, BROWSER_TIME, CompletionUsage, ModelPricing, Price, RoutineUsage, Usage, UsageAmount,
-};
-use ai_usage_outbound::PgUsageRepo;
+use ai_usage_core::{BROWSER_TIME, RoutineUsage};
 use anyhow::Context;
 use bot_id::BotId;
 use rox_user_id::user_id::RoxUserIdStr;
 use sqlx::PgPool;
 
-/// One credit is one micro-dollar, so an amount says its cost by itself.
-const DOLLARS_PER_CREDIT: f32 = 0.000_001;
-
-const SECS_PER_HOUR: i64 = 3_600;
-
-/// What `secs` cost, rounded up to a whole micro-dollar.
-fn cost_micros(secs: i64, price_per_hour_micros: i64) -> i64 {
-    let cost = i128::from(secs) * i128::from(price_per_hour_micros);
-    let hour = i128::from(SECS_PER_HOUR);
-    i64::try_from((cost + hour - 1) / hour).unwrap_or(i64::MAX)
-}
+use crate::bot_machines::{MachineTime, cost_micros, record_time};
 
 /// Charge a browser of `bot` for having run `to_secs`, less what it was charged
 /// before. Safe to repeat.
@@ -58,18 +45,11 @@ pub(super) async fn charge_until(
     if micros > 0 {
         let owner = RoxUserIdStr::try_from(browser.user_id)
             .map_err(|_| anyhow::anyhow!("a browser's owner is not a user"))?;
-        let amount = UsageAmount::ProviderCredits { credits: micros };
-        let pricing = ModelPricing::ProviderCredits {
-            per_credit: DOLLARS_PER_CREDIT,
-        };
-        let usage = CompletionUsage {
-            feature: AiFeature::BotBackground,
-            user: owner,
-            entity: None,
-            agent_api_key_id: None,
-            agent_session_id: Some(browser.agent_session_id),
-            agent_user_id: None,
-            bot_id: Some(bot.as_uuid()),
+        let time = MachineTime {
+            model: BROWSER_TIME,
+            owner,
+            bot,
+            agent_session: browser.agent_session_id,
             routine: browser.routine_id.zip(browser.routine_root_id).map(
                 |(routine_id, root_id)| RoutineUsage {
                     routine_id,
@@ -78,18 +58,9 @@ pub(super) async fn charge_until(
                     step: None,
                 },
             ),
-            sponsorship_hold_id: None,
-            cost: Usage {
-                amount,
-                model: BROWSER_TIME.to_owned(),
-                price: Price::compute(pricing, amount),
-                created_at: chrono::Utc::now(),
-            },
+            micros,
         };
-        // The daily limit pays for it, so it counts toward no allowance.
-        PgUsageRepo::insert_usage_in(&mut *tx, &usage, false)
-            .await
-            .context("could not record browser time")?;
+        record_time(&mut tx, time).await?;
     }
     sqlx::query!(
         r#"

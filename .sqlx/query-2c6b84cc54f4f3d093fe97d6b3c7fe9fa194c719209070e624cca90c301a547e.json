@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE bot_computer_sessions SET handing_back = TRUE\n            WHERE id = $1 AND closed_at IS NULL AND taken_at IS NOT NULL\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2c6b84cc54f4f3d093fe97d6b3c7fe9fa194c719209070e624cca90c301a547e"
+}

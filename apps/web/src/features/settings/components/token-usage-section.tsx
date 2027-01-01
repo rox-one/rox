@@ -21,6 +21,7 @@ import {
   BROWSER_TIME,
   byKind,
   byModel,
+  COMPUTER_TIME,
   fillSteps,
   tokensOf,
   type WorkKind,
@@ -63,6 +64,13 @@ export type TokenUsageState =
   /** The viewer is on the team and doesn't own it. */
   | { status: 'onlyOwner' }
   | { status: 'ready'; report: TokenUsageReport };
+
+/** A model by its name; the time of a bot's machine in words. */
+function resourceName(model: string): string {
+  if (model === BROWSER_TIME) return t('tokenUsage.browser');
+  if (model === COMPUTER_TIME) return t('tokenUsage.computer');
+  return model;
+}
 
 function Figures(props: { used: Consumption }) {
   return (
@@ -300,7 +308,7 @@ function Report(props: {
             <For each={byModel(props.report.used.resources)}>
               {({ key, used }) => (
                 <ShareRow
-                  name={key === BROWSER_TIME ? t('tokenUsage.browser') : key}
+                  name={resourceName(key)}
                   used={used}
                   total={total()}
                 />

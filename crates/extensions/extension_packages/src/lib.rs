@@ -28,6 +28,7 @@ pub mod android_emulator;
 pub mod animation;
 pub mod automation_groups;
 pub mod autoresearch;
+pub mod bot_computer;
 pub mod branch_graph;
 pub mod catalog_sources;
 pub mod computer_control;

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO bot_computer_sessions (\n                id, bot_id, user_id, agent_session_id, run_id, routine_id, routine_root_id,\n                price_per_hour_micros\n            )\n            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n            ON CONFLICT (bot_id) WHERE closed_at IS NULL DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bbc76b03ab9db7f779495e93296e260dcdac832019a8a84a4be42af6ca3203ee"
+}

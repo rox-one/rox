@@ -43,6 +43,7 @@ export default {
   kindOther: 'Everything else',
   kindOtherDetail: 'Documents, mail, calls, images, search, and import',
   browser: 'Browser for a bot',
+  computer: 'Computer for a bot',
   people: 'People',
   formerMember: 'No longer on the team',
   peopleDetails: 'Details by person',

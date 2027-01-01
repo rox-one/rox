@@ -14,6 +14,7 @@ import type {
   ScreenMode,
   SiteAccess,
 } from '../browser/browser';
+import type { Machine } from '../browser/machine-words';
 import type {
   ActionRequest,
   ExternalAction,
@@ -168,8 +169,10 @@ export type ProfileLinks = {
  *  forget it, and never put it in a cache, storage, a URL or a log. */
 export type ScreenLink = { ok: true; url: string } | { ok: false };
 
-/** The bot's own browser: what is on it, and who holds it. */
+/** The bot's own browser or computer: what is on it, and who holds it. */
 export type BrowserSource = {
+  /** Which of the two; a browser when it isn't said. */
+  machine?: Machine;
   browser: Read<BotBrowser>;
   /** Whether this app can show a live screen; without it, no link is asked for
    *  and control can't be taken. */
@@ -227,6 +230,7 @@ export type BotProfileCapabilities = {
   spend(botId: Accessor<string>, days: Accessor<number>): SpendSource;
   links(botId: Accessor<string>): ProfileLinks;
   browser(botId: Accessor<string>): BrowserSource;
+  computer(botId: Accessor<string>): BrowserSource;
   sites(botId: Accessor<string>): SitesSource;
 };
 

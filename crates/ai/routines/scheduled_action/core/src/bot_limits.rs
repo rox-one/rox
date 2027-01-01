@@ -66,9 +66,9 @@ pub struct AskingRun {
     /// What was set aside for it, once it was admitted.
     pub reserved_micros: Option<i64>,
     pub others: Vec<AdmittedRun>,
-    /// For a browser a run opens: what is set aside for that run's other open
-    /// browsers and not charged yet.
-    pub run_browsers_micros: i64,
+    /// For a browser or computer a run opens: what is set aside for that run's
+    /// other open ones and not charged yet.
+    pub run_machines_micros: i64,
 }
 
 /// [`AskingRun`] while no other run of its owner can be admitted. Dropping it
@@ -92,6 +92,9 @@ pub trait BotRunLedger: Send + Sync + 'static {
     /// Lock browser `browser`, which asks for time as a run asks for money.
     /// `None` when it isn't there, or not a personal bot's of its owner.
     async fn lock_browser(&self, browser: Uuid) -> Result<Option<Box<dyn LockedRun>>>;
+
+    /// Lock computer `computer`, as [`Self::lock_browser`] does a browser.
+    async fn lock_computer(&self, computer: Uuid) -> Result<Option<Box<dyn LockedRun>>>;
 
     /// What is set aside for `run` while it is in progress. `None` for a run
     /// the limit didn't admit, and for one that waits for its owner: what is
@@ -236,8 +239,31 @@ impl BotLimitKeeper {
     ) -> Result<i64> {
         let _turn = self.admitting.lock().await;
         let locked = self.ledger.lock_browser(browser).await.map_err(closed)?;
+        self.admit_machine(locked, run, micros).await
+    }
+
+    /// Set aside up to `micros` for computer `computer`, as
+    /// [`Self::admit_browser`] does for a browser.
+    #[tracing::instrument(name = "bot_limit.admit_computer", skip_all, fields(%computer))]
+    pub async fn admit_computer(
+        &self,
+        computer: Uuid,
+        run: Option<Uuid>,
+        micros: i64,
+    ) -> Result<i64> {
+        let _turn = self.admitting.lock().await;
+        let locked = self.ledger.lock_computer(computer).await.map_err(closed)?;
+        self.admit_machine(locked, run, micros).await
+    }
+
+    async fn admit_machine(
+        &self,
+        locked: Option<Box<dyn LockedRun>>,
+        run: Option<Uuid>,
+        micros: i64,
+    ) -> Result<i64> {
         let Some(locked) = locked else {
-            tracing::error!("no browser of a personal bot to admit");
+            tracing::error!("no browser or computer of a personal bot to admit");
             return Err(AiAdmissionError::Unavailable.into());
         };
 
@@ -246,8 +272,8 @@ impl BotLimitKeeper {
             None => None,
         };
         let left = match cap {
-            // The time of its other browsers is spent once it passes.
-            Some((run, cap)) => cap - self.spent(run).await? - locked.run().run_browsers_micros,
+            // The time of its other machines is spent once it passes.
+            Some((run, cap)) => cap - self.spent(run).await? - locked.run().run_machines_micros,
             None => self.allot(locked.run()).await?,
         };
         if left <= 0 {

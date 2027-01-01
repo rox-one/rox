@@ -2367,6 +2367,59 @@ export type BotChannel = {
 export type BotChannelType = 'public' | 'private' | 'direct_message' | 'team';
 
 /**
+ * Whether a bot can have a computer, and the one it has open.
+ */
+export type BotComputer = {
+    /**
+     * Whether bots here can have computers at all.
+     */
+    available: boolean;
+    session?: null | BotComputerSession;
+};
+
+/**
+ * A link to a computer's live screen. A secret: don't store or log it.
+ */
+export type BotComputerScreen = {
+    /**
+     * Where the screen is, for a frame.
+     */
+    url: string;
+};
+
+/**
+ * Whether the owner only looks at the screen or also uses it.
+ */
+export type BotComputerScreenMode = 'view' | 'control';
+
+/**
+ * An open computer of a bot.
+ */
+export type BotComputerSession = {
+    /**
+     * When it is turned off at the latest. Everything on it goes with it.
+     */
+    closesAt: string;
+    /**
+     * Its id.
+     */
+    id: string;
+    /**
+     * When it was turned on.
+     */
+    openedAt: string;
+    /**
+     * Whose turn it is.
+     */
+    state: BotComputerState;
+};
+
+/**
+ * Whose turn it is at a bot's computer.
+ */
+export type BotComputerState = 'working' | 'taken';
+
+/**
  * Public body of `bot.created`.
  */
 export type BotCreated = {
@@ -21650,6 +21703,16 @@ export type OpenBotBrowserScreen = {
 };
 
 /**
+ * How to open a computer's screen.
+ */
+export type OpenBotComputerScreen = {
+    /**
+     * Whether to look or also to use it.
+     */
+    mode: BotComputerScreenMode;
+};
+
+/**
  * An arithmetic operator.
  */
 export type Operator = 'add' | 'subtract' | 'multiply' | 'divide';
@@ -37438,6 +37501,169 @@ export type AddBotBrowserSiteResponses = {
 };
 
 export type AddBotBrowserSiteResponse = AddBotBrowserSiteResponses[keyof AddBotBrowserSiteResponses];
+
+export type GetBotComputerData = {
+    body?: never;
+    path: {
+        /**
+         * The personal bot
+         */
+        bot_id: string;
+    };
+    query?: never;
+    url: '/bots/{bot_id}/computer';
+};
+
+export type GetBotComputerErrors = {
+    404: ErrorResponse;
+};
+
+export type GetBotComputerError = GetBotComputerErrors[keyof GetBotComputerErrors];
+
+export type GetBotComputerResponses = {
+    200: BotComputer;
+};
+
+export type GetBotComputerResponse = GetBotComputerResponses[keyof GetBotComputerResponses];
+
+export type CloseBotComputerData = {
+    body?: never;
+    path: {
+        /**
+         * The personal bot
+         */
+        bot_id: string;
+        /**
+         * The computer
+         */
+        computer_id: string;
+    };
+    query?: never;
+    url: '/bots/{bot_id}/computer/sessions/{computer_id}';
+};
+
+export type CloseBotComputerErrors = {
+    404: ErrorResponse;
+    503: ErrorResponse;
+};
+
+export type CloseBotComputerError = CloseBotComputerErrors[keyof CloseBotComputerErrors];
+
+export type CloseBotComputerResponses = {
+    204: void;
+};
+
+export type CloseBotComputerResponse = CloseBotComputerResponses[keyof CloseBotComputerResponses];
+
+export type HandBackBotComputerData = {
+    body?: never;
+    path: {
+        /**
+         * The personal bot
+         */
+        bot_id: string;
+        /**
+         * The computer
+         */
+        computer_id: string;
+    };
+    query?: never;
+    url: '/bots/{bot_id}/computer/sessions/{computer_id}/handback';
+};
+
+export type HandBackBotComputerErrors = {
+    /**
+     * Not the person in their own session
+     */
+    403: ErrorResponse;
+    404: ErrorResponse;
+    /**
+     * Turned off, or not taken over
+     */
+    409: ErrorResponse;
+    503: ErrorResponse;
+};
+
+export type HandBackBotComputerError = HandBackBotComputerErrors[keyof HandBackBotComputerErrors];
+
+export type HandBackBotComputerResponses = {
+    204: void;
+};
+
+export type HandBackBotComputerResponse = HandBackBotComputerResponses[keyof HandBackBotComputerResponses];
+
+export type OpenBotComputerScreenData = {
+    body: OpenBotComputerScreen;
+    path: {
+        /**
+         * The personal bot
+         */
+        bot_id: string;
+        /**
+         * The computer
+         */
+        computer_id: string;
+    };
+    query?: never;
+    url: '/bots/{bot_id}/computer/sessions/{computer_id}/screen';
+};
+
+export type OpenBotComputerScreenErrors = {
+    /**
+     * Not the person in their own session
+     */
+    403: ErrorResponse;
+    404: ErrorResponse;
+    /**
+     * Turned off, or not taken over yet
+     */
+    409: ErrorResponse;
+    503: ErrorResponse;
+};
+
+export type OpenBotComputerScreenError = OpenBotComputerScreenErrors[keyof OpenBotComputerScreenErrors];
+
+export type OpenBotComputerScreenResponses = {
+    200: BotComputerScreen;
+};
+
+export type OpenBotComputerScreenResponse = OpenBotComputerScreenResponses[keyof OpenBotComputerScreenResponses];
+
+export type TakeOverBotComputerData = {
+    body?: never;
+    path: {
+        /**
+         * The personal bot
+         */
+        bot_id: string;
+        /**
+         * The computer
+         */
+        computer_id: string;
+    };
+    query?: never;
+    url: '/bots/{bot_id}/computer/sessions/{computer_id}/takeover';
+};
+
+export type TakeOverBotComputerErrors = {
+    /**
+     * Not the person in their own session
+     */
+    403: ErrorResponse;
+    404: ErrorResponse;
+    /**
+     * The computer is turned off
+     */
+    409: ErrorResponse;
+};
+
+export type TakeOverBotComputerError = TakeOverBotComputerErrors[keyof TakeOverBotComputerErrors];
+
+export type TakeOverBotComputerResponses = {
+    204: void;
+};
+
+export type TakeOverBotComputerResponse = TakeOverBotComputerResponses[keyof TakeOverBotComputerResponses];
 
 export type ListBotChannelsData = {
     body?: never;

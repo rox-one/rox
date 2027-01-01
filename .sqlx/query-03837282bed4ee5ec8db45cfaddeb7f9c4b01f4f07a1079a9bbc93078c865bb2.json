@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT COALESCE(SUM(GREATEST(machine.unspent, 0)), 0)::bigint AS \"micros!\"\n        FROM (\n            SELECT id, run_id, reserved_micros - charged_micros AS unspent\n            FROM bot_browser_sessions\n            WHERE user_id = $1 AND finished_at IS NULL\n            UNION ALL\n            SELECT id, run_id, reserved_micros - charged_micros AS unspent\n            FROM bot_computer_sessions\n            WHERE user_id = $1 AND finished_at IS NULL\n        ) AS machine\n        WHERE machine.run_id = $2 AND machine.id <> $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "micros!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "03837282bed4ee5ec8db45cfaddeb7f9c4b01f4f07a1079a9bbc93078c865bb2"
+}

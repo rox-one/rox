@@ -1,7 +1,10 @@
-// The part of noVNC's RFB client the vnc transport uses. noVNC ships no types
+// The part of noVNC's RFB client the vnc transport and bots' computers use. noVNC ships no types
 // for its package entry (`@novnc/novnc` → `core/rfb.js`).
 declare module '@novnc/novnc' {
-  export type RfbOptions = { shared?: boolean };
+  export type RfbOptions = {
+    shared?: boolean;
+    credentials?: { password: string };
+  };
 
   /** The WebSocket-shaped object noVNC accepts in place of a URL. */
   export type RfbChannel = {
@@ -17,7 +20,11 @@ declare module '@novnc/novnc' {
   };
 
   export default class RFB extends EventTarget {
-    constructor(target: Element, channel: RfbChannel, options?: RfbOptions);
+    constructor(
+      target: Element,
+      urlOrChannel: string | RfbChannel,
+      options?: RfbOptions
+    );
     viewOnly: boolean;
     focusOnClick: boolean;
     clipViewport: boolean;
@@ -27,6 +34,7 @@ declare module '@novnc/novnc' {
     qualityLevel: number;
     compressionLevel: number;
     disconnect(): void;
+    focus(): void;
     /** noVNC 1.7 internals used to observe the first completed update. */
     _framebufferUpdate(): boolean;
     /** Reads a ServerCutText; view-only, it drops the text unannounced. */

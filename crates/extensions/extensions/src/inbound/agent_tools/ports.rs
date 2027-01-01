@@ -17,6 +17,7 @@
 use std::collections::BTreeMap;
 use std::pin::Pin;
 
+use ai_toolset::transient_media::TransientImage;
 use rox_user_id::user_id::RoxUserIdStr;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -746,6 +747,27 @@ pub struct PackageToolResult {
     /// JSON for the package's `chatCard`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data: Option<serde_json::Value>,
+    /// Pictures the model sees with this result and nothing keeps
+    /// (`ai_toolset::transient_media`). Only the host's own tools show any: a
+    /// package's are dropped.
+    #[serde(
+        default,
+        rename = "transientModelMedia",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub shown: Vec<TransientImage>,
+}
+
+impl PackageToolResult {
+    /// An answer in words.
+    #[must_use]
+    pub fn text(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            data: None,
+            shown: Vec::new(),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

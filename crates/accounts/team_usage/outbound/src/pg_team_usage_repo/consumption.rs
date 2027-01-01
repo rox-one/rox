@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod test;
 
-use ai_usage_core::BROWSER_TIME;
+use ai_usage_core::MACHINE_TIMES;
 use rox_user_id::{cowlike::CowLike, user_id::RoxUserIdStr};
 use team_usage_core::models::MemberDisk;
 use team_usage_core::ports::{ReadReportError, TeamConsumptionRepo};
@@ -125,7 +125,7 @@ impl PgTeamUsageRepo {
                        usage.cache_read_input_tokens + usage.cache_write_input_tokens
                            as cached_tokens,
                        ROUND(usage.audio_seconds * 1000)::bigint as audio_ms,
-                       usage.model = $4 as browser,
+                       usage.model = ANY($4) as browser,
                        usage.agent_api_key_id IS NOT NULL as own_key,
                        ROUND(usage.total::float8 * 1000000000)::bigint as nano_usd
                 FROM seat
@@ -158,7 +158,7 @@ impl PgTeamUsageRepo {
             team_id,
             start,
             end,
-            BROWSER_TIME,
+            &MACHINE_TIMES as &[&str],
         )
         .fetch_all(&mut *transaction)
         .await?;

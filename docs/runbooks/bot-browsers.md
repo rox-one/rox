@@ -3,7 +3,8 @@
 Personal bots browse with Cloudflare
 [Browser Run](https://developers.cloudflare.com/browser-run/). Document storage
 opens the browsers and serves their screens; how it works is in
-[personal bots](../architecture/personal-bots.md#its-browser).
+[personal bots](../architecture/personal-bots.md#its-browser). Their
+[computers](bot-computers.md) are set up apart.
 
 ## Settings
 

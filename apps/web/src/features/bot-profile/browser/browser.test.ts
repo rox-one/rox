@@ -5,6 +5,7 @@ import {
   type HelpRequest,
   type HelpStatus,
   isScreenLink,
+  parseComputerLink,
   siteAccess,
   siteFrom,
 } from './browser';
@@ -121,4 +122,25 @@ it('puts each login with its site, and keeps one whose site is off the list', ()
     { site: 'b.com', login },
     { site: 'old.com', unlisted: true, login },
   ]);
+});
+
+it('reads where a bot’s computer shows its screen', () => {
+  const link = 'wss://6080-i1a2b3.e2b.app/websockify#password=a-b_c1';
+  expect(parseComputerLink(link)).toEqual({
+    address: 'wss://6080-i1a2b3.e2b.app/websockify',
+    password: 'a-b_c1',
+  });
+});
+
+it.each([
+  'wss://6080-i1a2b3.e2b.app/websockify',
+  'ws://6080-i1a2b3.e2b.app/websockify#password=x',
+  'https://6080-i1a2b3.e2b.app/vnc.html#password=x',
+  'wss://49983-i1a2b3.e2b.app/websockify#password=x',
+  'wss://6080-i1a2b3.e2b.app/files#password=x',
+  'wss://6080-i1a2b3.e2b.app.example.com/websockify#password=x',
+  'wss://6080-i1a2b3.e2b.app:8443/websockify#password=x',
+  'not an address',
+])('connects to nothing but the screen of a bot’s computer: %s', (link) => {
+  expect(parseComputerLink(link)).toBeUndefined();
 });

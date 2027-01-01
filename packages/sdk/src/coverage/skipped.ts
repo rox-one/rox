@@ -579,6 +579,13 @@ export const storageExcluded = [
   'openBotBrowserScreen',
   'recordBotBrowserPresence',
   'takeOverBotBrowser',
+  // The owner watches their bot's computer, uses it and turns it off in the
+  // app; the bot itself has tools for it.
+  'closeBotComputer',
+  'getBotComputer',
+  'handBackBotComputer',
+  'openBotComputerScreen',
+  'takeOverBotComputer',
   // A proposal is answered on its card in the bot's chat, never by a program.
   'applyBotProposal',
   'rejectBotProposal',

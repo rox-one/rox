@@ -38,6 +38,7 @@ import artifacts from './ru/artifacts';
 import bookingPage from './ru/booking-page';
 import botBrowser from './ru/bot-browser';
 import botInitiative from './ru/bot-initiative';
+import botComputer from './ru/bot-computer';
 import botProfile from './ru/bot-profile';
 import botProposals from './ru/bot-proposals';
 import botScenarios from './ru/bot-scenarios';
@@ -311,6 +312,7 @@ export default {
   botProposals,
   botBrowser,
   botInitiative,
+  botComputer,
   botProfile,
   botScenarios,
   botSchedule,

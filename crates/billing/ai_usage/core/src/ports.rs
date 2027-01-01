@@ -30,6 +30,13 @@ pub static SYSTEM_USER_ID: LazyLock<RoxUserIdStr<'static>> = LazyLock::new(|| {
 /// model. Its credits are millionths of a dollar.
 pub const BROWSER_TIME: &str = "cloudflare-browser-run";
 
+/// What the running time of a bot's computer is recorded as, like
+/// [`BROWSER_TIME`].
+pub const COMPUTER_TIME: &str = "e2b-sandbox";
+
+/// Everything recorded for running time and not for a model's calls.
+pub const MACHINE_TIMES: [&str; 2] = [BROWSER_TIME, COMPUTER_TIME];
+
 /// Everything we use AI for. The wire / DB form of each variant is its
 /// `snake_case` name.
 #[derive(

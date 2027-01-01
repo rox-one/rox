@@ -7,6 +7,8 @@ mod agent_approvals_delivery;
 mod api;
 mod bot_browsers;
 mod bot_changes;
+mod bot_computers;
+mod bot_machines;
 mod config;
 mod db_pools;
 mod extensions_broker_calls;

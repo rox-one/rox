@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE bot_computer_sessions SET last_used_at = now()\n            WHERE id = $1 AND closed_at IS NULL AND taken_at IS NULL\n            RETURNING turns\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "turns",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6ca5b1255df4893af0031b69bc99501701c126d7fa73cc615b0d8c9b1bd65541"
+}

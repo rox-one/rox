@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE bot_computer_sessions\n        SET charged_secs = $2, charged_micros = $3,\n            finished_at = CASE WHEN closed_at IS NULL THEN NULL ELSE now() END\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aaed7307bcb9a8215eaa752934b9f6fd7e956104e794c6b63bacd71793c619c0"
+}

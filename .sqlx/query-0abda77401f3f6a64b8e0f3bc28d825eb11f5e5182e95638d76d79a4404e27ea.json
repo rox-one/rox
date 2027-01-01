@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE bot_computer_sessions SET closed_at = now()\n            WHERE id = $1 AND closed_at IS NULL\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0abda77401f3f6a64b8e0f3bc28d825eb11f5e5182e95638d76d79a4404e27ea"
+}

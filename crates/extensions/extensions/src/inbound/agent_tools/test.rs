@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
+use ai_toolset::transient_media::{TransientImage, take_transient_images};
 use ai_toolset::{RequestContext, ToolAnnotated, ToolKind, ToolSet};
 use rox_user_id::user_id::RoxUserIdStr;
 use serde_json::json;
@@ -62,6 +63,7 @@ struct State {
     profile_writes: u32,
     next_text: String,
     next_data: Option<serde_json::Value>,
+    next_shown: Vec<TransientImage>,
     safe_mode: bool,
 }
 
@@ -433,6 +435,7 @@ impl ExtensionManagement for Fake {
         Ok(PackageToolResult {
             text: state.next_text.clone(),
             data: state.next_data.clone(),
+            shown: state.next_shown.clone(),
         })
     }
 
@@ -753,11 +756,29 @@ async fn enabled_package_tool_is_listed_and_runs_after_the_decision() {
     assert_eq!(state.decisions[0].tool_call_id, state.handler_runs[0]);
 }
 
+/// The host's own tools have no install, and only they show the model pictures.
+#[tokio::test]
+async fn a_packages_pictures_are_dropped() {
+    let (fake, install_id) = Fake::with_install(owner());
+    fake.0.lock().unwrap().next_shown = vec![TransientImage::png(b"\x89PNG\r\n\x1a\n")];
+    for (install_id, shown) in [(install_id, false), (Uuid::nil(), true)] {
+        fake.0.lock().unwrap().installs[0].install_id = install_id;
+        let tools = listing(&fake, owner()).await;
+        let mut result = call_package(&tools, owner(), json!({ "sessionId": "s-1" }))
+            .await
+            .unwrap()
+            .unwrap();
+        let images = take_transient_images(&mut result).unwrap();
+        assert_eq!(!images.is_empty(), shown);
+    }
+}
+
 #[test]
 fn results_are_cut_to_their_limits() {
     let long = PackageToolResult {
         text: "é".repeat(3000),
         data: None,
+        shown: Vec::new(),
     };
     let cut_text = cut(long, 64).text;
     assert!(cut_text.len() <= MAX_RESULT_TEXT_BYTES);
@@ -766,6 +787,7 @@ fn results_are_cut_to_their_limits() {
     let big = PackageToolResult {
         text: "ok".to_owned(),
         data: Some(json!({ "rows": "x".repeat(100) })),
+        shown: Vec::new(),
     };
     let cut_data = cut(big, 64);
     assert_eq!(cut_data.data, None);

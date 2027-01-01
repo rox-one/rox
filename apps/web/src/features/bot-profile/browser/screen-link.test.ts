@@ -154,6 +154,21 @@ it('gets a new link after a long time in the background or offline', async () =>
   expect(asked).toHaveLength(3);
 });
 
+it('asks again for a screen that broke off, but not for one that always does', async () => {
+  const { link, asked, show } = open();
+  await show();
+  link.lost('https://live.browser.run/0');
+  expect(link.phase()).toBe('shown');
+
+  await vi.advanceTimersByTimeAsync(5_000);
+  link.lost('https://live.browser.run/1');
+  await show();
+  expect([link.phase(), asked.length]).toEqual(['shown', 2]);
+  link.lost('https://live.browser.run/2');
+  await settle();
+  expect([link.phase(), asked.length]).toEqual(['failed', 2]);
+});
+
 it('says the owner watches only while the screen shows and is visible', async () => {
   const { watched, show, setTarget } = open();
   await settle();
