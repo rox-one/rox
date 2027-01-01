@@ -30,9 +30,9 @@ impl Proposal {
     /// `None` when it says nothing or, being work, doesn't say what the bot
     /// would do.
     fn tidied(self) -> Option<Self> {
-        let title = inert(&one_line(&self.title));
+        let title = inert_line(&self.title);
         let text = inert(self.text.trim());
-        let offer = self.offer.map(|offer| inert(&one_line(&offer)));
+        let offer = self.offer.map(|offer| inert_line(&offer));
         let offer = offer.filter(|offer| !offer.is_empty());
         let is_work = matches!(self.kind, ProposalKind::Scenario | ProposalKind::Automation);
         if title.is_empty() || text.is_empty() || (is_work && offer.is_none()) {
@@ -57,6 +57,12 @@ pub(super) fn allowed(found: Vec<Proposal>, plan: &InitiativePlan) -> Vec<Propos
         .collect()
 }
 
-fn one_line(text: &str) -> String {
+/// `text` on one line, with nothing that loads by itself.
+fn inert_line(text: &str) -> String {
+    inert(&one_line(text))
+}
+
+/// `text` with every run of white space as one space.
+pub(super) fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }

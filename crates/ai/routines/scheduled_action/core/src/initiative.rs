@@ -12,7 +12,8 @@
 //!
 //! It posts what it found in its chat, checked and laid out by [`proposals`].
 //! Nothing it proposes happens until the owner asks for it there, in a turn
-//! like any other.
+//! like any other. They may also put it off, when the bot brings it again
+//! without looking, or refuse it for good ([`answers`]).
 //!
 //! It is the first thing to stop as the owner's daily limit runs out: from the
 //! warning on none starts, and one in progress ends at its next step.
@@ -32,13 +33,15 @@ use utoipa::ToSchema;
 use crate::bot_limits::BotLimitKeeper;
 use crate::models::Requester;
 
+pub mod answers;
 pub mod proposals;
 pub mod settings;
 pub mod signals;
 #[cfg(test)]
 mod test;
 
-use proposals::Proposal;
+use answers::{AnswerStore, LookOutcome, LookReason, LookRecord, Posted, Refusal};
+use proposals::{MOST_AT_ONCE, Proposal};
 use settings::{InitiativeChange, InitiativePlan, PlanError};
 use signals::{Signal, SignalStore};
 
@@ -47,6 +50,9 @@ use signals::{Signal, SignalStore};
 const LATE_HOURS: u32 = 3;
 /// How long one may look around.
 pub const TIME_LIMIT: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+/// How long after a failure what was put off is tried again. Longer than
+/// posting takes, so that no two processes bring it at once.
+const RETRY_RETURN: chrono::Duration = chrono::Duration::minutes(10);
 /// How many look around at once in one process.
 const AT_ONCE: usize = 4;
 
@@ -105,6 +111,13 @@ impl Look {
             Self::Events(_) => "events",
         }
     }
+
+    const fn reason(&self) -> LookReason {
+        match self {
+            Self::Scheduled => LookReason::Schedule,
+            Self::Events(_) => LookReason::Events,
+        }
+    }
 }
 
 /// Why a request about a bot's initiative is refused.
@@ -116,6 +129,12 @@ pub enum InitiativeError {
     /// The user has no such personal bot.
     #[error("no such bot")]
     UnknownBot,
+    /// None of the user's bots brought or was refused this.
+    #[error("no such proposal")]
+    UnknownProposal,
+    /// It was answered elsewhere, or there is no answer to take back.
+    #[error("the proposal was answered already")]
+    AnsweredAlready,
     /// The settings don't fit together.
     #[error(transparent)]
     Plan(#[from] PlanError),
@@ -173,30 +192,51 @@ pub trait InitiativeStore: Send + Sync + 'static {
 
     /// Whether it is still on and the bot isn't paused.
     async fn is_on(&self, bot: BotId) -> Result<bool>;
+}
 
-    /// Keep what `bot` proposed at `at`.
-    async fn proposed(&self, bot: BotId, proposal: &str, at: DateTime<Utc>) -> Result<()>;
+/// What a bot wrote after a look.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Written {
+    /// What it proposes, nothing when nothing is worth its owner's time.
+    pub proposals: Vec<Proposal>,
+    /// Why it proposes nothing.
+    pub silence: Option<String>,
 }
 
 /// Looks around for a bot with tools that can only read.
 #[async_trait::async_trait]
 pub trait ProposalWriter: Send + Sync + 'static {
-    /// What `bot` proposes to its owner after `look`, nothing when nothing is
-    /// worth their time. Asks `run` before each step whether to go on.
+    /// What `bot` proposes to its owner after `look`, knowing what they
+    /// `refused`. Asks `run` before each step whether to go on.
     async fn write(
         &self,
         bot: &InitiativeBot,
         look: &Look,
+        refused: &[Refusal],
         run: &InitiativeRun,
-    ) -> Result<Vec<Proposal>>;
+    ) -> Result<Written>;
+}
+
+/// Why proposals are posted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Occasion {
+    /// The bot found them.
+    Found,
+    /// Their owner put them off until now.
+    Returned,
 }
 
 /// The chats of bots with their owners.
 #[async_trait::async_trait]
 pub trait BotChats: Send + Sync + 'static {
     /// Post `proposals` as `bot` in its chat with its owner, in the owner's
-    /// language, and return the text posted.
-    async fn post(&self, bot: &InitiativeBot, proposals: &[Proposal]) -> Result<String>;
+    /// language, and return the message.
+    async fn post(
+        &self,
+        bot: &InitiativeBot,
+        proposals: &[Proposal],
+        occasion: Occasion,
+    ) -> Result<Posted>;
 }
 
 /// The time zones owners work in.
@@ -310,6 +350,7 @@ impl InitiativeRun {
 pub struct Initiatives {
     store: Arc<dyn InitiativeStore>,
     signals: Arc<dyn SignalStore>,
+    answers: Arc<dyn AnswerStore>,
     limits: Arc<BotLimitKeeper>,
     zones: Arc<dyn OwnerZones>,
     writer: Arc<dyn ProposalWriter>,
@@ -321,6 +362,7 @@ impl Initiatives {
     pub fn new(
         store: Arc<dyn InitiativeStore>,
         signals: Arc<dyn SignalStore>,
+        answers: Arc<dyn AnswerStore>,
         limits: Arc<BotLimitKeeper>,
         zones: Arc<dyn OwnerZones>,
         writer: Arc<dyn ProposalWriter>,
@@ -329,6 +371,7 @@ impl Initiatives {
         Self {
             store,
             signals,
+            answers,
             limits,
             zones,
             writer,
@@ -360,9 +403,13 @@ impl Initiatives {
     }
 
     async fn run(&self, bot: &InitiativeBot, now: DateTime<Utc>) -> Result<()> {
-        let local = self.local(&bot.owner, now).await;
+        let local = local_time(self.zones.as_ref(), &bot.owner, now).await;
         if !works(&bot.plan, local) {
             return Ok(());
+        }
+        // The rest of its work doesn't wait for this.
+        if let Err(error) = self.bring_again(bot, now).await {
+            tracing::warn!(bot_id = %bot.bot_id, ?error, "could not bring a proposal again");
         }
         let day = local.date_naive();
         if is_morning(&bot.plan, local) && bot.last_day.is_none_or(|last| last < day) {
@@ -412,29 +459,87 @@ impl Initiatives {
         err
     )]
     async fn look(&self, bot: &InitiativeBot, look: &Look, run: &InitiativeRun) -> Result<()> {
-        let written = tokio::time::timeout(TIME_LIMIT, self.writer.write(bot, look, run)).await;
+        let at = Utc::now();
+        let ended = self.write_to_owner(bot, look, run).await;
+        let (outcome, note) = match &ended {
+            Ok(Ended::Wrote) => (LookOutcome::Wrote, None),
+            Ok(Ended::Silent(note)) => (LookOutcome::Silent, note.clone()),
+            Err(error) if error.is::<InitiativeStopped>() => (LookOutcome::Stopped, None),
+            Err(_) => (LookOutcome::Failed, None),
+        };
+        let record = LookRecord {
+            at,
+            reason: look.reason(),
+            outcome,
+            note,
+        };
+        // Its owner misses one line of the log.
+        if let Err(error) = self.answers.looked(bot.bot_id, &record).await {
+            tracing::warn!(?error, "could not keep a bot's look");
+        }
+        ended.map(|_| ())
+    }
+
+    async fn write_to_owner(
+        &self,
+        bot: &InitiativeBot,
+        look: &Look,
+        run: &InitiativeRun,
+    ) -> Result<Ended> {
+        let refused = self.answers.refused(bot.bot_id).await?;
+        let writing = self.writer.write(bot, look, &refused, run);
+        let written = tokio::time::timeout(TIME_LIMIT, writing).await;
         // What it spent may stop the owner's automations. The review's span
         // records a failure.
         let _ = self.limits.review(&bot.owner).await;
-        let found = proposals::allowed(written??, &bot.plan);
+        let Written { proposals, silence } = written??;
+        let found = proposals::allowed(proposals, &bot.plan);
+        let found = answers::wanted(found, &refused);
         tracing::Span::current().record("proposals", found.len());
         if found.is_empty() {
-            return Ok(());
+            return Ok(Ended::Silent(answers::silence(silence)));
         }
         // It may have been turned off since the last step.
         if !self.store.is_on(bot.bot_id).await? {
             return Err(InitiativeStopped::TurnedOff.into());
         }
-        let posted = self.chats.post(bot, &found).await?;
-        self.store.proposed(bot.bot_id, &posted, Utc::now()).await
+        let posted = self.chats.post(bot, &found, Occasion::Found).await?;
+        self.answers
+            .brought(bot.bot_id, &posted, &found, Utc::now())
+            .await?;
+        Ok(Ended::Wrote)
     }
 
-    /// `now` where `owner` is.
-    async fn local(&self, owner: &RoxUserIdStr<'static>, now: DateTime<Utc>) -> DateTime<Tz> {
-        let zone = self.zones.time_zone(owner).await;
-        let zone: Tz = zone.and_then(|zone| zone.parse().ok()).unwrap_or(Tz::UTC);
-        now.with_timezone(&zone)
+    /// Bring what the owner put off until `now`. Nothing is looked at, so it
+    /// costs nothing.
+    #[tracing::instrument(name = "bot_initiative.bring_again", skip_all, fields(bot_id = %bot.bot_id), err)]
+    async fn bring_again(&self, bot: &InitiativeBot, now: DateTime<Utc>) -> Result<()> {
+        let retry = now + RETRY_RETURN;
+        let due = self.answers.take_due(bot.bot_id, now, retry).await?;
+        for due in due.chunks(MOST_AT_ONCE) {
+            let (ids, proposals): (Vec<_>, Vec<_>) = due.iter().cloned().unzip();
+            let posted = self.chats.post(bot, &proposals, Occasion::Returned).await?;
+            self.answers.returned(&ids, &posted).await?;
+        }
+        Ok(())
     }
+}
+
+/// How a look ended that nothing stopped.
+enum Ended {
+    Wrote,
+    Silent(Option<String>),
+}
+
+/// `now` where `owner` is.
+async fn local_time(
+    zones: &dyn OwnerZones,
+    owner: &RoxUserIdStr<'static>,
+    now: DateTime<Utc>,
+) -> DateTime<Tz> {
+    let zone = zones.time_zone(owner).await;
+    let zone: Tz = zone.and_then(|zone| zone.parse().ok()).unwrap_or(Tz::UTC);
+    now.with_timezone(&zone)
 }
 
 /// Whether `plan` lets the bot write to its owner at `local`.

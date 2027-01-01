@@ -1,5 +1,6 @@
 use rox_db_migrator::ROX_DB_MIGRATIONS;
 
+use scheduled_action_core::initiative::answers::{AnswerStore as _, Posted};
 use scheduled_action_core::initiative::signals::SignalKind;
 
 use super::*;
@@ -8,7 +9,7 @@ use crate::pg_scheduled_action_repo::test::{
     USER_A, USER_B, give_account, insert_user, set_account_status,
 };
 
-fn user(id: &'static str) -> RoxUserIdStr<'static> {
+pub(super) fn user(id: &'static str) -> RoxUserIdStr<'static> {
     RoxUserIdStr::parse_from_str(id).unwrap()
 }
 
@@ -17,11 +18,11 @@ fn day(day: &str) -> NaiveDate {
 }
 
 /// Noon of `day`.
-fn noon(day: &str) -> DateTime<Utc> {
+pub(super) fn noon(day: &str) -> DateTime<Utc> {
     format!("{day}T12:00:00Z").parse().unwrap()
 }
 
-async fn turn(
+pub(super) async fn turn(
     store: &PgInitiatives,
     owner: &RoxUserIdStr<'static>,
     bot: BotId,
@@ -32,7 +33,7 @@ async fn turn(
 }
 
 /// A personal bot of `USER_A`, and an agent of theirs that isn't one.
-async fn agents(pool: &PgPool) -> (BotId, BotId) {
+pub(super) async fn agents(pool: &PgPool) -> (BotId, BotId) {
     insert_user(pool, USER_A).await;
     insert_user(pool, USER_B).await;
     let bot = insert_agent(pool, USER_A, "ada", "in_memory").await;
@@ -107,7 +108,11 @@ async fn a_day_is_taken_once_and_what_was_proposed_is_kept(pool: PgPool) {
     );
 
     let at = "2026-09-23T13:00:00Z".parse().unwrap();
-    store.proposed(bot, "Answer Bea", at).await.unwrap();
+    let posted = Posted {
+        message_id: rox_uuid::Uuid::from_u128(1),
+        text: "Answer Bea".into(),
+    };
+    store.brought(bot, &posted, &[], at).await.unwrap();
     let kept = store.enabled().await.unwrap().remove(0);
     assert_eq!(kept.last_day, Some(day("2026-09-23")));
     assert_eq!(kept.last_look_at, Some(noon("2026-09-23")));
@@ -221,9 +226,12 @@ async fn the_plan_and_the_latest_proposals_are_kept(pool: PgPool) {
     let got = store.get(&owner, bot).await.unwrap().unwrap();
     assert_eq!(got, set);
     for number in 1..=8 {
-        let text = number.to_string();
+        let posted = Posted {
+            message_id: rox_uuid::Uuid::from_u128(number),
+            text: number.to_string(),
+        };
         store
-            .proposed(bot, &text, noon("2026-09-22"))
+            .brought(bot, &posted, &[], noon("2026-09-22"))
             .await
             .unwrap();
     }
