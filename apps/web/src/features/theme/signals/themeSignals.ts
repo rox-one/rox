@@ -215,8 +215,16 @@ export const [themeMode, setThemeMode] = makePersisted(
   { name: 'macro-theme-mode' }
 );
 
+/** Whether every widget on Home has a color of its own. Like the built-in
+ *  theme, it starts on for new people only: nobody's Home changes by itself. */
+export const [homeWidgetColors, setHomeWidgetColors] = makePersisted(
+  createSignal(false),
+  { name: 'rox-home-widget-colors' }
+);
+
 // Stored at once, because the next visit no longer counts as the first.
 if (firstVisit) {
+  setHomeWidgetColors(true);
   setBuiltInLightTheme(DEFAULT_LIGHT_THEME);
   setBuiltInDarkTheme(DEFAULT_DARK_THEME);
 }

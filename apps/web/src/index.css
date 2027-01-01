@@ -2,6 +2,7 @@
 @import "./components/icon/system/icon-styles.css";
 @import "./features/theme/mercury/mercury.css";
 @import "./features/theme/site/site.css";
+@import "./features/theme/site/widget-colors.css";
 
 @font-face {
   font-family: 'Roboto Slab Variable';

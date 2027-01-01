@@ -220,4 +220,6 @@ export default {
   summaryTasks: 'Мои задачи',
   summaryEmpty: 'Подводить пока нечего: нет задач со сроком и работы агентов.',
   summaryNeedsYou: 'нужны вы',
+  widgetColors: 'Свой цвет у каждого блока',
+  widgetColorsHelp: 'Включается сразу и только в этом браузере.',
 };

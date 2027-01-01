@@ -21,6 +21,20 @@ import VideoIcon from '@icon/system/regular/video-camera.svg';
 import type { Component, JSX } from 'solid-js';
 import type { HomeWidgetId, HomeWidgetSpan } from './types';
 
+/** The widget's own color, for those who want every widget to have one. */
+export type HomeWidgetColor =
+  | 'amber'
+  | 'blue'
+  | 'cyan'
+  | 'green'
+  | 'lime'
+  | 'orange'
+  | 'pink'
+  | 'purple'
+  | 'teal'
+  | 'violet'
+  | 'yellow';
+
 /**
  * How near the person a widget lies: the request is a plate in front, the day's
  * work lies in wells, and reference material rests on the page itself.
@@ -31,6 +45,8 @@ export type HomeWidgetMeta = {
   id: HomeWidgetId;
   title: TranslationKey;
   plane: HomePlane;
+  /** Differs from its neighbors on a Home nobody has arranged. */
+  color: HomeWidgetColor;
   /** The color of the section whose data the widget shows. */
   tone?: SectionTone;
   /** What the widget shows, whose data it is and in what order. */
@@ -52,6 +68,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'mac-status',
     title: 'home.statusTitle',
     plane: 'strip',
+    color: 'teal',
     hint: 'home.statusHint',
     icon: PulseIcon,
     defaultSpan: 'full',
@@ -61,6 +78,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'ask-rox',
     title: 'home.askTitle',
     plane: 'primary',
+    color: 'blue',
     hint: 'home.askHint',
     icon: SparkleIcon,
     defaultSpan: '2/3',
@@ -70,6 +88,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'recent-sessions',
     title: 'home.sessionsTitle',
     plane: 'work',
+    color: 'violet',
     hint: 'home.sessionsHint',
     icon: RobotIcon,
     defaultSpan: '1/3',
@@ -79,6 +98,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'my-tasks',
     title: 'home.tasksTitle',
     plane: 'work',
+    color: 'green',
     tone: 'task',
     hint: 'home.tasksOpenHint',
     icon: CheckIcon,
@@ -89,6 +109,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'team-chats',
     title: 'home.chatsTitle',
     plane: 'work',
+    color: 'cyan',
     tone: 'mail',
     hint: 'home.chatsHint',
     icon: ChatsIcon,
@@ -99,6 +120,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'drive-pinned',
     title: 'home.pinsTitle',
     plane: 'quiet',
+    color: 'amber',
     tone: 'doc',
     hint: 'home.pinsHint',
     icon: PushPinIcon,
@@ -109,6 +131,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'agents-mail',
     title: 'home.agentsMailTitle',
     plane: 'work',
+    color: 'pink',
     tone: 'mail',
     hint: 'home.agentsMailHint',
     icon: EnvelopeIcon,
@@ -119,6 +142,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'shortcuts',
     title: 'home.shortcutsTitle',
     plane: 'quiet',
+    color: 'lime',
     hint: 'home.shortcutsHint',
     icon: KeyboardIcon,
     defaultSpan: '1/3',
@@ -128,6 +152,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'video-lessons',
     title: 'home.videosTitle',
     plane: 'quiet',
+    color: 'orange',
     hint: 'home.videosHint',
     icon: VideoIcon,
     defaultSpan: '2/3',
@@ -137,6 +162,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'drive-recent',
     title: 'home.recentFilesTitle',
     plane: 'quiet',
+    color: 'yellow',
     tone: 'doc',
     hint: 'home.recentFilesHint',
     icon: FileIcon,
@@ -147,6 +173,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'pinned-bases',
     title: 'home.basesTitle',
     plane: 'quiet',
+    color: 'purple',
     tone: 'doc',
     hint: 'home.basesHint',
     icon: DatabaseIcon,
@@ -157,6 +184,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'crm-pipeline',
     title: 'home.crmTitle',
     plane: 'work',
+    color: 'pink',
     tone: 'mail',
     hint: 'home.crmHint',
     icon: AddressBookIcon,
@@ -167,6 +195,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'today-calendar',
     title: 'home.meetingsTitle',
     plane: 'work',
+    color: 'orange',
     tone: 'call',
     hint: 'home.meetingsHint',
     icon: CalendarIcon,
@@ -177,6 +206,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'feed',
     title: 'home.feedTitle',
     plane: 'quiet',
+    color: 'purple',
     hint: 'home.feedHint',
     icon: NewspaperIcon,
     defaultSpan: '1/2',
@@ -186,6 +216,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'mail-assistant',
     title: 'homeWidgets.mailTitle',
     plane: 'work',
+    color: 'blue',
     tone: 'mail',
     hint: 'homeWidgets.mailHint',
     icon: EnvelopeIcon,
@@ -196,6 +227,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'session-review',
     title: 'homeWidgets.sessionsTitle',
     plane: 'work',
+    color: 'pink',
     hint: 'homeWidgets.sessionsHint',
     icon: ChecksIcon,
     defaultSpan: '1/2',
@@ -205,6 +237,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'team-online',
     title: 'home.teamOnlineTitle',
     plane: 'work',
+    color: 'teal',
     hint: 'home.teamOnlineHint',
     icon: UsersIcon,
     defaultSpan: '1/3',
@@ -214,6 +247,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'day-timeline',
     title: 'home.dayTitle',
     plane: 'work',
+    color: 'amber',
     tone: 'call',
     hint: 'home.dayHint',
     icon: ClockIcon,
@@ -224,6 +258,7 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'day-summary',
     title: 'home.summaryTitle',
     plane: 'work',
+    color: 'green',
     tone: 'task',
     hint: 'home.summaryHint',
     icon: FlagIcon,

@@ -132,7 +132,7 @@ html:not([data-theme-finish])[data-theme-light] {
   }
 
   /* A card on Home takes the color of the section it speaks for. */
-  [data-plane][data-section-tone] {
+  [data-plane]:is([data-section-tone], [data-widget-color]) {
     background-color: color-mix(in oklab, var(--section-tone) var(--section-tint), var(--section-card));
 
     > [data-plane-title] > svg:first-child {

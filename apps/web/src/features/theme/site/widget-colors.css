@@ -1,0 +1,84 @@
+/* Every widget on Home in a color of its own, for those who switched it on
+   (`homeWidgetColors`). The hues are the palette's, so a tuned theme keeps
+   its own. */
+html[data-theme-light] {
+  [data-plane][data-widget-color='amber'] {
+    --section-tone: var(--color-amber);
+    --widget-ink: var(--color-amber-ink);
+  }
+
+  [data-plane][data-widget-color='blue'] {
+    --section-tone: var(--color-blue);
+    --widget-ink: var(--color-blue-ink);
+  }
+
+  [data-plane][data-widget-color='cyan'] {
+    --section-tone: var(--color-cyan);
+    --widget-ink: var(--color-cyan-ink);
+  }
+
+  [data-plane][data-widget-color='green'] {
+    --section-tone: var(--color-green);
+    --widget-ink: var(--color-green-ink);
+  }
+
+  [data-plane][data-widget-color='lime'] {
+    --section-tone: var(--color-lime);
+    --widget-ink: var(--color-lime-ink);
+  }
+
+  [data-plane][data-widget-color='orange'] {
+    --section-tone: var(--color-orange);
+    --widget-ink: var(--color-orange-ink);
+  }
+
+  [data-plane][data-widget-color='pink'] {
+    --section-tone: var(--color-pink);
+    --widget-ink: var(--color-pink-ink);
+  }
+
+  [data-plane][data-widget-color='purple'] {
+    --section-tone: var(--color-purple);
+    --widget-ink: var(--color-purple-ink);
+  }
+
+  [data-plane][data-widget-color='teal'] {
+    --section-tone: var(--color-teal);
+    --widget-ink: var(--color-teal-ink);
+  }
+
+  [data-plane][data-widget-color='violet'] {
+    --section-tone: var(--color-violet);
+    --widget-ink: var(--color-violet-ink);
+  }
+
+  [data-plane][data-widget-color='yellow'] {
+    --section-tone: var(--color-yellow);
+    --widget-ink: var(--color-yellow-ink);
+  }
+
+  [data-plane][data-widget-color] > [data-plane-title] > svg:first-child {
+    color: var(--widget-ink);
+  }
+}
+
+/* Mercury's wells take the color, and what rests on the window gets one too.
+   The request stays a plate: only its sign is colored. */
+html[data-theme-finish='mercury'][data-theme-light] {
+  --widget-base: var(--color-surface-2);
+  --widget-tint: 14%;
+
+  [data-widget-color]:is([data-plane='work'], [data-plane='quiet'], [data-plane='strip']) > [data-plane-body] {
+    border-radius: var(--radius-xl);
+    background: color-mix(in oklab, var(--section-tone) var(--widget-tint), var(--widget-base));
+  }
+
+  [data-plane='quiet'][data-widget-color] > [data-plane-body] {
+    padding: 0.25rem;
+  }
+}
+
+/* A dark well is darker than the window, so the tint starts from it. */
+html[data-theme-finish='mercury'][data-theme-light='false'] {
+  --widget-base: var(--color-well);
+}

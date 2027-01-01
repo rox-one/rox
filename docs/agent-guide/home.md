@@ -24,6 +24,10 @@ Pinned tab, the same favorites.
   the first that exists in that order. A default never changes a saved own layout;
   saving a layout equal to the default goes back to following it. Team admins and
   the owner also see **Make this the team layout** and **Remove team layout**.
+- **A color for every widget** in the same banner gives each widget its own
+  color in every theme. It applies at once, without Done, and is kept in the
+  browser. It starts on only where Rox opens for the first time; anyone who
+  already has a look keeps it until they switch it on.
 - **Mail** and **Agent results** are off at first; add them with **Customize**,
   or ask an agent. The gear beside the title sets what each one shows and how many
   rows. **Set up with an agent** opens a chat that reads the settings and changes
