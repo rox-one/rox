@@ -1,5 +1,5 @@
 ---
-pr: NNN
+pr: 476
 title: "fix(billing): price Sonnet 5.5 cache reads at the published rate"
 date: 2027-01-01
 area: "billing"
@@ -15,7 +15,7 @@ source: written
 
 # fix(billing): price Sonnet 5.5 cache reads at the published rate
 
-[#NNN](https://github.com/rox-one/rox/pull/NNN).
+[#476](https://github.com/rox-one/rox/pull/476).
 
 ## Symptom
 
