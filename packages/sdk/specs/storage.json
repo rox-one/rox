@@ -79664,6 +79664,17 @@
             "$ref": "#/components/schemas/HarnessAccess",
             "description": "What the caller may do with it. Reported as `none` where no caller is\nin question, such as to the daemon itself."
           },
+          "agent_programs": {
+            "type": "object",
+            "description": "The program each agent on this machine last ran, by the agent's bot id:\n`claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and\nmore later. An agent that has not run yet is absent. Set only on the\nlisting of machines the caller may run on.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "allow_permission_bypass": {
             "type": "boolean",
             "description": "Whether agents may bypass ACP permission requests on this harness."

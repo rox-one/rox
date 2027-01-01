@@ -242,6 +242,14 @@ impl AgentSessionRepo for FixedBotSessions {
         unimplemented!("the router never sets models")
     }
 
+    async fn set_agent_program(
+        &self,
+        _id: AgentSessionId,
+        _program: &'static str,
+    ) -> SessionResult<()> {
+        unimplemented!("the router never sets programs")
+    }
+
     async fn set_origin(
         &self,
         _id: AgentSessionId,

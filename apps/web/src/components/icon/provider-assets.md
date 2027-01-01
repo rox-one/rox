@@ -18,3 +18,9 @@ viewBox and dimensions trim empty canvas so the mark fills the 18px box.
 
 Load gradient-bearing provider SVGs as image URLs, so their IDs cannot collide
 with other inline SVGs in a composer or between multiple open composers.
+
+## GitLab
+
+`gitlab-color.svg` is GitLab's own logo, unmodified, from the MIT package
+[`@gitlab/svgs`](https://www.npmjs.com/package/@gitlab/svgs) 3.177.0
+(`dist/illustrations/gitlab_logo.svg`).

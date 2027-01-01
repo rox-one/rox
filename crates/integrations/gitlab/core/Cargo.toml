@@ -1,0 +1,22 @@
+[package]
+edition = "2024"
+name = "gitlab_core"
+publish = false
+version = "0.1.0"
+
+[dependencies]
+workspace-hack = { version = "0.1", path = "../../../workspace_hack" }
+chrono = { workspace = true }
+egress_guard = { workspace = true }
+rootcause = { workspace = true }
+rox_kms = { workspace = true }
+rox_user_id = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+upstream_error = { workspace = true }
+url = { workspace = true }
+utoipa = { workspace = true }
+
+[dev-dependencies]
+rox_kms = { workspace = true, features = ["fake"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

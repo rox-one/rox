@@ -227,6 +227,7 @@ import unsentEdits from './ru/unsent-edits';
 import userCard from './ru/user-card';
 import video from './ru/video';
 import viewMenus from './ru/view-menus';
+import workConnections from './ru/work-connections';
 import workspaceLayouts from './ru/workspace-layouts';
 export default {
   accessRequests,
@@ -448,6 +449,7 @@ export default {
   userCard,
   video,
   viewMenus,
+  workConnections,
   workspaceLayouts,
   ...ruExtensionNamespaces,
   savedViews,

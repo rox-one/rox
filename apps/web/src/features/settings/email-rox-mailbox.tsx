@@ -1,6 +1,5 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
-import { SERVER_HOSTS } from '@core/constant/servers';
 import { useChannelsContext } from '@core/context/channels';
 import { useEmail, useUserId } from '@core/context/user';
 import {
@@ -14,7 +13,7 @@ import {
 } from '@core/email/rox-mailbox';
 import { useEmailLinks } from '@core/email-link';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { platformFetch } from '@core/util/platformFetch';
+import { claimRoxAddress, RoxAddressTaken } from '@queries/auth/rox-address';
 import { Button, OptionSelect, ToggleSwitch } from '@ui';
 import { createEffect, createSignal, For, Show } from 'solid-js';
 import { SettingsCard, SettingsRow, SettingsSection } from './primitives';
@@ -23,31 +22,6 @@ import { SettingsCard, SettingsRow, SettingsSection } from './primitives';
 // lib/i18n/locales/ru-pending/mail.json. This screen does not load that file.
 
 const inputClass = 'settings-input w-full min-w-0';
-
-/**
- * Claims a mailbox name through the auth handle route, then opens the ROX
- * link. Does not call the mail host or `RoxMailboxProvisioner::production`.
- */
-async function claimMailboxName(handle: string): Promise<void> {
-  const response = await platformFetch(
-    `${SERVER_HOSTS['auth-service']}/user/handle`,
-    {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ handle }),
-    }
-  );
-  if (response.status === 409) {
-    throw new Error('taken');
-  }
-  if (!response.ok) {
-    throw new Error('rejected');
-  }
-  const body = (await response.json()) as { address?: unknown };
-  if (typeof body.address !== 'string' || body.address.length === 0) {
-    throw new Error('rejected');
-  }
-}
 
 export function RoxMailboxSettings() {
   const email = useEmail();
@@ -99,7 +73,7 @@ export function RoxMailboxSettings() {
     if (claiming() || !isAllowedHandle(handle) || roxLink()) return;
     setClaiming(true);
     try {
-      await claimMailboxName(handle);
+      await claimRoxAddress(handle);
       const opened = await initEmailLink();
       if (opened.isErr()) {
         toast.failure(t('settingsRoxMailbox.savedNotOpened'));
@@ -109,7 +83,7 @@ export function RoxMailboxSettings() {
       setName('');
     } catch (cause) {
       toast.failure(
-        cause instanceof Error && cause.message === 'taken'
+        cause instanceof RoxAddressTaken
           ? t('settingsRoxMailbox.nameTaken')
           : t('settingsRoxMailbox.nameFailed')
       );

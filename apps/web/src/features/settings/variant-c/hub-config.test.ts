@@ -47,6 +47,7 @@ const ALL_SETTINGS_TABS: SettingsTab[] = [
   'Tags',
   'CRM',
   'Connected',
+  'Work Connections',
   'Extensions',
   'Email',
   'GitHub',

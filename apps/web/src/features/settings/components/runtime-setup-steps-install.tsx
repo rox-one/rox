@@ -3,6 +3,7 @@ import { toast } from '@core/component/Toast/Toast';
 import { OPEN } from '@core/constant/availability';
 import ArrowUpRightIcon from '@icon/system/regular/arrow-up-right.svg';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
+import CheckIcon from '@icon/system/regular/check.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
 import {
@@ -35,15 +36,24 @@ import {
 export function SetupStep(props: {
   number: number;
   title: string;
+  /** The step is behind the person: a check stands in for its number. */
+  done?: boolean;
   children: JSX.Element;
 }) {
   return (
     <li class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 pb-7 last:pb-0 before:absolute before:top-9 before:bottom-2 before:left-[13px] before:w-px before:bg-edge-muted last:before:hidden">
       <span
         aria-hidden="true"
-        class="flex size-7 items-center justify-center rounded-full border border-edge-muted text-xs font-medium text-ink-muted"
+        class={cn(
+          'flex size-7 items-center justify-center rounded-full border text-xs font-medium',
+          props.done
+            ? 'border-transparent bg-success-bg text-success'
+            : 'border-edge-muted text-ink-muted'
+        )}
       >
-        {props.number}
+        <Show when={props.done} fallback={props.number}>
+          <CheckIcon class="size-3.5" />
+        </Show>
       </span>
       <div class="min-w-0 pt-0.5">
         <h2 class="text-sm font-medium text-ink">{props.title}</h2>
@@ -90,7 +100,7 @@ const OS_OPTIONS: readonly TabOption<SetupTargetOs>[] = [
 ];
 
 /** A shell command to type, behind its prompt; long commands wrap. */
-function SetupCommand(props: { prompt: string; command: string }) {
+export function SetupCommand(props: { prompt: string; command: string }) {
   return (
     <div class="flex gap-2 rounded-lg border border-card-line bg-card-fill mercury:bg-ink/[0.025] px-3 py-2 font-mono text-sm text-ink">
       <span aria-hidden="true" class="select-none text-ink-extra-muted">

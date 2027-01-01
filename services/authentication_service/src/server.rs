@@ -1111,6 +1111,16 @@ async fn run_server() -> anyhow::Result<()> {
         }
     });
 
+    let gitlab = Arc::new(gitlab_core::service::GitlabService::new(
+        gitlab_outbound::PgGitlabConnections::new(db.clone()),
+        // The key that already protects the other credentials people paste.
+        gitlab_outbound::KmsGitlabTokenCipher::new(
+            rox_kms::AwsKms::new(&aws_config),
+            config.cursor_api_key_kms_key_id()?.parse()?,
+        ),
+        gitlab_outbound::HttpGitlabApi::new()?,
+    ));
+
     let agent_api_keys = Arc::new(agent_api_keys_core::AgentKeyService::new(
         agent_api_keys_outbound::PgAgentKeyRepo::new(db.clone()),
         agent_api_keys_outbound::KmsAgentKeyCipher::writer(
@@ -1259,6 +1269,7 @@ async fn run_server() -> anyhow::Result<()> {
         microsoft_auth,
         yandex_mail,
         cursor_api_key_cipher,
+        gitlab,
         agent_api_keys,
         bots,
         default_bots,

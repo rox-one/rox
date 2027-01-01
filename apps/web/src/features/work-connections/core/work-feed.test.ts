@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   codexConnection,
   githubConnection,
+  gitlabConnection,
   machineAgentConnection,
   machinesConnection,
 } from './connection-state';
 import type { WorkItem, WorkSession, WorkStanding } from './work';
-import { countSessions, orderWork, pullRequestStanding } from './work-feed';
+import {
+  countSessions,
+  joinStatuses,
+  orderWork,
+  pullRequestStanding,
+} from './work-feed';
 
 const NOW = Date.parse('2027-01-02T12:00:00Z');
 
@@ -132,7 +138,11 @@ it('counts the running and waiting sessions of each agent', () => {
 });
 
 describe('connections', () => {
-  const machine = { connected: false, lastConnectedAt: '2027-01-01T00:00:00Z' };
+  const machine = {
+    connected: false,
+    lastConnectedAt: '2027-01-01T00:00:00Z',
+    programs: ['codex'],
+  };
 
   it('never reads a missing answer as not connected', () => {
     const states = [
@@ -144,7 +154,27 @@ describe('connections', () => {
     expect(states).toEqual(['unknown', 'unknown', 'unknown', 'unknown']);
   });
 
-  it('does not claim which agent a paired machine runs', () => {
+  it('reads an agent only from the machines that run it', () => {
+    const claude = {
+      connected: true,
+      lastConnectedAt: '2027-01-02T00:00:00Z',
+      programs: ['claude-code', 'opencode'],
+    };
+    const machines = [machine, claude];
+    expect(machineAgentConnection('claude-code', machines)).toEqual({
+      id: 'claude-code',
+      state: 'connected',
+      units: 1,
+      lastConnectedAt: claude.lastConnectedAt,
+    });
+    expect(codexConnection({ connected: false }, machines)).toMatchObject({
+      state: 'offline',
+      reason: 'machine_offline',
+      units: 1,
+    });
+  });
+
+  it('does not claim an agent no session has named', () => {
     expect(machineAgentConnection('claude-code', [machine])).toMatchObject({
       state: 'unknown',
       reason: 'agent_not_reported',
@@ -162,5 +192,33 @@ describe('connections', () => {
     expect(
       githubConnection({ status: 'reauthentication_required' }, undefined)
     ).toMatchObject({ state: 'attention', reason: 'sign_in_expired' });
+  });
+});
+
+describe('joinStatuses', () => {
+  it('ignores a host that is off and shows one that failed', () => {
+    expect(joinStatuses(['off', 'off'])).toBe('off');
+    expect(joinStatuses(['off', 'ready'])).toBe('ready');
+    expect(joinStatuses(['loading', 'ready'])).toBe('loading');
+    expect(joinStatuses(['ready', 'loading', 'error'])).toBe('error');
+  });
+});
+
+describe('gitlabConnection', () => {
+  it('asks for a new token once GitLab refuses the stored one', () => {
+    const connection = { account: 'octo' };
+    expect(gitlabConnection(connection, false)).toMatchObject({
+      state: 'connected',
+      account: 'octo',
+    });
+    expect(gitlabConnection(connection, true)).toMatchObject({
+      state: 'attention',
+      reason: 'token_refused',
+    });
+  });
+
+  it('tells no connection from no answer', () => {
+    expect(gitlabConnection(null, false).state).toBe('not_connected');
+    expect(gitlabConnection(undefined, false).state).toBe('unknown');
   });
 });

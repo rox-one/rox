@@ -10,6 +10,7 @@ import { ThisComputerRuntime } from './local-runtime-card';
 import { InstallSteps } from './runtime-setup-steps-install';
 
 export {
+  SetupCommand,
   SetupField,
   SetupLink,
   SetupStep,

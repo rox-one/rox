@@ -102,6 +102,92 @@ export function ControlButton(props: {
   );
 }
 
+/** Asks before closing the browser of a bot in the middle of something. */
+function CloseQuestion(props: {
+  open: boolean;
+  onOpenChange(open: boolean): void;
+  control: BrowserControl;
+  botName: string;
+  onConfirm(): void;
+}) {
+  return (
+    <ConfirmDialog
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      title={t('botBrowser.closeQuestion')}
+      body={t('botBrowser.closeDescription', { name: props.botName })}
+      confirmLabel={t('botBrowser.closeBrowser')}
+      cancelLabel={t('botBrowser.keepOpen')}
+      tone="danger"
+      pending={props.control.pending()}
+      onConfirm={props.onConfirm}
+    />
+  );
+}
+
+/** Offers control to a person who pressed a screen they only watch. */
+export function TakeQuestion(props: {
+  open: boolean;
+  onOpenChange(open: boolean): void;
+  control: BrowserControl;
+  botName: string;
+}) {
+  const take = async () => {
+    await props.control.take();
+    props.onOpenChange(false);
+  };
+  return (
+    <ConfirmDialog
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      title={t('botBrowser.takeQuestion')}
+      body={t('botBrowser.takeDescription', { name: props.botName })}
+      confirmLabel={t('botBrowser.takeControl')}
+      cancelLabel={t('botBrowser.notNow')}
+      pending={props.control.pending()}
+      onConfirm={() => fireAndForget(take(), 'bot-browser')}
+    />
+  );
+}
+
+/** Only a bot in the middle of something loses it with its browser. */
+const losesWork = (control: BrowserControl) =>
+  control.session()?.state !== 'waiting' && !control.held();
+
+/** Closes the bot's browser from the place that shows it. */
+export function StopButton(props: {
+  control: BrowserControl;
+  botName: string;
+}) {
+  const [asking, setAsking] = createSignal(false);
+  const stop = async () => {
+    await props.control.close();
+    setAsking(false);
+  };
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={props.control.pending()}
+        onClick={() => {
+          if (losesWork(props.control)) setAsking(true);
+          else fireAndForget(stop(), 'bot-browser');
+        }}
+      >
+        {t('botBrowser.stop')}
+      </Button>
+      <CloseQuestion
+        open={asking()}
+        onOpenChange={setAsking}
+        control={props.control}
+        botName={props.botName}
+        onConfirm={() => fireAndForget(stop(), 'bot-browser')}
+      />
+    </>
+  );
+}
+
 /** Turns the request down, or gives the browser back from any page. */
 export function CancelRequestButton(props: { control: BrowserControl }) {
   return (
@@ -231,20 +317,13 @@ export function BrowserDialog(props: {
     // Said in the window behind, with the page that has to be left.
     else setLeaving(false);
   };
-  const takeOffered = async () => {
-    await props.control.take();
-    setOffering(false);
-  };
   const closeBrowser = async () => {
     if (await props.control.close()) close();
     else setClosing(false);
   };
   const askToCloseBrowser = () => {
-    const waiting = props.control.session()?.state === 'waiting';
-    // Only a bot in the middle of something loses it.
-    if (waiting || props.control.held())
-      fireAndForget(closeBrowser(), 'bot-browser');
-    else setClosing(true);
+    if (losesWork(props.control)) setClosing(true);
+    else fireAndForget(closeBrowser(), 'bot-browser');
   };
 
   return (
@@ -327,15 +406,11 @@ export function BrowserDialog(props: {
           />
         </div>
       </Dialog>
-      <ConfirmDialog
+      <TakeQuestion
         open={props.open && offering()}
         onOpenChange={setOffering}
-        title={t('botBrowser.takeQuestion')}
-        body={t('botBrowser.takeDescription', { name: props.botName })}
-        confirmLabel={t('botBrowser.takeControl')}
-        cancelLabel={t('botBrowser.notNow')}
-        pending={props.control.pending()}
-        onConfirm={() => fireAndForget(takeOffered(), 'bot-browser')}
+        control={props.control}
+        botName={props.botName}
       />
       <ConfirmDialog
         open={props.open && leaving()}
@@ -348,15 +423,11 @@ export function BrowserDialog(props: {
         pending={props.control.pending()}
         onConfirm={() => fireAndForget(handBackAndClose(), 'bot-browser')}
       />
-      <ConfirmDialog
+      <CloseQuestion
         open={props.open && closing()}
         onOpenChange={setClosing}
-        title={t('botBrowser.closeQuestion')}
-        body={t('botBrowser.closeDescription', { name: props.botName })}
-        confirmLabel={t('botBrowser.closeBrowser')}
-        cancelLabel={t('botBrowser.keepOpen')}
-        tone="danger"
-        pending={props.control.pending()}
+        control={props.control}
+        botName={props.botName}
         onConfirm={() => fireAndForget(closeBrowser(), 'bot-browser')}
       />
     </>

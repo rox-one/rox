@@ -60,6 +60,7 @@ export type SettingsTab =
   | 'Tags'
   | 'CRM'
   | 'Connected'
+  | 'Work Connections'
   | 'Extensions'
   | 'Email'
   | 'GitHub'

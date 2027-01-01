@@ -224,6 +224,7 @@ fn claude_routes(
                 )),
                 team_agent_user_id: None,
                 claude_mode: ClaudeMode::OwnAccount,
+                agent_programs: Default::default(),
             }))
         })
     });
@@ -781,6 +782,7 @@ async fn claude_sign_in_follows_the_computer_teams_admins_not_its_buyer() {
                 )),
                 team_agent_user_id: None,
                 claude_mode: ClaudeMode::RoxCredits,
+                agent_programs: Default::default(),
             }))
         })
     });

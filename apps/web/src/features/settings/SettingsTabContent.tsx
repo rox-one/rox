@@ -52,6 +52,11 @@ const ExtensionsSettingsTab = lazyNamed(
   'ExtensionsSettingsTab'
 );
 
+const WorkConnectionsView = lazyNamed(
+  () => import('../work-connections/views/WorkConnectionsView'),
+  'WorkConnectionsView'
+);
+
 function WithAccountScope(props: { children: JSX.Element }) {
   const existing = useOptionalAccountScope();
   return (
@@ -128,6 +133,9 @@ export function SettingsTabContent(props: {
       </Show>
       <Show when={isCurrentTab('Tasks')}>
         <TasksSettings />
+      </Show>
+      <Show when={isCurrentTab('Work Connections')}>
+        <WorkConnectionsView />
       </Show>
       <Show when={isCurrentTab('API Keys')}>
         <ApiKeys />

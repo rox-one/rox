@@ -8,7 +8,12 @@ import type {
   GithubPullRequestEntity,
 } from '@entity/types/entity';
 import { isPairedRuntime } from '@queries/agents/paired-runtime';
-import type { GithubIssue } from '@service-auth/generated/schemas';
+import type {
+  GithubIssue,
+  GitlabIssue,
+  GitlabMergeRequest,
+} from '@service-auth/generated/schemas';
+import { match } from 'ts-pattern';
 import type {
   WorkConnectionId,
   WorkIssue,
@@ -27,19 +32,28 @@ function isoTime(value: DateValue | null | undefined): string | undefined {
 }
 
 /**
- * The connection an agent runs on. A paired machine does not say which agent
- * program it runs, so its sessions are never guessed to be Claude Code's.
+ * The connection an agent runs on. `program` is what its sessions on a paired
+ * machine named; without it the agent is never guessed to be Claude Code.
  */
 export function connectionOfHarness(
-  harness: string | null | undefined
+  harness: string | null | undefined,
+  program?: string
 ): WorkConnectionId | undefined {
   if (!harness) return undefined;
-  if (isPairedRuntime(harness)) return 'other-agents';
+  if (isPairedRuntime(harness)) {
+    return match(program)
+      .with('claude-code', 'codex', 'cursor', (known) => known)
+      .otherwise(() => 'other-agents');
+  }
   if (harness === 'cursor') return 'cursor';
   return harness.startsWith('codex') ? 'codex' : undefined;
 }
 
-export function toWorkSession(entity: AgentSessionEntity): WorkSession {
+export function toWorkSession(
+  entity: AgentSessionEntity,
+  /** What the session's agent runs on its machine, when it is known. */
+  program?: string
+): WorkSession {
   return {
     kind: 'session',
     id: entity.id,
@@ -49,7 +63,7 @@ export function toWorkSession(entity: AgentSessionEntity): WorkSession {
     ownerId: entity.ownerId,
     agentId: entity.botId,
     agentName: entity.bot?.name,
-    connectionId: connectionOfHarness(entity.harness),
+    connectionId: connectionOfHarness(entity.harness, program),
     repository: entity.repoUrl ? repositoryLabel(entity.repoUrl) : undefined,
     branch: entity.workingBranch ?? entity.repoBranch ?? undefined,
     startedAt: isoTime(entity.createdAt),
@@ -113,5 +127,49 @@ export function toWorkIssue(
     assignedToViewer:
       login !== undefined &&
       issue.assigneeLogins.some((assignee) => assignee.toLowerCase() === login),
+  };
+}
+
+/** GitLab answers only for the connected account, so its part is settled. */
+export function toGitlabPullRequest(
+  request: GitlabMergeRequest
+): WorkPullRequest {
+  const facts = {
+    draft: request.draft,
+    checks: request.pipeline ?? 'unknown',
+    review: request.review ?? 'unknown',
+    conflicts: request.conflicts,
+  } as const;
+  return {
+    kind: 'pull_request',
+    connectionId: 'gitlab',
+    id: request.id,
+    title: request.title,
+    repository: request.project,
+    number: request.number,
+    url: request.url,
+    updatedAt: isoTime(request.updatedAt),
+    ...facts,
+    ...pullRequestStanding({
+      ...facts,
+      authored: request.owned,
+      reviewRequested: request.reviewRequested,
+    }),
+  };
+}
+
+export function toGitlabIssue(issue: GitlabIssue): WorkIssue {
+  return {
+    kind: 'issue',
+    connectionId: 'gitlab',
+    id: issue.id,
+    title: issue.title,
+    standing: 'todo',
+    repository: issue.project,
+    number: issue.number,
+    url: issue.url,
+    updatedAt: isoTime(issue.updatedAt),
+    assignedToViewer: true,
+    dueAt: issue.dueOn ?? undefined,
   };
 }

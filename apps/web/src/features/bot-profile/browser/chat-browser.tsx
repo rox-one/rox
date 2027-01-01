@@ -8,13 +8,33 @@ import { useOwnPersonalBot } from '../queries/bot';
 import { useBrowserSource } from '../queries/browser';
 import { BrowserStatus } from './browser-status';
 
-function Browser(props: { botId: string; botName: string }) {
-  const source = useBrowserSource(() => props.botId);
-  return <BrowserStatus source={source} botName={props.botName} withRequests />;
+/** What the conversation knows that the browser doesn't. */
+type Place = {
+  /** Whether the bot is at work. */
+  botWorks?: boolean;
+  /** Where its screen goes beside the chat, while there is room for it. */
+  beside?: HTMLElement;
+};
+
+function Browser(props: Place & { botId: string; botName: string }) {
+  const source = useBrowserSource(
+    () => props.botId,
+    () => props.botWorks ?? false
+  );
+  return (
+    <BrowserStatus
+      source={source}
+      botName={props.botName}
+      withRequests
+      beside={props.beside}
+    />
+  );
 }
 
 /** The browser of one of the viewer's own bots, in its conversation. */
-export function ChatBrowser(props: { botId: string; botName?: string }) {
+export function ChatBrowser(
+  props: Place & { botId: string; botName?: string }
+) {
   return (
     <div class="grid max-h-[calc(var(--dvh,1dvh)*60)] min-w-0 gap-2 overflow-y-auto empty:hidden">
       {/* Keyed: another bot starts with no request of the last one. */}
@@ -23,6 +43,8 @@ export function ChatBrowser(props: { botId: string; botName?: string }) {
           <Browser
             botId={botId}
             botName={props.botName ?? t('botBrowser.theBot')}
+            botWorks={props.botWorks}
+            beside={props.beside}
           />
         )}
       </Show>
@@ -64,7 +86,7 @@ function BotShortcuts(props: { botId: string }) {
 }
 
 /** The same in a bot's direct chat. Nothing for a bot of somebody else's. */
-export function ChannelBrowser(props: { botId: string | undefined }) {
+export function ChannelBrowser(props: Place & { botId: string | undefined }) {
   const account = useQueryAccount();
   const bot = useOwnPersonalBot(() => (account() ? props.botId : undefined));
 
@@ -74,7 +96,12 @@ export function ChannelBrowser(props: { botId: string | undefined }) {
         <div class="pointer-events-auto flex shrink-0 flex-col items-center px-4 has-[section]:py-3">
           <div class="macro-message-width">
             <BotShortcuts botId={own().id} />
-            <ChatBrowser botId={own().id} botName={own().name} />
+            <ChatBrowser
+              botId={own().id}
+              botName={own().name}
+              botWorks={props.botWorks}
+              beside={props.beside}
+            />
           </div>
         </div>
       )}

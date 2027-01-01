@@ -15,6 +15,9 @@ export const authKeys = createQueryKeys('auth', {
   githubIssues: (search: Omit<SearchGithubIssuesRequest, 'page'>) => ({
     queryKey: [search],
   }),
+  gitlabConnection: null,
+  gitlabIssues: null,
+  gitlabMergeRequests: null,
   emailConnectionProviders: (viewerId?: string, session?: number) => [
     viewerId,
     session,

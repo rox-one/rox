@@ -1,12 +1,30 @@
 import { expect, type Page, test } from '@playwright/test';
-import type { ApplicableHomeLayouts } from '../../src/lib/service-clients/service-auth/generated/schemas';
+import type {
+  ApplicableHomeLayouts,
+  HomeLayout,
+} from '../../src/lib/service-clients/service-auth/generated/schemas';
 
 const FIXTURE = '/tests/functional/home-dashboard/index.html';
+
+/** An installation's arrangement with a widget in every state of the fixture. */
+const GLOBAL: HomeLayout = {
+  widgets: [
+    { id: 'mac-status', enabled: true, span: 'full' },
+    { id: 'ask-rox', enabled: true, span: '2/3' },
+    { id: 'recent-sessions', enabled: true, span: '1/3' },
+    { id: 'my-tasks', enabled: true, span: '1/2' },
+    { id: 'team-chats', enabled: true, span: '1/2' },
+    { id: 'drive-pinned', enabled: true, span: '1/2' },
+    { id: 'agents-mail', enabled: true, span: '1/2' },
+    { id: 'shortcuts', enabled: true, span: '1/3' },
+    { id: 'video-lessons', enabled: true, span: '2/3' },
+  ],
+};
 
 async function openHome(
   page: Page,
   width = 1280,
-  server: ApplicableHomeLayouts = { canEditTeam: false },
+  server: ApplicableHomeLayouts = { canEditTeam: false, global: GLOBAL },
   theme = 'light'
 ) {
   await page.setViewportSize({ width, height: 900 });
@@ -110,7 +128,7 @@ test('sets the team layout and goes on following it', async ({ page }) => {
     .click();
   await expect(page.getByText('Сейчас у вас раскладка команды')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Готово' }).click();
+  await page.getByRole('button', { name: 'Готово', exact: true }).click();
   await expect(customize(page)).toBeVisible();
   await expect(page.getByTestId('bento-slot-my-tasks')).toHaveCount(0);
   expect(server.team).toBeDefined();

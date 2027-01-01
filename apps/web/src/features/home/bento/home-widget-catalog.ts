@@ -10,12 +10,15 @@ import DatabaseIcon from '@icon/system/regular/database.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg';
 import FileIcon from '@icon/system/regular/file-text.svg';
 import FlagIcon from '@icon/system/regular/flag.svg';
+import FactoryIcon from '@icon/system/regular/git-pull-request.svg';
 import KeyboardIcon from '@icon/system/regular/keyboard.svg';
 import NewspaperIcon from '@icon/system/regular/newspaper.svg';
 import PulseIcon from '@icon/system/regular/pulse.svg';
 import PushPinIcon from '@icon/system/regular/push-pin.svg';
 import RobotIcon from '@icon/system/regular/robot.svg';
+import RocketIcon from '@icon/system/regular/rocket.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
+import SunIcon from '@icon/system/regular/sun.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
 import VideoIcon from '@icon/system/regular/video-camera.svg';
 import type { Component, JSX } from 'solid-js';
@@ -53,6 +56,10 @@ export type HomeWidgetMeta = {
   hint: TranslationKey;
   icon: Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
   defaultSpan: HomeWidgetSpan;
+  /**
+   * Whether an arrangement saved before the app had this widget shows it. What
+   * a Home nobody arranged shows is in `home-layout.ts`.
+   */
   defaultEnabled: boolean;
 };
 
@@ -262,6 +269,36 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     tone: 'task',
     hint: 'home.summaryHint',
     icon: FlagIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'work-factory',
+    title: 'home.factoryTitle',
+    plane: 'work',
+    color: 'violet',
+    hint: 'home.factoryHint',
+    icon: FactoryIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'day-hero',
+    title: 'home.heroTitle',
+    plane: 'strip',
+    color: 'teal',
+    hint: 'home.heroHint',
+    icon: SunIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'first-steps',
+    title: 'home.stepsTitle',
+    plane: 'strip',
+    color: 'lime',
+    hint: 'home.stepsHint',
+    icon: RocketIcon,
     defaultSpan: 'full',
     defaultEnabled: false,
   },

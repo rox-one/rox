@@ -11,10 +11,12 @@ import {
   codexConnection,
   cursorConnection,
   githubConnection,
+  gitlabConnection,
   machineAgentConnection,
   machinesConnection,
 } from './core/connection-state';
 import type { WorkConnection } from './core/work';
+import { useGitlabAccount } from './queries/use-gitlab-work';
 
 /**
  * Everything a person can connect, each with its own state. One service that
@@ -30,6 +32,8 @@ export function useWorkConnections(): Accessor<WorkConnection[]> {
   const linked = () => githubLink()?.status === 'linked';
   const repositories = useAgentRepositoriesQuery(linked);
 
+  const gitlab = useGitlabAccount();
+
   const machines = createMemo(() =>
     queryReadyGate(harnesses)
       ? harnesses.data
@@ -38,6 +42,7 @@ export function useWorkConnections(): Accessor<WorkConnection[]> {
           .map((harness) => ({
             connected: harness.connected,
             lastConnectedAt: harness.last_connected_at ?? undefined,
+            programs: Object.values(harness.agent_programs ?? {}),
           }))
       : undefined
   );
@@ -57,6 +62,10 @@ export function useWorkConnections(): Accessor<WorkConnection[]> {
     const link = githubLink();
     return link && { status: link.status, account: link.username };
   };
+  const gitlabAccount = () => {
+    const connection = gitlab.connection();
+    return connection && { account: connection.username };
+  };
   const repositoryCount = () =>
     linked() && queryReadyGate(repositories)
       ? new Set(
@@ -72,7 +81,6 @@ export function useWorkConnections(): Accessor<WorkConnection[]> {
     cursorConnection(cursorRegistered()),
     machinesConnection(machines()),
     githubConnection(githubAccount(), repositoryCount()),
-    // Rox has no GitLab connection yet, so there is no state to ask for.
-    { id: 'gitlab', state: 'not_connected', reason: 'not_available' },
+    gitlabConnection(gitlabAccount(), gitlab.refused()),
   ]);
 }

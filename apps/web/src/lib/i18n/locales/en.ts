@@ -328,6 +328,7 @@ import unsentEdits from './en/unsent-edits';
 import userCard from './en/user-card';
 import video from './en/video';
 import viewMenus from './en/view-menus';
+import workConnections from './en/work-connections';
 import workspaceLayouts from './en/workspace-layouts';
 export default {
   accessRequests,
@@ -613,6 +614,7 @@ export default {
   userCard,
   video,
   viewMenus,
+  workConnections,
   workspaceLayouts,
   extAdvisor,
   extAgentAnnotations,

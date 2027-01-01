@@ -149,7 +149,7 @@ describe('individual settings search', () => {
     expect(searchSettings(groups, 'signature')).toEqual([]);
   });
   it('keeps runtime credentials separate from Rox API keys', () => {
-    expect(search('cursor')[0].tab).toBe('Harness');
+    expect(search('cursor')[0].tab).toBe('Work Connections');
     expect(search('cursor').some((item) => item.tab === 'API Keys')).toBe(
       false
     );

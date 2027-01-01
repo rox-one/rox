@@ -1168,6 +1168,10 @@ impl AgentSessionRepo for BlockingPromptLogs {
         self.repo.set_model(id, model).await
     }
 
+    async fn set_agent_program(&self, id: AgentSessionId, program: &'static str) -> Result<()> {
+        self.repo.set_agent_program(id, program).await
+    }
+
     async fn set_processing_pinned(&self, id: AgentSessionId, pinned: bool) -> Result<()> {
         self.repo.set_processing_pinned(id, pinned).await
     }
@@ -3528,6 +3532,7 @@ async fn a_command_span_records_its_wait_for_the_handshake() {
     ));
 }
 
+mod agent_program;
 mod initial_model;
 mod owner_binding;
 mod processing_pin;

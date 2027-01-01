@@ -649,6 +649,15 @@ pub trait AgentSessionRepo: Send + Sync + 'static {
     fn set_model(&self, id: AgentSessionId, model: &str)
     -> impl Future<Output = Result<()>> + Send;
 
+    /// Persist which program the session's agent runs on its own machine, as the
+    /// session announced it. Does nothing for an agent bound to no machine.
+    /// Idempotent.
+    fn set_agent_program(
+        &self,
+        id: AgentSessionId,
+        program: &'static str,
+    ) -> impl Future<Output = Result<()>> + Send;
+
     /// Persist whether the conversation is pinned to its selected model (see
     /// [`crate::processing`]). Idempotent.
     fn set_processing_pinned(

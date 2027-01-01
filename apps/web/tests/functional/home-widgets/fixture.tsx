@@ -1,14 +1,18 @@
 import '../../../src/index.css';
 import { HomeBentoView } from '@app/features/home/bento/HomeBentoView';
 import { HomeSurfaceProvider } from '@app/features/home/context/home-surface-context';
+import { DayHeroWidget } from '@app/features/home/day-hero-widget';
 import { DaySummaryWidget } from '@app/features/home/day-summary-widget';
 import { DayTimelineWidget } from '@app/features/home/day-timeline-widget';
+import { FirstStepsWidget } from '@app/features/home/first-steps-widget';
 import { useHomeSurfaceTracker } from '@app/features/home/home-surface';
 import { ConnectedMailAssistantWidget } from '@app/features/home/mail-assistant';
 import { MeetingsWidget } from '@app/features/home/meetings-widget';
+import { createFirstStepsDismissal } from '@app/features/home/primitives/first-steps-dismissal';
 import { RecentSessionsWidget } from '@app/features/home/recent-sessions-widget';
 import { ConnectedSessionReviewWidget } from '@app/features/home/session-review';
 import { TeamOnlineWidget } from '@app/features/home/team-online-widget';
+import { WorkFactoryWidget } from '@app/features/home/work-factory-widget';
 import { MobileSettingsProvider } from '@app/features/settings/context/mobile-settings';
 import { macroDarkTheme } from '@app/features/theme/themes/rox-dark';
 import { macroLightTheme } from '@app/features/theme/themes/rox-light';
@@ -68,12 +72,13 @@ queryClient.setQueryData(authKeys.userInfo.queryKey, {
 
 function HomeWidgetsFixture() {
   const tracker = useHomeSurfaceTracker();
+  const steps = createFirstStepsDismissal();
   const [brief, setBrief] = createSignal(params.has('brief'));
   return (
     <HomeSurfaceProvider tracker={tracker}>
       <div class="h-dvh">
         <HomeBentoView
-          renderWidget={(id) =>
+          renderWidget={(id, place) =>
             match(id)
               .with('mail-assistant', () => <ConnectedMailAssistantWidget />)
               .with('session-review', () => <ConnectedSessionReviewWidget />)
@@ -82,9 +87,18 @@ function HomeWidgetsFixture() {
               .with('team-online', () => <TeamOnlineWidget />)
               .with('day-timeline', () => <DayTimelineWidget />)
               .with('day-summary', () => <DaySummaryWidget />)
+              .with('day-hero', () => <DayHeroWidget />)
+              .with('first-steps', () => (
+                <FirstStepsWidget
+                  onHide={place.hide}
+                  composer={params.has('composer')}
+                />
+              ))
+              .with('work-factory', () => <WorkFactoryWidget />)
               .otherwise(() => null)
           }
           renderActivityDock={() => null}
+          steps={steps}
           onShown={tracker.setShown}
           pages={
             <button type="button" onClick={() => setBrief(false)}>

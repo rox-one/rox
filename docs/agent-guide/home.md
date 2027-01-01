@@ -62,6 +62,22 @@ Pinned tab, the same favorites.
 - **Day summary** (off at first) counts completed tasks that changed today, open
   tasks due by today and today's sessions. From 17:00 the open ones are named
   **To carry over**.
+- **The day at a glance** (off at first) greets the person and shows four figures in
+  the quarters of the logo: what waits for them, what agents run, the next meeting
+  (the tasks due when none is left) and what is done today. A dash means that the
+  figure is not known, never zero.
+- **First steps** (shown on a Home nobody arranged) has four cards: claim the
+  `@rox.one` address, upload files, connect agents, connect GitHub or GitLab. A
+  step that is done has a tick. **Hide steps** puts them away on every device;
+  the gallery in **Customize** brings them back. Above the cards, ready requests
+  fill the composer and send nothing.
+- **Project factory** (off at first) shows the person's agent sessions and open GitHub
+  pull requests and GitLab merge requests in four stages: waiting for them, running, being checked, done today.
+  A command an agent asks to run is answered on its card. A session handed over as an
+  open pull request is listed once, as that request. Above the stages stand the
+  connections and, with a plus, those that can be made; one whose state is unknown is
+  left out. A GitLab card opens GitLab. One host failing
+  leaves the other and the agents on screen.
 - **Disk** counts uploads of the person's own files, the trash included. "At
   least" means files from before counting began are not in the number yet
   ([recount](../runbooks/storage-usage-recount.md)).
@@ -95,7 +111,7 @@ leaves sources out; it saves to the account at once.
 Run `tests/functional/daily-brief.spec.ts` for the brief,
 `tests/functional/home-dashboard.spec.ts` for the dashboard,
 `tests/functional/home-widgets.spec.ts` for Mail, Agent results, meetings, the
-day and the team, and
+day, the team and the project factory, and
 `tests/functional/app-navigation.spec.ts` for the rail.
 
 ## Home — `/app/home`

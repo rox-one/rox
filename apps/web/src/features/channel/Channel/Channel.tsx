@@ -92,7 +92,10 @@ import {
   useMessageTimelineQuery,
 } from '@queries/messages/timeline';
 import { timelineEntryKey } from '@queries/messages/timeline-entries';
-import { usePostTypingUpdateMutation } from '@queries/messages/typing';
+import {
+  getTypingAgents,
+  usePostTypingUpdateMutation,
+} from '@queries/messages/typing';
 import {
   buildMentionMarkdownString,
   markdownToPlainText,
@@ -140,6 +143,7 @@ import { buildReplyTargetValue } from '../Thread/utils/message-actions';
 import { CHANNEL_TOUR } from '../tour';
 import { isUnifiedInputMode } from '../unified-input-mode';
 import { ActiveCallMessage } from './ActiveCallMessage';
+import { useBesideChat } from './beside-chat';
 import { ChannelDropZone } from './ChannelDropZone';
 import { ChannelComposerSkeleton, ChannelLoading } from './ChannelLoading';
 import { ChannelFindField } from './channel-find-field';
@@ -1011,6 +1015,10 @@ export function Channel(props: ChannelProps) {
     });
   });
 
+  const besideChat = useBesideChat();
+  const botWorks = () =>
+    getTypingAgents({ type: 'channel', id: props.channelId }).size > 0;
+
   return (
     <AgentConversationsProvider
       channelId={props.channelId}
@@ -1478,6 +1486,8 @@ export function Channel(props: ChannelProps) {
                               <Suspense fallback={null}>
                                 <ChannelBrowser
                                   botId={channel()?.agentDm?.botId}
+                                  botWorks={botWorks()}
+                                  beside={besideChat()}
                                 />
                               </Suspense>
                             </Show>

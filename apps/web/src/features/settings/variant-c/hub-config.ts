@@ -362,6 +362,13 @@ export const SETTINGS_HUB_ITEMS: readonly SettingsHubItem[] = [
     icon: PlugIcon,
     subTabs: [
       {
+        id: 'work',
+        get label() {
+          return t('settingsNav.subTabWork');
+        },
+        legacyTab: 'Work Connections',
+      },
+      {
         id: 'catalog',
         get label() {
           return t('settingsNav.subTabCatalog');
@@ -440,6 +447,7 @@ const LEGACY_TAB_TO_HUB_TARGET: Record<
   Harness: { hub: 'ai', subTab: 'machines' },
   Routines: { hub: 'ai', subTab: 'routines' },
   Connected: { hub: 'integrations', subTab: 'catalog' },
+  'Work Connections': { hub: 'integrations', subTab: 'work' },
   Extensions: { hub: 'integrations', subTab: 'extensions' },
   GitHub: { hub: 'integrations', subTab: 'catalog' },
   Agent: { hub: 'integrations', subTab: 'mcp' },
