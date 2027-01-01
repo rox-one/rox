@@ -14,6 +14,7 @@ import type {
   BotCapsChange,
   BotChangeProposed,
   BotLimit,
+  BroughtProposal,
   CatalogEntry,
   CheckRoutineRequest,
   CodeUpgrade,
@@ -30,18 +31,21 @@ import type {
   GenerationOverview,
   GenerationStarted,
   GetScheduledActionUsageParams,
+  InProgressExecution,
   Initiative,
   InitiativeChange,
-  InProgressExecution,
   ListRoutineSuggestionsParams,
   ListScheduledActionsParams,
   ListSuggestionsParams,
+  LookRecord,
   MonthlyRuns,
   NameTopic,
   NewSuggestion,
   PlanPreview,
   PreviewTaskPlanRequest,
+  ProposalAnswer,
   RecordSuggestionsSeenParams,
+  Refusal,
   RegenerateSuggestionsParams,
   RegenerationCooldown,
   RegenerationRunning,
@@ -56,10 +60,10 @@ import type {
   RoutinePlan,
   RoutinePreferences,
   RoutineSuggestions,
-  RoutinesUsage,
-  RoutinesUsageRequest,
   RoutineTemplate,
   RoutineUsageSummary,
+  RoutinesUsage,
+  RoutinesUsageRequest,
   RunCosts,
   RunReport,
   RunUsage,
@@ -72,13 +76,13 @@ import type {
   SponsorshipView,
   StartDraftJobRequest,
   StartSuggestionGenerationParams,
+  SuggestOutcome,
+  SuggestRequest,
   SuggestionChanged,
   SuggestionFeed,
   SuggestionReview,
-  SuggestionsReview,
   SuggestionWriteOutcome,
-  SuggestOutcome,
-  SuggestRequest,
+  SuggestionsReview,
   UnusableKnob,
 } from './schemas';
 
@@ -1139,6 +1143,348 @@ export const setBotInitiative = async (
     status: res.status,
     headers: res.headers,
   } as setBotInitiativeResponse;
+};
+
+export type listBotInitiativeLooksResponse200 = {
+  data: LookRecord[];
+  status: 200;
+};
+
+export type listBotInitiativeLooksResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listBotInitiativeLooksResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type listBotInitiativeLooksResponseSuccess =
+  listBotInitiativeLooksResponse200 & {
+    headers: Headers;
+  };
+export type listBotInitiativeLooksResponseError = (
+  | listBotInitiativeLooksResponse401
+  | listBotInitiativeLooksResponse404
+) & {
+  headers: Headers;
+};
+
+export type listBotInitiativeLooksResponse =
+  | listBotInitiativeLooksResponseSuccess
+  | listBotInitiativeLooksResponseError;
+
+export const getListBotInitiativeLooksUrl = (botId: string) => {
+  return `/scheduled-actions/initiative/bots/${botId}/looks`;
+};
+
+/**
+ * @summary The last looks one of the user's bots took on its own, the newest first,
+and why it kept silent.
+ */
+export const listBotInitiativeLooks = async (
+  botId: string,
+  options?: RequestInit
+): Promise<listBotInitiativeLooksResponse> => {
+  const res = await fetch(getListBotInitiativeLooksUrl(botId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listBotInitiativeLooksResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listBotInitiativeLooksResponse;
+};
+
+export type listBotInitiativeProposalsResponse200 = {
+  data: BroughtProposal[];
+  status: 200;
+};
+
+export type listBotInitiativeProposalsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listBotInitiativeProposalsResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type listBotInitiativeProposalsResponseSuccess =
+  listBotInitiativeProposalsResponse200 & {
+    headers: Headers;
+  };
+export type listBotInitiativeProposalsResponseError = (
+  | listBotInitiativeProposalsResponse401
+  | listBotInitiativeProposalsResponse404
+) & {
+  headers: Headers;
+};
+
+export type listBotInitiativeProposalsResponse =
+  | listBotInitiativeProposalsResponseSuccess
+  | listBotInitiativeProposalsResponseError;
+
+export const getListBotInitiativeProposalsUrl = (botId: string) => {
+  return `/scheduled-actions/initiative/bots/${botId}/proposals`;
+};
+
+/**
+ * @summary What one of the user's bots brought lately on its own, the newest first,
+with the user's answers.
+ */
+export const listBotInitiativeProposals = async (
+  botId: string,
+  options?: RequestInit
+): Promise<listBotInitiativeProposalsResponse> => {
+  const res = await fetch(getListBotInitiativeProposalsUrl(botId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listBotInitiativeProposalsResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listBotInitiativeProposalsResponse;
+};
+
+export type listBotInitiativeRefusalsResponse200 = {
+  data: Refusal[];
+  status: 200;
+};
+
+export type listBotInitiativeRefusalsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listBotInitiativeRefusalsResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type listBotInitiativeRefusalsResponseSuccess =
+  listBotInitiativeRefusalsResponse200 & {
+    headers: Headers;
+  };
+export type listBotInitiativeRefusalsResponseError = (
+  | listBotInitiativeRefusalsResponse401
+  | listBotInitiativeRefusalsResponse404
+) & {
+  headers: Headers;
+};
+
+export type listBotInitiativeRefusalsResponse =
+  | listBotInitiativeRefusalsResponseSuccess
+  | listBotInitiativeRefusalsResponseError;
+
+export const getListBotInitiativeRefusalsUrl = (botId: string) => {
+  return `/scheduled-actions/initiative/bots/${botId}/refusals`;
+};
+
+/**
+ * @summary What the user told one of their bots not to bring, the latest first.
+ */
+export const listBotInitiativeRefusals = async (
+  botId: string,
+  options?: RequestInit
+): Promise<listBotInitiativeRefusalsResponse> => {
+  const res = await fetch(getListBotInitiativeRefusalsUrl(botId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listBotInitiativeRefusalsResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listBotInitiativeRefusalsResponse;
+};
+
+export type answerBotInitiativeProposalResponse200 = {
+  data: BroughtProposal;
+  status: 200;
+};
+
+export type answerBotInitiativeProposalResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type answerBotInitiativeProposalResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type answerBotInitiativeProposalResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type answerBotInitiativeProposalResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type answerBotInitiativeProposalResponse409 = {
+  data: string;
+  status: 409;
+};
+
+export type answerBotInitiativeProposalResponseSuccess =
+  answerBotInitiativeProposalResponse200 & {
+    headers: Headers;
+  };
+export type answerBotInitiativeProposalResponseError = (
+  | answerBotInitiativeProposalResponse400
+  | answerBotInitiativeProposalResponse401
+  | answerBotInitiativeProposalResponse403
+  | answerBotInitiativeProposalResponse404
+  | answerBotInitiativeProposalResponse409
+) & {
+  headers: Headers;
+};
+
+export type answerBotInitiativeProposalResponse =
+  | answerBotInitiativeProposalResponseSuccess
+  | answerBotInitiativeProposalResponseError;
+
+export const getAnswerBotInitiativeProposalUrl = (proposalId: string) => {
+  return `/scheduled-actions/initiative/proposals/${proposalId}/answer`;
+};
+
+/**
+ * @summary Answer something a bot brought: ask for it, put it off, refuse it for good,
+or take the answer back. Asking for it only records that: the bot starts
+when the user writes so in its chat.
+ */
+export const answerBotInitiativeProposal = async (
+  proposalId: string,
+  proposalAnswer: ProposalAnswer,
+  options?: RequestInit
+): Promise<answerBotInitiativeProposalResponse> => {
+  const res = await fetch(getAnswerBotInitiativeProposalUrl(proposalId), {
+    ...options,
+    ...jsonRequestOptions('POST', proposalAnswer, options?.headers),
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: answerBotInitiativeProposalResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : body !== null && contentType && !contentType.includes('json')
+      ? body
+      : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as answerBotInitiativeProposalResponse;
+};
+
+export type forgetBotInitiativeRefusalResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type forgetBotInitiativeRefusalResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type forgetBotInitiativeRefusalResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type forgetBotInitiativeRefusalResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type forgetBotInitiativeRefusalResponseSuccess =
+  forgetBotInitiativeRefusalResponse204 & {
+    headers: Headers;
+  };
+export type forgetBotInitiativeRefusalResponseError = (
+  | forgetBotInitiativeRefusalResponse401
+  | forgetBotInitiativeRefusalResponse403
+  | forgetBotInitiativeRefusalResponse404
+) & {
+  headers: Headers;
+};
+
+export type forgetBotInitiativeRefusalResponse =
+  | forgetBotInitiativeRefusalResponseSuccess
+  | forgetBotInitiativeRefusalResponseError;
+
+export const getForgetBotInitiativeRefusalUrl = (refusalId: string) => {
+  return `/scheduled-actions/initiative/refusals/${refusalId}`;
+};
+
+/**
+ * @summary Let a bot bring again what the user refused.
+ */
+export const forgetBotInitiativeRefusal = async (
+  refusalId: string,
+  options?: RequestInit
+): Promise<forgetBotInitiativeRefusalResponse> => {
+  const res = await fetch(getForgetBotInitiativeRefusalUrl(refusalId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: forgetBotInitiativeRefusalResponse['data'] = body
+    ? contentType.includes('json')
+      ? JSON.parse(body)
+      : body
+    : undefined;
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as forgetBotInitiativeRefusalResponse;
 };
 
 export type getMonthlyRunsResponse200 = {

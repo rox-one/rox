@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH answered AS (\n                UPDATE bot_initiative_proposal\n                SET state = $2, postponed_until = $3, declined = $4\n                WHERE id = $1 AND (state = 'open') = ($2 <> 'open')\n                RETURNING id, bot_id, kind, title\n            ), refused AS (\n                INSERT INTO bot_initiative_refusal (id, bot_id, kind, title, similar_too)\n                SELECT id, bot_id, kind, title, $5::BOOLEAN FROM answered\n                WHERE $5::BOOLEAN IS NOT NULL\n                ON CONFLICT (id) DO UPDATE SET similar_too = EXCLUDED.similar_too\n            ), forgotten AS (\n                DELETE FROM bot_initiative_refusal\n                WHERE $2 = 'open' AND id IN (SELECT id FROM answered)\n            )\n            SELECT EXISTS (SELECT 1 FROM answered) AS \"answered!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "answered!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "798b342a35f9391c0ea88db1d7557e64e7ac695d01543628dd8d24c6a212e8cc"
+}

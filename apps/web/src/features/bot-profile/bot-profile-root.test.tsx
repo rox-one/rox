@@ -361,6 +361,25 @@ describe('settings', () => {
     expect(service.stored().initiative.enabled).toBe(true);
   });
 
+  it('lets the owner allow again what they refused', async () => {
+    const service = createFakeService({
+      refusals: [
+        {
+          id: 'refusal-1',
+          kind: 'brief',
+          title: 'Weekly\\. Digest',
+          similar: true,
+        },
+      ],
+    });
+    renderProfile(service, 'settings');
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Allow again: Weekly. Digest' })
+    );
+    await waitFor(() => expect(service.stored().refusals).toEqual([]));
+    expect(screen.queryByText('Weekly. Digest')).toBeNull();
+  });
+
   it('offers no choice of model', () => {
     renderProfile(createFakeService(), 'settings');
     expect(screen.queryByLabelText(/model/i)).toBeNull();

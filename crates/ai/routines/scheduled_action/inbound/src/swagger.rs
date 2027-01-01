@@ -35,7 +35,10 @@ use crate::draft_router::__path_draft_routine;
     unused_imports,
     reason = "utoipa path macros require these generated symbols in scope"
 )]
-use crate::initiative_router::{__path_get_initiative, __path_set_initiative};
+use crate::initiative_router::{
+    __path_answer_proposal, __path_forget_refusal, __path_get_initiative, __path_list_looks,
+    __path_list_proposals, __path_list_refusals, __path_set_initiative,
+};
 #[expect(
     unused_imports,
     reason = "utoipa path macros require these generated symbols in scope"
@@ -116,6 +119,11 @@ use {ai_billing_core::PlanTier, ai_billing_inbound::admission::AiAdmissionErrorB
         crate::bot_limit_router::run_costs,
         crate::initiative_router::get_initiative,
         crate::initiative_router::set_initiative,
+        crate::initiative_router::list_proposals,
+        crate::initiative_router::list_refusals,
+        crate::initiative_router::list_looks,
+        crate::initiative_router::answer_proposal,
+        crate::initiative_router::forget_refusal,
         crate::draft_router::draft_routine,
         crate::draft_job_router::start_draft_job,
         crate::draft_job_router::list_draft_jobs,
@@ -167,6 +175,15 @@ use {ai_billing_core::PlanTier, ai_billing_inbound::admission::AiAdmissionErrorB
             scheduled_action_core::initiative::settings::InitiativePlan,
             scheduled_action_core::initiative::settings::InitiativeChange,
             scheduled_action_core::initiative::settings::ProposalKind,
+            scheduled_action_core::initiative::answers::BroughtProposal,
+            scheduled_action_core::initiative::answers::ProposalState,
+            scheduled_action_core::initiative::answers::DeclineScope,
+            scheduled_action_core::initiative::answers::Later,
+            scheduled_action_core::initiative::answers::ProposalAnswer,
+            scheduled_action_core::initiative::answers::Refusal,
+            scheduled_action_core::initiative::answers::LookRecord,
+            scheduled_action_core::initiative::answers::LookReason,
+            scheduled_action_core::initiative::answers::LookOutcome,
             scheduled_action_core::monthly_runs::MonthlyRuns,
             RoutineAppsCode,
             RoutineAppsErrorBody,

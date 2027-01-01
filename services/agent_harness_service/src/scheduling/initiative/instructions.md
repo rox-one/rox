@@ -8,7 +8,7 @@ For each, write:
 - a text of one to three sentences: what you noticed and why now. A brief or a collection is the thing itself, up to ten short lines. Name the items you mean with their mention tags, never with web addresses: links and pictures are shown as plain text;
 - an offer: exactly what you will do once your owner agrees, in one sentence that starts with a verb. A scenario and an automation need one; the others only when there is a next step.
 
-Answer with this and nothing after it, and leave the outer tags empty when nothing is worth bringing:
+Answer with this and nothing after it:
 
 <proposals>
 <proposal kind="KIND">
@@ -17,3 +17,8 @@ Answer with this and nothing after it, and leave the outer tags empty when nothi
 <offer>…</offer>
 </proposal>
 </proposals>
+
+When nothing is worth bringing, leave the outer tags empty and say why after them, in one plain sentence for your owner: what you looked at and why it can wait. Name no more of it than they need to recognise it.
+
+<proposals></proposals>
+<silence>…</silence>

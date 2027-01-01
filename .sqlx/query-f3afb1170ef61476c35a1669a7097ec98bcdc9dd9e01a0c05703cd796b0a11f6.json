@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE bot_initiative_proposal AS proposal\n            SET postponed_until = $3\n            FROM (\n                SELECT id FROM bot_initiative_proposal\n                WHERE bot_id = $1 AND state = 'postponed' AND postponed_until <= $2\n                ORDER BY postponed_until, brought_at, position\n                LIMIT $4\n                FOR UPDATE SKIP LOCKED\n            ) AS due\n            WHERE proposal.id = due.id\n            RETURNING proposal.id, proposal.kind, proposal.title, proposal.body, proposal.offer,\n                      proposal.brought_at, proposal.position\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "body",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "offer",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "brought_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "position",
+        "type_info": "Int2"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "f3afb1170ef61476c35a1669a7097ec98bcdc9dd9e01a0c05703cd796b0a11f6"
+}

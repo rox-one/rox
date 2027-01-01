@@ -22,9 +22,11 @@ use messages_core::models::{
 };
 use messages_core::service::MessageWrite;
 use rox_user_id::user_id::RoxUserIdStr;
+use scheduled_action_core::initiative::answers::{Posted, Refusal};
 use scheduled_action_core::initiative::proposals::Proposal;
 use scheduled_action_core::initiative::{
-    BotChats, InitiativeBot, InitiativeRun, Initiatives, Look, OwnerZones, ProposalWriter,
+    BotChats, InitiativeBot, InitiativeRun, Initiatives, Look, Occasion, OwnerZones,
+    ProposalWriter, Written,
 };
 
 use super::readers::Readers;
@@ -149,8 +151,9 @@ impl ProposalWriter for ReadingWriter {
         &self,
         bot: &InitiativeBot,
         look: &Look,
+        refused: &[Refusal],
         run: &InitiativeRun,
-    ) -> Result<Vec<Proposal>> {
+    ) -> Result<Written> {
         run.goes_on().await?;
         let recorder: Arc<dyn UsageRecorder> = Arc::new(BackgroundOf {
             bot: bot.bot_id,
@@ -183,7 +186,9 @@ impl ProposalWriter for ReadingWriter {
             .await;
         let (notes, wording) = tokio::join!(self.notes(bot), self.readers.wording(&bot.owner));
         let messages = agent_loop::to_rig_messages(&[ChatMessage {
-            content: ChatMessageContent::Text(request::request(bot, look, &notes, wording)),
+            content: ChatMessageContent::Text(request::request(
+                bot, look, &notes, refused, wording,
+            )),
             role: Role::User,
             attachments: None,
         }]);
@@ -199,7 +204,7 @@ impl ProposalWriter for ReadingWriter {
                 _ => {}
             }
         }
-        request::proposals(&output)
+        request::written(&output)
     }
 }
 
@@ -274,12 +279,25 @@ impl<Channels: AgentDmRepo, Access: EntityAccessService> DirectChats<Channels, A
 impl<Channels: AgentDmRepo, Access: EntityAccessService> BotChats
     for DirectChats<Channels, Access>
 {
-    async fn post(&self, bot: &InitiativeBot, proposals: &[Proposal]) -> Result<String> {
-        let text = message::message(proposals, self.readers.wording(&bot.owner).await);
+    async fn post(
+        &self,
+        bot: &InitiativeBot,
+        proposals: &[Proposal],
+        occasion: Occasion,
+    ) -> Result<Posted> {
+        let wording = self.readers.wording(&bot.owner).await;
+        let text = message::message(proposals, occasion, wording);
+        let message_id = rox_uuid::generate_uuid_v7();
         let policy = PostMessageNotificationPolicy::Default;
-        self.post_as(&bot.owner, bot.bot_id, None, text.clone(), policy)
-            .await?;
-        Ok(text)
+        self.post_as(
+            &bot.owner,
+            bot.bot_id,
+            Some(message_id),
+            text.clone(),
+            policy,
+        )
+        .await?;
+        Ok(Posted { message_id, text })
     }
 }
 

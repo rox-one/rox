@@ -1,3 +1,7 @@
+import type {
+  LookRecord,
+  Refusal,
+} from '@service-scheduled-action/generated/schemas';
 import {
   type Accessor,
   type Component,
@@ -125,6 +129,16 @@ export type InitiativeSource = {
   ): Promise<Outcome>;
 };
 
+/** What the bot found on its own looks, and what it was told not to bring. */
+export type InitiativeHistorySource = {
+  /** The newest first. */
+  looks: Read<LookRecord[]>;
+  /** The newest first. */
+  refusals: Read<Refusal[]>;
+  /** Lets the bot bring it again. */
+  forget(refusalId: string): Promise<Outcome>;
+};
+
 export type AutomationsSource = {
   automations: Read<BotAutomations>;
   /** Which automations stop first as the daily limit runs out. */
@@ -200,6 +214,7 @@ export type BotProfileCapabilities = {
   skills(botId: Accessor<string>, search: Accessor<string>): SkillsSource;
   permissions(botId: Accessor<string>): PermissionsSource;
   initiative(botId: Accessor<string>): InitiativeSource;
+  initiativeHistory(botId: Accessor<string>): InitiativeHistorySource;
   apiKey(botId: Accessor<string>): ApiKeySource;
   belongings(botId: Accessor<string>): Read<Belongings>;
   /** The names of the apps the viewer connected. */

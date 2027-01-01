@@ -179,13 +179,19 @@ async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool
         text: "She asked twice.".into(),
         offer: None,
     };
-    let posted = chats.post(&bot(), &[found("Bea waits")]).await.unwrap();
-    assert_eq!(posted, "**Insight: Bea waits**\n\nShe asked twice.");
+    let first = chats
+        .post(&bot(), &[found("Bea waits")], Occasion::Found)
+        .await
+        .unwrap();
+    assert_eq!(first.text, "**Insight: Bea waits**\n\nShe asked twice.");
     sqlx::query!(r#"UPDATE "User" SET language = 'ru' WHERE id = $1"#, OWNER)
         .execute(&pool)
         .await
         .unwrap();
-    chats.post(&bot(), &[found("Bea ждёт")]).await.unwrap();
+    chats
+        .post(&bot(), &[found("Bea ждёт")], Occasion::Returned)
+        .await
+        .unwrap();
     let run = rox_uuid::generate_uuid_v7();
     let result = "**Morning brief**\n\nAll quiet.".to_owned();
     chats
@@ -195,7 +201,7 @@ async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool
 
     let posted = sqlx::query!(
         r#"
-        SELECT message.sender_id, message.content, agent.user_id AS "owner!"
+        SELECT message.id, message.sender_id, message.content, agent.user_id AS "owner!"
         FROM comms_messages AS message
         JOIN comms_channel_agents AS agent
           ON agent.channel_id::text = message.parent_entity_id
@@ -213,10 +219,11 @@ async fn proposals_are_the_bots_messages_in_its_chat_with_the_owner(pool: PgPool
         contents,
         [
             "**Insight: Bea waits**\n\nShe asked twice.",
-            "**Инсайт: Bea ждёт**\n\nShe asked twice.",
+            "Вы просили вернуться к этому позже.\n\n**Инсайт: Bea ждёт**\n\nShe asked twice.",
             "**Morning brief**\n\nAll quiet."
         ]
     );
+    assert_eq!(posted[0].id, first.message_id);
     for row in &posted {
         assert_eq!(row.owner, OWNER);
         // Posted by the bot: only the owner's own message starts a turn here.

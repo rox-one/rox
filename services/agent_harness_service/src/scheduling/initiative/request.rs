@@ -6,10 +6,11 @@ use anyhow::{Context, Result};
 use nom::bytes::complete::{tag, take_until};
 use nom::sequence::{delimited, preceded, terminated};
 use nom::{IResult, Parser};
+use scheduled_action_core::initiative::answers::Refusal;
 use scheduled_action_core::initiative::proposals::{MOST_AT_ONCE, Proposal};
 use scheduled_action_core::initiative::settings::ProposalKind;
 use scheduled_action_core::initiative::signals::{Signal, SignalKind};
-use scheduled_action_core::initiative::{InitiativeBot, Look};
+use scheduled_action_core::initiative::{InitiativeBot, Look, Written};
 
 use crate::scheduling::readers::Wording;
 
@@ -21,11 +22,13 @@ const INSTRUCTIONS: &str = include_str!("instructions.md");
 /// The most events named to the bot. The latest come first.
 const MOST_EVENTS: usize = 20;
 
-/// What `bot` is asked to do after `look`. `notes` are what it remembers.
+/// What `bot` is asked to do after `look`. `notes` are what it remembers, and
+/// `refused` is what its owner doesn't want.
 pub(super) fn request(
     bot: &InitiativeBot,
     look: &Look,
     notes: &[String],
+    refused: &[Refusal],
     wording: Wording,
 ) -> String {
     let mut request = match look {
@@ -59,6 +62,26 @@ pub(super) fn request(
             "\n\nWhat you brought lately, the newest first:\n<before>\n{}\n</before>",
             bot.recent_proposals.join("\n---\n")
         );
+    }
+    if !refused.is_empty() {
+        request.push_str(
+            "\n\nWhat your owner told you not to bring again, named as you named it. After \
+             \"and anything like it\", leave out whatever they would call the same:\n<refused>\n",
+        );
+        for refusal in refused {
+            let like = if refusal.similar {
+                ", and anything like it"
+            } else {
+                ""
+            };
+            let _ = writeln!(
+                request,
+                "- {}: {}{like}",
+                refusal.kind.as_ref(),
+                refusal.title
+            );
+        }
+        request.push_str("</refused>");
     }
     request
 }
@@ -134,10 +157,22 @@ fn between<'a>(open: &str, close: &str, input: &'a str) -> IResult<&'a str, &'a 
     delimited((take_until(open), tag(open)), take_until(close), tag(close)).parse(input)
 }
 
+/// What `output` proposes, or why it proposes nothing.
+pub(super) fn written(output: &str) -> Result<Written> {
+    let proposals = proposals(output)?;
+    let silence = between("<silence>", "</silence>", output).ok();
+    Ok(Written {
+        silence: silence
+            .filter(|_| proposals.is_empty())
+            .map(|(_, said)| said.trim().to_owned()),
+        proposals,
+    })
+}
+
 /// The proposals in the last `<proposals>` tags of `output`, none when they are
 /// empty. An answer without them was cut off or isn't meant for the owner. One
 /// that isn't written as asked is left out.
-pub(super) fn proposals(output: &str) -> Result<Vec<Proposal>> {
+fn proposals(output: &str) -> Result<Vec<Proposal>> {
     let (mut rest, mut section) = between("<proposals>", "</proposals>", output)
         .ok()
         .context("the bot's answer holds no proposals")?;

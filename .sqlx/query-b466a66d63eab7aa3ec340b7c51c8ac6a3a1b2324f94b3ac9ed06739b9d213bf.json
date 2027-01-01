@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH old AS (\n                DELETE FROM bot_initiative_proposal\n                WHERE bot_id = $1 AND brought_at < $3::TIMESTAMPTZ - INTERVAL '90 days'\n                  AND state <> 'postponed'\n            ), brought AS (\n                INSERT INTO bot_initiative_proposal (\n                    id, bot_id, message_id, position, kind, title, body, offer, brought_at\n                )\n                SELECT one.id, $1, $5, one.position, one.kind, one.title, one.body, one.offer, $3\n                FROM UNNEST($6::UUID[], $7::TEXT[], $8::TEXT[], $9::TEXT[], $10::TEXT[])\n                    WITH ORDINALITY AS one (id, kind, title, body, offer, position)\n            )\n            UPDATE bot_background_initiative\n            SET last_proposal = $2, last_proposed_at = $3,\n                recent_proposals = (ARRAY[$2] || recent_proposals)[1:$4]\n            WHERE bot_id = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Int4",
+        "Uuid",
+        "UuidArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b466a66d63eab7aa3ec340b7c51c8ac6a3a1b2324f94b3ac9ed06739b9d213bf"
+}

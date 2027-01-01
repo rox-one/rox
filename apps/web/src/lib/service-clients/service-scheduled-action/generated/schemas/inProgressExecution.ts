@@ -14,7 +14,7 @@ export interface InProgressExecution {
   resource?: null | ExecutionResource;
   /**
    * The id of its record in the routine's history once it ends. Absent only
-in responses from legacy workers.
+   * in responses from legacy workers.
    * @nullable
    */
   run_id?: string | null;
