@@ -191,7 +191,10 @@ export function RoxFlowEditor(props: { onEdit: () => void }) {
   createEffect(on(reduce, stop));
   // Changing a symbol or its easing should keep the same preview phase.
   // Only a new preset, closing the editor or Loop resumes the live clock.
-  createEffect(on(steps, stop, { defer: true }));
+  // A reset from outside removes the sequence and the closing handler with it.
+  createEffect(
+    on(steps, () => (loadingFlow() ? stop() : seek()), { defer: true })
+  );
 
   const selected = createMemo(() => {
     if (!loadingFlow()) return MARK;

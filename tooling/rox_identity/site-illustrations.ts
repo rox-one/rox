@@ -10,7 +10,7 @@ function embed(mark: string, name: string, attributes: string) {
 	return mark
 		.trim()
 		.replace(/width="\d+" height="\d+"/, attributes)
-		.replaceAll('id="form" ', "")
+		.replaceAll(' id="form"', "")
 		.replaceAll('id="rox-', `id="rox-${name}-`)
 		.replaceAll("url(#rox-", `url(#rox-${name}-`)
 		.replaceAll("<rect ", '<rect data-rox-tile="true" ');

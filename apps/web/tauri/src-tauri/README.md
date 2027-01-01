@@ -255,9 +255,10 @@ windows, Windows and Linux close as before.
 
 ## App icons and launch screens
 
-Desktop and mobile launchers use the opening R from the shared
-[geometry](../../src/lib/core/identity/geometry.ts). Regenerate the packs
-when the geometric path, radius, ink or stroke width changes. Native launch
+Desktop and mobile launchers use the resting R of the shared
+[mark](../../src/lib/core/identity/signature.ts) in the colors of
+[finish.ts](../../src/lib/core/identity/finish.ts). Regenerate the packs
+when the quarters, the tile's radius or the colors change. Native launch
 screens show the same 96-point or 96-dp tile on pale blue as the first web
 frame. The web view owns in-window motion after startup. A web-only update cannot change a launcher icon.
 
@@ -285,8 +286,8 @@ start hidden and reset when the main document is lost or the user signs out.
 Pinning changes neither the Dock priority nor the unread badge.
 
 A capable native shell acknowledges the bridge before accepting progress.
-The Dock draws up to three separate progress lanes below the moving letters.
-Each measurement remains visible during every morph, including O and X.
+The Dock draws up to three separate progress lanes below the turning mark.
+Each measurement remains visible while the quarters turn.
 Each menu row can show up to three percentages even when an alert takes
 priority in the Dock. Only open, unfinished agent turns with explicit plan
 entries and outgoing transfers with measured bytes contribute fractions.
