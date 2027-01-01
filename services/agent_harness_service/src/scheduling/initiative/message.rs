@@ -1,5 +1,6 @@
 //! A bot's proposals as its message to its owner.
 
+use scheduled_action_core::initiative::Occasion;
 use scheduled_action_core::initiative::proposals::Proposal;
 use scheduled_action_core::initiative::settings::ProposalKind;
 
@@ -10,7 +11,7 @@ mod test;
 
 /// `proposals` as one message, numbered when there are several, so that the
 /// owner can answer with a number.
-pub(super) fn message(proposals: &[Proposal], wording: Wording) -> String {
+pub(super) fn message(proposals: &[Proposal], occasion: Occasion, wording: Wording) -> String {
     let several = proposals.len() > 1;
     let mut parts: Vec<String> = proposals
         .iter()
@@ -32,6 +33,13 @@ pub(super) fn message(proposals: &[Proposal], wording: Wording) -> String {
             part
         })
         .collect();
+    if occasion == Occasion::Returned {
+        let reminder = match wording {
+            Wording::English => "You asked me to come back to this later.",
+            Wording::Russian => "Вы просили вернуться к этому позже.",
+        };
+        parts.insert(0, reminder.to_owned());
+    }
     if proposals.iter().any(|proposal| proposal.offer.is_some()) {
         let ending = match (wording, several) {
             (Wording::English, true) => {
