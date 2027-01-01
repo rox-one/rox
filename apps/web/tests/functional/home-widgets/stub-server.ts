@@ -3,6 +3,7 @@ import type { HomeWidgetId } from '../../../src/features/home/bento/types';
 import type { FoldedMessage } from '../../../src/lib/service-clients/service-agent-fold/generated/types';
 import type { ControlRequest } from '../../../src/lib/service-clients/service-agent-harness/generated/schemas';
 import type {
+  GitlabMergeRequest,
   HomeLayout,
   HomeSurfaceReport,
   HomeWidgetSettings,
@@ -19,6 +20,7 @@ import {
   type StubCall,
   type StubMeeting,
 } from './calendar-stub';
+import { GITHUB_USER, pullRequest, type StubPullRequest } from './github-stub';
 import { type StubTask, task } from './task-stub';
 
 const VIEWER = 'macro|viewer@example.com';
@@ -136,6 +138,10 @@ export type StubSession = {
   refused?: boolean;
   /** When it began and last worked, in place of `minutes`. */
   worked?: [began: string, last: string];
+  /** Where its agent runs, and the branch it works on. */
+  harness?: string;
+  branch?: string;
+  pullRequestUrl?: string;
 };
 
 const session = (stub: StubSession) => ({
@@ -149,11 +155,11 @@ const session = (stub: StubSession) => ({
   archivedAt: null,
   ownerId: VIEWER,
   botId: null,
-  harness: 'in-memory',
+  harness: stub.harness ?? 'in-memory',
   repoUrl: null,
   repoBranch: null,
-  pullRequestUrl: null,
-  workingBranch: null,
+  pullRequestUrl: stub.pullRequestUrl ?? null,
+  workingBranch: stub.branch ?? null,
   pullRequestState: null,
   pullRequestId: null,
   turnState: stub.turnState ?? 'idle',
@@ -210,6 +216,7 @@ const HOME_WIDGETS: HomeWidgetId[] = [
   'team-online',
   'day-timeline',
   'day-summary',
+  'work-factory',
 ];
 
 export type StubState = {
@@ -227,6 +234,10 @@ export type StubState = {
   meetings?: StubMeeting[];
   calls?: StubCall[];
   tasks?: StubTask[];
+  /** The pull requests of the linked GitHub account; none is linked without. */
+  github?: StubPullRequest[] | 'broken';
+  /** Merge requests of the connected GitLab account; none is without. */
+  gitlab?: GitlabMergeRequest[] | 'refused';
   team?: TeamMemberPresence[];
   /** Names the server knows, by account id. */
   names?: Record<string, [first: string, last: string]>;
@@ -252,7 +263,7 @@ const layout = (shown: HomeWidgetId[]): HomeLayout => ({
     ...shown.map((id) => ({
       id,
       enabled: true,
-      span: id.startsWith('day-') ? ('full' as const) : ('1/2' as const),
+      span: /^(day|work)-/.test(id) ? ('full' as const) : ('1/2' as const),
     })),
     ...HOME_WIDGETS.filter((id) => !shown.includes(id)).map((id) => ({
       id,
@@ -346,6 +357,55 @@ export async function stubServer(
         ([id, [first_name, last_name]]) => ({ id, first_name, last_name })
       );
       await route.fulfill({ json: { names } });
+      return;
+    }
+    if (pathname === '/auth/link/github/status') {
+      await route.fulfill(
+        state.github
+          ? {
+              json: {
+                github_user_id: GITHUB_USER.id,
+                github_username: GITHUB_USER.login,
+                reauthentication_required: false,
+              },
+            }
+          : { status: 404, json: { message: 'no link' } }
+      );
+      return;
+    }
+    if (pathname === '/agent-harness/agent-repositories') {
+      await route.fulfill({
+        json: { repositories: [{ url: 'https://github.com/acme/shop' }] },
+      });
+      return;
+    }
+    if (pathname === '/auth/gitlab/connection') {
+      const connection = state.gitlab && {
+        host: 'https://gitlab.com',
+        username: 'anna',
+        updatedAt: '2026-01-01T00:00:00Z',
+      };
+      await route.fulfill({ json: { connection: connection ?? null } });
+      return;
+    }
+    if (pathname === '/auth/gitlab/merge_requests') {
+      await route.fulfill(
+        state.gitlab === 'refused'
+          ? { status: 409, json: { code: 'token_refused', message: 'no' } }
+          : { json: { mergeRequests: state.gitlab ?? [], hasMore: false } }
+      );
+      return;
+    }
+    if (pathname === '/auth/gitlab/issues') {
+      await route.fulfill({ json: { issues: [], hasMore: false } });
+      return;
+    }
+    if (pathname === '/auth/github_issues/search') {
+      await route.fulfill({ json: { issues: [], totalCount: 0 } });
+      return;
+    }
+    if (pathname === '/auth/github_pull_requests/mergeability') {
+      await route.fulfill({ status: 503, json: { message: 'no' } });
       return;
     }
     if (pathname === '/email/email/links') {
@@ -453,12 +513,21 @@ export async function stubServer(
         });
         return;
       }
-      if (body.operationName === 'SoupPreviewPage') {
+      // Only the list of pull requests names the source it wants.
+      const asksGithub = request.postData()?.includes('github_pull_request');
+      if (asksGithub && state.github === 'broken') {
+        await route.fulfill({ status: 500, json: { message: 'no' } });
+        return;
+      }
+      if (['Soup', 'SoupPreviewPage'].includes(body.operationName)) {
         const items =
           body.variables.input?.initial?.emailView === 'INBOX'
             ? state.letters.map(letter)
             : [
                 ...state.sessions.map(session),
+                ...(Array.isArray(state.github)
+                  ? state.github.map(pullRequest)
+                  : []),
                 ...(state.calls ?? []).map((stub) => call(VIEWER, stub)),
                 ...(state.tasks ?? []).map((stub) => task(VIEWER, stub)),
               ];
