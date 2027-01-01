@@ -8,9 +8,6 @@ type Tone = Pick<OklchColor, 'l' | 'c' | 'h'>;
 /** Hue range in which a light theme's accent counts as Rox blue. */
 const BRAND_HUES = [225, 265];
 
-/** Accents this close to the website's green would hide it. */
-const NEAR = 40;
-
 /** The Clear tile on a white page. */
 const tinted: Finish = {
   ...finishes.clear,
@@ -21,7 +18,7 @@ const tinted: Finish = {
 
 const hex = (l: number, c: number, h: number) => convertOklchTo(l, c, h, 'hex');
 
-/** Moves the letter's lightness away from the tile until it reads. */
+/** Moves the color's lightness away from the tile until it reads. */
 function readable(ink: Tone, tile: string, ratio: number, step: number) {
   let { l } = ink;
   let color = hex(l, ink.c, ink.h);
@@ -37,33 +34,32 @@ function readable(ink: Tone, tile: string, ratio: number, step: number) {
 }
 
 /**
- * The colors of a theme's letters. A blue or gray accent keeps the website's.
- * Any other accent colors the letters in place of blue, and the shapes between
- * them stay green, or turn blue where the accent is green itself. The way to
- * ink only leads away from the tile, so every mix reads if both ends do.
+ * The two colors of the mark in a theme. A blue or gray accent keeps the
+ * website's. Any other accent gives both its hue, and the stem stays the one
+ * that stands out more.
  */
-function tonesOf(accent: Tone, brand: Finish, tile: string, step: number) {
-  const [blue, green, ink] = (brand.tones ?? []).map((tone) => {
-    const [l, c, h] = new Color(tone).to('oklch').coords;
-    return { l, c, h, tone };
-  });
-  const paint = ({ l, c, h, tone }: Tone & { tone?: string }) =>
-    tone && new Color(tone).contrast(tile, 'WCAG21') >= 3.1
-      ? tone
-      : readable({ l, c, h }, tile, 3.1, step);
+function tonesOf(
+  accent: Tone,
+  tones: readonly [string, string],
+  tile: string,
+  step: number
+): [string, string] {
   const own =
     accent.c < 0.05 || (accent.h >= BRAND_HUES[0] && accent.h <= BRAND_HUES[1]);
-  if (own) return [paint(blue), paint(green), ink.tone];
-  const letter = { l: blue.l, c: blue.c, h: accent.h };
-  const shape = Math.abs(accent.h - green.h) < NEAR ? blue : green;
-  return [paint(letter), paint(shape), ink.tone];
+  const paint = (tone: string) => {
+    const [l, c] = new Color(tone).to('oklch').coords;
+    if (own && new Color(tone).contrast(tile, 'WCAG21') >= 3.1) return tone;
+    const hue = own ? new Color(tone).to('oklch').coords[2] : accent.h;
+    return readable({ l, c, h: hue }, tile, 3.1, step);
+  };
+  return [paint(tones[0]), paint(tones[1])];
 }
 
 /**
- * The mark's colors in a theme: its accent draws the letter, on white glass in
+ * The mark's colors in a theme: its accent colors it, on white glass in
  * a light theme and on dark glass lifted off the page in a dark one. On a white
  * page the light tile is tinted, or its edge would vanish. Light themes with a
- * blue accent keep the approved letter color exactly.
+ * blue accent keep the approved colors exactly.
  */
 export function markFinishOf(
   colors: { accent: Tone; 'surface-0': Tone },
@@ -90,7 +86,7 @@ export function markFinishOf(
         : '#FFFFFF',
       base,
       ink: readable(ink, base, 3.1, -0.01),
-      tones: tonesOf(accent, finishes.clear, base, -0.01),
+      tones: tonesOf(accent, finishes.clear.tones, base, -0.01),
       opacity: 0.97,
       glow: whitePage ? 0.3 : undefined,
     };
@@ -103,7 +99,7 @@ export function markFinishOf(
     sky,
     base: hex(lift - 0.06, chroma, accent.h),
     ink: readable(ink, sky, 4.5, 0.01),
-    tones: tonesOf(accent, night, sky, 0.01),
+    tones: tonesOf(accent, night.tones, sky, 0.01),
     opacity: 0.97,
     glow: 0.1,
     error: '#F597A9',

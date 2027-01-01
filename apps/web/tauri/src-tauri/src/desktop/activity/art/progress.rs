@@ -61,7 +61,7 @@ pub(super) fn render(
     }
     let index = super::frame_index(ms);
     let mut pixels = decode(super::dock(index))?;
-    surface.apply(&mut pixels, SIZE as usize, 26, ms, index);
+    surface.apply(&mut pixels, SIZE as usize, 26, ms);
     if let Some(index) = super::badge(signal) {
         super::composite(&mut pixels, &decode(super::dock(index))?, false);
     }

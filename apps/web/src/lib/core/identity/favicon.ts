@@ -1,16 +1,14 @@
 import { type Finish, finishes, signalInks } from './finish';
 import {
-  frame,
   holdMs,
   ink,
+  isSign,
   type MarkState,
-  pen,
+  markFrame,
   still,
   tile,
-  toneAt,
 } from './motion';
 import { spatial } from './spatial';
-import { toneHex } from './tone';
 
 // Some embedded engines can composite a PNG, but lack SVG path drawing.
 // Reuse the installed artwork so that unread alerts survive that downgrade.
@@ -82,23 +80,13 @@ export function attachFavicon(link: HTMLLinkElement) {
     window.clearTimeout(timer);
     if (!ctx) return;
     const elapsed = performance.now();
-    const d = frame('idle', elapsed);
-    const signal =
-      state === 'success' ||
-      state === 'error' ||
-      state === 'upload' ||
-      state === 'download'
-        ? still(state)
-        : '';
-    const stroke =
-      state === 'error' ? (finish.error ?? signalInks.error) : finish.ink;
-    const tone = toneAt('idle', elapsed);
-    const letter =
-      state !== 'error' && finish.tones && tone
-        ? toneHex(finish.tones, tone)
-        : stroke;
+    const mark = markFrame('idle', elapsed);
+    const signal = isSign(state) ? still(state) : '';
+    const failed = state === 'error';
+    const stroke = failed ? (finish.error ?? signalInks.error) : finish.ink;
+    const tones = (!failed && finish.tones) || [stroke, stroke];
     const paper = finish.sky;
-    const key = d + signal + paper + stroke + letter + (badge ?? '');
+    const key = [...mark, signal, paper, stroke, ...tones, badge].join();
     if (key !== previous) {
       previous = key;
       ctx.setTransform(0.48, 0, 0, 0.48, 0, 0);
@@ -107,11 +95,10 @@ export function attachFavicon(link: HTMLLinkElement) {
       ctx.beginPath();
       ctx.roundRect(0, 0, 100, 100, spatial.radius);
       ctx.fill();
-      ctx.strokeStyle = letter;
-      ctx.lineWidth = pen;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.stroke(new Path2D(d));
+      for (const [i, d] of mark.entries()) {
+        ctx.fillStyle = tones[i];
+        ctx.fill(new Path2D(d));
+      }
       if (signal) {
         // The bottom-right signal and the unread dot never obscure one another.
         ctx.beginPath();
@@ -123,6 +110,8 @@ export function attachFavicon(link: HTMLLinkElement) {
         ctx.fill();
         ctx.setTransform(0.21, 0, 0, 0.21, 27.9, 27.9);
         ctx.lineWidth = 14;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
         ctx.stroke(new Path2D(signal));
         ctx.setTransform(0.48, 0, 0, 0.48, 0, 0);
       }

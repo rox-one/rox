@@ -73,26 +73,24 @@ fn all_generated_frames_and_badges_fit_the_native_packs() {
 }
 
 #[test]
-fn reflections_never_shade_the_letter_or_add_a_dark_border() {
+fn reflections_never_shade_the_mark_or_add_a_dark_border() {
     use super::super::model::Material;
-    for (material, expected) in [
-        (Material::Clear, tracks::CLEAR.inks),
-        (Material::Frost, tracks::FROST.inks),
-        (Material::Prism, tracks::PRISM.inks),
+    for (material, finish) in [
+        (Material::Clear, tracks::CLEAR),
+        (Material::Frost, tracks::FROST),
+        (Material::Prism, tracks::PRISM),
     ] {
         let surface = glass::Surface {
             material,
             reflections: true,
         };
         for ms in (0..PERIOD_MS).step_by(200) {
-            let frame = frame_index(ms);
-            let expected = expected[frame];
-            let mut pixels = [0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 255];
-            surface.apply(&mut pixels, 2, 0, ms, frame);
-            assert_eq!(pixels[..3], expected);
-            assert_eq!(pixels[12..15], expected);
+            let mut pixels = [0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 255, 0, 255];
+            surface.apply(&mut pixels, 2, 0, ms);
+            assert_eq!(pixels[..3], finish.stem);
+            assert_eq!(pixels[12..15], finish.bowl);
             assert_eq!(pixels[4..8], [0; 4]);
-            assert!(pixels[8] > expected[0]);
+            assert!(pixels[8] > finish.bowl[0]);
         }
     }
 }

@@ -10,13 +10,12 @@ import {
   transitionFrame,
 } from './flow';
 import { contour, effectCount, glyph } from './geometry';
-import { oToPlus, xToR } from './letters';
-import { frame, initial, sections, signatureMs, still } from './motion';
-import { animateMark } from './player';
+import { markFrame, sections, signFrame, still } from './motion';
+import { animateMark, type MarkParts } from './player';
 import { productSvg, products } from './products';
-import { signaturePath } from './signature';
+import { letters, outlines, signatureMs } from './signature';
 
-const rest = signaturePath(0);
+const [letterR, letterO, letterX] = letters.map((turns) => outlines(turns));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -66,6 +65,8 @@ it('keeps the unread marker on a PNG-only tab without reviving a cleared badge',
   expect(link.href).toBe(base);
 });
 
+const first = contour('r', 'r', 0, 21);
+
 describe('shared mark clock', () => {
   const pending = new Map<number, FrameRequestCallback>();
   const motion = Object.assign(new EventTarget(), { matches: false });
@@ -93,11 +94,15 @@ describe('shared mark clock', () => {
   });
 
   function play(state: 'idle' | 'intro' | 'download' | 'loading') {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    const dispose = animateMark(path, state);
+    const part = () =>
+      document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const parts: MarkParts = { stem: part(), bowl: part(), line: part() };
+    const dispose = animateMark(parts, state);
     if (dispose) stop.push(dispose);
-    return path;
+    return parts;
   }
+  const drawn = ({ stem, bowl }: MarkParts) =>
+    [stem, bowl].map((path) => path.getAttribute('d'));
 
   function paint(now: number) {
     const callbacks = [...pending.values()];
@@ -106,8 +111,8 @@ describe('shared mark clock', () => {
   }
 
   it.each([60, 120])('keeps simultaneous transfers in phase at %i Hz', (hz) => {
-    const a = play('download');
-    const b = play('download');
+    const a = play('download').line;
+    const b = play('download').line;
     let changes = 0;
     for (let n = 1; n <= hz; n++) {
       const before = a.getAttribute('d');
@@ -143,50 +148,48 @@ describe('shared mark clock', () => {
   it('keeps the login and idle marks together through the second loop', () => {
     const mark = play('intro');
     const small = play('idle');
-    for (const t of [0, 930, 1420, 2300, 3000, 3700, 4500, 5300, 5840, 6900]) {
+    for (const t of [0, 930, 1420, 2300, 3000, 3700, 5300, 6900, 8040, 9600]) {
       vi.advanceTimersByTime(t - performance.now());
       paint(t);
-      expect(mark.getAttribute('d')).toBe(frame('idle', t));
-      expect(small.getAttribute('d')).toBe(mark.getAttribute('d'));
+      expect(drawn(mark)).toEqual(markFrame('idle', t));
+      expect(drawn(small)).toEqual(drawn(mark));
     }
-    expect(frame('idle', signatureMs + 2300)).toBe(oToPlus(0));
-    // X rests half a turn round, where it looks the same.
-    expect(frame('intro', signatureMs + 4500)).toBe(
-      xToR(0, { turn: -Math.PI })
-    );
-    expect(frame('idle', signatureMs)).toBe(rest);
+    expect(markFrame('idle', signatureMs)).toEqual(letterR);
+    expect(markFrame('intro', signatureMs + 2900)).toEqual(letterO);
+    expect(markFrame('idle', signatureMs + 5600)).toEqual(letterX);
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
     const mounted = play('intro');
     const upload = play('download');
-    // Reduced motion changes nothing: the mark spins and morphs for everyone.
+    // Reduced motion changes nothing: the mark turns for everyone.
     for (const t of [11700, 12500, 13900, 15400, 16700, 17900]) {
       vi.advanceTimersByTime(t - performance.now());
       paint(t);
-      for (const path of [mark, small, mounted]) {
-        expect(path.getAttribute('d')).toBe(frame('idle', t));
-        expect(path.hasAttribute('opacity')).toBe(false);
+      for (const parts of [mark, small, mounted]) {
+        expect(drawn(parts)).toEqual(markFrame('idle', t));
+        expect(parts.line.getAttribute('d')).toBe('');
       }
-      expect(upload.getAttribute('d')).toBe(frame('download', t));
+      expect(upload.line.getAttribute('d')).toBe(signFrame('download', t));
+      expect(drawn(upload)).toEqual(['', '']);
     }
     motion.matches = false;
     motion.dispatchEvent(new Event('change'));
     expect(pending.size).toBe(1);
     paint(18600);
-    expect(mounted.getAttribute('d')).toBe(mark.getAttribute('d'));
-    expect(mark.getAttribute('d')).not.toBe(rest);
+    expect(drawn(mounted)).toEqual(drawn(mark));
+    expect(drawn(mark)).not.toEqual(letterR);
   });
 
-  it('distinguishes a failed transfer from the X in the intro and preserves the unread dot', () => {
+  it('distinguishes a failed transfer from the letter X and preserves the unread dot', () => {
     class Path {
       constructor(readonly d: string) {}
     }
     vi.stubGlobal('Path2D', Path);
     const link = document.createElement('link');
     const canvas = document.createElement('canvas');
-    let shape = '';
+    let shape: string[] = [];
+    let inks: string[] = [];
     let overlay = '';
-    let ink = '';
     let fill = '';
     const ctx = {
       canvas,
@@ -197,19 +200,18 @@ describe('shared mark clock', () => {
       roundRect() {},
       arc() {},
       clearRect() {
-        shape = overlay = ink = fill = '';
+        shape = [];
+        inks = [];
+        overlay = fill = '';
       },
       stroke(path?: Path) {
-        if (!path) return;
-        if (shape) {
-          overlay = path.d;
-          return;
-        }
-        shape = path.d;
-        ink = this.strokeStyle;
+        if (path) overlay = path.d;
       },
-      fill() {
-        fill = this.fillStyle;
+      fill(path?: Path) {
+        if (path) {
+          shape.push(path.d);
+          inks.push(this.fillStyle);
+        } else fill = this.fillStyle;
       },
     };
     Object.assign(canvas, {
@@ -221,33 +223,31 @@ describe('shared mark clock', () => {
     if (!tab) throw new Error('Missing favicon controller');
     stop.push(tab.dispose);
     tab.setBadge('#abcdef');
-    vi.advanceTimersByTime(4500);
-    const letter = shape;
-    expect(ink).toBe(finishes.clear.tones[0]);
-    expect(letter).not.toBe(rest);
+    vi.advanceTimersByTime(5600);
+    expect(shape).toEqual(letterX);
+    expect(inks).toEqual(finishes.clear.tones);
     tab.setFinish(finishes.prism);
-    expect(shape).toBe(letter);
-    expect(ink).toBe(finishes.prism.tones[0]);
+    expect(shape).toEqual(letterX);
+    expect(inks).toEqual(finishes.prism.tones);
     expect(fill).toBe('#abcdef');
     motion.matches = true;
     motion.dispatchEvent(new Event('change'));
-    expect(shape).toBe(letter);
-    vi.advanceTimersByTime(700);
-    expect(new Set([letter, rest]).has(shape)).toBe(false);
-    vi.advanceTimersByTime(signatureMs - 700);
-    expect(shape).toBe(letter);
+    vi.advanceTimersByTime(1400);
+    expect([letterX, letterR]).not.toContainEqual(shape);
+    vi.advanceTimersByTime(signatureMs - 1400);
+    expect(shape).toEqual(letterX);
     expect(vi.getTimerCount()).toBe(1);
     motion.matches = false;
     tab.setState('error');
-    expect(shape).toBe(letter);
+    expect(shape).toEqual(letterX);
     expect(overlay).toBe(still('error'));
-    expect(ink).toBe('#A33957');
+    expect(inks).toEqual(['#A33957', '#A33957']);
     expect(fill).toBe('#abcdef');
     tab.setState('idle');
     hidden = true;
     document.dispatchEvent(new Event('visibilitychange'));
-    vi.advanceTimersByTime(signatureMs - 2200);
-    expect(shape).toBe(oToPlus(0));
+    vi.advanceTimersByTime(signatureMs - 2600);
+    expect(shape).toEqual(letterO);
     expect(overlay).toBe('');
     expect(fill).toBe('#abcdef');
     tab.dispose();
@@ -291,9 +291,9 @@ it('keeps only bounded motion instructions and loops at the exact seam', () => {
   const old = JSON.stringify({ ...value, material: 'titanium' });
   expect(readFlow(old)?.material).toBe('clear');
   expect(flow.steps[0]).not.toHaveProperty('svg');
-  expect(flowFrame(flow.steps, 0).path).toBe(initial);
-  expect(flowFrame(flow.steps, 1100).path).not.toBe(initial);
-  expect(flowFrame(flow.steps, durationOf(flow.steps)).path).toBe(initial);
+  expect(flowFrame(flow.steps, 0).path).toBe(first);
+  expect(flowFrame(flow.steps, 1100).path).not.toBe(first);
+  expect(flowFrame(flow.steps, durationOf(flow.steps)).path).toBe(first);
   for (const steps of [
     [],
     Array(41).fill(step),
@@ -326,10 +326,10 @@ it('holds a readable compass pose at each turn and closes the loading loop', () 
   for (const step of track) {
     const pose = glyphs[step.symbol];
     const path = contour(pose, pose, 0, 1);
-    expect(frame('loading', ms + step.hold * 500)).toBe(path);
+    expect(flowFrame(track, ms + step.hold * 500).path).toBe(path);
     ms += (step.hold + step.move) * 1000;
   }
-  expect(frame('loading', ms)).toBe(initial);
+  expect(flowFrame(track, ms).path).toBe(first);
   expect(durationOf(presets.Sprint)).toBeLessThan(durationOf(track));
 });
 

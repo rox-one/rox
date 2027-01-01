@@ -7,8 +7,8 @@ export const finishes = {
     sky: '#FFFFFF',
     base: '#EDF7FF',
     ink: '#4F91BC',
-    // The website's own colors, unchanged: --rx-vivid, --rx-good, --rx-ink.
-    tones: ['#2586dd', '#0f8050', '#0c0d0f'],
+    // The website's own colors, unchanged: --rx-soft-ink and --rx-vivid.
+    tones: ['#14507f', '#2586dd'],
     shade: '#427FA8',
     specular: '#7AC6E9',
     rim: '#C8E5F9',
@@ -19,8 +19,8 @@ export const finishes = {
     sky: '#FAFCFF',
     base: '#C6DAED',
     ink: '#496581',
-    // --rx-accent and --rx-task, for a darker tile.
-    tones: ['#1766a8', '#0b7a4b', '#0c0d0f'],
+    // --rx-ink and --rx-accent, for a darker tile.
+    tones: ['#0c0d0f', '#1766a8'],
     shade: '#354D6B',
     specular: '#9BAFC6',
     rim: '#7894AF',
@@ -31,14 +31,14 @@ export const finishes = {
     sky: '#E5EEFF',
     base: '#B2A7F9',
     ink: '#434D92',
-    // --rx-soft-ink and the edge of the green card, for the darkest tile.
-    tones: ['#14507f', '#2d5a49', '#0c0d0f'],
+    // --rx-ink and --rx-soft-ink, for the darkest tile.
+    tones: ['#0c0d0f', '#14507f'],
     shade: '#39326F',
     specular: '#82D9EE',
     rim: '#8475CB',
     opacity: 0.77,
   },
-};
+} satisfies Record<string, Finish & Record<string, unknown>>;
 export type Material = keyof typeof finishes;
 
 /** The colors one tile paints with. A material, a theme and a palette each
@@ -47,9 +47,9 @@ export type Finish = {
   sky: string;
   base: string;
   ink: string;
-  /** The letters R, O and X, the shapes between them, and the ink each color
-   * passes through. Without them everything is in `ink`. */
-  tones?: readonly string[];
+  /** The mark's two columns: the stem of R, then its bowl and leg. Without them
+   * the mark is in `ink`. */
+  tones?: readonly [stem: string, bowl: string];
   opacity: number | string;
   /** Strength of the reflection behind the letter. */
   glow?: number | string;
@@ -65,8 +65,8 @@ export const night = {
   sky: '#2b3848',
   base: '#1c2938',
   ink: '#8bc1ff',
-  // --rx-accent, --rx-good and --rx-ink of the website's dark theme.
-  tones: ['#7cc0f5', '#4cc48d', '#ffffff'],
+  // --rx-ink and --rx-accent of the website's dark theme.
+  tones: ['#ffffff', '#7cc0f5'],
   opacity: 0.97,
   glow: 0.1,
   error: '#F597A9',
@@ -81,7 +81,7 @@ export function surface(id: string, finish: Material | Finish, small = false) {
   const rect = `width="100" height="100" rx="${spatial.radius}"`;
   if (small) return `<rect ${rect} fill="${p.sky}"/>`;
   // One silhouette owns the edge. No inset strokes or offset copies
-  // of the letter. The light stays still: only the letters move.
+  // of the mark. The light stays still: only the quarters turn.
   return `<defs>
   <linearGradient id="${id}-plate" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="${p.sky}"/><stop offset=".42" stop-color="${p.sky}"/><stop offset="1" stop-color="${p.base}"/>

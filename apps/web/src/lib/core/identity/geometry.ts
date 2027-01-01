@@ -798,7 +798,7 @@ function ink(a: number, b: number, t: number, fx: number) {
       );
   return vec;
 }
-export function drawInk(vec: number[]) {
+function drawInk(vec: number[]) {
   let d = '';
   for (let k = 0; k < vec.length; k += 2)
     d +=
@@ -831,24 +831,6 @@ export const glyph = {
   eye: 18,
 } as const;
 export type Glyph = keyof typeof glyph;
-
-/** Moves a whole drawn symbol about the middle of the tile. */
-export type Gesture = { turn?: number; x?: number; y?: number; lift?: number };
-
-export function gesture(
-  vec: number[],
-  { turn = 0, x = 1, y = 1, lift = 0 }: Gesture
-) {
-  const cos = Math.cos(turn);
-  const sin = Math.sin(turn);
-  const out: number[] = [];
-  for (let k = 0; k < vec.length; k += 2) {
-    const a = vec[k] - 50;
-    const b = vec[k + 1] - 50;
-    out.push(50 + (a * cos - b * sin) * x, 50 + (a * sin + b * cos) * y - lift);
-  }
-  return out;
-}
 
 /** Public effect numbers start at 1, as in the Flow atlas. 0 is the plain morph. */
 export function contour(from: Glyph, to: Glyph, phase: number, effect: number) {

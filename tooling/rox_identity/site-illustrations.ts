@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { contour, pen } from "../../apps/web/src/lib/core/identity/geometry";
+import { stillMark } from "../../apps/web/src/lib/core/identity/mark-svg";
+import { letters } from "../../apps/web/src/lib/core/identity/signature";
 
 type Emit = (path: string, data: string) => void;
 
@@ -16,16 +17,13 @@ function embed(mark: string, name: string, attributes: string) {
 }
 
 function wordmark(mark: string) {
-	// Retain a readable name throughout the cycle, including the first paint.
-	const letters = (["r", "o", "x"] as const).map((letter, i) => {
-		const d = contour(letter, letter, 0, 21);
-		return `  <path transform="translate(${94 + i * 75} -6) scale(1.12)" d="${d}"/>`;
-	});
+	// The name stands still in the same quarters while the tile turns.
+	const name = letters.map((turns, i) =>
+		`  <g transform="translate(${92 + i * 72} -10) scale(1.2)">${stillMark(["currentColor", "currentColor"], turns)}</g>`,
+	);
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 100" width="100%" height="100%" role="img" aria-label="Rox">
 ${embed(mark, "wordmark", 'width="100" height="100"')}
-<g stroke="currentColor" stroke-width="${pen}" stroke-linecap="round" stroke-linejoin="round" fill="none">
-${letters.join("\n")}
-</g>
+${name.join("\n")}
 </svg>\n`;
 }
 

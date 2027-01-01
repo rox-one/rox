@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { signature, signatureMs } from '../../src/lib/core/identity/signature';
+import {
+  letters,
+  outlines,
+  signatureMs,
+} from '../../src/lib/core/identity/signature';
 
 const route = '/tests/functional/rox-identity/index.html';
 
@@ -18,41 +22,39 @@ async function save(page: Page, name: string) {
   return readFile(await (await event).path(), 'utf8');
 }
 
-test('the app mark repeats all symbols and colors without hover or pointer reflections', async ({
+test('the app mark repeats R, O and X in two colors without hover, for everyone', async ({
   page,
 }) => {
   await page.clock.install();
   await page.goto(route);
-  const path = page.locator('svg[data-rox-state="idle"] > path[id]').first();
-  await expect(path).toHaveAttribute('d', /^M/);
-  const symbols = signature.map((beat) => beat.path(0));
+  const mark = page.locator('svg[data-rox-state="idle"]').first();
+  const stem = mark.locator('[data-rox-part="stem"]');
+  const bowl = mark.locator('[data-rox-part="bowl"]');
+  await expect(stem).toHaveAttribute('d', /^M/);
   const watch = async () => {
-    const poses = new Set<string | null>();
-    const colors = new Set<string | null>();
+    const poses = new Set<string>();
     for (let ms = 0; ms < signatureMs; ms += 40) {
-      const [pose, color] = await path.evaluate((node) => [
-        node.getAttribute('d'),
-        node.getAttribute('stroke'),
+      const pose = await Promise.all([
+        stem.getAttribute('d'),
+        bowl.getAttribute('d'),
       ]);
-      poses.add(pose);
-      colors.add(color);
+      poses.add(pose.join());
       await page.clock.runFor(40);
     }
-    return { poses, colors };
+    return poses;
   };
   // Cross the first seam before sampling.
   await page.clock.runFor(signatureMs + 200);
   const moving = await watch();
-  for (const symbol of symbols) expect(moving.poses).toContain(symbol);
-  // Every tone at rest, and mixes of two on the way.
-  expect(moving.colors.size).toBeGreaterThan(8);
+  for (const letter of letters)
+    expect(moving).toContain(outlines(letter).join());
+  const fill = (node: Element) => getComputedStyle(node).fill;
+  expect(await stem.evaluate(fill)).not.toBe(await bowl.evaluate(fill));
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  // The mark spins and morphs for everyone, also under reduced motion.
   await page.clock.runFor(100);
   const calm = await watch();
-  for (const symbol of symbols) expect(calm.poses).toContain(symbol);
-  expect(calm.poses.size).toBeGreaterThan(60);
-  expect(calm.colors.size).toBeGreaterThan(8);
+  for (const letter of letters) expect(calm).toContain(outlines(letter).join());
+  expect(calm.size).toBeGreaterThan(60);
 });
 
 test('the pointer changes nothing on the tile and the letters go on', async ({
@@ -60,7 +62,7 @@ test('the pointer changes nothing on the tile and the letters go on', async ({
 }) => {
   await page.goto(route);
   const tile = page.locator('svg.rox-live-mark').first();
-  const path = tile.locator('path[id]');
+  const path = tile.locator('[data-rox-part="stem"]');
   const plate = () => tile.locator('defs').evaluate((node) => node.outerHTML);
   await expect(path).toHaveAttribute('d', /^M/);
   const before = await plate();
@@ -78,12 +80,11 @@ test('the mark takes a new theme in place and shows a failure on its corner', as
 }) => {
   await page.goto(route);
   const mark = page.locator('svg.rox-live-mark');
-  const letter = mark.locator('path[id]');
+  const letter = mark.locator('[data-rox-part="bowl"]');
   const signal = mark.locator('.rox-live-signal');
-  // The stroke changes with every symbol, the theme's own colors do not.
   const color = () =>
     letter.evaluate((node) =>
-      getComputedStyle(node).getPropertyValue('--rox-mark-tone-0')
+      getComputedStyle(node).getPropertyValue('--rox-mark-tone-1')
     );
   const blue = 'rgb(37, 134, 221)';
   await expect.poll(color).toBe(blue);
@@ -97,7 +98,7 @@ test('the mark takes a new theme in place and shows a failure on its corner', as
         const from = performance.now();
         const look = () => {
           seen.add(
-            getComputedStyle(path).getPropertyValue('--rox-mark-tone-0')
+            getComputedStyle(path).getPropertyValue('--rox-mark-tone-1')
           );
           if (performance.now() - from < 1500) requestAnimationFrame(look);
           else done(seen.size);
@@ -127,6 +128,9 @@ test('switches loops, scrubs the closing transition and reopens an edited projec
 }) => {
   await page.goto(route);
   const menu = page.getByRole('button', { name: /^Sequence/ });
+  // The mark itself is the loader until a person picks a sequence.
+  await expect(menu).toContainText('Rox');
+  await expect(page.getByText('Edit steps')).toHaveCount(0);
   for (const name of [
     'Compass',
     'Bubble',
@@ -144,7 +148,9 @@ test('switches loops, scrubs the closing transition and reopens an edited projec
     page.getByRole('button', {
       name: new RegExp('^Step ' + n + ' ·'),
     });
-  const preview = page.locator('svg[data-rox-state="loading"] path[id]');
+  const preview = page.locator(
+    'svg[data-rox-state="loading"] [data-rox-part="line"]'
+  );
   const path = () => preview.getAttribute('d');
   await step(1).click();
   const first = await path();
@@ -194,7 +200,6 @@ test.describe('touch and reduced motion', () => {
     page,
   }) => {
     await page.goto(route);
-    await page.getByText('Edit steps', { exact: false }).tap();
     const project = (length: number) =>
       JSON.stringify({
         version: 4,
@@ -202,6 +207,7 @@ test.describe('touch and reduced motion', () => {
         steps: Array(length).fill({ symbol: 9, fx: 71, hold: 0, move: 0.25 }),
       });
     await importProject(page, project(1));
+    await page.getByText('Edit steps', { exact: false }).tap();
     const buttons = page.getByRole('button', { name: /^Step [0-9]+ ·/ });
     await expect(buttons).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Remove step' })).toHaveCount(

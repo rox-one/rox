@@ -4,8 +4,18 @@ import RoxActivityModel
 import SwiftUI
 
 enum RoxOptics {
-    static let hold: Double = 0.62
-    static let move: Double = 0.58
+    /// The loop of the mark: how long a letter rests and how long it turns.
+    static let hold: Double = 0.92
+    static let move: Double = 1.76
+    /// From one symbol to another when a status changes.
+    static let change: Double = 0.58
+    /// Quarter turns where each letter starts, and from there to the next.
+    static let starts: [[Double]] = [[0, 3, 3, 3], [2, 7, 5, 4], [4, 9, 7, 6]]
+    static let steps: [[Double]] = [[2, 4, 2, 1], [2, 2, 2, 2], [4, 2, 4, 1]]
+    /// The part of the move in which each quarter turns.
+    static let windows: [[Double]] = [[0, 0.6896551724137931], [0.10344827586206896, 0.793103448275862], [0.20689655172413793, 0.896551724137931], [0.31034482758620685, 1]]
+    static let centers: [[CGFloat]] = [[36, 36], [64, 36], [36, 64], [64, 64]]
+    static let side: CGFloat = 26
     static let radius: CGFloat = 26
     static let lightX: CGFloat = 21
     static let lightY: CGFloat = 18
@@ -20,6 +30,16 @@ public enum RoxSymbol: CaseIterable, Sendable {
     case play, triangle, r, square, oval, plus, x, arrow, o, up, northeast, right, southeast, down, southwest, left, squircle, diamond, eye
 
     static let playSequence: [RoxSymbol] = [.r, .o, .squircle, .square, .x, .arrow, .up, .right, .play, .triangle]
+
+    /// Quarter turns of the mark. Other symbols are drawn with a line.
+    var turns: [Double]? {
+        switch self {
+        case .r: return [0, 3, 3, 3]
+        case .o: return [2, 3, 1, 0]
+        case .x: return [0, 1, 3, 2]
+        default: return nil
+        }
+    }
 
     var points: [CGFloat] {
         switch self {
@@ -170,6 +190,8 @@ extension RoxMaterial {
                 base: Color(red: 237/255, green: 247/255, blue: 255/255),
                 ink: Color(red: 79/255, green: 145/255, blue: 188/255),
                 shade: Color(red: 66/255, green: 127/255, blue: 168/255),
+                stem: Color(red: 20/255, green: 80/255, blue: 127/255),
+                bowl: Color(red: 37/255, green: 134/255, blue: 221/255),
                 rim: Color(red: 200/255, green: 229/255, blue: 249/255),
                 specular: Color(red: 122/255, green: 198/255, blue: 233/255),
                 opacity: 0.97
@@ -180,6 +202,8 @@ extension RoxMaterial {
                 base: Color(red: 198/255, green: 218/255, blue: 237/255),
                 ink: Color(red: 73/255, green: 101/255, blue: 129/255),
                 shade: Color(red: 53/255, green: 77/255, blue: 107/255),
+                stem: Color(red: 12/255, green: 13/255, blue: 15/255),
+                bowl: Color(red: 23/255, green: 102/255, blue: 168/255),
                 rim: Color(red: 120/255, green: 148/255, blue: 175/255),
                 specular: Color(red: 155/255, green: 175/255, blue: 198/255),
                 opacity: 0.91
@@ -190,6 +214,8 @@ extension RoxMaterial {
                 base: Color(red: 178/255, green: 167/255, blue: 249/255),
                 ink: Color(red: 67/255, green: 77/255, blue: 146/255),
                 shade: Color(red: 57/255, green: 50/255, blue: 111/255),
+                stem: Color(red: 12/255, green: 13/255, blue: 15/255),
+                bowl: Color(red: 20/255, green: 80/255, blue: 127/255),
                 rim: Color(red: 132/255, green: 117/255, blue: 203/255),
                 specular: Color(red: 130/255, green: 217/255, blue: 238/255),
                 opacity: 0.77

@@ -7,10 +7,10 @@ import {
   Show,
 } from 'solid-js';
 import { finishes } from '../identity/finish';
-import { presets, transitionFrame } from '../identity/flow';
+import { transitionFrame } from '../identity/flow';
 import { loadingFlow, type MarkChoice } from '../identity/material';
 import { type MarkState, pen } from '../identity/motion';
-import { animateMark } from '../identity/player';
+import { animateMark, showLine } from '../identity/player';
 import { MarkSurface } from './MarkSurface';
 import { markPaint, markVars } from './mark-paint';
 
@@ -60,24 +60,23 @@ export function RoxMark(props: MarkProps) {
       ? Math.min(1, Math.max(0, props.progress ?? 0))
       : undefined;
   const state = () => props.state ?? 'idle';
-  function connect(path: SVGPathElement) {
-    createEffect(() => {
-      const scrub = props.scrub;
-      if (scrub && state() === 'loading') {
-        const steps = loadingFlow()?.steps ?? presets.Play;
-        const index = Math.max(0, Math.min(steps.length - 1, scrub.index));
-        path.setAttribute('d', transitionFrame(steps, index, scrub.phase));
-        return;
-      }
-      const stop = animateMark(
-        path,
-        state(),
-        state() === 'loading' ? loadingFlow() : undefined,
-        props.monochrome ? undefined : markPaint.tones
-      );
-      if (stop) onCleanup(stop);
-    });
-  }
+  let stem!: SVGPathElement;
+  let bowl!: SVGPathElement;
+  let line!: SVGPathElement;
+  createEffect(() => {
+    const parts = { stem, bowl, line };
+    const flow = state() === 'loading' ? loadingFlow() : undefined;
+    const scrub = props.scrub;
+    if (scrub && flow) {
+      const index = Math.max(0, Math.min(flow.steps.length - 1, scrub.index));
+      showLine(parts, transitionFrame(flow.steps, index, scrub.phase));
+      return;
+    }
+    const stop = animateMark(parts, state(), flow);
+    if (stop) onCleanup(stop);
+  });
+  const fills = () =>
+    props.monochrome ? ['currentColor', 'currentColor'] : markPaint.tones;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -112,7 +111,9 @@ export function RoxMark(props: MarkProps) {
       <Show when={!props.monochrome}>
         <MarkSurface id={id} small={!detailed()} />
       </Show>
-      <path ref={connect} id={`${id}-form`} stroke-width={pen} />
+      <path ref={stem} data-rox-part="stem" fill={fills()[0]} stroke="none" />
+      <path ref={bowl} data-rox-part="bowl" fill={fills()[1]} stroke="none" />
+      <path ref={line} data-rox-part="line" stroke-width={pen} />
       <Show when={fraction() !== undefined}>
         <circle cx="50" cy="50" r="42" opacity=".2" stroke-width="6" />
         <circle

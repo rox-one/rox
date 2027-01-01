@@ -10,36 +10,39 @@ monochrome templates remain stable.
 
 ## Shared mark
 
-The default logo loops R → square → O → plus → X without hover. R, O and X
-rest; the square and the plus only pass between them. Every symbol spins while
-it turns into the next. `identity/signature.ts` is that sequence: each step has
-its own rest, speed, easing and gesture. `identity/letters.ts` draws the shapes
-in between: the waist of R sinks to close a square, its corners grow into O, the
-ring draws in to a plus, and X writes R in one stroke. Check a change with every
-frame side by side: none may knot, tear or read as another sign. Boot, sign-in, onboarding, the
-workspace, the live mark, browser tab, running desktop icons and website
-artwork share the same 5.84 s sequence. The stroke has round ends and is 9.2
-units wide in a 100-unit tile. It is one flat color at a time (`Finish.tones`):
-the three letters in the website's blue, the shapes between them in its green.
-A color never mixes with the other one; it passes through the ink of the page,
-so no hue appears that the website does not use. Still artwork, loaders and statuses use the single
-`ink`, #4F91BC in Clear. Only the background catches light. The tile itself
-draws its continuous 26-unit radius. Avoid wrapping it in a second rounded
-clip, outline or inset shadow.
+The mark is four equal quarter discs in a two by two grid. They only turn in
+place, always forward, and come to rest as R, O and X without hover. A quarter
+that looks the same in the next letter makes a full turn, so all four always
+move. `identity/signature.ts` holds the poses, the turns and the tempo:
+`calm` (8.04 s) is the logo, `busy` (3.72 s) is the same mark while something
+loads, syncs or thinks. `identity/mark-svg.ts` writes it as an SVG that moves
+without script. Times are multiples of 40 ms, the frame of the desktop packs.
+
+The mark has two flat colors, `Finish.tones`: the left column and the right
+column. The color belongs to the column, never to the letter or the moment, so
+nothing changes color while it moves. Keep it by column: a checkered O reads as
+another sign. Upload, download, done and failed are strokes in the single
+`ink`, 9.2 units wide with round ends in a 100-unit tile.
+
+Boot, sign-in, onboarding, the workspace, the live mark, browser tab, running
+desktop icons and website artwork share the sequence. Check a change with every
+frame side by side and at 16 px. Only the background catches light. The tile
+itself draws its continuous 26-unit radius. Avoid wrapping it in a second
+rounded clip, outline or inset shadow.
 
 `features/theme/utils/mark-finish.ts` turns a theme into a finish: sky, base,
-ink and the three tones. A blue or gray accent keeps the website's colors; any
-other accent replaces the blue. The shapes stay green, or blue beside a green accent.
+ink and the two tones. A blue or gray accent keeps the website's colors; any
+other accent gives both tones its hue.
 The finish reaches the SVG as CSS variables, so a new theme fades over 420 ms
-without restarting the letters. The browser tab waits until the theme is
+without restarting the motion. The browser tab waits until the theme is
 committed; a hover preview does not change it. Light themes with a blue accent
 keep #4F91BC. The sign-in, onboarding, invite and license screens always look
 light, so they pin Clear. The live mark shows its state as a badge on the tile’s
 corner and no badge when idle.
 
-Browser components share a clock and sleep during holds and while hidden. The
+Browser components share a clock and sleep during rests and while hidden. The
 favicon advances separately, throttled in the background. Unread and transfer
-signals sit beside the letters. The mark spins and morphs for everyone, also
+signals sit beside the mark. The mark turns for everyone, also
 with the system's reduced motion. An explicit pause, editor scrubbing and
 snapshot-only surfaces can show a single pose. Browsers can throttle tab
 updates or cache the first frame. Installed app icons, pinned shortcuts, push
@@ -49,7 +52,8 @@ icons and widget snapshots use the same geometry.
 
 Open **Appearance → Rox icon**. Choose By theme, Clear, Frost
 or Prism. Under Loading
-animation choose a loop and expand Edit steps. Select a tile to change its
+animation the mark itself, Rox, is the default loader. Choose another loop to
+replace it and expand Edit steps. Select a tile to change its
 symbol, outgoing effect, hold or move time in milliseconds. The horizontal
 controls move the selected step in the sequence. Add inserts Play after it.
 Select a step to stop at its starting pose. Drag the slider to inspect
@@ -57,7 +61,7 @@ the transition into the next step, including the last-to-first join.
 Play runs just that transition. Loop or closing the editor returns to
 the shared clock. With reduced motion, use the slider to inspect poses.
 Save JSON before replacing a custom sequence. Import JSON restores it locally.
-Reset motion restores Play. With the main icon selected, enable Animation to
+Reset motion restores Rox. With the main icon selected, enable Animation to
 export the current sequence as SVG.
 
 | Loop | Duration | Movement |
@@ -71,7 +75,7 @@ export the current sequence as SVG.
 
 ## Motion
 
-- The web mark never reacts to the pointer: the letters move by themselves and
+- The web mark never reacts to the pointer: the quarters move by themselves and
   the light on the tile stays still, so everyone sees the same mark. The native
   clock supplies its own bounded highlights without global pointer access.
 - The loader accepts Rox One v4 JSON, up to 150,000 bytes and 40 steps. It
