@@ -65,6 +65,10 @@ const ExamplesRouteView = lazyNamed(
   () => import('@app/features/examples/route-views'),
   'ExamplesRouteView'
 );
+const LivingProfileRouteView = lazyNamed(
+  () => import('@app/features/living-profile/route-views'),
+  'LivingProfileRouteView'
+);
 const ExtensionsRouteView = lazyNamed(
   () => import('@app/features/extensions/route-views'),
   'ExtensionsRouteView'
@@ -379,6 +383,11 @@ registerComponent(
 registerComponent(
   'examples',
   () => <ExamplesRouteView />,
+  () => composableLayout()
+);
+registerComponent(
+  'living-profile',
+  () => <LivingProfileRouteView />,
   () => composableLayout()
 );
 registerComponent(

@@ -54,6 +54,7 @@ import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
 import ArrowsOutIcon from '@icon/system/regular/arrows-out.svg';
 import BellIcon from '@icon/system/regular/bell.svg';
+import BrainIcon from '@icon/system/regular/brain.svg';
 import CalendarCheckIcon from '@icon/system/regular/calendar-check.svg';
 import SplitIcon from '@icon/system/regular/columns.svg';
 import HomeIcon from '@icon/system/regular/house.svg';
@@ -543,6 +544,16 @@ const UNGATED_LINKS: SidebarItem[] = [
     icon: ShapesIcon,
     hotkey: 'z',
     hotkeyToken: TOKENS.sidebar.goTo.examples,
+  },
+  {
+    id: 'living-profile',
+    get label() {
+      return t('livingProfile.title');
+    },
+    href: '/twin',
+    icon: BrainIcon,
+    hotkey: '4',
+    hotkeyToken: TOKENS.sidebar.goTo.livingProfile,
   },
   {
     id: 'feed',

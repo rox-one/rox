@@ -1,0 +1,36 @@
+# Living profile
+
+## Twin — `/app/twin`
+
+What the app has learned about the signed-in person. Only they see it. Open it
+from **Twin** in the sidebar (hotkey `4`), from **More** on a phone, or from the
+Home widget **What Rox understood about me** (off until added in Home's widget
+settings).
+
+Before **Start** nothing is read. The start screen lists what would be read:
+tasks, calendar, documents, agents and GitHub are preselected, sent mail and
+chat messages are off. The first facts come within about five minutes of
+**Start** if `agent_harness_service` runs and the person did something in the
+last 30 days; the page asks the server every 30 seconds until then. Later reads
+happen once a night, at 4 in the morning in the person's time zone. Each read
+that finds something new is one paid model call.
+
+| Address | Shows |
+| --- | --- |
+| `/app/twin` | Two contours: what the person did and what was expected, their distance being the wrong guesses of the last 30 days; levels; facts to judge; checks; areas |
+| `/app/twin/sign` | Every fact as a line, longer when surer, brighter when seen lately |
+| `/app/twin/sources` | Flows from sources to areas, the switches, closed topics, forgotten texts, **Delete the twin** |
+| `/app/twin/sources/<source>` | What one source told |
+| `/app/twin/area/<area>` | One area: facts, guesses, and questions with **Tell** and **Don’t learn this** |
+| `/app/twin/fact/<uuid>` | One fact: what it rests on, its history, **Correct** and **Delete for good** |
+
+- **Right** agrees with a guess, **No** forgets it: it is not concluded again,
+  and its text stays under **Forgotten** until **Delete the text**.
+- Switching a source off deletes the guesses that rest only on it, after a
+  confirmation that counts them. **Delete the twin** deletes everything.
+- The account button in the sidebar wears the sign once there are facts. Its
+  click still opens Settings.
+
+To see a full page without a model, seed the tables `person_profile*` of a local
+database, or answer `GET /user/living-profile` and `/user/living-profile/facts`
+with made-up data.

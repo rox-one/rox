@@ -941,6 +941,56 @@ test('an arranged Home drops the steps from its arrangement', async ({
   ).toEqual([{ id: 'day-hero', enabled: true, span: 'full' }]);
 });
 
+const profile = (page: Page) => page.getByTestId('bento-slot-living-profile');
+
+test('the profile asks about one guess and moves on once it is right', async ({
+  page,
+}) => {
+  const stub = {
+    started: true,
+    guesses: [
+      { id: 'first', text: 'Встречи ставите после обеда' },
+      { id: 'second', text: 'По пятницам встреч не берёте' },
+    ],
+    confirmed: [],
+  };
+  const server = await openHome(page, {
+    shown: ['living-profile'],
+    profile: stub,
+  });
+  await expect(profile(page)).toContainText('Сбылось догадок: 7 из 9');
+  await expect(profile(page)).toContainText('Встречи ставите после обеда');
+
+  await profile(page).getByRole('button', { name: 'Верно' }).click();
+  await expect(profile(page)).toContainText('По пятницам встреч не берёте');
+  await expect(profile(page)).not.toContainText('Встречи ставите после обеда');
+  expect(stub.confirmed).toEqual(['first']);
+  expect(server.errors).toEqual([]);
+});
+
+test('without consent the profile only offers to learn more', async ({
+  page,
+}) => {
+  let answer = () => {};
+  const after = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const server = await openHome(page, {
+    shown: ['living-profile'],
+    profile: { started: false, guesses: [], confirmed: [], after },
+  });
+  await expect(
+    profile(page).getByRole('status', { name: 'Загрузка' })
+  ).toBeVisible();
+  answer();
+  await expect(profile(page)).toContainText(
+    'До вашего согласия он ничего не читает.'
+  );
+  await profile(page).getByRole('button', { name: 'Подробнее' }).click();
+  await expect(page.getByTestId('opened')).toContainText('living-profile');
+  expect(server.errors).toEqual([]);
+});
+
 const chartForm = (page: Page) =>
   page.getByRole('dialog', { name: 'График из базы' });
 
