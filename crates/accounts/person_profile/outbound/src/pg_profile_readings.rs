@@ -51,7 +51,7 @@ async fn insert_facts(
     transaction: &mut Transaction<'_, Postgres>,
     user_id: &str,
     facts: &[NewFact],
-    read_through: DateTime<Utc>,
+    read_at: DateTime<Utc>,
 ) -> Result<Vec<Uuid>, sqlx::Error> {
     if facts.is_empty() {
         return Ok(Vec::new());
@@ -83,7 +83,7 @@ async fn insert_facts(
         &topics,
         &texts,
         &confidence,
-        read_through,
+        read_at,
     )
     .fetch_all(&mut **transaction)
     .await
@@ -96,7 +96,7 @@ async fn update_facts(
     transaction: &mut Transaction<'_, Postgres>,
     user_id: &str,
     updates: &[FactUpdate],
-    read_through: DateTime<Utc>,
+    read_at: DateTime<Utc>,
 ) -> Result<Vec<Uuid>, sqlx::Error> {
     if updates.is_empty() {
         return Ok(Vec::new());
@@ -144,7 +144,7 @@ async fn update_facts(
         &texts as &[Option<String>],
         &confidence,
         &supported as &[Option<DateTime<Utc>>],
-        read_through,
+        read_at,
     )
     .fetch_all(&mut **transaction)
     .await
@@ -155,7 +155,7 @@ async fn update_facts(
 async fn add_evidence(
     transaction: &mut Transaction<'_, Postgres>,
     changed: &[(Uuid, Change, &[Evidence])],
-    read_through: DateTime<Utc>,
+    read_at: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
     if changed.is_empty() {
         return Ok(());
@@ -226,7 +226,7 @@ async fn add_evidence(
         &history_ids,
         &fact_ids,
         &changes,
-        read_through,
+        read_at,
     )
     .execute(&mut **transaction)
     .await?;
@@ -277,7 +277,7 @@ async fn judge(
     transaction: &mut Transaction<'_, Postgres>,
     user_id: &str,
     verdicts: &[Verdict],
-    read_through: DateTime<Utc>,
+    read_at: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
     let shown_by = |verdict: &Verdict| verdict.shown_by.clone();
     let ids: Vec<Uuid> = verdicts
@@ -316,7 +316,7 @@ async fn judge(
             &outcomes,
             &texts as &[Option<String>],
             &sources as &[Option<String>],
-            read_through,
+            read_at,
         )
         .execute(&mut **transaction)
         .await?;
@@ -328,15 +328,15 @@ async fn judge(
         WHERE user_id = $1 AND outcome = 'open' AND due_at < $2
         "#,
         user_id,
-        read_through - MAX_OVERDUE,
-        read_through,
+        read_at - MAX_OVERDUE,
+        read_at,
     )
     .execute(&mut **transaction)
     .await?;
     sqlx::query!(
         "DELETE FROM person_profile_prediction WHERE user_id = $1 AND made_at < $2",
         user_id,
-        read_through - KEEP_PREDICTIONS,
+        read_at - KEEP_PREDICTIONS,
     )
     .execute(&mut **transaction)
     .await?;
@@ -349,7 +349,7 @@ async fn predict(
     transaction: &mut Transaction<'_, Postgres>,
     user_id: &str,
     predictions: &[NewPrediction],
-    read_through: DateTime<Utc>,
+    read_at: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
     if predictions.is_empty() {
         return Ok(());
@@ -372,7 +372,7 @@ async fn predict(
         &fact_ids,
         &texts,
         &due,
-        read_through,
+        read_at,
     )
     .execute(&mut **transaction)
     .await?;
@@ -467,7 +467,7 @@ impl ProfileReadings for PgProfileReadings {
         reading: Reading,
     ) -> Result<bool, Self::Err> {
         let user_id = claim.user_id.as_ref();
-        let read_through = finished.read_through;
+        let read_at = finished.read_at;
         let mut transaction = self.pool.begin().await?;
         // The lock keeps the sources and the number of facts as they are read
         // here until everything is stored.
@@ -504,12 +504,11 @@ impl ProfileReadings for PgProfileReadings {
         let reading = reading.only(&allowed, MAX_FACTS.saturating_sub(held_facts));
 
         let mut stored: HashSet<Uuid> =
-            insert_facts(&mut transaction, user_id, &reading.facts, read_through)
+            insert_facts(&mut transaction, user_id, &reading.facts, read_at)
                 .await?
                 .into_iter()
                 .collect();
-        stored
-            .extend(update_facts(&mut transaction, user_id, &reading.updates, read_through).await?);
+        stored.extend(update_facts(&mut transaction, user_id, &reading.updates, read_at).await?);
         let noticed = reading
             .facts
             .iter()
@@ -522,15 +521,9 @@ impl ProfileReadings for PgProfileReadings {
             .chain(updated)
             .filter(|(id, _, _)| stored.contains(id))
             .collect();
-        add_evidence(&mut transaction, &changed, read_through).await?;
-        judge(&mut transaction, user_id, &reading.verdicts, read_through).await?;
-        predict(
-            &mut transaction,
-            user_id,
-            &reading.predictions,
-            read_through,
-        )
-        .await?;
+        add_evidence(&mut transaction, &changed, read_at).await?;
+        judge(&mut transaction, user_id, &reading.verdicts, read_at).await?;
+        predict(&mut transaction, user_id, &reading.predictions, read_at).await?;
 
         let answered: Vec<String> = finished.sources.iter().map(ToString::to_string).collect();
         sqlx::query!(
@@ -540,7 +533,7 @@ impl ProfileReadings for PgProfileReadings {
             "#,
             user_id,
             &answered,
-            read_through,
+            finished.read_through,
         )
         .execute(&mut *transaction)
         .await?;
@@ -555,7 +548,7 @@ impl ProfileReadings for PgProfileReadings {
             WHERE user_id = $1
             "#,
             user_id,
-            read_through,
+            read_at,
             claim.due_at,
             finished.next_read_at,
         )

@@ -19,6 +19,9 @@ Served at `/user/living-profile` by authentication_service. Layers:
   (`cognition/profile_schedule.rs`): a few minutes after the start, then at 4 in
   the morning where the person is. The kill switch of memory pauses it too. A
   source that fails is read from the same moment next time.
+- One read must fit the provider's tokens per minute, answer included
+  (`reading/plan.rs`, `ROOM`). The rest is read five minutes later; only the
+  last part judges and predicts.
 - Only a provider that may not train on requests reads a profile
   (`private_structured_completion` of `agent_loop`). When it cannot, the read
   waits for the next try. Never give it another model as a fallback: people

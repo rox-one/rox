@@ -53,9 +53,12 @@ pub struct Claim {
 /// How a read ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finished {
-    /// The moment up to which was read.
+    /// When it was.
+    pub read_at: DateTime<Utc>,
+    /// The moment up to which was read. Before [`Self::read_at`] when there was
+    /// more than one read takes.
     pub read_through: DateTime<Utc>,
-    /// The sources that answered.
+    /// The sources that were read up to there.
     pub sources: Vec<Source>,
     /// When to read next.
     pub next_read_at: DateTime<Utc>,

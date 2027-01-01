@@ -73,6 +73,23 @@ fn a_request_carries_only_what_the_provider_and_model_take() {
 }
 
 #[test]
+fn only_a_request_to_think_briefly_is_passed_on() {
+    let effort = |value: &str| {
+        let request = json!({
+            "model": "openai/gpt-oss-120b", "messages": [], "reasoning_effort": value,
+        });
+        bodies(request)
+            .iter()
+            .map(|body| body.get("reasoning_effort").cloned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(effort("low"), vec![Some(json!("low")); 3]);
+    for other in ["none", "high", "xhigh"] {
+        assert_eq!(effort(other), vec![None; 3], "{other}");
+    }
+}
+
+#[test]
 fn images_stay_with_a_model_that_reads_them() {
     let bodies = bodies(json!({
         "model": "openai/gpt-oss-20b",

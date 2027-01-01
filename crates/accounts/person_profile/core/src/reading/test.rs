@@ -79,7 +79,7 @@ impl Traces for FakeTraces {
                 .map(|age| Trace {
                     source,
                     at: until - Duration::minutes(i64::try_from(age).unwrap()),
-                    text: format!("document {age}"),
+                    text: format!("document {age}{}", " of a long name".repeat(5)),
                     detail: "edited".to_string(),
                 })
                 .collect()),
@@ -175,6 +175,24 @@ async fn a_due_profile_learns_and_sleeps_until_the_next_night() {
 }
 
 #[tokio::test]
+async fn what_does_not_fit_is_read_soon_and_no_cursor_goes_back() {
+    let mut claimed = claim(&[Source::Documents, Source::Tasks, Source::Mail], 0);
+    let read = Utc::now();
+    // Tasks were read while documents did not answer.
+    claimed.sources[1].read_through = Some(read);
+    let service = service(vec![claimed], Some(one_fact()));
+
+    service.read_due(async || false).await.unwrap();
+
+    let stored = service.readings.stored.lock().unwrap();
+    let finished = &stored[0].0;
+    assert_eq!(finished.sources, vec![Source::Documents]);
+    assert!(finished.read_through < read);
+    assert!(finished.read_at >= read);
+    assert_eq!(finished.next_read_at, finished.read_at + NEXT_PART_AFTER);
+}
+
+#[tokio::test]
 async fn a_quiet_day_costs_no_model_call() {
     let service = service(vec![claim(&[Source::Calendar], 0)], Some(one_fact()));
 
@@ -205,7 +223,7 @@ async fn a_busy_source_gives_its_newest_traces() {
     let (traces, _) = service.collect(&due, Utc::now()).await;
 
     assert_eq!(traces.len(), MAX_SOURCE_TRACES);
-    assert_eq!(traces[0].text, "document 0");
+    assert!(traces[0].text.starts_with("document 0 "));
 }
 
 #[tokio::test]

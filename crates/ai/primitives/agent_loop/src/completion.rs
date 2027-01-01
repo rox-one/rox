@@ -211,6 +211,7 @@ pub async fn complete_with_history_and_params<M: ToString>(
         model,
         system_prompt,
         messages,
+        ONE_SHOT_MAX_TOKENS,
         additional_params,
         recorder,
         ctx,
@@ -218,12 +219,15 @@ pub async fn complete_with_history_and_params<M: ToString>(
     .await
 }
 
-/// [`complete_with_history_and_params`], going only where `reach` allows.
+/// [`complete_with_history_and_params`], going only where `reach` allows and
+/// answering in at most `max_tokens`.
+#[expect(clippy::too_many_arguments, reason = "one-shot calls share one entry")]
 pub(crate) async fn complete_reaching<M: ToString>(
     reach: Reach,
     model: M,
     system_prompt: &str,
     messages: Vec<Message>,
+    max_tokens: u64,
     additional_params: Option<serde_json::Value>,
     recorder: &dyn UsageRecorder,
     ctx: UsageContext,
@@ -241,6 +245,7 @@ pub(crate) async fn complete_reaching<M: ToString>(
                     TracedModel::new(m.completion(), telemetry.clone()),
                     system_prompt,
                     messages,
+                    max_tokens,
                     telemetry,
                     additional_params,
                 )
@@ -251,6 +256,7 @@ pub(crate) async fn complete_reaching<M: ToString>(
                     TracedModel::new(m.completion(), telemetry.clone()),
                     system_prompt,
                     messages,
+                    max_tokens,
                     telemetry,
                     additional_params,
                 )
@@ -261,6 +267,7 @@ pub(crate) async fn complete_reaching<M: ToString>(
                     TracedModel::new(m.completion(), telemetry.clone()),
                     system_prompt,
                     messages,
+                    max_tokens,
                     telemetry,
                     additional_params,
                 )
@@ -271,6 +278,7 @@ pub(crate) async fn complete_reaching<M: ToString>(
                     TracedModel::new(m.completion(), telemetry.clone()),
                     system_prompt,
                     messages,
+                    max_tokens,
                     telemetry,
                     additional_params,
                 )
@@ -394,6 +402,7 @@ async fn prompt_with_history<M: CompletionModel + 'static>(
     completion_model: M,
     system_prompt: &str,
     messages: Vec<Message>,
+    max_tokens: u64,
     telemetry: GenAiContext,
     additional_params: Option<serde_json::Value>,
 ) -> anyhow::Result<PromptResponse> {
@@ -401,7 +410,7 @@ async fn prompt_with_history<M: CompletionModel + 'static>(
         .name(telemetry.agent_name())
         .record_content_telemetry(false)
         .preamble(system_prompt)
-        .max_tokens(ONE_SHOT_MAX_TOKENS);
+        .max_tokens(max_tokens);
     if let Some(params) = additional_params {
         builder = builder.additional_params(params);
     }

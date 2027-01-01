@@ -33,8 +33,8 @@ const MODEL: &str = "groq/openai/gpt-oss-120b";
 const MAX_SENT: u16 = 100;
 /// How much of each message is read.
 const SNIPPET_CHARS: u16 = 300;
-/// What an answer counts for in the budget, in tokens, with the thinking before
-/// it.
+/// The most tokens of an answer, with the thinking before it. The provider
+/// counts all of them, used or not, when it decides whether a request fits.
 const ANSWER_TOKENS: u64 = 3_000;
 /// How long a read waits for its turn with the model. It leaves the call time
 /// before the whole read is given up.
@@ -200,7 +200,10 @@ impl ProfileReader for RouterProfileReader {
         input: String,
         schema: serde_json::Value,
     ) -> Result<serde_json::Value, Self::Err> {
-        let tokens = estimated(&system) + estimated(&input) + ANSWER_TOKENS;
+        // The schema is sent in words, with the instructions.
+        let question = [&system, &input, &schema.to_string()];
+        let question: u64 = question.iter().map(|text| estimated(text)).sum();
+        let tokens = question + ANSWER_TOKENS;
         let taken = self.budget.take(Share::Profiles, tokens, PATIENCE).await;
         if !taken.unwrap_or(false) {
             tracing::warn!("the model has no room for a profile now");
@@ -215,6 +218,7 @@ impl ProfileReader for RouterProfileReader {
                 name: "profile_reading".to_owned(),
                 description: None,
             },
+            ANSWER_TOKENS,
             self.recorder.as_ref(),
             UsageContext::new(AiFeature::Memory, user_id.clone()),
         );

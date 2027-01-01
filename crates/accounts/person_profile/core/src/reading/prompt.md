@@ -8,7 +8,7 @@ You get the topics of the profile, what is already known, what the person asked 
 - Write it in the language of the profile. Keep names of projects, tools and documents as they are.
 - Rest every fact on the traces you list. Conclude a habit only from traces of at least three different days. One trace is enough for a plain statement by the person, a deadline or a current project.
 - Say in `confidence` how likely it is that the person would agree: 30 for a first hint, 60 for a clear pattern, 85 for something they stated themselves.
-- Prefer few good facts. An empty list is a good answer when the traces say little.
+- Prefer few good facts, twelve at most. An empty list is a good answer when the traces say little.
 - Never repeat what is known or what was forgotten, not even in other words. When a trace supports a known fact, list it in `support`, and give `text` only when you can now say it more precisely. When a trace speaks against a known guess, list it in `against`.
 
 # What never goes into the profile

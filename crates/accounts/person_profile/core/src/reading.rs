@@ -34,6 +34,9 @@ const READ_HOUR: u32 = 4;
 const ROUND: usize = 25;
 /// The most traces of one source in one read, the newest ones.
 const MAX_SOURCE_TRACES: usize = 120;
+/// How soon the next part follows when the traces do not fit into one read.
+/// Others who are due go first.
+const NEXT_PART_AFTER: Duration = Duration::minutes(5);
 
 /// What became of one claimed read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::AsRefStr)]
@@ -71,6 +74,14 @@ fn next_night(time_zone: chrono_tz::Tz, now: DateTime<Utc>) -> DateTime<Utc> {
         .map_or(now + Duration::days(1), |night| night.with_timezone(&Utc))
 }
 
+/// Those of `sources` that were not read up to `moment` before: none goes back.
+fn behind(claim: &Claim, sources: &[Source], moment: DateTime<Utc>) -> Vec<Source> {
+    let mut cursors = claim.sources.iter().filter(|cursor| {
+        sources.contains(&cursor.source) && cursor.read_through.is_none_or(|read| read < moment)
+    });
+    cursors.by_ref().map(|cursor| cursor.source).collect()
+}
+
 impl<R: ProfileReadings, T: Traces, M: ProfileReader> ProfileReadingService<R, T, M> {
     /// Create the service from its storage, the person's traces and the model.
     pub fn new(readings: R, traces: T, reader: M) -> Self {
@@ -102,6 +113,7 @@ impl<R: ProfileReadings, T: Traces, M: ProfileReader> ProfileReadingService<R, T
                 sources = claim.sources.len(),
                 failed_reads = claim.failed_reads,
                 traces = tracing::field::Empty,
+                partial = tracing::field::Empty,
                 facts = tracing::field::Empty,
                 verdicts = tracing::field::Empty,
                 outcome = tracing::field::Empty,
@@ -147,9 +159,10 @@ impl<R: ProfileReadings, T: Traces, M: ProfileReader> ProfileReadingService<R, T
         let (traces, read_sources) = self.collect(claim, now).await;
         let known = self.readings.known(&claim.user_id, now - ACCURACY_WINDOW);
         let known = known.await.map_err(internal)?;
-        let plan = Plan::new(known, traces, time_zone, now);
+        let plan = Plan::new(known, traces, time_zone, now, claim.failed_reads.into());
         let span = tracing::Span::current();
         span.record("traces", plan.traces());
+        span.record("partial", plan.rest_from().is_some());
 
         let (reading, outcome) = if plan.is_empty() {
             (Reading::default(), ReadOutcome::Quiet)
@@ -168,10 +181,19 @@ impl<R: ProfileReadings, T: Traces, M: ProfileReader> ProfileReadingService<R, T
         };
         span.record("facts", reading.facts.len());
         span.record("verdicts", reading.verdicts.len());
-        let finished = Finished {
-            read_through: now,
-            sources: read_sources,
-            next_read_at: next_night(time_zone, now),
+        let finished = match plan.rest_from() {
+            None => Finished {
+                read_at: now,
+                read_through: now,
+                sources: read_sources,
+                next_read_at: next_night(time_zone, now),
+            },
+            Some(rest_from) => Finished {
+                read_at: now,
+                read_through: rest_from,
+                sources: behind(claim, &read_sources, rest_from),
+                next_read_at: now + NEXT_PART_AFTER,
+            },
         };
         let stored = self.readings.store(claim, &finished, reading);
 

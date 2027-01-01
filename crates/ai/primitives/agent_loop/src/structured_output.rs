@@ -125,7 +125,11 @@ pub async fn dynamic_structured_completion_thinking<M: ToString>(
     let params = thinking.params(&model);
     let response = complete_with_history_and_params(
         model,
-        &structured_prompt(system_prompt, &schema)?,
+        &structured_prompt(
+            system_prompt,
+            &schema,
+            serde_json::to_string_pretty(&schema.schema)?,
+        ),
         messages,
         params,
         recorder,
@@ -141,12 +145,17 @@ pub async fn dynamic_structured_completion_thinking<M: ToString>(
 /// Runs only on the direct provider's own models ([`crate::model::direct`]),
 /// never through a gateway, and fails when none of them can answer: the caller
 /// tries again later. `model` is the one tried first, if that provider has it.
+///
+/// The answer takes at most `max_tokens`, with a brief thinking before it. The
+/// provider counts them against the minute's limit before it answers, so the
+/// caller names no more than it needs.
 #[tracing::instrument(skip_all, fields(ai.private = true), err)]
 pub async fn private_structured_completion<M: ToString>(
     model: M,
     system_prompt: &str,
     messages: Vec<Message>,
     schema: DynamicSchema,
+    max_tokens: u64,
     recorder: &dyn ai_usage_core::UsageRecorder,
     ctx: ai_usage_core::UsageContext,
 ) -> anyhow::Result<serde_json::Value> {
@@ -154,9 +163,11 @@ pub async fn private_structured_completion<M: ToString>(
     let response = complete_reaching(
         Reach::Private,
         model,
-        &structured_prompt(system_prompt, &schema)?,
+        // Without line breaks: the provider's limits count every token.
+        &structured_prompt(system_prompt, &schema, schema.schema.to_string()),
         messages,
-        None,
+        max_tokens,
+        Some(serde_json::json!({ "reasoning_effort": "low" })),
         recorder,
         ctx,
     )
@@ -165,8 +176,8 @@ pub async fn private_structured_completion<M: ToString>(
     parse_and_validate(&response, &validator)
 }
 
-fn structured_prompt(system_prompt: &str, schema: &DynamicSchema) -> anyhow::Result<String> {
-    Ok(format!(
+fn structured_prompt(system_prompt: &str, schema: &DynamicSchema, schema_json: String) -> String {
+    format!(
         "{system_prompt}\n\n\
          You MUST respond with ONLY a valid JSON value matching this schema.\n\
          Schema name: {name}\n\
@@ -179,8 +190,7 @@ fn structured_prompt(system_prompt: &str, schema: &DynamicSchema) -> anyhow::Res
             .as_deref()
             .map(|d| format!("{d}\n"))
             .unwrap_or_default(),
-        schema_json = serde_json::to_string_pretty(&schema.schema)?,
-    ))
+    )
 }
 
 fn parse_and_validate(
