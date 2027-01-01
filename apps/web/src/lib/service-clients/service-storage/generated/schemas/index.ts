@@ -928,6 +928,7 @@ export * from './handBackBotBrowser.ts';
 export * from './harness.ts';
 export * from './harnessAccess.ts';
 export * from './harnessAgent.ts';
+export * from './harnessAgentPrograms.ts';
 export * from './harnessId.ts';
 export * from './harnessOwner.ts';
 export * from './harnessResident.ts';

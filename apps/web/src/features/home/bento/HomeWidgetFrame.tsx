@@ -2,16 +2,21 @@ import {
   homeWidgetColors,
   isMercuryLive,
 } from '@app/features/theme/signals/themeSignals';
+import type { SectionTone } from '@app/features/theme/site/section-tone';
 import { formatLocale, t } from '@app/lib/i18n';
 import InfoIcon from '@icon/system/regular/info.svg';
 import WarningIcon from '@icon/system/regular/warning-circle.svg';
 import { Key } from '@solid-primitives/keyed';
 import { Button, cn, Skeleton } from '@ui';
-import { For, type JSX, Match, Show, Switch } from 'solid-js';
+import { type Component, For, type JSX, Match, Show, Switch } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { HomeHint } from './HomeHint';
 import { HomeLedgerRow, HomeLedgerSkeleton } from './HomeLedger';
-import { HOME_WIDGET_META_MAP } from './home-widget-catalog';
+import {
+  HOME_WIDGET_META_MAP,
+  type HomePlane,
+  type HomeWidgetColor,
+} from './home-widget-catalog';
 import type { HomeListItem, HomeListState, HomeWidgetId } from './types';
 
 export type HomeWidgetAction = { label: string; onClick: () => void };
@@ -27,31 +32,36 @@ export function formatCheckedAt(date: Date): string {
   });
 }
 
-/** The card every Home widget sits in: its name, its explanation, its links. */
-export function HomeWidgetFrame(props: {
-  id: HomeWidgetId;
+type WidgetCardProps = {
   /** Shown beside the title, such as how many of the rows are listed. */
   meta?: string;
-  /** Adds to the explanation, such as the order the rows are in. */
-  note?: string;
   checkedAt?: Date;
   actions?: readonly HomeWidgetAction[];
   /** Icon controls after the links, such as the widget's own settings. */
   controls?: JSX.Element;
   children: JSX.Element;
-}) {
-  const catalog = () => HOME_WIDGET_META_MAP[props.id];
-  const title = () => t(catalog().title);
-  const hint = () =>
-    props.note ? `${t(catalog().hint)} ${props.note}` : t(catalog().hint);
+};
 
+/** The card of a widget, whoever made it. */
+export function WidgetCard(
+  props: WidgetCardProps & {
+    id: string;
+    title: string;
+    /** What the button beside the title explains. */
+    hint: string;
+    icon: Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
+    plane: HomePlane;
+    color: HomeWidgetColor;
+    tone?: SectionTone;
+  }
+) {
   return (
     <section
       data-testid={`${props.id}-widget`}
-      aria-label={title()}
-      data-plane={catalog().plane}
-      data-section-tone={catalog().tone}
-      data-widget-color={homeWidgetColors() ? catalog().color : undefined}
+      aria-label={props.title}
+      data-plane={props.plane}
+      data-section-tone={props.tone}
+      data-widget-color={homeWidgetColors() ? props.color : undefined}
       class="flex h-full min-w-0 flex-col rounded-2xl border border-edge-muted bg-[var(--color-card,var(--color-surface))] p-(--card-padding) shadow-card"
     >
       <header
@@ -59,19 +69,19 @@ export function HomeWidgetFrame(props: {
         class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1"
       >
         <Dynamic
-          component={catalog().icon}
+          component={props.icon}
           class="size-4 shrink-0 text-ink-muted"
           aria-hidden="true"
         />
         <h2 class="min-w-0 text-sm font-medium text-ink wrap-break-word">
-          {title()}
+          {props.title}
         </h2>
         <HomeHint
-          label={`${t('home.about', { title: title() })}. ${hint()}`}
+          label={`${t('home.about', { title: props.title })}. ${props.hint}`}
           class="relative flex size-6 shrink-0 items-center justify-center text-ink-extra-muted hover:bg-hover hover:text-ink mercury:touch:touch-reach"
           content={
             <>
-              <p>{hint()}</p>
+              <p>{props.hint}</p>
               <Show when={props.checkedAt}>
                 {(checkedAt) => (
                   <p class="mt-1.5 text-ink-muted">
@@ -102,6 +112,36 @@ export function HomeWidgetFrame(props: {
         {props.children}
       </div>
     </section>
+  );
+}
+
+/** The card every widget of the app sits in: its name, explanation, links. */
+export function HomeWidgetFrame(
+  props: WidgetCardProps & {
+    id: HomeWidgetId;
+    /** Adds to the explanation, such as the order the rows are in. */
+    note?: string;
+  }
+) {
+  const catalog = () => HOME_WIDGET_META_MAP[props.id];
+  return (
+    <WidgetCard
+      id={props.id}
+      title={t(catalog().title)}
+      hint={
+        props.note ? `${t(catalog().hint)} ${props.note}` : t(catalog().hint)
+      }
+      icon={catalog().icon}
+      plane={catalog().plane}
+      color={catalog().color}
+      tone={catalog().tone}
+      meta={props.meta}
+      checkedAt={props.checkedAt}
+      actions={props.actions}
+      controls={props.controls}
+    >
+      {props.children}
+    </WidgetCard>
   );
 }
 

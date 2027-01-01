@@ -16,7 +16,9 @@ import NewspaperIcon from '@icon/system/regular/newspaper.svg';
 import PulseIcon from '@icon/system/regular/pulse.svg';
 import PushPinIcon from '@icon/system/regular/push-pin.svg';
 import RobotIcon from '@icon/system/regular/robot.svg';
+import RocketIcon from '@icon/system/regular/rocket.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
+import SunIcon from '@icon/system/regular/sun.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
 import VideoIcon from '@icon/system/regular/video-camera.svg';
 import type { Component, JSX } from 'solid-js';
@@ -42,18 +44,43 @@ export type HomeWidgetColor =
  */
 export type HomePlane = 'strip' | 'primary' | 'work' | 'quiet';
 
+/** Where the gallery lists a widget. */
+export type HomeWidgetGroup = 'work' | 'agents' | 'code' | 'rox';
+
+/** What the gallery draws for a widget: its shape, without anyone's data. */
+export type HomeWidgetPicture =
+  | 'checks'
+  | 'composer'
+  | 'faces'
+  | 'figures'
+  | 'keys'
+  | 'page'
+  | 'quarters'
+  | 'rows'
+  | 'stages'
+  | 'steps'
+  | 'table'
+  | 'timeline'
+  | 'video';
+
 export type HomeWidgetMeta = {
   id: HomeWidgetId;
   title: TranslationKey;
   plane: HomePlane;
   /** Differs from its neighbors on a Home nobody has arranged. */
   color: HomeWidgetColor;
+  groups: readonly HomeWidgetGroup[];
+  picture: HomeWidgetPicture;
   /** The color of the section whose data the widget shows. */
   tone?: SectionTone;
   /** What the widget shows, whose data it is and in what order. */
   hint: TranslationKey;
   icon: Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
   defaultSpan: HomeWidgetSpan;
+  /**
+   * Whether an arrangement saved before the app had this widget shows it. What
+   * a Home nobody arranged shows is in `home-layout.ts`.
+   */
   defaultEnabled: boolean;
 };
 
@@ -70,6 +97,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.statusTitle',
     plane: 'strip',
     color: 'teal',
+    groups: ['agents', 'code'],
+    picture: 'figures',
     hint: 'home.statusHint',
     icon: PulseIcon,
     defaultSpan: 'full',
@@ -80,6 +109,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.askTitle',
     plane: 'primary',
     color: 'blue',
+    groups: ['agents'],
+    picture: 'composer',
     hint: 'home.askHint',
     icon: SparkleIcon,
     defaultSpan: '2/3',
@@ -90,6 +121,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.sessionsTitle',
     plane: 'work',
     color: 'violet',
+    groups: ['agents'],
+    picture: 'rows',
     hint: 'home.sessionsHint',
     icon: RobotIcon,
     defaultSpan: '1/3',
@@ -100,6 +133,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.tasksTitle',
     plane: 'work',
     color: 'green',
+    groups: ['work'],
+    picture: 'checks',
     tone: 'task',
     hint: 'home.tasksOpenHint',
     icon: CheckIcon,
@@ -111,6 +146,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.chatsTitle',
     plane: 'work',
     color: 'cyan',
+    groups: ['work'],
+    picture: 'faces',
     tone: 'mail',
     hint: 'home.chatsHint',
     icon: ChatsIcon,
@@ -122,6 +159,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.pinsTitle',
     plane: 'quiet',
     color: 'amber',
+    groups: ['work'],
+    picture: 'rows',
     tone: 'doc',
     hint: 'home.pinsHint',
     icon: PushPinIcon,
@@ -133,6 +172,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.agentsMailTitle',
     plane: 'work',
     color: 'pink',
+    groups: ['agents', 'work'],
+    picture: 'rows',
     tone: 'mail',
     hint: 'home.agentsMailHint',
     icon: EnvelopeIcon,
@@ -144,6 +185,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.shortcutsTitle',
     plane: 'quiet',
     color: 'lime',
+    groups: ['rox'],
+    picture: 'keys',
     hint: 'home.shortcutsHint',
     icon: KeyboardIcon,
     defaultSpan: '1/3',
@@ -154,6 +197,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.videosTitle',
     plane: 'quiet',
     color: 'orange',
+    groups: ['rox'],
+    picture: 'video',
     hint: 'home.videosHint',
     icon: VideoIcon,
     defaultSpan: '2/3',
@@ -164,6 +209,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.recentFilesTitle',
     plane: 'quiet',
     color: 'yellow',
+    groups: ['work'],
+    picture: 'rows',
     tone: 'doc',
     hint: 'home.recentFilesHint',
     icon: FileIcon,
@@ -175,6 +222,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.basesTitle',
     plane: 'quiet',
     color: 'purple',
+    groups: ['work'],
+    picture: 'table',
     tone: 'doc',
     hint: 'home.basesHint',
     icon: DatabaseIcon,
@@ -186,6 +235,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.crmTitle',
     plane: 'work',
     color: 'pink',
+    groups: ['work'],
+    picture: 'faces',
     tone: 'mail',
     hint: 'home.crmHint',
     icon: AddressBookIcon,
@@ -197,6 +248,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.meetingsTitle',
     plane: 'work',
     color: 'orange',
+    groups: ['work'],
+    picture: 'timeline',
     tone: 'call',
     hint: 'home.meetingsHint',
     icon: CalendarIcon,
@@ -208,6 +261,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.feedTitle',
     plane: 'quiet',
     color: 'purple',
+    groups: ['rox'],
+    picture: 'page',
     hint: 'home.feedHint',
     icon: NewspaperIcon,
     defaultSpan: '1/2',
@@ -218,6 +273,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'homeWidgets.mailTitle',
     plane: 'work',
     color: 'blue',
+    groups: ['work'],
+    picture: 'faces',
     tone: 'mail',
     hint: 'homeWidgets.mailHint',
     icon: EnvelopeIcon,
@@ -229,6 +286,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'homeWidgets.sessionsTitle',
     plane: 'work',
     color: 'pink',
+    groups: ['agents', 'code'],
+    picture: 'checks',
     hint: 'homeWidgets.sessionsHint',
     icon: ChecksIcon,
     defaultSpan: '1/2',
@@ -239,6 +298,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.teamOnlineTitle',
     plane: 'work',
     color: 'teal',
+    groups: ['work'],
+    picture: 'faces',
     hint: 'home.teamOnlineHint',
     icon: UsersIcon,
     defaultSpan: '1/3',
@@ -249,6 +310,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.dayTitle',
     plane: 'work',
     color: 'amber',
+    groups: ['work'],
+    picture: 'timeline',
     tone: 'call',
     hint: 'home.dayHint',
     icon: ClockIcon,
@@ -260,6 +323,8 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.summaryTitle',
     plane: 'work',
     color: 'green',
+    groups: ['work'],
+    picture: 'figures',
     tone: 'task',
     hint: 'home.summaryHint',
     icon: FlagIcon,
@@ -271,8 +336,34 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     title: 'home.factoryTitle',
     plane: 'work',
     color: 'violet',
+    groups: ['agents', 'code'],
+    picture: 'stages',
     hint: 'home.factoryHint',
     icon: FactoryIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'day-hero',
+    title: 'home.heroTitle',
+    plane: 'strip',
+    color: 'teal',
+    groups: ['work'],
+    picture: 'quarters',
+    hint: 'home.heroHint',
+    icon: SunIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'first-steps',
+    title: 'home.stepsTitle',
+    plane: 'strip',
+    color: 'lime',
+    groups: ['rox'],
+    picture: 'steps',
+    hint: 'home.stepsHint',
+    icon: RocketIcon,
     defaultSpan: 'full',
     defaultEnabled: false,
   },

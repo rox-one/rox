@@ -1,4 +1,4 @@
-import { isTauri } from '@core/util/platform';
+import { canFrameOtherSites } from '@core/util/platform';
 import { queryClient } from '@queries/client';
 import type { BotLogin } from '@service-storage/generated/schemas/botLogin';
 import { queryOptions, useQuery } from '@tanstack/solid-query';
@@ -16,25 +16,28 @@ import { botProfileKeys } from './keys';
 
 /** The owner watches what the bot does and waits for its answer. */
 const OPEN_POLL_MS = 3000;
-/** How soon a browser the bot opened, or its request for help, shows. */
+/** How soon a browser the bot opened shows, while the bot is at rest. */
 const CLOSED_POLL_MS = 10_000;
+/** The same while the bot works, which is when it opens one. */
+const WORKING_POLL_MS = 2000;
 /** After a failure, or on a server without these routes. */
 const UNKNOWN_POLL_MS = 60_000;
 
-function browserPollMs(query: {
-  state: { data: BotBrowser | undefined };
-}): number | false {
-  const { data } = query.state;
+function browserPollMs(
+  data: BotBrowser | undefined,
+  botWorks: boolean
+): number | false {
   if (!data) return UNKNOWN_POLL_MS;
   if (!data.available) return false;
-  return data.session ? OPEN_POLL_MS : CLOSED_POLL_MS;
+  if (data.session) return OPEN_POLL_MS;
+  return botWorks ? WORKING_POLL_MS : CLOSED_POLL_MS;
 }
 
-function browserQueryOptions(botId: string) {
+function browserQueryOptions(botId: string, botWorks: boolean) {
   return queryOptions({
     queryKey: botProfileKeys.browser(botId).queryKey,
     queryFn: ({ signal }) => browserClient.browser(botId, signal),
-    refetchInterval: browserPollMs,
+    refetchInterval: (query) => browserPollMs(query.state.data, botWorks),
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
   });
@@ -76,14 +79,18 @@ async function changeBrowser(
   return outcomeOf(sent);
 }
 
-export function useBrowserSource(botId: Accessor<string>): BrowserSource {
-  const query = useQuery(() => browserQueryOptions(botId()));
+export function useBrowserSource(
+  botId: Accessor<string>,
+  /** Whether the bot is at work, as far as the caller can tell. */
+  botWorks: Accessor<boolean> = () => false
+): BrowserSource {
+  const query = useQuery(() => browserQueryOptions(botId(), botWorks()));
 
   return {
     browser: readOf(query, (browser) => browser),
-    // The native shell cancels a frame of another site and opens its address in
-    // the system browser, which would hand the link out.
-    showsScreen: !isTauri(),
+    // Elsewhere the shell would open the link in the system browser, which would
+    // hand it out.
+    showsScreen: canFrameOtherSites(),
     // Not a query or a mutation: either would keep the link in its cache.
     openScreen: async (sessionId, mode) => {
       const sent = await browserClient.openScreen(botId(), sessionId, mode);

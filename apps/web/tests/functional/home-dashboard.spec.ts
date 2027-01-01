@@ -1,12 +1,30 @@
 import { expect, type Page, test } from '@playwright/test';
-import type { ApplicableHomeLayouts } from '../../src/lib/service-clients/service-auth/generated/schemas';
+import type {
+  ApplicableHomeLayouts,
+  HomeLayout,
+} from '../../src/lib/service-clients/service-auth/generated/schemas';
 
 const FIXTURE = '/tests/functional/home-dashboard/index.html';
+
+/** An installation's arrangement with a widget in every state of the fixture. */
+const GLOBAL: HomeLayout = {
+  widgets: [
+    { id: 'mac-status', enabled: true, span: 'full' },
+    { id: 'ask-rox', enabled: true, span: '2/3' },
+    { id: 'recent-sessions', enabled: true, span: '1/3' },
+    { id: 'my-tasks', enabled: true, span: '1/2' },
+    { id: 'team-chats', enabled: true, span: '1/2' },
+    { id: 'drive-pinned', enabled: true, span: '1/2' },
+    { id: 'agents-mail', enabled: true, span: '1/2' },
+    { id: 'shortcuts', enabled: true, span: '1/3' },
+    { id: 'video-lessons', enabled: true, span: '2/3' },
+  ],
+};
 
 async function openHome(
   page: Page,
   width = 1280,
-  server: ApplicableHomeLayouts = { canEditTeam: false },
+  server: ApplicableHomeLayouts = { canEditTeam: false, global: GLOBAL },
   theme = 'light'
 ) {
   await page.setViewportSize({ width, height: 900 });
@@ -38,6 +56,62 @@ const order = (page: Page) =>
 
 const customize = (page: Page) =>
   page.getByRole('button', { name: 'Настроить', exact: true });
+
+/** The gallery's button that puts a widget on Home and takes it off. */
+const onHome = (page: Page, title: string) =>
+  page.getByRole('button', { name: `Показать на Главной: ${title}` });
+
+test('finds a widget in the gallery and drags it to its place', async ({
+  page,
+}) => {
+  await openHome(page);
+  await customize(page).click();
+  await page.getByRole('searchbox', { name: 'Найти виджет' }).fill('итог дня');
+  const summary = page.getByTestId('gallery-day-summary');
+  await expect(onHome(page, 'Лента')).toHaveCount(0);
+  await summary.dragTo(page.getByTestId('bento-slot-ask-rox'));
+  await expect
+    .poll(async () => (await order(page)).slice(0, 3))
+    .toEqual(['mac-status', 'day-summary', 'ask-rox']);
+  await expect(onHome(page, 'Итог дня')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+});
+
+test('puts a screen of an extension on Home and keeps it', async ({ page }) => {
+  const server: ApplicableHomeLayouts = { canEditTeam: false };
+  await openHome(page, 1280, server);
+  await customize(page).click();
+  await page.getByRole('button', { name: 'Расширения', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Открыть каталог расширений' })
+  ).toBeVisible();
+  await onHome(page, 'Доска').click();
+  await page.getByRole('button', { name: 'Готово', exact: true }).click();
+  await expect(customize(page)).toBeVisible();
+  expect(server.personal?.widgets).toContainEqual({
+    id: 'ext-board-panel',
+    enabled: true,
+    span: '1/2',
+  });
+  await expect(page.getByTestId('bento-slot-ext-board-panel')).toBeVisible();
+});
+
+test('pulls a widget wider by its corner', async ({ page }) => {
+  await openHome(page);
+  await customize(page).click();
+  const slot = page.getByTestId('bento-slot-recent-sessions');
+  await slot.scrollIntoViewIfNeeded();
+  const before = (await slot.boundingBox())!;
+  await slot.getByTestId('widget-corner').hover();
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width * 3.2, before.y + 40, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  await expect(slot).not.toHaveAttribute('data-span', '1/3');
+});
 
 test('moves a widget from the keyboard, keeps focus on it and saves', async ({
   page,
@@ -88,8 +162,9 @@ test('changes a width and drops the change on cancel', async ({ page }) => {
   const before = await width();
 
   await customize(page).click();
+  const arranged = await width();
   await slot.getByRole('button', { name: 'Вся ширина' }).click();
-  await expect.poll(width).toBeGreaterThan(before * 1.3);
+  await expect.poll(width).toBeGreaterThan(arranged * 1.3);
 
   await page.getByRole('button', { name: 'Отмена' }).click();
   await expect.poll(width).toBe(before);
@@ -101,16 +176,13 @@ test('sets the team layout and goes on following it', async ({ page }) => {
   await openHome(page, 1280, server);
   await customize(page).click();
   await expect(page.getByText('Сейчас у вас стандартная')).toBeVisible();
-  await page
-    .getByRole('checkbox', { name: 'Мои задачи' })
-    .first()
-    .press('Space');
+  await onHome(page, 'Мои задачи').press('Enter');
   await page
     .getByRole('button', { name: 'Сделать раскладкой команды' })
     .click();
   await expect(page.getByText('Сейчас у вас раскладка команды')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Готово' }).click();
+  await page.getByRole('button', { name: 'Готово', exact: true }).click();
   await expect(customize(page)).toBeVisible();
   await expect(page.getByTestId('bento-slot-my-tasks')).toHaveCount(0);
   expect(server.team).toBeDefined();
@@ -142,7 +214,7 @@ test('adds the feed from setup and shows its posts', async ({ page }) => {
   await openHome(page);
   await expect(page.getByTestId('feed-widget')).toHaveCount(0);
   await customize(page).click();
-  await page.getByRole('checkbox', { name: 'Лента' }).first().press('Space');
+  await onHome(page, 'Лента').press('Enter');
   await page.getByRole('button', { name: 'Готово' }).click();
   await expect(
     page.getByTestId('feed-widget').getByText('Что нового на Главной')
@@ -156,10 +228,9 @@ for (const theme of ['light', 'mercury']) {
     await openHome(page, 390, undefined, theme);
     await expect(page.getByTestId('team-online-widget')).toHaveCount(0);
     await customize(page).click();
-    await page
-      .getByRole('checkbox', { name: 'Команда онлайн' })
-      .first()
-      .press('Space');
+    await page.getByRole('button', { name: 'Добавить виджет' }).click();
+    await onHome(page, 'Команда онлайн').press('Enter');
+    await page.getByRole('button', { name: 'Закрыть список виджетов' }).click();
     await page.getByRole('button', { name: 'Готово' }).click();
     const widget = page.getByTestId('team-online-widget');
     await expect(widget.getByText('В сети', { exact: true })).toBeVisible();

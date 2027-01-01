@@ -18,8 +18,12 @@ Pinned tab, the same favorites.
   stay in it, and **Send** waits, until the session has them.
 - **Customize** opens layout editing. A banner offers **Done**, **Cancel** and
   **Restore default**; nothing is saved before Done. Move a widget by dragging it or with
-  its arrow buttons, choose a labelled width, or hide it; a live region reads out
-  the new place. The layout is saved to the account. The banner says whose layout
+  its arrow buttons, choose a labelled width or pull its corner, or hide it; a live
+  region reads out the new place. The **Widgets** gallery beside it (a sheet behind
+  **Add widget** on a narrow screen) has every widget with a picture, a search and
+  groups: press plus to put one last, or drag it to its place. **Extensions** lists
+  the stand-alone screens of the extensions the person has switched on; one whose
+  extension is off keeps its place and isn't shown. The layout is saved to the account. The banner says whose layout
   is on screen: the person's own, the team's, the shared one or the standard one,
   the first that exists in that order. A default never changes a saved own layout;
   saving a layout equal to the default goes back to following it. Team admins and
@@ -62,6 +66,15 @@ Pinned tab, the same favorites.
 - **Day summary** (off at first) counts completed tasks that changed today, open
   tasks due by today and today's sessions. From 17:00 the open ones are named
   **To carry over**.
+- **The day at a glance** (off at first) greets the person and shows four figures in
+  the quarters of the logo: what waits for them, what agents run, the next meeting
+  (the tasks due when none is left) and what is done today. A dash means that the
+  figure is not known, never zero.
+- **First steps** (shown on a Home nobody arranged) has four cards: claim the
+  `@rox.one` address, upload files, connect agents, connect GitHub or GitLab. A
+  step that is done has a tick. **Hide steps** puts them away on every device;
+  the gallery in **Customize** brings them back. Above the cards, ready requests
+  fill the composer and send nothing.
 - **Project factory** (off at first) shows the person's agent sessions and open GitHub
   pull requests and GitLab merge requests in four stages: waiting for them, running, being checked, done today.
   A command an agent asks to run is answered on its card. A session handed over as an

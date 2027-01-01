@@ -7,6 +7,7 @@
 import type { ClaudeMode } from './claudeMode.ts';
 import type { ComputerId } from './computerId.ts';
 import type { HarnessAccess } from './harnessAccess.ts';
+import type { HarnessAgentPrograms } from './harnessAgentPrograms.ts';
 import type { HarnessId } from './harnessId.ts';
 import type { HarnessOwner } from './harnessOwner.ts';
 import type { RoxUserIdStr } from './roxUserIdStr.ts';
@@ -22,6 +23,13 @@ export interface Harness {
    * in question, such as to the daemon itself.
    */
   access?: HarnessAccess;
+  /**
+   * The program each agent on this machine last ran, by the agent's bot id:
+   * `claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and
+   * more later. An agent that has not run yet is absent. Set only on the
+   * listing of machines the caller may run on.
+   */
+  agent_programs?: HarnessAgentPrograms;
   /** Whether agents may bypass ACP permission requests on this harness. */
   allow_permission_bypass?: boolean;
   /**

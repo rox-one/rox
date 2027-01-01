@@ -14,6 +14,7 @@ import {
   Show,
   Switch,
 } from 'solid-js';
+import { Portal } from 'solid-js/web';
 import type { BrowserSource } from '../context/bot-profile-context';
 import {
   type BrowserSession,
@@ -30,7 +31,9 @@ import {
   ControlProblemLine,
   HolderBadge,
   RequestText,
+  StopButton,
 } from './browser-dialog';
+import { BrowserPanel } from './browser-panel';
 import { BrowserScreen } from './browser-screen';
 
 /** The bot waits for its owner: what it needs, its screen and taking over. */
@@ -38,7 +41,7 @@ function HelpCard(props: {
   source: BrowserSource;
   control: BrowserControl;
   botName: string;
-  /** The full-size view shows the screen, so the card doesn't. */
+  /** The screen is in the full-size view, or the person hid it. */
   covered: boolean;
   onOpen(): void;
 }) {
@@ -74,6 +77,7 @@ function HelpCard(props: {
           {t('botBrowser.open')}
         </Button>
         <CancelRequestButton control={props.control} />
+        <StopButton control={props.control} botName={props.botName} />
       </div>
     </section>
   );
@@ -168,6 +172,9 @@ function LiveRow(props: {
             </Button>
           )}
         </Show>
+        <Show when={props.screen}>
+          <StopButton control={props.control} botName={props.botName} />
+        </Show>
         <Button size="sm" variant="secondary" onClick={() => props.onOpen()}>
           {t('botBrowser.open')}
         </Button>
@@ -176,6 +183,7 @@ function LiveRow(props: {
         <BrowserScreen
           class="mr-1.5 mb-1.5 h-56 rounded-lg border border-edge-muted mobile:h-40"
           glance
+          onWatch={props.onOpen}
           source={props.source}
           control={props.control}
           botName={props.botName}
@@ -191,17 +199,28 @@ function LiveRow(props: {
  * A bot's browser where its owner meets the bot. While it is open: a row that
  * leads to its screen. In a chat (`withRequests`), the row shows the screen
  * itself until the person hides it, and a request for help is a card until it
- * is answered, then one line. Nothing where there is no browser.
+ * is answered, then one line. With room `beside` the chat, the screen and the
+ * request are there instead. Nothing where there is no browser.
  */
 export function BrowserStatus(props: {
   source: BrowserSource;
   botName: string;
   withRequests?: boolean;
+  /** Where the screen goes beside the chat, while there is room for it. */
+  beside?: HTMLElement;
 }) {
   const control = createBrowserControl(props.source);
   const [open, setOpen] = createSignal(false);
   const [dismissed, setDismissed] = createSignal<string>();
-  const [screenShown, setScreenShown] = createSignal(true);
+  // By browser: the next one the bot opens shows itself again.
+  const [hiddenId, setHiddenId] = createSignal<string>();
+  const screenShown = () => control.session()?.id !== hiddenId();
+  const toggleScreen = () =>
+    setHiddenId(screenShown() ? control.session()?.id : undefined);
+  const beside = () =>
+    control.session() && props.source.showsScreen && screenShown()
+      ? props.beside
+      : undefined;
 
   const followed = createMemo((before: HelpRequest | undefined) =>
     followRequest(before, props.source.browser.data(), control.answered())
@@ -226,12 +245,31 @@ export function BrowserStatus(props: {
         )}
       </Show>
       <Switch>
+        <Match when={beside()} keyed>
+          {(mount) => (
+            <Portal
+              mount={mount}
+              ref={(element) => {
+                element.style.display = 'contents';
+              }}
+            >
+              <BrowserPanel
+                source={props.source}
+                control={control}
+                botName={props.botName}
+                covered={open()}
+                onExpand={() => setOpen(true)}
+                onHide={toggleScreen}
+              />
+            </Portal>
+          )}
+        </Match>
         <Match when={asking()}>
           <HelpCard
             source={props.source}
             control={control}
             botName={props.botName}
-            covered={open()}
+            covered={open() || !screenShown()}
             onOpen={() => setOpen(true)}
           />
         </Match>
@@ -246,7 +284,7 @@ export function BrowserStatus(props: {
                 props.withRequests && props.source.showsScreen
                   ? {
                       shown: screenShown(),
-                      onToggle: () => setScreenShown((shown) => !shown),
+                      onToggle: toggleScreen,
                     }
                   : undefined
               }

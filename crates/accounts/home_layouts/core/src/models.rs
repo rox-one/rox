@@ -3,10 +3,12 @@
 #[cfg(test)]
 mod test;
 
-use std::collections::HashSet;
+use std::{borrow::Cow, collections::HashSet};
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+use crate::widgets::MAIL_WIDGET;
 
 /// The most widgets a layout can list.
 pub const MAX_WIDGETS: usize = 64;
@@ -67,11 +69,36 @@ pub struct ApplicableHomeLayouts {
     pub can_edit_team: bool,
 }
 
+/// What is known here of the app's built-in layout: the widget that marks an
+/// arrangement as starting from it, and the configurable one it shows. The web
+/// app fills in the others.
+fn built_in() -> HomeLayout {
+    let widget = |id: &str, span| HomeWidgetPlacement {
+        id: id.to_string(),
+        enabled: true,
+        span,
+    };
+    HomeLayout {
+        widgets: vec![
+            widget("day-hero", HomeWidgetSpan::Full),
+            widget(MAIL_WIDGET, HomeWidgetSpan::Half),
+        ],
+    }
+}
+
 impl ApplicableHomeLayouts {
+    fn in_effect(&self) -> Cow<'_, HomeLayout> {
+        self.personal
+            .as_ref()
+            .or(self.team.as_ref())
+            .or(self.global.as_ref())
+            .map_or_else(|| Cow::Owned(built_in()), Cow::Borrowed)
+    }
+
     /// The layout in effect with one widget shown or hidden, or `None` when it
     /// already is as asked. A widget keeps its place, and a new one goes last.
-    /// With only the built-in layout in effect the result names just this
-    /// widget: the web app fills in the others.
+    /// With only the built-in layout in effect the result names just the
+    /// widgets known here: the web app fills in the others.
     #[must_use]
     pub fn with_widget(
         &self,
@@ -79,12 +106,8 @@ impl ApplicableHomeLayouts {
         shown: bool,
         span: Option<HomeWidgetSpan>,
     ) -> Option<HomeLayout> {
-        let current = self
-            .personal
-            .as_ref()
-            .or(self.team.as_ref())
-            .or(self.global.as_ref());
-        let mut widgets = current.map_or_else(Vec::new, |layout| layout.widgets.clone());
+        let current = self.in_effect();
+        let mut widgets = current.widgets.clone();
         match widgets.iter_mut().find(|widget| widget.id == id) {
             Some(widget) => {
                 widget.enabled = shown;
@@ -98,24 +121,17 @@ impl ApplicableHomeLayouts {
             // Off unless a layout says otherwise.
             None => return None,
         }
-        let unchanged = current.is_some_and(|layout| layout.widgets == widgets);
-        (!unchanged).then_some(HomeLayout { widgets })
+        (current.widgets != widgets).then_some(HomeLayout { widgets })
     }
 
     /// Whether the layout in effect shows the widget. A widget that no layout
     /// names is off.
     #[must_use]
     pub fn shows(&self, id: &str) -> bool {
-        self.personal
-            .as_ref()
-            .or(self.team.as_ref())
-            .or(self.global.as_ref())
-            .is_some_and(|layout| {
-                layout
-                    .widgets
-                    .iter()
-                    .any(|widget| widget.id == id && widget.enabled)
-            })
+        self.in_effect()
+            .widgets
+            .iter()
+            .any(|widget| widget.id == id && widget.enabled)
     }
 }
 

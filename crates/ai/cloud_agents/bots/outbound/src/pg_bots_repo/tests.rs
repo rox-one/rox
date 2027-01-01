@@ -2388,6 +2388,20 @@ async fn deleting_a_harness_leaves_its_agents_unbound_and_patchable(
         .await;
     assert!(matches!(deleted_choice, Err(BotError::BadRequest(_))));
 
+    let set_program = || {
+        sqlx::query("UPDATE agent_configs SET program = 'codex' WHERE bot_id = $1")
+            .bind(agent.bot.id.as_uuid())
+            .execute(&pool)
+    };
+    let program = || {
+        sqlx::query_scalar::<_, Option<String>>(
+            "SELECT program FROM agent_configs WHERE bot_id = $1",
+        )
+        .bind(agent.bot.id.as_uuid())
+        .fetch_one(&pool)
+    };
+    set_program().await?;
+
     let rebound_harness = insert_team_harness(&pool, team_id).await?;
     let rebound = service
         .patch_agent(
@@ -2403,6 +2417,20 @@ async fn deleting_a_harness_leaves_its_agents_unbound_and_patchable(
         )
         .await?;
     assert_eq!(rebound.harness_id, Some(rebound_harness));
+    assert_eq!(program().await?, None, "the program of the old machine");
+
+    set_program().await?;
+    service
+        .patch_agent(
+            user_id(TEAM_MEMBER),
+            agent.bot.id,
+            PatchAgentRequest {
+                instructions: Some("Be brief".to_string()),
+                ..PatchAgentRequest::default()
+            },
+        )
+        .await?;
+    assert_eq!(program().await?.as_deref(), Some("codex"));
     Ok(())
 }
 

@@ -59,6 +59,17 @@ export function desktopTabsSupported(): boolean {
   return os === 'macos' || os === 'linux';
 }
 
+/**
+ * Whether a page of another site can load in a frame here. Chromium's shells
+ * (macOS and Windows) ask the navigation policy about the app's own page only.
+ * WebKit's ask about frames too, and the policy cancels the frame and opens its
+ * address in the system browser.
+ */
+export function canFrameOtherSites(): boolean {
+  if (!isTauri()) return true;
+  return isDesktopPlatform() && navigator.userAgent.includes('Chrome/');
+}
+
 export function getNativeMobilePlatform() {
   const platform = getPlatform();
   return isMobilePlatform(platform) ? platform : undefined;

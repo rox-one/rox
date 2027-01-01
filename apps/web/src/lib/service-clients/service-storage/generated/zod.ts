@@ -61495,6 +61495,12 @@ export const ApproveHarnessPairingResponse = zod
       .describe(
         'What the caller may do with it. Reported as `none` where no caller is\nin question, such as to the daemon itself.'
       ),
+    agent_programs: zod
+      .record(zod.string(), zod.string())
+      .optional()
+      .describe(
+        "The program each agent on this machine last ran, by the agent's bot id:\n`claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and\nmore later. An agent that has not run yet is absent. Set only on the\nlisting of machines the caller may run on."
+      ),
     allow_permission_bypass: zod
       .boolean()
       .optional()
@@ -61592,6 +61598,12 @@ export const ClaimHarnessPairingResponse = zod
           .describe(
             'What the caller may do with it. Reported as `none` where no caller is\nin question, such as to the daemon itself.'
           ),
+        agent_programs: zod
+          .record(zod.string(), zod.string())
+          .optional()
+          .describe(
+            "The program each agent on this machine last ran, by the agent's bot id:\n`claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and\nmore later. An agent that has not run yet is absent. Set only on the\nlisting of machines the caller may run on."
+          ),
         allow_permission_bypass: zod
           .boolean()
           .optional()
@@ -61675,6 +61687,12 @@ export const ListHarnessesResponseItem = zod
       .describe(
         'What the caller may do with it. Reported as `none` where no caller is\nin question, such as to the daemon itself.'
       ),
+    agent_programs: zod
+      .record(zod.string(), zod.string())
+      .optional()
+      .describe(
+        "The program each agent on this machine last ran, by the agent's bot id:\n`claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and\nmore later. An agent that has not run yet is absent. Set only on the\nlisting of machines the caller may run on."
+      ),
     allow_permission_bypass: zod
       .boolean()
       .optional()
@@ -61753,6 +61771,12 @@ export const ListHarnessDirectoryResponseItem = zod
       .optional()
       .describe(
         'What the caller may do with it. Reported as `none` where no caller is\nin question, such as to the daemon itself.'
+      ),
+    agent_programs: zod
+      .record(zod.string(), zod.string())
+      .optional()
+      .describe(
+        "The program each agent on this machine last ran, by the agent's bot id:\n`claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and\nmore later. An agent that has not run yet is absent. Set only on the\nlisting of machines the caller may run on."
       ),
     allow_permission_bypass: zod
       .boolean()
@@ -61834,6 +61858,12 @@ export const GetSelfHarnessResponse = zod
       .optional()
       .describe(
         'What the caller may do with it. Reported as `none` where no caller is\nin question, such as to the daemon itself.'
+      ),
+    agent_programs: zod
+      .record(zod.string(), zod.string())
+      .optional()
+      .describe(
+        "The program each agent on this machine last ran, by the agent's bot id:\n`claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and\nmore later. An agent that has not run yet is absent. Set only on the\nlisting of machines the caller may run on."
       ),
     allow_permission_bypass: zod
       .boolean()
@@ -61994,6 +62024,12 @@ export const PatchHarnessResponse = zod
       .optional()
       .describe(
         'What the caller may do with it. Reported as `none` where no caller is\nin question, such as to the daemon itself.'
+      ),
+    agent_programs: zod
+      .record(zod.string(), zod.string())
+      .optional()
+      .describe(
+        "The program each agent on this machine last ran, by the agent's bot id:\n`claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and\nmore later. An agent that has not run yet is absent. Set only on the\nlisting of machines the caller may run on."
       ),
     allow_permission_bypass: zod
       .boolean()

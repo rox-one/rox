@@ -7,6 +7,7 @@ import {
   useSaveTeamHomeLayout,
 } from '../queries/home-layouts';
 import {
+  addWidgetToList,
   createDefaultHomeLayout,
   fromLayout,
   HOME_BENTO_PREFS_KEY,
@@ -20,9 +21,15 @@ import type {
   HomeDockPanel,
   HomeLayoutPrefs,
   HomeWidgetConfig,
-  HomeWidgetId,
+  HomeWidgetKey,
   HomeWidgetSpan,
 } from './types';
+
+/** Whether the person put the first steps away, and how they do it. */
+export type FirstStepsDismissal = {
+  dismissed: () => boolean;
+  dismiss: () => void;
+};
 
 /** Whose arrangement Home shows. */
 export type HomeLayoutSource = 'personal' | 'team' | 'global' | 'builtin';
@@ -34,7 +41,7 @@ export type HomeLayoutSource = 'personal' | 'team' | 'global' | 'builtin';
  * works on a draft: `save` keeps it, `cancel` drops it, and leaving Home
  * without saving drops it too.
  */
-export function useHomeLayout() {
+export function useHomeLayout(steps?: FirstStepsDismissal) {
   const [rawLayout, setRawLayout] = usePreference<HomeLayoutPrefs>(
     HOME_BENTO_PREFS_KEY,
     { default: createDefaultHomeLayout() }
@@ -57,7 +64,14 @@ export function useHomeLayout() {
   /** What Home shows a person who has not arranged it themselves. */
   const defaultWidgets = createMemo(() => {
     const shared = layouts()?.team ?? layouts()?.global;
-    return shared ? fromLayout(shared) : createDefaultHomeLayout().widgets;
+    const widgets = shared
+      ? fromLayout(shared)
+      : createDefaultHomeLayout().widgets;
+    return steps?.dismissed()
+      ? widgets.map((w) =>
+          w.id === 'first-steps' ? { ...w, enabled: false } : w
+        )
+      : widgets;
   });
 
   const kept = createMemo(() => normalizeHomeLayout(rawLayout()));
@@ -70,11 +84,11 @@ export function useHomeLayout() {
   // The copy follows the server. One the server refused to take over stays
   // marked as this browser's own, for the next read to offer again.
   createEffect(
-    on(layouts, (known) => {
+    on([layouts, savedWidgets], ([known, widgets]) => {
       if (known && !known.onlyInThisBrowser)
         setRawLayout((prev) => ({
           ...normalizeHomeLayout(prev),
-          widgets: savedWidgets(),
+          widgets,
           synced: true,
         }));
     })
@@ -94,18 +108,25 @@ export function useHomeLayout() {
   const edit = (change: (widgets: HomeWidgetConfig[]) => HomeWidgetConfig[]) =>
     setDraft((widgets) => change(widgets ?? savedWidgets()));
 
-  const setWidgetSpan = (id: HomeWidgetId, span: HomeWidgetSpan) =>
+  const setWidgetSpan = (id: HomeWidgetKey, span: HomeWidgetSpan) =>
     edit((widgets) => widgets.map((w) => (w.id === id ? { ...w, span } : w)));
 
-  const toggleWidget = (id: HomeWidgetId, enabled: boolean) =>
+  const toggleWidget = (id: HomeWidgetKey, enabled: boolean) =>
     edit((widgets) =>
       widgets.map((w) => (w.id === id ? { ...w, enabled } : w))
     );
 
-  const reorderWidgets = (sourceId: HomeWidgetId, targetId: HomeWidgetId) =>
+  /** Shows a widget; one hidden since the last save returns to its place. */
+  const addWidget = (id: HomeWidgetKey, before?: HomeWidgetKey) => {
+    const hiddenJustNow = savedWidgets().some((w) => w.id === id && w.enabled);
+    if (hiddenJustNow && !before) toggleWidget(id, true);
+    else edit((widgets) => addWidgetToList(widgets, id, before));
+  };
+
+  const reorderWidgets = (sourceId: HomeWidgetKey, targetId: HomeWidgetKey) =>
     edit((widgets) => reorderWidgetList(widgets, sourceId, targetId));
 
-  const moveWidget = (id: HomeWidgetId, step: -1 | 1) =>
+  const moveWidget = (id: HomeWidgetKey, step: -1 | 1) =>
     edit((widgets) => moveWidgetInList(widgets, id, step));
 
   const toggleDockPanel = (panel: Exclude<HomeDockPanel, 'none'>) => {
@@ -134,7 +155,24 @@ export function useHomeLayout() {
     setDraft(undefined);
   };
 
+  /**
+   * Takes a widget off Home without the edit mode. The first steps leave an
+   * arrangement that isn't the person's own without making it theirs.
+   */
+  const hideWidget = async (id: HomeWidgetKey) => {
+    if (id === 'first-steps' && steps && !layouts()?.personal) {
+      steps.dismiss();
+      return;
+    }
+    await savePersonal.mutateAsync(
+      toPlacements(
+        savedWidgets().map((w) => (w.id === id ? { ...w, enabled: false } : w))
+      )
+    );
+  };
+
   return {
+    hideWidget,
     layout,
     visibleWidgets,
     editing,
@@ -147,6 +185,7 @@ export function useHomeLayout() {
     resetDraft: () => setDraft(defaultWidgets()),
     setWidgetSpan,
     toggleWidget,
+    addWidget,
     reorderWidgets,
     moveWidget,
     toggleDockPanel,

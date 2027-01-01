@@ -848,3 +848,95 @@ test('a token GitLab refuses leaves GitHub and the agents', async ({
   ).toBeVisible();
   await expect(stage(page, 'Проверяются')).toContainText('acme/shop #94');
 });
+
+test('the day at a glance greets and counts', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...DAY, ...FACTORY(), shown: ['day-hero'] });
+  const hero = page.getByTestId('day-hero-widget');
+  await expect(hero.getByRole('heading')).toHaveText(/^Добрый день/);
+  await expect(hero.getByRole('button')).toHaveText([
+    /2\s*Ждут вас/,
+    /1\s*В работе/,
+    /^11.*Идёт встреча/,
+    /Готово сегодня/,
+  ]);
+  await expect(hero).toContainText('2 задачи со сроком');
+  await hero.getByRole('button', { name: /Ждут вас/ }).click();
+  await expect(page.getByTestId('opened')).toContainText('agents');
+});
+
+const steps = (page: Page) => page.getByTestId('first-steps-widget');
+
+test('a new person claims an address and connects what they use', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  const account = { documents: 0, taken: 'anna' };
+  await openHome(page, { ...DAY, account, shown: ['first-steps'] });
+  await expect(steps(page)).toContainText('1 ТБ уже ваш');
+
+  const name = steps(page).getByRole('textbox', { name: 'Ваше имя в адресе' });
+  const claim = steps(page).getByRole('button', { name: 'Занять' });
+  await name.fill('..');
+  await expect(steps(page).getByRole('alert')).toBeVisible();
+  await expect(claim).toBeDisabled();
+  await name.fill('anna');
+  await claim.click();
+  await expect(page.getByText(/Имя занято/)).toBeVisible();
+  await name.fill('anna.l');
+  await claim.click();
+  await expect(steps(page)).toContainText('Этот адрес ваш');
+  await expect(steps(page)).toContainText('anna.l@rox.one');
+
+  await expect(
+    steps(page).getByRole('button', { name: 'Подключить GitHub' })
+  ).toBeVisible();
+});
+
+test('a Home nobody arranged opens on the day and hides the steps for good', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  const server = await openHome(page, {
+    ...DAY,
+    unarranged: true,
+    account: { documents: 0 },
+  });
+  const slots = page.locator('[data-testid^="bento-slot-"]');
+  const first = async () =>
+    (
+      await slots.evaluateAll((all) =>
+        all.map((slot) => slot.getAttribute('data-testid'))
+      )
+    ).slice(0, 4);
+  await expect(steps(page)).toBeVisible();
+  expect(await first()).toEqual([
+    'bento-slot-day-hero',
+    'bento-slot-ask-rox',
+    'bento-slot-first-steps',
+    'bento-slot-work-factory',
+  ]);
+  await steps(page).getByRole('button', { name: 'Скрыть шаги' }).click();
+  await expect(steps(page)).toBeHidden();
+  await page.reload();
+  await expect(page.getByTestId('day-hero-widget')).toBeVisible();
+  await expect(steps(page)).toBeHidden();
+  expect(server.layouts).toEqual([]);
+  expect(server.dismissed).toEqual(['home-first-steps']);
+});
+
+test('an arranged Home drops the steps from its arrangement', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  const server = await openHome(page, {
+    ...DAY,
+    account: { handle: 'anna', documents: 3 },
+    shown: ['first-steps', 'day-hero'],
+  });
+  await steps(page).getByRole('button', { name: 'Скрыть шаги' }).click();
+  await expect(steps(page)).toBeHidden();
+  expect(
+    server.layouts.at(-1)?.widgets.filter(({ enabled }) => enabled)
+  ).toEqual([{ id: 'day-hero', enabled: true, span: 'full' }]);
+});

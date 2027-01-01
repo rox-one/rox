@@ -93,8 +93,34 @@ fn a_widget_already_as_asked_changes_nothing() {
     let shown = applicable(Some(layout(&["mail-assistant"])), None);
     assert_eq!(shown.with_widget("mail-assistant", true, None), None);
     assert_eq!(shown.with_widget("session-review", false, None), None);
+    let built_in = applicable(None, None);
+    assert_eq!(built_in.with_widget("mail-assistant", true, None), None);
+    assert_eq!(built_in.with_widget("session-review", false, None), None);
+}
+
+#[test]
+fn a_change_to_the_built_in_layout_says_that_it_starts_from_it() {
+    let built_in = applicable(None, None);
+    assert!(built_in.shows("mail-assistant"));
+
+    let hidden = built_in
+        .with_widget("mail-assistant", false, None)
+        .expect("a change");
+    let added = applicable(Some(hidden), None)
+        .with_widget("session-review", true, None)
+        .expect("a change");
+
+    let widgets: Vec<(&str, bool)> = added
+        .widgets
+        .iter()
+        .map(|widget| (widget.id.as_str(), widget.enabled))
+        .collect();
     assert_eq!(
-        applicable(None, None).with_widget("mail-assistant", false, None),
-        None
+        widgets,
+        [
+            ("day-hero", true),
+            ("mail-assistant", false),
+            ("session-review", true)
+        ]
     );
 }

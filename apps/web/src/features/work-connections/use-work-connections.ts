@@ -42,6 +42,7 @@ export function useWorkConnections(): Accessor<WorkConnection[]> {
           .map((harness) => ({
             connected: harness.connected,
             lastConnectedAt: harness.last_connected_at ?? undefined,
+            programs: Object.values(harness.agent_programs ?? {}),
           }))
       : undefined
   );

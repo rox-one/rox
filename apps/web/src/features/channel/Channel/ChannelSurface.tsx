@@ -21,6 +21,7 @@ import {
   untrack,
   useContext,
 } from 'solid-js';
+import { BesideChat } from './beside-chat';
 import {
   Channel,
   type ChannelHandle,
@@ -354,21 +355,23 @@ function MountedChannelMessages(props: ChannelMessagesProps) {
   onCleanup(() => surface.bindMessagesHandle(undefined));
 
   return (
-    <Channel
-      channelId={surface.channelId()}
-      onHandleReady={(channelHandle) => {
-        setHandle(() => channelHandle);
-        surface.bindMessagesHandle(channelHandle);
-      }}
-      autofocus={props.autofocus}
-      onEscapeToList={props.onEscapeToList}
-      // A mount that load-arounds a target must not also restore old timeline
-      // state — the same rule as the block host's hydration gate.
-      initialMessagesStateSnapshot={
-        initialTarget ? undefined : surface.initialMessagesState()
-      }
-      targetMessageId={initialTarget?.targetMessageId}
-      targetMessageReplyId={initialTarget?.targetMessageReplyId}
-    />
+    <BesideChat>
+      <Channel
+        channelId={surface.channelId()}
+        onHandleReady={(channelHandle) => {
+          setHandle(() => channelHandle);
+          surface.bindMessagesHandle(channelHandle);
+        }}
+        autofocus={props.autofocus}
+        onEscapeToList={props.onEscapeToList}
+        // A mount that load-arounds a target must not also restore old timeline
+        // state — the same rule as the block host's hydration gate.
+        initialMessagesStateSnapshot={
+          initialTarget ? undefined : surface.initialMessagesState()
+        }
+        targetMessageId={initialTarget?.targetMessageId}
+        targetMessageReplyId={initialTarget?.targetMessageReplyId}
+      />
+    </BesideChat>
   );
 }

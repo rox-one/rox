@@ -26,6 +26,10 @@ from `../Cargo.toml` on wry.
   single-instance plugin's socket. Check it when that plugin is bumped.
 - Alloy Chromium refuses `getDisplayMedia()`; screen sharing goes through
   `on_desktop_capture_request` and `../src-tauri/src/screen_capture.rs`.
+- The fork asks the navigation policy about the main frame only
+  (`on_before_browse`), and a bot's live screen is a frame that relies on it
+  (`canFrameOtherSites` in `src/lib/core/util/platform.ts`). Check it when the
+  fork is bumped.
 - Keep `crash_reporter.cfg` free of `ServerURL` (dumps stay local) and keep
   `SecretStorage::Mock` so macOS never prompts for the Keychain at launch.
 - Chromium here has no code that checks or asks macOS (TCC) for camera or

@@ -612,6 +612,8 @@ impl BotRepo for PgBotsRepo {
             SET instructions = $2,
                 harness = $3,
                 harness_id = $4,
+                -- What ran on the previous machine says nothing of the new one.
+                program = CASE WHEN harness_id IS NOT DISTINCT FROM $4 THEN program END,
                 -- A personal bot runs on the server's model; the one it had
                 -- before stays as it was and is not used.
                 default_model = CASE WHEN $10 THEN default_model ELSE $5 END,

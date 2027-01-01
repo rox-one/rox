@@ -6,7 +6,7 @@ import type {
 } from '@service-auth/generated/schemas';
 import { QueryClientProvider } from '@tanstack/solid-query';
 import { err, ok } from 'neverthrow';
-import { createComponent, createRoot } from 'solid-js';
+import { createComponent, createRoot, createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   createDefaultHomeLayout,
@@ -14,7 +14,7 @@ import {
   toPlacements,
 } from './home-layout';
 import type { HomeWidgetConfig, HomeWidgetId } from './types';
-import { useHomeLayout } from './use-home-layout';
+import { type FirstStepsDismissal, useHomeLayout } from './use-home-layout';
 
 vi.mock('@service-auth/client', () => ({
   authServiceClient: {
@@ -58,7 +58,7 @@ function keepInBrowser(widgets: HomeWidgetConfig[]) {
   );
 }
 
-function open() {
+function open(steps?: FirstStepsDismissal) {
   let home!: ReturnType<typeof useHomeLayout>;
   createRoot((dispose) => {
     disposers.push(dispose);
@@ -66,7 +66,7 @@ function open() {
       client: queryClient,
       get children() {
         return createComponent(() => {
-          home = useHomeLayout();
+          home = useHomeLayout(steps);
           return null;
         }, {});
       },
@@ -226,4 +226,20 @@ it('leaves the draft alone when the activity panel opens', async () => {
   expect(home.layout().activeDockPanel).toBe('activity');
   expect(home.editing()).toBe(true);
   expect(shown(home)).not.toContain('my-tasks');
+});
+
+it('puts the first steps away without making the arrangement the own one', async () => {
+  const [dismissed, setDismissed] = createSignal(false);
+  const home = open({ dismissed, dismiss: () => setDismissed(true) });
+  await vi.waitFor(() => expect(home.source()).toBe('builtin'));
+  expect(shown(home)).toContain('first-steps');
+  await home.hideWidget('first-steps');
+  expect(shown(home)).not.toContain('first-steps');
+  expect(api.savePersonalHomeLayout).not.toHaveBeenCalled();
+
+  // Turned on again by hand, they belong to the person's own arrangement.
+  home.toggleWidget('first-steps', true);
+  await home.save();
+  await vi.waitFor(() => expect(home.source()).toBe('personal'));
+  expect(shown(home)).toContain('first-steps');
 });

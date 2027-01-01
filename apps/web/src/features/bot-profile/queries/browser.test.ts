@@ -3,7 +3,7 @@ import { statusError } from '@core/util/safeFetch';
 import { queryClient } from '@queries/client';
 import { QueryClientProvider } from '@tanstack/solid-query';
 import { err, ok } from 'neverthrow';
-import { createComponent, createRoot } from 'solid-js';
+import { createComponent, createRoot, createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type {
   BrowserSource,
@@ -21,6 +21,7 @@ let link: string;
 let browser: BrowserSource;
 let sites: SitesSource;
 let dispose: () => void;
+const [botWorks, setBotWorks] = createSignal(false);
 
 function requests() {
   return fetched.mock.calls.map(
@@ -45,7 +46,7 @@ beforeEach(async () => {
     createComponent(QueryClientProvider, {
       client: queryClient,
       get children() {
-        browser = useBrowserSource(() => 'bot-1');
+        browser = useBrowserSource(() => 'bot-1', botWorks);
         sites = useSitesSource(() => 'bot-1');
         return null;
       },
@@ -60,6 +61,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   dispose();
+  setBotWorks(false);
   queryClient.clear();
 });
 
@@ -154,4 +156,27 @@ it('changes the sites and says why one was refused', async () => {
     status: 400,
     message: 'no',
   });
+});
+
+it('looks for a new browser sooner while the bot works', async () => {
+  vi.useFakeTimers();
+  try {
+    fetched.mockImplementation(async () =>
+      ok({ available: true, session: null })
+    );
+    await browser.close('s1');
+    const reads = () =>
+      requests().filter((line) => line === 'GET /bots/bot-1/browser').length;
+
+    let before = reads();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(reads()).toBe(before);
+
+    setBotWorks(true);
+    before = reads();
+    await vi.advanceTimersByTimeAsync(4500);
+    expect(reads()).toBe(before + 2);
+  } finally {
+    vi.useRealTimers();
+  }
 });

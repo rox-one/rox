@@ -366,6 +366,54 @@ async fn connected_state_follows_connection_leases_over_timestamps(pool: PgPool)
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn usable_machines_say_which_program_each_agent_last_ran(pool: PgPool) {
+    let repo = PgHarnessRepo::new(pool.clone());
+    let harness_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO harnesses (id, name, owner_user_id, created_by) VALUES ($1, 'mine', $2, $2)",
+    )
+    .bind(harness_id)
+    .bind(OWNER_ID)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let listed = || async {
+        let mut machines = repo.list_usable_harnesses(caller()).await.unwrap();
+        machines.remove(0).agent_programs
+    };
+    assert!(listed().await.is_empty());
+
+    let claude = Uuid::new_v4();
+    let silent = Uuid::new_v4();
+    for (bot, program) in [(claude, Some("claude-code")), (silent, None)] {
+        sqlx::query(
+            "INSERT INTO bots (id, kind, owner_user_id, name, handle, has_agent)
+             VALUES ($1, 'owned', $2, 'Agent', $3, true)",
+        )
+        .bind(bot)
+        .bind(OWNER_ID)
+        .bind(format!("agent-{bot}"))
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO agent_configs (bot_id, instructions, harness, default_model, channel_scope, harness_id, is_coding, program)
+             VALUES ($1, '', 'roxd', 'default', 'all', $2, true, $3)",
+        )
+        .bind(bot)
+        .bind(harness_id)
+        .bind(program)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    assert_eq!(
+        listed().await.into_iter().collect::<Vec<_>>(),
+        [(claude, "claude-code".to_owned())],
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn bound_agents_lists_only_live_agents_of_this_harness(pool: PgPool) {
     let repo = PgHarnessRepo::new(pool.clone());
     let harness_id = Uuid::new_v4();

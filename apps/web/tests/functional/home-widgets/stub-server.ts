@@ -217,6 +217,7 @@ const HOME_WIDGETS: HomeWidgetId[] = [
   'day-timeline',
   'day-summary',
   'work-factory',
+  'first-steps',
 ];
 
 export type StubState = {
@@ -231,6 +232,10 @@ export type StubState = {
   draft: DraftReplyResponse | 'fail';
   /** The widgets on Home; the mail and sessions ones unless it says others. */
   shown?: HomeWidgetId[];
+  /** Nobody arranged this Home; `shown` is not read. */
+  unarranged?: boolean;
+  /** What the account holds and is called; no answer without it. */
+  account?: { handle?: string; documents: number; taken?: string };
   meetings?: StubMeeting[];
   calls?: StubCall[];
   tasks?: StubTask[];
@@ -253,6 +258,10 @@ export type StubServer = {
   approvals: { approvalId: string; answer: string }[];
   patches: HomeWidgetSettingsPatch[];
   reports: HomeSurfaceReport[];
+  /** Arrangements of Home that were saved. */
+  layouts: HomeLayout[];
+  /** Prompts the person put away on any device. */
+  dismissed: string[];
   /** Requests that would send a letter. */
   sent: string[];
   errors: string[];
@@ -263,7 +272,9 @@ const layout = (shown: HomeWidgetId[]): HomeLayout => ({
     ...shown.map((id) => ({
       id,
       enabled: true,
-      span: /^(day|work)-/.test(id) ? ('full' as const) : ('1/2' as const),
+      span: /^(day|work|first)-/.test(id)
+        ? ('full' as const)
+        : ('1/2' as const),
     })),
     ...HOME_WIDGETS.filter((id) => !shown.includes(id)).map((id) => ({
       id,
@@ -291,6 +302,8 @@ export async function stubServer(
     approvals: [],
     patches: [],
     reports: [],
+    layouts: [],
+    dismissed: [],
     sent: [],
     errors: [],
   };
@@ -313,10 +326,64 @@ export async function stubServer(
       server.sent.push(pathname);
 
     if (pathname.endsWith('/home-layout')) {
+      if (method === 'PUT') {
+        const saved: HomeLayout = request.postDataJSON();
+        server.layouts.push(saved);
+        await route.fulfill({ json: saved });
+        return;
+      }
       const shown = state.shown ?? ['mail-assistant', 'session-review'];
       await route.fulfill({
-        json: { canEditTeam: false, personal: layout(shown) },
+        json: {
+          canEditTeam: false,
+          personal: state.unarranged ? undefined : layout(shown),
+        },
       });
+      return;
+    }
+    if (pathname === '/cognition/onboarding/prompts') {
+      await route.fulfill({ json: { dismissed: server.dismissed } });
+      return;
+    }
+    const prompt = /^\/cognition\/onboarding\/prompts\/([^/]+)\/dismiss$/.exec(
+      pathname
+    );
+    if (prompt) {
+      server.dismissed.push(decodeURIComponent(prompt[1]!));
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    const { account } = state;
+    if (account && pathname === '/auth/user/legacy_user_permissions') {
+      await route.fulfill({
+        json: {
+          userId: 'macro|viewer@example.com',
+          email: 'viewer@example.com',
+          permissions: [],
+          handle: account.handle,
+        },
+      });
+      return;
+    }
+    if (account && pathname === '/auth/user/quota') {
+      await route.fulfill({
+        json: {
+          quota_bytes: 1024 ** 4,
+          used_bytes: 0,
+          usage_complete: true,
+          documents: account.documents,
+        },
+      });
+      return;
+    }
+    if (account && pathname === '/auth/user/handle') {
+      const { handle }: { handle: string } = request.postDataJSON();
+      if (handle === account.taken) {
+        await route.fulfill({ status: 409, json: { code: 'handle_taken' } });
+        return;
+      }
+      account.handle = handle;
+      await route.fulfill({ json: { handle, address: `${handle}@rox.one` } });
       return;
     }
     if (pathname === '/auth/user/home-widgets') {

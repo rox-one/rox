@@ -11,6 +11,7 @@ import {
   waitFor,
   within,
 } from '@solidjs/testing-library';
+import { createSignal } from 'solid-js';
 import {
   afterAll,
   afterEach,
@@ -18,6 +19,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
 } from 'vitest';
 import {
@@ -197,6 +199,112 @@ describe('in the chat', () => {
     );
     expect(card()).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('beside the chat', () => {
+  const panel = (room: HTMLElement) =>
+    within(room).queryByRole('region', { name: 'Browser of Shopper' });
+
+  function showBeside(session: BrowserSession | null) {
+    const browser = createFakeBrowser({ available: true, session });
+    const room = document.body.appendChild(document.createElement('div'));
+    const [beside, setBeside] = createSignal<HTMLElement | undefined>(room);
+    const { container } = render(() => (
+      <BrowserStatus
+        source={browser.source}
+        botName="Shopper"
+        withRequests
+        beside={beside()}
+      />
+    ));
+    onTestFinished(() => room.remove());
+    return { browser, room, chat: container, setBeside };
+  }
+
+  it('shows the screen there as soon as the bot opens its browser', async () => {
+    const { browser, room, chat } = showBeside(null);
+    expect(room.childElementCount).toBe(0);
+
+    browser.setSession(SESSION);
+    fireEvent.load(await frame(room));
+    expect(panel(room)?.textContent).toContain('shop.example.com');
+    expect(within(chat).queryByRole('region')).toBeNull();
+    // It came by itself, which is not watching.
+    expect(browser.watched).toEqual([]);
+
+    browser.setSession(null);
+    expect(room.childElementCount).toBe(0);
+  });
+
+  it('takes control and hands it back in place', async () => {
+    const { browser, room } = showBeside(WAITING);
+    expect(panel(room)?.textContent).toContain('Sign in to the shop');
+
+    press('Take control', room);
+    await waitFor(() => expect(browser.screens).toContain('control'));
+    expect((await frame(room)).src).toContain('/control/');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    press('Hand back', room);
+    await screen.findByText(/Taken over and handed back/);
+    expect(browser.sent).toEqual(['take', 'handBack:done']);
+    await waitFor(() => expect(browser.screens.at(-1)).toBe('view'));
+  });
+
+  it('asks before it stops a bot at work, and not one that waits', async () => {
+    const { browser, room } = showBeside(SESSION);
+    press('Stop', room);
+    expect(browser.sent).toEqual([]);
+    press('Close browser', await screen.findByRole('dialog'));
+    await waitFor(() => expect(panel(room)).toBeNull());
+    expect(browser.sent).toEqual(['close']);
+
+    browser.setSession({ ...WAITING, id: 's2' });
+    press('Stop', room);
+    await waitFor(() => expect(browser.sent).toEqual(['close', 'close']));
+  });
+
+  it('stays hidden for this browser only', async () => {
+    const { browser, room, chat } = showBeside(SESSION);
+    press('Hide screen', room);
+    expect(panel(room)).toBeNull();
+    expect(
+      within(chat).getByRole('button', { name: 'Show screen' })
+    ).toBeTruthy();
+
+    browser.setSession({ ...SESSION, id: 's2' });
+    expect(await frame(room)).toBeTruthy();
+  });
+
+  it('keeps a hidden screen hidden when the bot asks for help', () => {
+    const { browser, room, chat } = showBeside(SESSION);
+    press('Hide screen', room);
+    browser.setSession(WAITING);
+    expect(card()?.textContent).toContain('Sign in to the shop');
+    expect(chat.querySelector('iframe')).toBeNull();
+  });
+
+  it('offers to watch a blank screen, which a bank’s site waits for', async () => {
+    const { browser, room } = showBeside({ ...SESSION, host: null });
+    fireEvent.load(await frame(room));
+    expect(browser.watched).toEqual([]);
+
+    press('Watch', room);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Browser of Shopper',
+    });
+    expect(room.querySelector('iframe')).toBeNull();
+    fireEvent.load(await frame(dialog));
+    await waitFor(() => expect(browser.watched).toEqual(['s1']));
+  });
+
+  it('moves into the chat when there is no more room', async () => {
+    const { room, chat, setBeside } = showBeside(SESSION);
+    await frame(room);
+    setBeside(undefined);
+    expect(room.childElementCount).toBe(0);
+    expect(await frame(chat)).toBeTruthy();
   });
 });
 

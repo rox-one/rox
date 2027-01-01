@@ -20,14 +20,22 @@ export type HomeWidgetId =
   | 'team-online'
   | 'day-timeline'
   | 'day-summary'
-  | 'work-factory';
+  | 'work-factory'
+  | 'day-hero'
+  | 'first-steps';
+
+/** A panel of a plugin, put on Home as a widget. */
+export type PluginWidgetId = `ext-${string}`;
+
+/** Whatever can have a place on Home. */
+export type HomeWidgetKey = HomeWidgetId | PluginWidgetId;
 
 export type HomeWidgetSpan = '1/3' | '1/2' | '2/3' | 'full';
 
 export type HomeDockPanel = 'none' | 'activity';
 
 export type HomeWidgetConfig = {
-  id: HomeWidgetId;
+  id: HomeWidgetKey;
   enabled: boolean;
   order: number;
   span: HomeWidgetSpan;

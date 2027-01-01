@@ -538,6 +538,8 @@ export type Harness = {
   team_agent_user_id?: GeneratedHarness['team_agent_user_id'];
   /** How Claude Code on a Macro computer is paid for. */
   claude_mode?: ClaudeMode;
+  /** What each agent on it last ran, by bot id; empty from an older server. */
+  agent_programs?: GeneratedHarness['agent_programs'];
 };
 
 /** A pending macrod pairing request, looked up by its printed code. */
