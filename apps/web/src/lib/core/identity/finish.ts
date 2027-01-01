@@ -1,3 +1,4 @@
+import type { Parts } from './signature';
 import { spatial } from './spatial';
 
 /** One optical model for the component, product compiler and SVG exports. */
@@ -7,8 +8,9 @@ export const finishes = {
     sky: '#FFFFFF',
     base: '#EDF7FF',
     ink: '#4F91BC',
-    // The website's own colors, unchanged: --rx-soft-ink and --rx-vivid.
-    tones: ['#14507f', '#2586dd'],
+    // The website's own colors, unchanged: --rx-soft-ink, --rx-vivid and the
+    // violet of its scenes.
+    tones: ['#14507f', '#2586dd', '#7d5be6'],
     shade: '#427FA8',
     specular: '#7AC6E9',
     rim: '#C8E5F9',
@@ -19,8 +21,8 @@ export const finishes = {
     sky: '#FAFCFF',
     base: '#C6DAED',
     ink: '#496581',
-    // --rx-ink and --rx-accent, for a darker tile.
-    tones: ['#0c0d0f', '#1766a8'],
+    // --rx-ink, --rx-accent and the same violet, for a darker tile.
+    tones: ['#0c0d0f', '#1766a8', '#7d5be6'],
     shade: '#354D6B',
     specular: '#9BAFC6',
     rim: '#7894AF',
@@ -31,8 +33,9 @@ export const finishes = {
     sky: '#E5EEFF',
     base: '#B2A7F9',
     ink: '#434D92',
-    // --rx-ink and --rx-soft-ink, for the darkest tile.
-    tones: ['#0c0d0f', '#14507f'],
+    // --rx-ink, --rx-soft-ink and the violet at 70 % over black, for the
+    // darkest tile.
+    tones: ['#0c0d0f', '#14507f', '#5840a1'],
     shade: '#39326F',
     specular: '#82D9EE',
     rim: '#8475CB',
@@ -47,9 +50,8 @@ export type Finish = {
   sky: string;
   base: string;
   ink: string;
-  /** The mark's two columns: the stem of R, then its bowl and leg. Without them
-   * the mark is in `ink`. */
-  tones?: readonly [stem: string, bowl: string];
+  /** The stem of R, its bowl and its leg. Without them the mark is in `ink`. */
+  tones?: Parts;
   opacity: number | string;
   /** Strength of the reflection behind the letter. */
   glow?: number | string;
@@ -65,8 +67,8 @@ export const night = {
   sky: '#2b3848',
   base: '#1c2938',
   ink: '#8bc1ff',
-  // --rx-ink and --rx-accent of the website's dark theme.
-  tones: ['#ffffff', '#7cc0f5'],
+  // --rx-ink and --rx-accent of the website's dark theme and its light violet.
+  tones: ['#ffffff', '#7cc0f5', '#b8a1ed'],
   opacity: 0.97,
   glow: 0.1,
   error: '#F597A9',

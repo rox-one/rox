@@ -96,13 +96,18 @@ describe('shared mark clock', () => {
   function play(state: 'idle' | 'intro' | 'download' | 'loading') {
     const part = () =>
       document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    const parts: MarkParts = { stem: part(), bowl: part(), line: part() };
+    const parts: MarkParts = {
+      stem: part(),
+      bowl: part(),
+      leg: part(),
+      line: part(),
+    };
     const dispose = animateMark(parts, state);
     if (dispose) stop.push(dispose);
     return parts;
   }
-  const drawn = ({ stem, bowl }: MarkParts) =>
-    [stem, bowl].map((path) => path.getAttribute('d'));
+  const drawn = ({ stem, bowl, leg }: MarkParts) =>
+    [stem, bowl, leg].map((path) => path.getAttribute('d'));
 
   function paint(now: number) {
     const callbacks = [...pending.values()];
@@ -170,7 +175,7 @@ describe('shared mark clock', () => {
         expect(parts.line.getAttribute('d')).toBe('');
       }
       expect(upload.line.getAttribute('d')).toBe(signFrame('download', t));
-      expect(drawn(upload)).toEqual(['', '']);
+      expect(drawn(upload)).toEqual(['', '', '']);
     }
     motion.matches = false;
     motion.dispatchEvent(new Event('change'));
@@ -241,7 +246,7 @@ describe('shared mark clock', () => {
     tab.setState('error');
     expect(shape).toEqual(letterX);
     expect(overlay).toBe(still('error'));
-    expect(inks).toEqual(['#A33957', '#A33957']);
+    expect(inks).toEqual(['#A33957', '#A33957', '#A33957']);
     expect(fill).toBe('#abcdef');
     tab.setState('idle');
     hidden = true;

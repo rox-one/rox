@@ -84,7 +84,7 @@ export function attachFavicon(link: HTMLLinkElement) {
     const signal = isSign(state) ? still(state) : '';
     const failed = state === 'error';
     const stroke = failed ? (finish.error ?? signalInks.error) : finish.ink;
-    const tones = (!failed && finish.tones) || [stroke, stroke];
+    const tones = (!failed && finish.tones) || [stroke, stroke, stroke];
     const paper = finish.sky;
     const key = [...mark, signal, paper, stroke, ...tones, badge].join();
     if (key !== previous) {

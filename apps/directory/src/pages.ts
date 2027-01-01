@@ -15,7 +15,7 @@ const CATALOG = 'https://rox.one/plugins';
 const MAIL = 'hi@rox.one';
 
 // The same turning mark as the main site, drawn without script.
-const TURNING = movingMark(['#14507f', '#2586dd']);
+const TURNING = movingMark(['#14507f', '#2586dd', '#7d5be6']);
 const MARK = `<svg viewBox="23 23 54 54" aria-hidden="true">${TURNING}</svg>`;
 
 const escapeHtml = (text: string) =>

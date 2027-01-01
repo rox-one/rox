@@ -58,10 +58,16 @@ it('keeps to the 40 ms step of the exported packs', () => {
 });
 
 it('exports the same loop without script', () => {
-  const svg = movingMark(['#000', '#fff']);
+  const svg = movingMark(['#000', '#fff', '#00f']);
   expect(svg).not.toMatch(/NaN|undefined/);
   const tracks = [...svg.matchAll(/keyTimes="([^"]+)" values="([^"]+)"/g)];
   expect(tracks).toHaveLength(4);
+  expect([...svg.matchAll(/fill="([^"]+)"/g)].map(([, fill]) => fill)).toEqual([
+    '#000',
+    '#fff',
+    '#000',
+    '#00f',
+  ]);
   for (const [q, [, keys, values]] of tracks.entries()) {
     const times = keys.split(';').map(Number);
     const angles = values.split(';').map(Number);
@@ -74,9 +80,9 @@ it('exports the same loop without script', () => {
   }
 });
 
-it('paints two different colors that read on every tile', () => {
+it('paints three different colors that read on every tile', () => {
   for (const finish of [...Object.values(finishes), night]) {
-    expect(new Set(finish.tones).size).toBe(2);
+    expect(new Set(finish.tones).size).toBe(3);
     for (const tone of finish.tones)
       for (const tile of [finish.sky, finish.base])
         expect(new Color(tone).contrast(tile, 'WCAG21')).toBeGreaterThanOrEqual(

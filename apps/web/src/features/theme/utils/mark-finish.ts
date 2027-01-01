@@ -1,4 +1,5 @@
 import { type Finish, finishes, night } from '@core/identity/finish';
+import type { Parts } from '@core/identity/signature';
 import Color from 'colorjs.io';
 import type { ThemeColorMode } from '../types/themeTypes';
 import { convertOklchTo, type OklchColor } from './colorUtil';
@@ -34,25 +35,24 @@ function readable(ink: Tone, tile: string, ratio: number, step: number) {
 }
 
 /**
- * The two colors of the mark in a theme. A blue or gray accent keeps the
- * website's. Any other accent gives both its hue, and the stem stays the one
- * that stands out more.
+ * The colors of the mark in a theme. A blue or gray accent keeps the
+ * website's. Any other accent gives the stem and the bowl its hue, and the stem
+ * stays the one that stands out more. The leg is violet in every theme.
  */
 function tonesOf(
   accent: Tone,
-  tones: readonly [string, string],
+  [stem, bowl, leg]: Parts,
   tile: string,
   step: number
-): [string, string] {
-  const own =
+): Parts {
+  const brand =
     accent.c < 0.05 || (accent.h >= BRAND_HUES[0] && accent.h <= BRAND_HUES[1]);
-  const paint = (tone: string) => {
-    const [l, c] = new Color(tone).to('oklch').coords;
+  const paint = (tone: string, own = brand) => {
+    const [l, c, h] = new Color(tone).to('oklch').coords;
     if (own && new Color(tone).contrast(tile, 'WCAG21') >= 3.1) return tone;
-    const hue = own ? new Color(tone).to('oklch').coords[2] : accent.h;
-    return readable({ l, c, h: hue }, tile, 3.1, step);
+    return readable({ l, c, h: own ? h : accent.h }, tile, 3.1, step);
   };
-  return [paint(tones[0]), paint(tones[1])];
+  return [paint(stem), paint(bowl), paint(leg, true)];
 }
 
 /**

@@ -15,12 +15,13 @@ export const centers = [
   [far, far],
 ] as const;
 
-/** The left column is the stem of R, the right one its bowl and leg. Each keeps
+/** Which color each quarter has, in the order of `centers`: the left column is
+ * the stem of R, the top right its bowl, the bottom right its leg. Each keeps
  * its own color while the letters change: see `Finish.tones`. */
-export const columns = [
-  [0, 2],
-  [1, 3],
-] as const;
+export const partOf = [0, 1, 0, 2] as const;
+
+/** One value per part: the stem, the bowl and the leg. */
+export type Parts<T = string> = readonly [stem: T, bowl: T, leg: T];
 
 /** One value per quarter, in the order of `centers`. */
 export type Turns = [number, number, number, number];
@@ -101,10 +102,8 @@ function quarter(index: number, turns: number) {
   return `M${at(-half, -half)}L${at(half, -half)}A${side} ${side} 0 0 1 ${at(-half, half)}Z`;
 }
 
-/** Filled outlines of the stem and of the bowl, one for each color. */
-export function outlines(turns: Turns): [stem: string, bowl: string] {
-  const [stem, bowl] = columns.map((column) =>
-    column.map((q) => quarter(q, turns[q])).join('')
-  );
-  return [stem, bowl];
+/** Filled outlines of the stem, the bowl and the leg, one for each color. */
+export function outlines(turns: Turns): Parts {
+  const [top, bowl, bottom, leg] = turns.map((turn, q) => quarter(q, turn));
+  return [top + bottom, bowl, leg];
 }

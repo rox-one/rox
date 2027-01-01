@@ -16,6 +16,7 @@ import {
 	calm,
 	centers,
 	letters,
+	partOf,
 	side,
 	starts,
 	steps,
@@ -69,6 +70,8 @@ enum RoxOptics {
     static let windows: [[Double]] = ${rows(centers.map((_, q) => windowOf(q)))}
     static let centers: [[CGFloat]] = ${rows(centers)}
     static let side: CGFloat = ${side}
+    /// The stem, the bowl or the leg: the color of each quarter.
+    static let parts: [Int] = [${partOf.join(", ")}]
 ${Object.entries({ ...spatial, pen })
 	.map(([key, value]) => `    static let ${key}: CGFloat = ${value}`)
 	.join("\n")}
@@ -120,6 +123,7 @@ ${materials
                 shade: ${color(f.shade)},
                 stem: ${color(f.tones[0])},
                 bowl: ${color(f.tones[1])},
+                leg: ${color(f.tones[2])},
                 rim: ${color(f.rim)},
                 specular: ${color(f.specular)},
                 opacity: ${f.opacity}

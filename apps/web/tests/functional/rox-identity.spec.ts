@@ -22,7 +22,7 @@ async function save(page: Page, name: string) {
   return readFile(await (await event).path(), 'utf8');
 }
 
-test('the app mark repeats R, O and X in two colors without hover, for everyone', async ({
+test('the app mark repeats R, O and X in three colors without hover, for everyone', async ({
   page,
 }) => {
   await page.clock.install();
@@ -30,6 +30,7 @@ test('the app mark repeats R, O and X in two colors without hover, for everyone'
   const mark = page.locator('svg[data-rox-state="idle"]').first();
   const stem = mark.locator('[data-rox-part="stem"]');
   const bowl = mark.locator('[data-rox-part="bowl"]');
+  const leg = mark.locator('[data-rox-part="leg"]');
   await expect(stem).toHaveAttribute('d', /^M/);
   const watch = async () => {
     const poses = new Set<string>();
@@ -37,6 +38,7 @@ test('the app mark repeats R, O and X in two colors without hover, for everyone'
       const pose = await Promise.all([
         stem.getAttribute('d'),
         bowl.getAttribute('d'),
+        leg.getAttribute('d'),
       ]);
       poses.add(pose.join());
       await page.clock.runFor(40);
@@ -49,7 +51,10 @@ test('the app mark repeats R, O and X in two colors without hover, for everyone'
   for (const letter of letters)
     expect(moving).toContain(outlines(letter).join());
   const fill = (node: Element) => getComputedStyle(node).fill;
-  expect(await stem.evaluate(fill)).not.toBe(await bowl.evaluate(fill));
+  const fills = await Promise.all(
+    [stem, bowl, leg].map((part) => part.evaluate(fill))
+  );
+  expect(new Set(fills).size).toBe(3);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.runFor(100);
   const calm = await watch();

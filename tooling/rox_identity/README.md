@@ -18,10 +18,11 @@ move. `identity/signature.ts` holds the poses, the turns and the tempo:
 loads, syncs or thinks. `identity/mark-svg.ts` writes it as an SVG that moves
 without script. Times are multiples of 40 ms, the frame of the desktop packs.
 
-The mark has two flat colors, `Finish.tones`: the left column and the right
-column. The color belongs to the column, never to the letter or the moment, so
-nothing changes color while it moves. Keep it by column: a checkered O reads as
-another sign. Upload, download, done and failed are strokes in the single
+The mark has three flat colors, `Finish.tones`: the left column is the stem of
+R, the top right quarter its bowl and the bottom right one its violet leg. The
+color belongs to the quarter, never to the letter or the moment, so nothing
+changes color while it moves. Opposite quarters never share a color: a checkered
+O reads as another sign. Upload, download, done and failed are strokes in the single
 `ink`, 9.2 units wide with round ends in a 100-unit tile.
 
 Boot, sign-in, onboarding, the workspace, the live mark, browser tab, running
@@ -31,8 +32,9 @@ itself draws its continuous 26-unit radius. Avoid wrapping it in a second
 rounded clip, outline or inset shadow.
 
 `features/theme/utils/mark-finish.ts` turns a theme into a finish: sky, base,
-ink and the two tones. A blue or gray accent keeps the website's colors; any
-other accent gives both tones its hue.
+ink and the three tones. A blue or gray accent keeps the website's colors; any
+other accent gives the stem and the bowl its hue. The leg is violet in every
+theme, lighter or darker where the tile needs it.
 The finish reaches the SVG as CSS variables, so a new theme fades over 420 ms
 without restarting the motion. The browser tab waits until the theme is
 committed; a hover preview does not change it. Light themes with a blue accent

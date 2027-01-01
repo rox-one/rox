@@ -4,7 +4,7 @@ import SwiftUI
 
 @available(iOS 17, macOS 14, visionOS 1, *)
 struct Glass {
-    let sky, base, ink, shade, stem, bowl, rim, specular: Color
+    let sky, base, ink, shade, stem, bowl, leg, rim, specular: Color
     let opacity: Double
 }
 
@@ -102,8 +102,8 @@ public struct RoxSpatialGlyph: View {
     @Environment(\.scenePhase) private var scenePhase
     private let size: CGFloat
     private let symbol: RoxSymbol?
-    private var stem = AnyShapeStyle(.foreground)
-    private var bowl = AnyShapeStyle(.foreground)
+    /// The stem, the bowl and the leg, as `RoxOptics.parts` numbers them.
+    private var inks = Array(repeating: AnyShapeStyle(.foreground), count: 3)
 
     public init(size: CGFloat, symbol: RoxSymbol? = nil) {
         self.size = size
@@ -112,8 +112,7 @@ public struct RoxSpatialGlyph: View {
 
     init(size: CGFloat, symbol: RoxSymbol?, glass: Glass) {
         self.init(size: size, symbol: symbol)
-        stem = AnyShapeStyle(glass.stem)
-        bowl = AnyShapeStyle(glass.bowl)
+        inks = [glass.stem, glass.bowl, glass.leg].map { AnyShapeStyle($0) }
     }
 
     private func quarters(_ turns: [Double]) -> some View {
@@ -121,7 +120,7 @@ public struct RoxSpatialGlyph: View {
         return ZStack {
             ForEach(RoxOptics.centers.indices, id: \.self) { index in
                 Quarter()
-                    .fill(index % 2 == 0 ? stem : bowl)
+                    .fill(inks[RoxOptics.parts[index]])
                     .frame(width: RoxOptics.side * scale, height: RoxOptics.side * scale)
                     .rotationEffect(.degrees(turns[index] * 90))
                     .position(x: RoxOptics.centers[index][0] * scale,

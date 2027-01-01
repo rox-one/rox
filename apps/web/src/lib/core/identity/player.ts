@@ -7,26 +7,30 @@ import {
   signFrame,
   still,
 } from './motion';
+import type { Parts } from './signature';
 
-/** The mark is two filled shapes, each in its own color. Signs and the loading
+/** The mark is three filled shapes, each in its own color. Signs and the loading
  * sequences people make themselves are one line. Only one kind shows. */
 export type MarkParts = {
   stem: SVGPathElement;
   bowl: SVGPathElement;
+  leg: SVGPathElement;
   line: SVGPathElement;
 };
 
 function set(path: SVGPathElement, d: string) {
   if (path.getAttribute('d') !== d) path.setAttribute('d', d);
 }
-export function showMark(parts: MarkParts, [stem, bowl]: [string, string]) {
+export function showMark(parts: MarkParts, [stem, bowl, leg]: Parts) {
   set(parts.stem, stem);
   set(parts.bowl, bowl);
+  set(parts.leg, leg);
   set(parts.line, '');
 }
 export function showLine(parts: MarkParts, d: string) {
   set(parts.stem, '');
   set(parts.bowl, '');
+  set(parts.leg, '');
   set(parts.line, d);
 }
 
@@ -66,7 +70,7 @@ function createPlayer() {
     const slot = Math.round((now * 60) / 1000);
     if (slot === lastSlot) return schedule();
     lastSlot = slot;
-    const marks = new Map<MarkState, [string, string]>();
+    const marks = new Map<MarkState, Parts>();
     const flows = new Map<Step[], ReturnType<typeof flowFrame>>();
     let delay = Infinity;
     for (const path of visible) {

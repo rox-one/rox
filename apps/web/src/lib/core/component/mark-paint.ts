@@ -8,7 +8,11 @@ export const markPaint = {
   sky: 'var(--rox-mark-sky)',
   base: 'var(--rox-mark-base)',
   ink: 'var(--rox-mark-ink)',
-  tones: ['var(--rox-mark-tone-0)', 'var(--rox-mark-tone-1)'],
+  tones: [
+    'var(--rox-mark-tone-0)',
+    'var(--rox-mark-tone-1)',
+    'var(--rox-mark-tone-2)',
+  ],
   opacity: 'var(--rox-mark-opacity)',
   glow: 'var(--rox-mark-glow)',
   error: 'var(--rox-mark-error)',
@@ -16,10 +20,12 @@ export const markPaint = {
 } satisfies Finish;
 
 export function markVars(finish: Finish): JSX.CSSProperties {
-  const [stem, bowl] = finish.tones ?? [finish.ink, finish.ink];
+  const { ink } = finish;
+  const [stem, bowl, leg] = finish.tones ?? [ink, ink, ink];
   return {
     '--rox-mark-tone-0': stem,
     '--rox-mark-tone-1': bowl,
+    '--rox-mark-tone-2': leg,
     '--rox-mark-sky': finish.sky,
     '--rox-mark-base': finish.base,
     '--rox-mark-ink': finish.ink,

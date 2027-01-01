@@ -86,12 +86,21 @@ fn reflections_never_shade_the_mark_or_add_a_dark_border() {
             reflections: true,
         };
         for ms in (0..PERIOD_MS).step_by(200) {
-            let mut pixels = [0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 255, 0, 255];
+            let mut pixels = [
+                [0, 0, 0, 255],
+                [0, 0, 0, 0],
+                [255, 255, 255, 255],
+                [0, 255, 0, 255],
+            ]
+            .concat();
             surface.apply(&mut pixels, 2, 0, ms);
             assert_eq!(pixels[..3], finish.stem);
             assert_eq!(pixels[12..15], finish.bowl);
             assert_eq!(pixels[4..8], [0; 4]);
             assert!(pixels[8] > finish.bowl[0]);
+            let mut leg = [0, 0, 255, 255];
+            surface.apply(&mut leg, 1, 0, ms);
+            assert_eq!(leg[..3], finish.leg);
         }
     }
 }
