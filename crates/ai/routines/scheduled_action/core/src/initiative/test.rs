@@ -44,6 +44,7 @@ struct Bots {
     refused: Mutex<Vec<Refusal>>,
     silence: Mutex<Option<String>>,
     log: Mutex<Vec<LookRecord>>,
+    pace: Mutex<Pace>,
 }
 
 fn proposal(kind: ProposalKind, title: &str) -> Proposal {
@@ -77,6 +78,7 @@ fn bots() -> Arc<Bots> {
         refused: Mutex::default(),
         silence: Mutex::default(),
         log: Mutex::default(),
+        pace: Mutex::default(),
     })
 }
 
@@ -215,6 +217,17 @@ impl InitiativeStore for Bots {
 
 #[async_trait::async_trait]
 impl AnswerStore for Bots {
+    async fn pace(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        _: BotId,
+        today: DateTime<Utc>,
+    ) -> Result<Pace> {
+        let day = today.with_timezone(&ZONE.parse::<Tz>().unwrap());
+        assert_eq!(day.time(), chrono::NaiveTime::MIN, "the owner's midnight");
+        Ok(*self.pace.lock().unwrap())
+    }
+
     async fn brought(
         &self,
         _: BotId,
@@ -854,4 +867,71 @@ async fn every_look_is_in_the_log_with_why_it_kept_silent() {
             (schedule, LookOutcome::Stopped, None),
         ]
     );
+}
+
+#[tokio::test]
+async fn two_messages_a_day_are_enough_from_all_of_an_owners_bots() {
+    let bots = bots();
+    bots.pace.lock().unwrap().today = pace::MESSAGES_A_DAY;
+    bots.look(morning()).await;
+    assert_eq!(bots.looks(), 0, "a look nobody hears of costs money");
+    assert_eq!(*bots.last_day.lock().unwrap(), None, "the day isn't taken");
+
+    // Another bot writes while this one looks.
+    bots.pace.lock().unwrap().today = 1;
+    *bots.between.lock().unwrap() = Some(Box::new(|bots| {
+        bots.pace.lock().unwrap().today = pace::MESSAGES_A_DAY;
+    }));
+    bots.look(morning()).await;
+    assert_eq!(bots.looks(), 1);
+    assert!(bots.posted().is_empty());
+}
+
+#[tokio::test]
+async fn while_nobody_answers_only_mornings_start_a_look() {
+    let bots = after_the_daily_look().await;
+    bots.pace.lock().unwrap().unanswered = pace::UNANSWERED_IN_A_ROW;
+    let noon = morning() + minutes(180);
+    bots.mail("a", noon).await;
+    bots.look(noon + minutes(10)).await;
+    assert_eq!(bots.looks(), 1);
+    // Once they answer, what still waits is looked at.
+    bots.pace.lock().unwrap().unanswered = 0;
+    bots.look(noon + minutes(20)).await;
+    assert_eq!(bots.last_events().unwrap(), ["a"]);
+
+    bots.pace.lock().unwrap().unanswered = pace::UNANSWERED_IN_A_ROW;
+    bots.look(morning() + chrono::Duration::days(1)).await;
+    assert_eq!(bots.looks(), 3);
+}
+
+#[test]
+fn the_bot_that_waited_longest_goes_first() {
+    let bot = |id: u128, owner: &str, looked: Option<DateTime<Utc>>| InitiativeBot {
+        bot_id: BotId::new_from_uuid(rox_uuid::Uuid::from_u128(id)),
+        owner: RoxUserIdStr::try_from(owner.to_owned()).unwrap(),
+        name: String::new(),
+        instructions: String::new(),
+        plan: InitiativePlan::default(),
+        last_day: None,
+        last_look_at: looked,
+        recent_proposals: Vec::new(),
+    };
+    let (ada, bea) = ("macro|ada@example.com", "macro|bea@example.com");
+    let later = morning() + minutes(1);
+    let mut owners: Vec<Vec<u128>> = by_owner(vec![
+        bot(1, ada, Some(later)),
+        bot(2, bea, None),
+        bot(3, ada, Some(morning())),
+        bot(4, ada, None),
+    ])
+    .into_iter()
+    .map(|bots| {
+        bots.iter()
+            .map(|bot| bot.bot_id.as_uuid().as_u128())
+            .collect()
+    })
+    .collect();
+    owners.sort();
+    assert_eq!(owners, [vec![2], vec![4, 3, 1]]);
 }

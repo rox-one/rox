@@ -10,6 +10,7 @@ use scheduled_action_core::initiative::answers::{
     AnswerStore, BroughtProposal, DeclineScope, KeptAnswer, LookRecord, Posted, ProposalState,
     Refusal,
 };
+use scheduled_action_core::initiative::pace::{Pace, UNANSWERED_IN_A_ROW};
 use scheduled_action_core::initiative::proposals::Proposal;
 
 use super::PgInitiatives;
@@ -108,6 +109,55 @@ impl AnswerStore for PgInitiatives {
         .execute(&self.pool)
         .await?;
         Ok(())
+    }
+
+    async fn pace(
+        &self,
+        owner: &RoxUserIdStr<'static>,
+        bot: BotId,
+        today: DateTime<Utc>,
+    ) -> Result<Pace> {
+        // What came in one message has one `brought_at`, which it keeps when
+        // it is brought again.
+        let pace = sqlx::query_as!(
+            Pace,
+            r#"
+            SELECT (
+                SELECT COUNT(DISTINCT (proposal.bot_id, proposal.brought_at))
+                FROM bots AS bot
+                JOIN bot_initiative_proposal AS proposal ON proposal.bot_id = bot.id
+                WHERE bot.owner_user_id = $1 AND bot.deleted_at IS NULL
+                  AND proposal.brought_at >= $3
+            ) AS "today!", (
+                SELECT COUNT(*)
+                FROM (
+                    SELECT BOOL_AND(state = 'open') AS untouched,
+                           (ARRAY_AGG(message_id))[1] AS message_id
+                    FROM bot_initiative_proposal
+                    WHERE bot_id = $2
+                    GROUP BY brought_at
+                    ORDER BY brought_at DESC
+                    LIMIT $4
+                ) AS last
+                WHERE last.untouched AND NOT EXISTS (
+                    SELECT 1
+                    FROM comms_messages AS shown
+                    JOIN comms_messages AS said
+                      ON said.parent_entity_type = shown.parent_entity_type
+                     AND said.parent_entity_id = shown.parent_entity_id
+                     AND said.created_at > shown.created_at
+                    WHERE shown.id = last.message_id AND said.sender_id = $1
+                )
+            ) AS "unanswered!"
+            "#,
+            owner.as_ref(),
+            bot.as_uuid(),
+            today,
+            UNANSWERED_IN_A_ROW,
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(pace)
     }
 
     async fn recent(

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT (\n                SELECT COUNT(DISTINCT (proposal.bot_id, proposal.brought_at))\n                FROM bots AS bot\n                JOIN bot_initiative_proposal AS proposal ON proposal.bot_id = bot.id\n                WHERE bot.owner_user_id = $1 AND bot.deleted_at IS NULL\n                  AND proposal.brought_at >= $3\n            ) AS \"today!\", (\n                SELECT COUNT(*)\n                FROM (\n                    SELECT BOOL_AND(state = 'open') AS untouched,\n                           (ARRAY_AGG(message_id))[1] AS message_id\n                    FROM bot_initiative_proposal\n                    WHERE bot_id = $2\n                    GROUP BY brought_at\n                    ORDER BY brought_at DESC\n                    LIMIT $4\n                ) AS last\n                WHERE last.untouched AND NOT EXISTS (\n                    SELECT 1\n                    FROM comms_messages AS shown\n                    JOIN comms_messages AS said\n                      ON said.parent_entity_type = shown.parent_entity_type\n                     AND said.parent_entity_id = shown.parent_entity_id\n                     AND said.created_at > shown.created_at\n                    WHERE shown.id = last.message_id AND said.sender_id = $1\n                )\n            ) AS \"unanswered!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "today!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "unanswered!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "73acb7179ca3f35a2f8fcc29f627eb51627a11a428f909450d3ba160f7e3c5c3"
+}

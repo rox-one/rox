@@ -7,6 +7,7 @@ use rox_user_id::user_id::RoxUserIdStr;
 use scheduled_action_core::initiative::answers::{
     AnswerStore, KeptAnswer, LookOutcome, LookReason, Posted, ProposalState,
 };
+use scheduled_action_core::initiative::pace::Pace;
 use scheduled_action_core::initiative::proposals::Proposal;
 use scheduled_action_core::initiative::settings::{InitiativePlan, ProposalKind};
 use scheduled_action_core::initiative::{InitiativeBot, InitiativeStore, OwnerZones};
@@ -134,6 +135,15 @@ impl AnswerStore for Answers {
     }
 
     async fn returned(&self, _: &[Uuid], _: &Posted) -> anyhow::Result<()> {
+        unimplemented!()
+    }
+
+    async fn pace(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        _: BotId,
+        _: DateTime<Utc>,
+    ) -> anyhow::Result<Pace> {
         unimplemented!()
     }
 

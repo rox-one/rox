@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use strum::{AsRefStr, EnumString};
 use utoipa::ToSchema;
 
+use super::pace::Pace;
 use super::proposals::{Proposal, one_line};
 use super::settings::{InitiativePlan, ProposalKind};
 use super::{InitiativeError, InitiativeStore, OwnerZones, local_time, works};
@@ -238,6 +239,15 @@ pub trait AnswerStore: Send + Sync + 'static {
         proposals: &[Proposal],
         at: DateTime<Utc>,
     ) -> Result<()>;
+
+    /// What `owner` got from `bot` lately, and from all their bots since
+    /// `today` started.
+    async fn pace(
+        &self,
+        owner: &RoxUserIdStr<'static>,
+        bot: BotId,
+        today: DateTime<Utc>,
+    ) -> Result<Pace>;
 
     /// What `owner`'s bot brought lately, the newest first. `None` when they
     /// have no such bot.

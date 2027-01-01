@@ -15,9 +15,13 @@
 //! like any other. They may also put it off, when the bot brings it again
 //! without looking, or refuse it for good ([`answers`]).
 //!
+//! It writes seldom ([`pace`]): a few messages a day from all of an owner's bots
+//! together, and only in the morning while nobody answers.
+//!
 //! It is the first thing to stop as the owner's daily limit runs out: from the
 //! warning on none starts, and one in progress ends at its next step.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use ai_admission::bot_limit::{BotLimitReached, LimitLevel, Reserved, StopsAt};
@@ -34,6 +38,7 @@ use crate::bot_limits::BotLimitKeeper;
 use crate::models::Requester;
 
 pub mod answers;
+pub mod pace;
 pub mod proposals;
 pub mod settings;
 pub mod signals;
@@ -41,6 +46,7 @@ pub mod signals;
 mod test;
 
 use answers::{AnswerStore, LookOutcome, LookReason, LookRecord, Posted, Refusal};
+use pace::Pace;
 use proposals::{MOST_AT_ONCE, Proposal};
 use settings::{InitiativeChange, InitiativePlan, PlanError};
 use signals::{Signal, SignalStore};
@@ -152,6 +158,9 @@ pub enum InitiativeStopped {
     /// It was turned off, or its bot was paused or deleted.
     #[error("it was turned off")]
     TurnedOff,
+    /// Another of the owner's bots wrote meanwhile.
+    #[error("its owner got enough messages today")]
+    EnoughToday,
 }
 
 /// Keeps which bots bring proposals. Only personal bots that weren't deleted
@@ -385,21 +394,28 @@ impl Initiatives {
     pub async fn run_due(&self, now: DateTime<Utc>) -> Result<()> {
         // What nobody looked at in time is no reason to interrupt any more.
         self.signals.forget_before(now - signals::FRESH).await?;
-        let bots = self.store.enabled().await?;
-        futures::stream::iter(bots)
-            .for_each_concurrent(AT_ONCE, |bot| async move {
-                match self.run(&bot, now).await {
-                    Ok(()) => {}
-                    Err(error) if error.is::<InitiativeStopped>() => {
-                        tracing::info!(bot_id = %bot.bot_id, %error, "a bot's initiative stopped");
-                    }
-                    Err(error) => {
-                        tracing::warn!(bot_id = %bot.bot_id, ?error, "a bot's initiative failed");
-                    }
+        let owners = by_owner(self.store.enabled().await?);
+        futures::stream::iter(owners)
+            .for_each_concurrent(AT_ONCE, |bots| async move {
+                // One after another: they share what their owner gets in a day.
+                for bot in &bots {
+                    self.run_one(bot, now).await;
                 }
             })
             .await;
         Ok(())
+    }
+
+    async fn run_one(&self, bot: &InitiativeBot, now: DateTime<Utc>) {
+        match self.run(bot, now).await {
+            Ok(()) => {}
+            Err(error) if error.is::<InitiativeStopped>() => {
+                tracing::info!(bot_id = %bot.bot_id, %error, "a bot's initiative stopped");
+            }
+            Err(error) => {
+                tracing::warn!(bot_id = %bot.bot_id, ?error, "a bot's initiative failed");
+            }
+        }
     }
 
     async fn run(&self, bot: &InitiativeBot, now: DateTime<Utc>) -> Result<()> {
@@ -412,7 +428,11 @@ impl Initiatives {
             tracing::warn!(bot_id = %bot.bot_id, ?error, "could not bring a proposal again");
         }
         let day = local.date_naive();
+        let today = pace::day_start(local);
         if is_morning(&bot.plan, local) && bot.last_day.is_none_or(|last| last < day) {
+            if !self.pace(bot, today).await?.allows(&Look::Scheduled) {
+                return Ok(());
+            }
             // Checked before the day is taken: a limit raised before it is
             // too late still lets it look.
             let run = self.start(bot).await?;
@@ -421,7 +441,7 @@ impl Initiatives {
             }
             // The daily look covers what came meanwhile.
             self.signals.take(bot.bot_id, now).await?;
-            return self.look(bot, &Look::Scheduled, &run).await;
+            return self.look(bot, &Look::Scheduled, &run, today).await;
         }
 
         if !bot.plan.on_events {
@@ -430,6 +450,11 @@ impl Initiatives {
         let waiting = self.signals.waiting(bot.bot_id).await?;
         let rested = signals::rested_since(&waiting, now);
         if !signals::settled(&waiting, now) || bot.last_look_at.is_some_and(|last| last > rested) {
+            return Ok(());
+        }
+        // What waits stays for the next morning, or is forgotten.
+        let events = Look::Events(waiting);
+        if !self.pace(bot, today).await?.allows(&events) {
             return Ok(());
         }
         let run = self.start(bot).await?;
@@ -445,7 +470,11 @@ impl Initiatives {
         if found.is_empty() {
             return Ok(());
         }
-        self.look(bot, &Look::Events(found), &run).await
+        self.look(bot, &Look::Events(found), &run, today).await
+    }
+
+    async fn pace(&self, bot: &InitiativeBot, today: DateTime<Utc>) -> Result<Pace> {
+        self.answers.pace(&bot.owner, bot.bot_id, today).await
     }
 
     async fn start(&self, bot: &InitiativeBot) -> Result<InitiativeRun> {
@@ -458,9 +487,15 @@ impl Initiatives {
         fields(bot_id = %bot.bot_id, reason = look.name(), proposals = tracing::field::Empty),
         err
     )]
-    async fn look(&self, bot: &InitiativeBot, look: &Look, run: &InitiativeRun) -> Result<()> {
+    async fn look(
+        &self,
+        bot: &InitiativeBot,
+        look: &Look,
+        run: &InitiativeRun,
+        today: DateTime<Utc>,
+    ) -> Result<()> {
         let at = Utc::now();
-        let ended = self.write_to_owner(bot, look, run).await;
+        let ended = self.write_to_owner(bot, look, run, today).await;
         let (outcome, note) = match &ended {
             Ok(Ended::Wrote) => (LookOutcome::Wrote, None),
             Ok(Ended::Silent(note)) => (LookOutcome::Silent, note.clone()),
@@ -485,6 +520,7 @@ impl Initiatives {
         bot: &InitiativeBot,
         look: &Look,
         run: &InitiativeRun,
+        today: DateTime<Utc>,
     ) -> Result<Ended> {
         let refused = self.answers.refused(bot.bot_id).await?;
         let writing = self.writer.write(bot, look, &refused, run);
@@ -502,6 +538,9 @@ impl Initiatives {
         // It may have been turned off since the last step.
         if !self.store.is_on(bot.bot_id).await? {
             return Err(InitiativeStopped::TurnedOff.into());
+        }
+        if !self.pace(bot, today).await?.has_room() {
+            return Err(InitiativeStopped::EnoughToday.into());
         }
         let posted = self.chats.post(bot, &found, Occasion::Found).await?;
         self.answers
@@ -529,6 +568,20 @@ impl Initiatives {
 enum Ended {
     Wrote,
     Silent(Option<String>),
+}
+
+/// `bots` by owner. Of one owner's, whichever waited longest for a look comes
+/// first, so that the same one doesn't always find the day's messages spent.
+fn by_owner(bots: Vec<InitiativeBot>) -> Vec<Vec<InitiativeBot>> {
+    let mut owners: HashMap<RoxUserIdStr<'static>, Vec<InitiativeBot>> = HashMap::new();
+    for bot in bots {
+        owners.entry(bot.owner.clone()).or_default().push(bot);
+    }
+    let mut owners: Vec<_> = owners.into_values().collect();
+    for bots in &mut owners {
+        bots.sort_by_key(|bot| bot.last_look_at);
+    }
+    owners
 }
 
 /// `now` where `owner` is.
