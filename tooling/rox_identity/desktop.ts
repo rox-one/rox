@@ -10,7 +10,7 @@ import {
 	still,
 } from "../../apps/web/src/lib/core/identity/motion";
 import { contour } from "../../apps/web/src/lib/core/identity/geometry";
-import { calm, letters, signatureMs } from "../../apps/web/src/lib/core/identity/signature";
+import { calm, letters, type Parts, signatureMs } from "../../apps/web/src/lib/core/identity/signature";
 import { spatial } from "../../apps/web/src/lib/core/identity/spatial";
 
 const web = new URL("../../apps/web/", import.meta.url);
@@ -22,7 +22,7 @@ const inset = Math.round(dockSize * 0.1);
 
 // One shared clock, independent of authentication, counters or alerts. Store
 // each hold only once. Repeating sample indices let native timers sleep.
-const frames: [string, string][] = [];
+const frames: Parts[] = [];
 const slots = signatureMs / 40;
 const keys: string[] = [];
 const samples = Array.from({ length: slots }, (_, i) => {
@@ -69,14 +69,15 @@ function badge(name: string, path: string, mode: "mono" | "tray" | "dock") {
 	</g></svg>`);
 }
 
-// Black is the stem, green the bowl, white the plate. Red then is how much of
-// a pixel is plate, and green without red how much is bowl, both antialiased.
-function tile([stem, bowl]: [string, string], mono: boolean) {
+// Black is the stem, green the bowl, blue the leg, white the plate. Red then is
+// how much of a pixel is plate, green without red how much is bowl and blue
+// without red how much is leg, all antialiased.
+function tile([stem, bowl, leg]: Parts, mono: boolean) {
 	const view = mono ? "10 10 80 80" : "0 0 100 100";
 	const plate = `<rect width="100" height="100" rx="${spatial.radius}" fill="white"/>`;
 	return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="${view}">
 	${mono ? "" : plate}
-	<path d="${stem}" fill="black"/><path d="${bowl}" fill="${mono ? "black" : "#00ff00"}"/>
+	<path d="${stem}" fill="black"/><path d="${bowl}" fill="${mono ? "black" : "#00ff00"}"/><path d="${leg}" fill="${mono ? "black" : "#0000ff"}"/>
 	</svg>`);
 }
 
@@ -128,6 +129,7 @@ const glass = (["clear", "frost", "prism"] as const).map((name) => {
     base: ${rgb(p.base)},
     stem: ${rgb(p.tones[0])},
     bowl: ${rgb(p.tones[1])},
+    leg: ${rgb(p.tones[2])},
     opacity: ${p.opacity},
 };`;
 });

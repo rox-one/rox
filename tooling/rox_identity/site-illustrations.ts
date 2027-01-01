@@ -19,7 +19,7 @@ function embed(mark: string, name: string, attributes: string) {
 function wordmark(mark: string) {
 	// The name stands still in the same quarters while the tile turns.
 	const name = letters.map((turns, i) =>
-		`  <g transform="translate(${92 + i * 72} -10) scale(1.2)">${stillMark(["currentColor", "currentColor"], turns)}</g>`,
+		`  <g transform="translate(${92 + i * 72} -10) scale(1.2)">${stillMark(["currentColor", "currentColor", "currentColor"], turns)}</g>`,
 	);
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 333 100" width="100%" height="100%" role="img" aria-label="Rox">
 ${embed(mark, "wordmark", 'width="100" height="100"')}

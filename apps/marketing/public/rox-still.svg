@@ -8,5 +8,5 @@
   </radialGradient></defs>
   <rect width="100" height="100" rx="26" fill="url(#rox-plate)" fill-opacity="0.97"/>
   <rect width="100" height="100" rx="26" fill="url(#rox-pool)"/>
-<g id="form"><path fill="#14507f" d="M23 23L49 23A26 26 0 0 1 23 49ZM23 77L23 51A26 26 0 0 1 49 77Z"/><path fill="#2586dd" d="M51 49L51 23A26 26 0 0 1 77 49ZM51 77L51 51A26 26 0 0 1 77 77Z"/></g>
+<g id="form"><path fill="#14507f" d="M23 23L49 23A26 26 0 0 1 23 49ZM23 77L23 51A26 26 0 0 1 49 77Z"/><path fill="#2586dd" d="M51 49L51 23A26 26 0 0 1 77 49Z"/><path fill="#7d5be6" d="M51 77L51 51A26 26 0 0 1 77 77Z"/></g>
 </svg>

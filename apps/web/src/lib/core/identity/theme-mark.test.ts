@@ -69,6 +69,16 @@ test('the default themes use the approved blue and the tile the boot screen draw
   expect(markFinish()).toEqual(night);
 });
 
+test('the leg stays violet in every built-in theme', () => {
+  for (const theme of [...DEFAULT_THEMES, ...ROX_EXTENDED_THEMES]) {
+    const colors = resolveThemeColors(theme.colorTokens, theme.mode);
+    const [, , leg] = markFinishOf(colors, theme.mode).tones ?? [];
+    const [, , hue] = new Color(leg ?? '').to('oklch').coords;
+    expect(hue, theme.id).toBeGreaterThan(280);
+    expect(hue, theme.id).toBeLessThan(305);
+  }
+});
+
 test('a chosen finish or palette stays put when the theme changes', () => {
   setMarkChoice('prism');
   for (const theme of [DEFAULT_LIGHT_THEME, DEFAULT_DARK_THEME]) {

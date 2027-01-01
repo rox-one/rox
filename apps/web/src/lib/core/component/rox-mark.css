@@ -1,6 +1,7 @@
-/* The two colors of the mark. As registered colors they fade to a new theme. */
+/* The three colors of the mark. As registered colors they fade to a new theme. */
 @property --rox-mark-tone-0 { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --rox-mark-tone-1 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --rox-mark-tone-2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
 
 /* A theme or finish change recolors the mark in place. */
 .rox-mark,
@@ -13,7 +14,8 @@
 }
 .rox-mark {
   transition-property:
-    stroke, fill, color, --rox-mark-tone-0, --rox-mark-tone-1;
+    stroke, fill, color, --rox-mark-tone-0, --rox-mark-tone-1,
+    --rox-mark-tone-2;
 }
 
 /* What Rox is doing sits on the corner of the tile, like the tab icon's. */

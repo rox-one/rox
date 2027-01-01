@@ -9,7 +9,7 @@ const apple = '../gen/apple/Assets.xcassets';
 const android = '../gen/android/app/src/main/res';
 const glyph = master.match(/<g id="form">.*<\/g>/)?.[0];
 const shapes = [...(glyph ?? '').matchAll(/ d="([^"]+)"/g)].map((match) => match[1]);
-if (shapes.length !== 2) throw new Error('Expected the stem and the bowl in launcher.svg');
+if (shapes.length !== 3) throw new Error('Expected the stem, the bowl and the leg in launcher.svg');
 // The same vector is used at every scale.
 async function draw(size, kind) {
   const square = kind === 'apple' || kind === 'mask';

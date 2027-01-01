@@ -1,15 +1,16 @@
 //! The plate alone reflects light. In each source mask black is the stem of the
-//! mark and green its bowl. Both map to their flat color, including at the
-//! brightest point of the sweep.
+//! mark, green its bowl and blue its leg. Each maps to its flat color, including
+//! at the brightest point of the sweep.
 use super::super::model::Material;
 use super::tracks;
 
 pub(super) struct Finish {
     pub(super) sky: [u8; 3],
     pub(super) base: [u8; 3],
-    /// The left column of the mark, then the right one.
+    /// The left column of the mark, then the top and the bottom of the right one.
     pub(super) stem: [u8; 3],
     pub(super) bowl: [u8; 3],
+    pub(super) leg: [u8; 3],
     pub(super) opacity: f32,
 }
 
@@ -46,10 +47,13 @@ impl Surface {
             };
             let plate = f32::from(pixel[0]) / 255.0;
             let bowl = f32::from(pixel[1].saturating_sub(pixel[0])) / 255.0;
-            let stem = 1.0 - plate - bowl;
+            let leg = f32::from(pixel[2].saturating_sub(pixel[0])) / 255.0;
+            let stem = 1.0 - plate - bowl - leg;
             for (c, channel) in pixel[..3].iter_mut().enumerate() {
                 let bg = mix(p.sky[c].into(), p.base[c].into(), y * y);
-                let ink = stem * f32::from(p.stem[c]) + bowl * f32::from(p.bowl[c]);
+                let ink = stem * f32::from(p.stem[c])
+                    + bowl * f32::from(p.bowl[c])
+                    + leg * f32::from(p.leg[c]);
                 *channel = (ink + plate * mix(bg, 255.0, shine)).round() as u8;
             }
             let transparency = (1.0 - p.opacity) * plate * (1.0 - shine);

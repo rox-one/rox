@@ -62,9 +62,10 @@ export function RoxMark(props: MarkProps) {
   const state = () => props.state ?? 'idle';
   let stem!: SVGPathElement;
   let bowl!: SVGPathElement;
+  let leg!: SVGPathElement;
   let line!: SVGPathElement;
   createEffect(() => {
-    const parts = { stem, bowl, line };
+    const parts = { stem, bowl, leg, line };
     const flow = state() === 'loading' ? loadingFlow() : undefined;
     const scrub = props.scrub;
     if (scrub && flow) {
@@ -75,8 +76,8 @@ export function RoxMark(props: MarkProps) {
     const stop = animateMark(parts, state(), flow);
     if (stop) onCleanup(stop);
   });
-  const fills = () =>
-    props.monochrome ? ['currentColor', 'currentColor'] : markPaint.tones;
+  const fill = (part: 0 | 1 | 2) =>
+    props.monochrome ? 'currentColor' : markPaint.tones[part];
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -111,8 +112,9 @@ export function RoxMark(props: MarkProps) {
       <Show when={!props.monochrome}>
         <MarkSurface id={id} small={!detailed()} />
       </Show>
-      <path ref={stem} data-rox-part="stem" fill={fills()[0]} stroke="none" />
-      <path ref={bowl} data-rox-part="bowl" fill={fills()[1]} stroke="none" />
+      <path ref={stem} data-rox-part="stem" fill={fill(0)} stroke="none" />
+      <path ref={bowl} data-rox-part="bowl" fill={fill(1)} stroke="none" />
+      <path ref={leg} data-rox-part="leg" fill={fill(2)} stroke="none" />
       <path ref={line} data-rox-part="line" stroke-width={pen} />
       <Show when={fraction() !== undefined}>
         <circle cx="50" cy="50" r="42" opacity=".2" stroke-width="6" />

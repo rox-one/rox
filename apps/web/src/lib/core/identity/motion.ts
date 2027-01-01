@@ -53,7 +53,7 @@ export function signFrame(sign: Sign, ms: number) {
 const tempoOf = (state: MarkState) =>
   state === 'idle' || state === 'intro' ? calm : busy;
 
-/** The stem and the bowl of the mark. */
+/** The stem, the bowl and the leg of the mark. */
 export const markFrame = (state: MarkState, ms: number) =>
   outlines(turnsAt(ms, tempoOf(state)));
 
