@@ -94,6 +94,8 @@ use {
 use {
     daily_briefs_core::service::DailyBriefsServiceImpl,
     daily_briefs_outbound::pg_daily_briefs_repo::PgDailyBriefsRepo,
+    person_profile_core::service::PersonProfileServiceImpl,
+    person_profile_outbound::pg_person_profile_repo::PgPersonProfileRepo,
 };
 use {
     gtm_invite_core::service::GtmInviteServiceImpl,
@@ -1162,6 +1164,10 @@ async fn run_server() -> anyhow::Result<()> {
             bots.clone(),
         ));
 
+    let person_profile_service = Arc::new(PersonProfileServiceImpl::new(PgPersonProfileRepo::new(
+        db.clone(),
+    )));
+
     let daily_briefs_service = Arc::new(DailyBriefsServiceImpl::new(PgDailyBriefsRepo::new(
         db.clone(),
     )));
@@ -1332,6 +1338,7 @@ async fn run_server() -> anyhow::Result<()> {
         referral_service: Arc::new(referral_service),
         user_language_service,
         daily_briefs_service,
+        person_profile_service,
         home_layouts_service,
         home_widgets_service,
         workspace_layouts_service,

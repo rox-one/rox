@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                prediction.id, prediction.fact_id, fact.topic, fact.sources, prediction.text,\n                prediction.made_at, prediction.due_at, prediction.outcome,\n                prediction.outcome_text, prediction.checked_at, prediction.explanation\n            FROM person_profile_prediction prediction\n            JOIN person_profile_fact fact ON fact.id = prediction.fact_id\n            WHERE prediction.user_id = $1 AND prediction.made_at >= $2\n            ORDER BY prediction.made_at DESC\n            LIMIT $3\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "fact_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "topic",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "sources",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 4,
+        "name": "text",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "made_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "due_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "outcome",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 8,
+        "name": "outcome_text",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "checked_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 10,
+        "name": "explanation",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "5f2861d82fc991f06dcf07c7a2b0ee1ad6b418af0d9ae2934d33c89fc055b638"
+}

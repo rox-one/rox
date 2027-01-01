@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM person_profile_fact\n            WHERE id = $1 AND user_id = $2 AND status = 'forgotten'\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5311515562d997e2508f775fa85139a5d68a0a76ede351ff6d84ac41979eb779"
+}

@@ -55,6 +55,13 @@ import type {
   InitGithubLinkResponse,
   InitGmailLinkResponse,
   InitOutlookLinkResponse,
+  LivingProfileExplanation,
+  LivingProfileFactDetail,
+  LivingProfileFacts,
+  LivingProfileStart,
+  LivingProfileState,
+  LivingProfileTellFactRequest,
+  LivingProfileTopic,
   MergeGithubPullRequestRequest,
   MergeGithubPullRequestResponse,
   OwnRecentConsumption,
@@ -705,6 +712,78 @@ export const authServiceClient = {
     return fetchWithAuth<DailyBriefShownResponse>(
       `${authHost}/user/daily-brief/shown`,
       { method: 'POST', body: JSON.stringify(request) }
+    );
+  },
+  /** What the app has learned about the caller, or that it learns nothing. */
+  async getLivingProfile() {
+    return fetchWithAuth<LivingProfileState>(
+      `${authHost}/user/living-profile`,
+      { method: 'GET' }
+    );
+  },
+  /** Starts the profile, or changes what it may learn from. */
+  async saveLivingProfile(start: LivingProfileStart) {
+    return fetchWithAuth<LivingProfileState>(
+      `${authHost}/user/living-profile`,
+      { method: 'PUT', body: JSON.stringify(start) }
+    );
+  },
+  async deleteLivingProfile() {
+    return fetchWithAuth<EmptyResponse>(`${authHost}/user/living-profile`, {
+      method: 'DELETE',
+    });
+  },
+  async getLivingProfileFacts() {
+    return fetchWithAuth<LivingProfileFacts>(
+      `${authHost}/user/living-profile/facts`,
+      { method: 'GET' }
+    );
+  },
+  async getLivingProfileFact(factId: string) {
+    return fetchWithAuth<LivingProfileFactDetail>(
+      `${authHost}/user/living-profile/facts/${encodeURIComponent(factId)}`,
+      { method: 'GET' }
+    );
+  },
+  async tellLivingProfile(fact: LivingProfileTellFactRequest) {
+    return fetchWithAuth<EmptyResponse>(
+      `${authHost}/user/living-profile/facts`,
+      { method: 'POST', body: JSON.stringify(fact) }
+    );
+  },
+  /** Agrees with a fact; with a text, rewrites it. */
+  async confirmLivingProfileFact(factId: string, text?: string) {
+    return fetchWithAuth<LivingProfileFactDetail>(
+      `${authHost}/user/living-profile/facts/${encodeURIComponent(factId)}`,
+      { method: 'PUT', body: JSON.stringify({ text }) }
+    );
+  },
+  async forgetLivingProfileFact(factId: string) {
+    return fetchWithAuth<EmptyResponse>(
+      `${authHost}/user/living-profile/facts/${encodeURIComponent(factId)}`,
+      { method: 'DELETE' }
+    );
+  },
+  /** Deletes the kept text of a forgotten fact, so it may be learned again. */
+  async eraseForgottenLivingProfileFact(factId: string) {
+    return fetchWithAuth<EmptyResponse>(
+      `${authHost}/user/living-profile/forgotten/${encodeURIComponent(factId)}`,
+      { method: 'DELETE' }
+    );
+  },
+  async setLivingProfileTopic(topic: LivingProfileTopic, closed: boolean) {
+    return fetchWithAuth<EmptyResponse>(
+      `${authHost}/user/living-profile/topics/${topic}`,
+      { method: 'PUT', body: JSON.stringify({ closed }) }
+    );
+  },
+  async explainLivingProfilePrediction(
+    predictionId: string,
+    explanation: LivingProfileExplanation
+  ) {
+    return fetchWithAuth<EmptyResponse>(
+      `${authHost}/user/living-profile/predictions/${encodeURIComponent(predictionId)}`,
+      { method: 'PUT', body: JSON.stringify({ explanation }) }
     );
   },
   /** The default for the caller's team, which they must administer. */

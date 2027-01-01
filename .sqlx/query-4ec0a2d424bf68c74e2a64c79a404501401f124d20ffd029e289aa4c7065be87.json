@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE person_profile_fact\n            SET status = 'confirmed',\n                confidence = 100,\n                text = COALESCE($3, text),\n                sources = CASE\n                    WHEN $3::TEXT IS NOT NULL THEN ARRAY['person']\n                    ELSE array_remove(sources, 'person') || ARRAY['person']\n                END,\n                supported_at = now()\n            WHERE id = $1 AND user_id = $2 AND status <> 'forgotten'\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4ec0a2d424bf68c74e2a64c79a404501401f124d20ffd029e289aa4c7065be87"
+}

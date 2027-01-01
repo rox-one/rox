@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM person_profile_prediction WHERE user_id = $1 AND made_at < $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bb9a41cfdaf0f8eb9dcc7cfd230abe1a49fd7afef58db0d404674786cf797840"
+}

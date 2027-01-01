@@ -39,6 +39,9 @@ members = [
   "crates/accounts/onboarding/core",
   "crates/accounts/onboarding/inbound",
   "crates/accounts/onboarding/outbound",
+  "crates/accounts/person_profile/core",
+  "crates/accounts/person_profile/inbound",
+  "crates/accounts/person_profile/outbound",
   "crates/accounts/system_status/core",
   "crates/accounts/system_status/inbound",
   "crates/accounts/system_status/outbound",
@@ -1604,6 +1607,9 @@ passwords_core = { path = "crates/passwords/passwords/core", default-features = 
 passwords_inbound = { path = "crates/passwords/passwords/inbound", default-features = false }
 passwords_outbound = { path = "crates/passwords/passwords/outbound", default-features = false }
 permissions_types = { path = "crates/types/models/permissions_types" }
+person_profile_core = { path = "crates/accounts/person_profile/core", default-features = false }
+person_profile_inbound = { path = "crates/accounts/person_profile/inbound", default-features = false }
+person_profile_outbound = { path = "crates/accounts/person_profile/outbound", default-features = false }
 pg_conflict_retry = { path = "crates/platform/db/pg_conflict_retry" }
 phone_number = { path = "crates/types/primitives/phone_number" }
 pinned_tls = { path = "crates/platform/http/pinned_tls" }

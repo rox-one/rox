@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO person_profile_source (user_id, source)\n            SELECT $1, source FROM unnest($2::TEXT[]) source\n            ON CONFLICT (user_id, source) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "07c38e4224e54466cacb4631afddd3b162d1f1662cfa5b47008ed4f47ae50309"
+}

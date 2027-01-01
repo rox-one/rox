@@ -456,6 +456,12 @@ fn api_router(state: ApiContext) -> Router {
                         state.authorization_state.clone(),
                     ),
                 ))
+                .merge(person_profile_inbound::axum_router::person_profile_router(
+                    person_profile_inbound::axum_router::PersonProfileRouterState::new(
+                        state.person_profile_service.clone(),
+                        state.authorization_state.clone(),
+                    ),
+                ))
                 .merge(home_layouts_inbound::axum_router::personal_home_layout_router(
                     home_layouts_state.clone(),
                 ))

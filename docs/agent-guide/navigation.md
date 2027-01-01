@@ -316,6 +316,7 @@ successfully rather than hashing the empty JavaScript placeholder.
 | `/app/agents/dm/<channel uuid>` | An agent teammate's DM beside the Agents sidebar (desktop); in a narrow pane redirects to the channel |
 | `/app/agents/chat/<uuid>` | Legacy AI chat opened in the Agents workspace (`/app/agent-chats/<uuid>` remains a compatibility alias) |
 | `/app/calls` | Calls list |
+| `/app/twin` | The living profile, private to the person: `/app/twin/sign`, `/app/twin/sources`, `/app/twin/sources/<source>`, `/app/twin/area/<area>` and `/app/twin/fact/<uuid>` ([living-profile.md](living-profile.md)) |
 | `/app/companies` | Customers (CRM; needs a team). The selected list is `sN.crm.tab` |
 | `/app/companies/<company-or-contact>/<uuid>` | Customers with a company or contact opened inline, keeping its list's `sN.crm.tab`; a record tab other than Overview adds `/<team-emails-files-tasks-projects-or-calls>`. On desktop, `/app/company/<uuid>` and `/app/contact/<uuid>` redirect here, a `comment_id` moving to `sN.crm-record.commentId`; touch devices keep those standalone pages. A person's email or a company's `@domain` in place of the uuid, here or on those pages, is looked up and replaced by the record's id; with no match a toast says why and the link opens nothing (a page loaded from it shows the record's load error) |
 | `/app/companies/pipeline/<uuid>` | Customers on a pipeline; `/<company-or-contact>/<uuid>` after it opens a record from the pipeline. `/app/pipeline/<uuid>` redirects here |

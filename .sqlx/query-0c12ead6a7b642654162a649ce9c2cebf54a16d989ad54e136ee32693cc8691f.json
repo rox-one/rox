@@ -1,0 +1,45 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH own AS MATERIALIZED (\n            SELECT entity_id, action, occurred_at\n            FROM activity_events\n            WHERE actor_id = $1\n                AND actor_id LIKE 'macro|%'\n                AND agent_correlation_id IS NULL\n                AND action <> ALL (ARRAY['opened', 'appearance_changed'])\n                AND occurred_at >= $2\n                AND occurred_at < $3\n                AND entity_type = 'document'\n            ORDER BY occurred_at DESC\n            LIMIT $5\n        ),\n        touched AS (\n            SELECT\n                entity_id,\n                count(*) AS actions,\n                string_agg(DISTINCT action, ', ') AS what,\n                max(occurred_at) AS last_at\n            FROM own\n            GROUP BY entity_id\n        )\n        SELECT\n            document.name AS \"name!\",\n            touched.actions AS \"actions!\",\n            touched.what AS \"what!\",\n            touched.last_at AS \"last_at!\"\n        FROM touched\n        JOIN \"Document\" document ON document.id = touched.entity_id\n        LEFT JOIN document_sub_type kind ON kind.document_id = touched.entity_id\n        WHERE document.\"deletedAt\" IS NULL\n            AND COALESCE(kind.sub_type = 'task', FALSE) = $4\n        ORDER BY touched.last_at DESC\n        LIMIT $6\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "actions!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "what!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "last_at!",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Bool",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "0c12ead6a7b642654162a649ce9c2cebf54a16d989ad54e136ee32693cc8691f"
+}

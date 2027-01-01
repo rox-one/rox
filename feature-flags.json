@@ -13,7 +13,7 @@
   "disable-auto-update-ui": {"description": "Hides the over-the-air update UI.", "local": false},
   "disable-browser-turso-cache": {"description": "Independent emergency stop. Any true env/PostHog source wins, so a local override could not turn it off: it takes none.", "local": false},
   "disable-crm-contact-search": {"description": "Emergency stop for CRM contact results in @ mentions and Command K/mobile name searches; companies and Macro users stay searchable.", "local": false},
-  "disable-memory-refresh": {"description": "Kill switch: while on, scheduled memory generation claims nobody.", "local": false},
+  "disable-memory-refresh": {"description": "Kill switch: while on, scheduled memory generation and the daily read of living profiles claim nobody.", "local": false},
   "disable-old-home": {"description": "Hides the old Home view and its sidebar item so only New Home shows (with enable-new-home).", "local": false},
   "disable-soup-sync-stream": {"description": "The PostHog flag that turns the streamed sync off.", "local": false},
   "enable-activity-feed": {"description": "The Activity view: the user's own activity feed from the GraphQL activity log, replacing the retired soup/notification-derived timeline.", "local": true, "dev": true},

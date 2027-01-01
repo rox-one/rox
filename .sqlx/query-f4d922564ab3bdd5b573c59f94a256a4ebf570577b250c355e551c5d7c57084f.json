@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO person_profile_prediction (id, user_id, fact_id, text, made_at, due_at)\n        SELECT expected.id, $1, fact.id, expected.text, $6, expected.due_at\n        FROM unnest($2::UUID[], $3::UUID[], $4::TEXT[], $5::TIMESTAMPTZ[])\n            AS expected (id, fact_id, text, due_at)\n        JOIN person_profile_fact fact ON fact.id = expected.fact_id\n        WHERE fact.user_id = $1 AND fact.status <> 'forgotten'\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray",
+        "UuidArray",
+        "TextArray",
+        "TimestamptzArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f4d922564ab3bdd5b573c59f94a256a4ebf570577b250c355e551c5d7c57084f"
+}

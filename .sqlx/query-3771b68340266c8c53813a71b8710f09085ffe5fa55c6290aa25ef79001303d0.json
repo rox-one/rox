@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM person_profile_prediction WHERE fact_id = $1 AND outcome = 'open'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3771b68340266c8c53813a71b8710f09085ffe5fa55c6290aa25ef79001303d0"
+}

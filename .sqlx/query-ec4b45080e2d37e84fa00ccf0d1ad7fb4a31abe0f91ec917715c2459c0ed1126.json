@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM person_profile_history\n        WHERE id IN (\n            SELECT id FROM person_profile_history\n            WHERE fact_id = $1\n            ORDER BY changed_at DESC, id DESC\n            OFFSET $2\n        )\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ec4b45080e2d37e84fa00ccf0d1ad7fb4a31abe0f91ec917715c2459c0ed1126"
+}

@@ -30,6 +30,7 @@ export type MobileDockNavId =
   | 'extensions'
   | 'skills'
   | 'examples'
+  | 'living-profile'
   | 'settings';
 
 function mobileNavContent(id: Exclude<MobileDockNavId, 'settings'>) {

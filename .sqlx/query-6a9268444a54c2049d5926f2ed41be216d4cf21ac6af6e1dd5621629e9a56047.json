@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE person_profile_fact fact\n        SET text = CASE\n                WHEN fact.status = 'guess' THEN COALESCE(learned.text, fact.text)\n                ELSE fact.text\n            END,\n            confidence = CASE\n                WHEN fact.status = 'guess' THEN learned.confidence\n                ELSE fact.confidence\n            END,\n            supported_at = GREATEST(fact.supported_at, learned.supported_at)\n        FROM unnest($2::UUID[], $3::TEXT[], $4::SMALLINT[], $5::TIMESTAMPTZ[])\n            AS learned (id, text, confidence, supported_at)\n        WHERE fact.id = learned.id\n            AND fact.user_id = $1\n            AND fact.supported_at <= $6\n            AND (\n                fact.status = 'guess'\n                OR (fact.status = 'confirmed' AND learned.supported_at IS NOT NULL)\n            )\n        RETURNING fact.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray",
+        "TextArray",
+        "Int2Array",
+        "TimestamptzArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6a9268444a54c2049d5926f2ed41be216d4cf21ac6af6e1dd5621629e9a56047"
+}

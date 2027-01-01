@@ -23,6 +23,7 @@ import {
 } from './calendar-stub';
 import { answerDatabases, type StubOrder } from './database-stub';
 import { GITHUB_USER, pullRequest, type StubPullRequest } from './github-stub';
+import { answerProfile, type StubProfile } from './profile-stub';
 import { type StubTask, task } from './task-stub';
 
 const VIEWER = 'macro|viewer@example.com';
@@ -246,6 +247,8 @@ export type StubState = {
   /** Merge requests of the connected GitLab account; none is without. */
   gitlab?: GitlabMergeRequest[] | 'refused';
   team?: TeamMemberPresence[];
+  /** What Rox understood about the person; no answer without it. */
+  profile?: StubProfile;
   /** Rows of the person's database; they have no database without. */
   orders?: StubOrder[];
   /** Names the server knows, by account id. */
@@ -372,6 +375,7 @@ export async function stubServer(
       await route.fulfill({ status: 204 });
       return;
     }
+    if (state.profile && (await answerProfile(route, state.profile))) return;
     const { account } = state;
     if (account && pathname === '/auth/user/legacy_user_permissions') {
       await route.fulfill({

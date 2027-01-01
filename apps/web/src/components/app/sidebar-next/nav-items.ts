@@ -19,6 +19,7 @@ import PlugFillIcon from '@icon/system/fill/plug-fill.svg';
 import AgentFillIcon from '@icon/system/fill/sparkle-fill.svg';
 import BellIcon from '@icon/system/regular/bell.svg';
 import BlueprintIcon from '@icon/system/regular/blueprint.svg';
+import BrainIcon from '@icon/system/regular/brain.svg';
 import BuildingsIcon from '@icon/system/regular/buildings.svg';
 import CalendarBlankIcon from '@icon/system/regular/calendar-blank.svg';
 import CalendarCheckIcon from '@icon/system/regular/calendar-check.svg';
@@ -316,6 +317,17 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     iconActive: ShapesFillIcon,
     hotkey: 'z',
     hotkeyToken: TOKENS.sidebar.goTo.examples,
+  },
+  {
+    id: 'living-profile',
+    get label() {
+      return t('livingProfile.title');
+    },
+    href: '/twin',
+    icon: BrainIcon,
+    iconActive: BrainIcon,
+    hotkey: '4',
+    hotkeyToken: TOKENS.sidebar.goTo.livingProfile,
   },
 ] satisfies SidebarNextNavItem[];
 

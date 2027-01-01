@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                ARRAY(SELECT source FROM person_profile_source WHERE user_id = $1) AS \"sources!\",\n                (SELECT count(*) FROM person_profile_fact WHERE user_id = $1) AS \"facts!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sources!",
+        "type_info": "TextArray"
+      },
+      {
+        "ordinal": 1,
+        "name": "facts!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "6cdbfe7634d14954cc1d74bdd35f1944a76a82b017e92e3ca8446481835f28c7"
+}

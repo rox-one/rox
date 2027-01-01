@@ -65,6 +65,7 @@ import {
   homeBaseBlockType,
   homePreviewRouteParams,
 } from '@app/features/home/home-route-schema';
+import { PROFILE_PATH } from '@app/features/living-profile/core/route';
 import { parseProjectRoute } from '@app/features/projects/core/route';
 import { reviewsTabSearch } from '@app/features/reviews-view/reviews-tab-search';
 import {
@@ -791,6 +792,17 @@ export const examplesRoute = defineRoute({
   params: z.object({ exampleId: z.string().min(1).optional() }),
   search: [examplesSearch.namespace],
   claim: () => ({ namespace: 'component', id: 'examples' }),
+});
+
+// Closed to agents: what the app learned about the person is theirs alone.
+export const livingProfileRoute = defineRoute({
+  id: 'view-living-profile',
+  path: `${PROFILE_PATH.slice(1)}/:section?/:item?`,
+  params: z.object({
+    section: z.string().min(1).optional(),
+    item: z.string().min(1).optional(),
+  }),
+  claim: () => ({ namespace: 'component', id: 'living-profile' }),
 });
 
 // Closed to agents in v0.1 (lead decision 15): no `info: OPEN_TO_AGENTS`, so an

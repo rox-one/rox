@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO person_profile_closed_topic (user_id, topic)\n            SELECT user_id, $2 FROM person_profile WHERE user_id = $1\n            ON CONFLICT (user_id, topic) DO UPDATE SET topic = EXCLUDED.topic\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bb4e26657150cbe7f8860de03dbce2716e7dad8c0c0894916ff0710256799e41"
+}

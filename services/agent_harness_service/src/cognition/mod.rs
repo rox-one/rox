@@ -6,6 +6,7 @@ mod core;
 mod in_process;
 mod memory_schedule;
 mod model;
+mod profile_schedule;
 mod server;
 mod service;
 mod teammate_owners;
