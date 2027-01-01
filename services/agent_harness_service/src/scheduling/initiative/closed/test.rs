@@ -9,6 +9,13 @@ use super::*;
 async fn no_bot_looks_whoever_turned_it_on(pool: PgPool) {
     let bot = bot();
     keep_bot(&pool).await;
+    sqlx::query(
+        "INSERT INTO agent_configs (bot_id, instructions, harness, default_model, channel_scope, is_coding) VALUES ($1, '', 'in-memory', 'test', 'all', false)",
+    )
+    .bind(bot.bot_id.as_uuid())
+    .execute(&pool)
+    .await
+    .unwrap();
     let open: Arc<dyn InitiativeStore> = Arc::new(PgInitiatives::new(pool));
     let (owner, id, now) = (&bot.owner, bot.bot_id, Utc::now());
     let plan = InitiativePlan {
