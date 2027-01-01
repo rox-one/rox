@@ -1,5 +1,13 @@
 import { setInterfaceLanguage } from '@app/lib/i18n';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { DatabaseViewColumn } from './database-view';
 import {
   timelineBarColor,

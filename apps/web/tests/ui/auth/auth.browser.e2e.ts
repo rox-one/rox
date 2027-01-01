@@ -187,8 +187,7 @@ test('returning from Apple sign-up settles into onboarding without flashing', as
     let sawStep = false;
     const check = () => {
       const text = document.body?.textContent ?? '';
-      if (text.includes('Добро пожаловать в Rox'))
-        w.__frames.signedOut = true;
+      if (text.includes('Добро пожаловать в Rox')) w.__frames.signedOut = true;
       const placeholder = !!document.querySelector(
         '[aria-label="Загружаем настройку"]'
       );
