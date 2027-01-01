@@ -344,6 +344,21 @@ pub struct SubagentInput {
 }
 
 impl Harness {
+    /// The stored name of the program a person runs on their own machine.
+    /// `None` while it is not known: a bridge says nothing about what it wraps.
+    #[must_use]
+    pub const fn program(self) -> Option<&'static str> {
+        match self {
+            Self::ClaudeCode => Some("claude-code"),
+            Self::Codex => Some("codex"),
+            Self::OpenCode => Some("opencode"),
+            Self::Cursor => Some("cursor"),
+            Self::Hermes => Some("hermes"),
+            Self::OpenClaw => Some("openclaw"),
+            Self::Macro | Self::Macrod | Self::Unknown => None,
+        }
+    }
+
     /// Recognize a harness from the `agentInfo.name` it announced in its
     /// `initialize` response: the first known harness that claims the name.
     #[must_use]

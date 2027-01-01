@@ -68,7 +68,8 @@ use super::model::{
     AuthorKind, ClaimOutcome, CreateAgentSessionParams, FoldedSessionLog, LogAppended,
     MAX_PREVIEW_SESSION_IDS, Message, MessageId, ReplicaId, SandboxSize, SessionClaim, SessionLog,
     SessionManagement, SessionPreviewCandidate, SessionRelease, StoredAgentSessionLog,
-    StoredQueuedAction, ThreadSession, cursor_run_checkpoint, session_owner_user, validate_agent_session_name,
+    StoredQueuedAction, ThreadSession, cursor_run_checkpoint, session_owner_user,
+    validate_agent_session_name,
 };
 use super::model::{SessionBot, SessionSource, SessionVisibility, TurnPrompter};
 use super::ports::{
@@ -2102,6 +2103,8 @@ pub struct LiveSessionLogWriter<R, Rt> {
     /// The model last projected onto the session row, so a thousand streamed
     /// frames under one model cost one `UPDATE`, not a thousand.
     projected_model: Option<String>,
+    /// The agent program last stored by this writer.
+    projected_program: Option<&'static str>,
     /// Whether the session row last stored by this writer is pinned.
     projected_pinned: Option<bool>,
     /// Last turn state stored atomically with its frame. Stream publication
@@ -2168,6 +2171,7 @@ impl<R, Rt> LiveSessionLogWriter<R, Rt> {
             pending: Vec::new(),
             flush_due: None,
             projected_model: None,
+            projected_program: None,
             projected_pinned: None,
             projected_turn: None,
             folded_through: None,
@@ -2189,6 +2193,7 @@ impl<R, Rt> LiveSessionLogWriter<R, Rt> {
             pending: Vec::new(),
             flush_due: None,
             projected_model: None,
+            projected_program: None,
             projected_pinned: None,
             projected_turn: None,
             folded_through: None,
@@ -2425,6 +2430,8 @@ where
             }
         }
 
+        self.project_program(session, &log.content).await;
+
         Ok(Appended {
             log_id,
             signals: pushed.signals,
@@ -2600,6 +2607,10 @@ where
 
     async fn set_model(&self, id: AgentSessionId, model: &str) -> Result<()> {
         self.repo.set_model(id, model).await
+    }
+
+    async fn set_agent_program(&self, id: AgentSessionId, program: &'static str) -> Result<()> {
+        self.repo.set_agent_program(id, program).await
     }
 
     async fn set_processing_pinned(&self, id: AgentSessionId, pinned: bool) -> Result<()> {
@@ -2822,6 +2833,29 @@ where
             .as_ref()
             .and_then(|fold| crate::processing::pinned(&fold.inner().metadata().config_options))
             .filter(|pinned| self.projected_pinned != Some(*pinned))
+    }
+
+    /// Store which program the agent runs, once the runtime says so. Only its
+    /// own frames count: before the first one, the fold still names the program
+    /// of an earlier connection. Best-effort, like the model.
+    async fn project_program(&mut self, session: AgentSessionId, content: &Message) {
+        if !matches!(content, Message::ToServer(ToServerMessage::Acp(_))) {
+            return;
+        }
+        let program = self
+            .fold
+            .as_ref()
+            .and_then(|fold| fold.inner().metadata().harness.program());
+        let Some(program) = program.filter(|program| self.projected_program != Some(program))
+        else {
+            return;
+        };
+        match self.repo.set_agent_program(session, program).await {
+            Ok(()) => self.projected_program = Some(program),
+            Err(error) => {
+                tracing::error!(error = ?error, %session, "failed to project the agent's program");
+            }
+        }
     }
 
     async fn project_pin(&mut self, session: AgentSessionId, pinned: bool) -> Result<()> {

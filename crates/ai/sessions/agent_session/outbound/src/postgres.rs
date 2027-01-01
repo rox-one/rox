@@ -1154,6 +1154,26 @@ impl<B: BotFacts + 'static> AgentSessionRepo for PgAgentSessionRepo<B> {
         Ok(())
     }
 
+    async fn set_agent_program(&self, id: AgentSessionId, program: &'static str) -> Result<()> {
+        sqlx::query!(
+            r#"
+            UPDATE agent_configs config
+            SET program = $2
+            FROM agent_session session
+            WHERE session.id = $1
+              AND config.bot_id = session.bot_id
+              AND config.harness_id IS NOT NULL
+              AND config.program IS DISTINCT FROM $2
+            "#,
+            id.as_uuid(),
+            program,
+        )
+        .execute(&self.pool)
+        .await
+        .context("failed to persist the agent's program")?;
+        Ok(())
+    }
+
     async fn set_processing_pinned(&self, id: AgentSessionId, pinned: bool) -> Result<()> {
         sqlx::query!(
             r#"

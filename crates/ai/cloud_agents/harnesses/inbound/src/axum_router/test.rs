@@ -23,6 +23,7 @@ fn harness(connected: bool) -> Harness {
         computer_id: None,
         team_agent_user_id: None,
         claude_mode: ClaudeMode::RoxCredits,
+        agent_programs: Default::default(),
     }
 }
 

@@ -1,5 +1,7 @@
 //! Harness domain models.
 
+use std::collections::BTreeMap;
+
 use bot_id::BotId;
 use chrono::{DateTime, Utc};
 use computer_id::ComputerId;
@@ -114,6 +116,12 @@ pub struct Harness {
     /// it has an active Claude login. Only meaningful for Macro computers.
     #[serde(default)]
     pub claude_mode: ClaudeMode,
+    /// The program each agent on this machine last ran, by the agent's bot id:
+    /// `claude-code`, `codex`, `opencode`, `cursor`, `hermes` or `openclaw`, and
+    /// more later. An agent that has not run yet is absent. Set only on the
+    /// listing of machines the caller may run on.
+    #[serde(default)]
+    pub agent_programs: BTreeMap<Uuid, String>,
 }
 
 /// How Claude Code on a Macro computer is paid for: its own Claude account

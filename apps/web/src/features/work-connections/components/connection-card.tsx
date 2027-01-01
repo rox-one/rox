@@ -39,7 +39,7 @@ function connectionDetail(connection: WorkConnection): string | undefined {
       ? connection.account
       : `@${connection.account}`;
   }
-  return connection.id === 'other-agents' && connection.units
+  return connection.id !== 'github' && connection.units
     ? t('workConnections.computers', { count: connection.units })
     : undefined;
 }

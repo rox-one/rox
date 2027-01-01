@@ -13,6 +13,7 @@ import type {
   GitlabIssue,
   GitlabMergeRequest,
 } from '@service-auth/generated/schemas';
+import { match } from 'ts-pattern';
 import type {
   WorkConnectionId,
   WorkIssue,
@@ -31,19 +32,28 @@ function isoTime(value: DateValue | null | undefined): string | undefined {
 }
 
 /**
- * The connection an agent runs on. A paired machine does not say which agent
- * program it runs, so its sessions are never guessed to be Claude Code's.
+ * The connection an agent runs on. `program` is what its sessions on a paired
+ * machine named; without it the agent is never guessed to be Claude Code.
  */
 export function connectionOfHarness(
-  harness: string | null | undefined
+  harness: string | null | undefined,
+  program?: string
 ): WorkConnectionId | undefined {
   if (!harness) return undefined;
-  if (isPairedRuntime(harness)) return 'other-agents';
+  if (isPairedRuntime(harness)) {
+    return match(program)
+      .with('claude-code', 'codex', 'cursor', (known) => known)
+      .otherwise(() => 'other-agents');
+  }
   if (harness === 'cursor') return 'cursor';
   return harness.startsWith('codex') ? 'codex' : undefined;
 }
 
-export function toWorkSession(entity: AgentSessionEntity): WorkSession {
+export function toWorkSession(
+  entity: AgentSessionEntity,
+  /** What the session's agent runs on its machine, when it is known. */
+  program?: string
+): WorkSession {
   return {
     kind: 'session',
     id: entity.id,
@@ -53,7 +63,7 @@ export function toWorkSession(entity: AgentSessionEntity): WorkSession {
     ownerId: entity.ownerId,
     agentId: entity.botId,
     agentName: entity.bot?.name,
-    connectionId: connectionOfHarness(entity.harness),
+    connectionId: connectionOfHarness(entity.harness, program),
     repository: entity.repoUrl ? repositoryLabel(entity.repoUrl) : undefined,
     branch: entity.workingBranch ?? entity.repoBranch ?? undefined,
     startedAt: isoTime(entity.createdAt),
