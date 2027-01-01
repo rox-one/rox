@@ -8,9 +8,17 @@ import type {
   HomeWidgetSettings,
   HomeWidgetSettingsPatch,
 } from '../../../src/lib/service-clients/service-auth/generated/schemas';
+import type { TeamMemberPresence } from '../../../src/lib/service-clients/service-connection/generated/schemas';
 import type { DraftReplyResponse } from '../../../src/lib/service-clients/service-email/generated/schemas';
 import type { SoupItemFieldsFragment } from '../../../src/lib/service-clients/service-storage/graphql/generated/graphql';
 import { routeFlagPig } from '../../flagpig-fake';
+import {
+  CALENDARS,
+  call,
+  occurrence,
+  type StubCall,
+  type StubMeeting,
+} from './calendar-stub';
 
 const VIEWER = 'macro|viewer@example.com';
 const LINK_ID = '01a2f000-0000-7000-8000-000000000001';
@@ -176,31 +184,8 @@ export const message = (
   postedAt: null,
 });
 
-export type StubState = {
-  inboxes: 'connected' | 'expired' | 'none' | 'refused' | 'broken';
-  letters: StubLetter[];
-  sessions: StubSession[];
-  settings: Required<{
-    [K in keyof HomeWidgetSettings]: Required<
-      NonNullable<HomeWidgetSettings[K]>
-    >;
-  }>;
-  draft: DraftReplyResponse | 'fail';
-};
-
-export type StubServer = {
-  state: StubState;
-  drafts: string[];
-  prompts: { sessionId: string; request: ControlRequest }[];
-  patches: HomeWidgetSettingsPatch[];
-  reports: HomeSurfaceReport[];
-  /** Requests that would send a letter. */
-  sent: string[];
-  errors: string[];
-};
-
-/** The widgets these tests are not about. */
-const HIDDEN: HomeWidgetId[] = [
+/** Every widget, so that one a test does not name stays hidden. */
+const HOME_WIDGETS: HomeWidgetId[] = [
   'mac-status',
   'ask-rox',
   'recent-sessions',
@@ -215,15 +200,53 @@ const HIDDEN: HomeWidgetId[] = [
   'crm-pipeline',
   'today-calendar',
   'feed',
+  'mail-assistant',
+  'session-review',
+  'team-online',
 ];
 
-const LAYOUT: HomeLayout = {
-  widgets: [
-    { id: 'mail-assistant', enabled: true, span: '1/2' },
-    { id: 'session-review', enabled: true, span: '1/2' },
-    ...HIDDEN.map((id) => ({ id, enabled: false, span: '1/2' as const })),
-  ],
+export type StubState = {
+  inboxes: 'connected' | 'expired' | 'none' | 'refused' | 'broken';
+  letters: StubLetter[];
+  sessions: StubSession[];
+  settings: Required<{
+    [K in keyof HomeWidgetSettings]: Required<
+      NonNullable<HomeWidgetSettings[K]>
+    >;
+  }>;
+  draft: DraftReplyResponse | 'fail';
+  /** The widgets on Home; the mail and sessions ones unless it says others. */
+  shown?: HomeWidgetId[];
+  meetings?: StubMeeting[];
+  calls?: StubCall[];
+  team?: TeamMemberPresence[];
+  /** Names the server knows, by account id. */
+  names?: Record<string, [first: string, last: string]>;
+  /** Holds the names back until it resolves, as a slow server does. */
+  namesAfter?: Promise<void>;
 };
+
+export type StubServer = {
+  state: StubState;
+  drafts: string[];
+  prompts: { sessionId: string; request: ControlRequest }[];
+  patches: HomeWidgetSettingsPatch[];
+  reports: HomeSurfaceReport[];
+  /** Requests that would send a letter. */
+  sent: string[];
+  errors: string[];
+};
+
+const layout = (shown: HomeWidgetId[]): HomeLayout => ({
+  widgets: [
+    ...shown.map((id) => ({ id, enabled: true, span: '1/2' as const })),
+    ...HOME_WIDGETS.filter((id) => !shown.includes(id)).map((id) => ({
+      id,
+      enabled: false,
+      span: '1/2' as const,
+    })),
+  ],
+});
 
 const SENDS_MAIL = /\/(send|schedule)\b|SendEmail|ScheduleEmail/;
 
@@ -264,7 +287,10 @@ export async function stubServer(
       server.sent.push(pathname);
 
     if (pathname.endsWith('/home-layout')) {
-      await route.fulfill({ json: { canEditTeam: false, personal: LAYOUT } });
+      const shown = state.shown ?? ['mail-assistant', 'session-review'];
+      await route.fulfill({
+        json: { canEditTeam: false, personal: layout(shown) },
+      });
       return;
     }
     if (pathname === '/auth/user/home-widgets') {
@@ -285,6 +311,26 @@ export async function stubServer(
     if (pathname === '/auth/user/home-widgets/report') {
       server.reports.push(request.postDataJSON());
       await route.fulfill({ status: 204 });
+      return;
+    }
+    if (state.team && pathname === '/auth/team') {
+      await route.fulfill({
+        json: { team: { id: 'team', name: 'Team' }, members: [] },
+      });
+      return;
+    }
+    if (state.team && pathname === '/connection-gateway/team/presence') {
+      await route.fulfill({
+        json: { checkedAt: new Date().toISOString(), members: state.team },
+      });
+      return;
+    }
+    if (pathname === '/auth/user/get_names_with_email') {
+      await state.namesAfter;
+      const names = Object.entries(state.names ?? {}).map(
+        ([id, [first_name, last_name]]) => ({ id, first_name, last_name })
+      );
+      await route.fulfill({ json: { names } });
       return;
     }
     if (pathname === '/email/email/links') {
@@ -353,11 +399,42 @@ export async function stubServer(
         });
         return;
       }
+      if (body.operationName === 'Calendars') {
+        await route.fulfill({
+          json: { data: { user: { id: VIEWER, calendars: CALENDARS } } },
+        });
+        return;
+      }
+      if (body.operationName === 'CalendarOccurrences') {
+        const nodes = (state.meetings ?? []).map((stub) =>
+          occurrence(VIEWER, stub)
+        );
+        await route.fulfill({
+          json: {
+            data: {
+              user: {
+                id: VIEWER,
+                calendarOccurrences: {
+                  hasNextPage: false,
+                  endCursor: null,
+                  syncStatus: 'READY',
+                  nodes,
+                  watermark: [],
+                },
+              },
+            },
+          },
+        });
+        return;
+      }
       if (body.operationName === 'SoupPreviewPage') {
         const items =
           body.variables.input?.initial?.emailView === 'INBOX'
             ? state.letters.map(letter)
-            : state.sessions.map(session);
+            : [
+                ...state.sessions.map(session),
+                ...(state.calls ?? []).map((stub) => call(VIEWER, stub)),
+              ];
         await route.fulfill({
           json: {
             data: {

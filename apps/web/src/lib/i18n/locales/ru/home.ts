@@ -152,9 +152,8 @@ export default {
   badgeCompany: 'Компания',
   badgeContact: 'Контакт',
   meetingsTitle: 'Встречи и звонки',
-  meetingsHint:
-    'Встречи и звонки, которые менялись последними. Расписание на сегодня находится в календаре.',
-  meetingsEmpty: 'Встреч и звонков пока нет.',
+  meetingsHint: 'Ваши встречи на ближайшую неделю по времени начала, ниже последние звонки и как давно они были.',
+  meetingsEmpty: 'На этой неделе встреч нет, звонков пока тоже.',
   meetingsAction: 'Открыть календарь',
   badgeMeeting: 'Встреча',
   badgeCall: 'Звонок',
@@ -181,4 +180,5 @@ export default {
   teamOnlineAction: 'Участники',
   teamOnlineEmpty: 'У вас пока нет команды',
   teamOnlineEmptyAction: 'Настроить команду',
+  meetingNow: 'Сейчас',
 };

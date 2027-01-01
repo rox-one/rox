@@ -151,9 +151,8 @@ export default {
   badgeCompany: 'Company',
   badgeContact: 'Contact',
   meetingsTitle: 'Meetings and calls',
-  meetingsHint:
-    "Meetings and calls that changed last. This is not today's schedule, which is in the calendar.",
-  meetingsEmpty: 'No meetings or calls yet.',
+  meetingsHint: 'Your meetings of the coming week by when they start, then the latest calls with how long ago they were.',
+  meetingsEmpty: 'No meetings this week and no calls yet.',
   meetingsAction: 'Open calendar',
   badgeMeeting: 'Meeting',
   badgeCall: 'Call',
@@ -180,4 +179,5 @@ export default {
   teamOnlineAction: 'Members',
   teamOnlineEmpty: 'You are not on a team yet',
   teamOnlineEmptyAction: 'Set up a team',
+  meetingNow: 'Now',
 };

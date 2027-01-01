@@ -67,8 +67,12 @@ export type HomeLedgerParts = {
 export type HomeListItem = {
   id: string;
   label: string;
+  /** A face or a color before the name, in every theme. */
+  lead?: () => JSX.Element;
   detail?: string;
   badge?: string;
+  /** The badge names what is so right now, such as a person online. */
+  live?: boolean;
   onClick?: () => void;
   ledger?: HomeLedgerParts;
 };
