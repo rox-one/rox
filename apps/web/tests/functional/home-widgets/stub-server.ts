@@ -19,6 +19,7 @@ import {
   type StubCall,
   type StubMeeting,
 } from './calendar-stub';
+import { type StubTask, task } from './task-stub';
 
 const VIEWER = 'macro|viewer@example.com';
 const LINK_ID = '01a2f000-0000-7000-8000-000000000001';
@@ -131,6 +132,8 @@ export type StubSession = {
   canEdit?: boolean;
   /** The server refuses the session's history. */
   refused?: boolean;
+  /** When it began and last worked, in place of `minutes`. */
+  worked?: [began: string, last: string];
 };
 
 const session = (stub: StubSession) => ({
@@ -158,8 +161,8 @@ const session = (stub: StubSession) => ({
   visibility: 'private',
   ownerFollows: true,
   status: 'idle',
-  createdAt: minutesAgo(stub.minutes + 30),
-  updatedAt: minutesAgo(stub.minutes),
+  createdAt: stub.worked?.[0] ?? minutesAgo(stub.minutes + 30),
+  updatedAt: stub.worked?.[1] ?? minutesAgo(stub.minutes),
 });
 
 type Part = FoldedMessage['parts'][number];
@@ -203,6 +206,8 @@ const HOME_WIDGETS: HomeWidgetId[] = [
   'mail-assistant',
   'session-review',
   'team-online',
+  'day-timeline',
+  'day-summary',
 ];
 
 export type StubState = {
@@ -219,6 +224,7 @@ export type StubState = {
   shown?: HomeWidgetId[];
   meetings?: StubMeeting[];
   calls?: StubCall[];
+  tasks?: StubTask[];
   team?: TeamMemberPresence[];
   /** Names the server knows, by account id. */
   names?: Record<string, [first: string, last: string]>;
@@ -239,7 +245,11 @@ export type StubServer = {
 
 const layout = (shown: HomeWidgetId[]): HomeLayout => ({
   widgets: [
-    ...shown.map((id) => ({ id, enabled: true, span: '1/2' as const })),
+    ...shown.map((id) => ({
+      id,
+      enabled: true,
+      span: id.startsWith('day-') ? ('full' as const) : ('1/2' as const),
+    })),
     ...HOME_WIDGETS.filter((id) => !shown.includes(id)).map((id) => ({
       id,
       enabled: false,
@@ -434,6 +444,7 @@ export async function stubServer(
             : [
                 ...state.sessions.map(session),
                 ...(state.calls ?? []).map((stub) => call(VIEWER, stub)),
+                ...(state.tasks ?? []).map((stub) => task(VIEWER, stub)),
               ];
         await route.fulfill({
           json: {

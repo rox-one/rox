@@ -45,6 +45,15 @@ Pinned tab, the same favorites.
   first, with how many of everyone that is. The others show how long ago they
   were last seen. Press a person to write to them, **Members** for the list in
   Settings. Agents aren't counted.
+- **Meetings and calls** (off at first) lists the person's own meetings of the next
+  seven days by start, one under way marked **Now**, then the latest calls.
+- **My day** (off at first) puts today's meetings, tasks due at an hour and the
+  person's agent sessions on one scale, with a line at the present. A block's top
+  bar is its real length. What has no hour stands above, late tasks first. A
+  session of an earlier day is a mark at its last work. Narrow, it is a list.
+- **Day summary** (off at first) counts completed tasks that changed today, open
+  tasks due by today and today's sessions. From 17:00 the open ones are named
+  **To carry over**.
 - **Disk** counts uploads of the person's own files, the trash included. "At
   least" means files from before counting began are not in the number yet
   ([recount](../runbooks/storage-usage-recount.md)).
@@ -77,7 +86,8 @@ leaves sources out; it saves to the account at once.
 
 Run `tests/functional/daily-brief.spec.ts` for the brief,
 `tests/functional/home-dashboard.spec.ts` for the dashboard,
-`tests/functional/home-widgets.spec.ts` for Mail and Agent results, and
+`tests/functional/home-widgets.spec.ts` for Mail, Agent results, meetings, the
+day and the team, and
 `tests/functional/app-navigation.spec.ts` for the rail.
 
 ## Home — `/app/home`

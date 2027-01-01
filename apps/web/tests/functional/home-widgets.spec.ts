@@ -462,3 +462,120 @@ for (const theme of ['light', 'mercury']) {
     await expect(rows.nth(1)).not.toContainText('В сети');
   });
 }
+
+/** A working day: something over, something on, something ahead, and late. */
+const DAY: Partial<StubState> = {
+  meetings: [
+    { id: 'now', title: 'Идёт встреча', start: at(11), end: at(13) },
+    { id: 'morning', title: 'Планёрка', start: at(9), end: at(10) },
+    {
+      id: 'trip',
+      title: 'Командировка',
+      start: '2027-01-11',
+      end: '2027-01-12',
+      allDay: true,
+    },
+  ],
+  tasks: [
+    {
+      id: 't1',
+      title: 'Отправить смету',
+      due: at(17),
+      timed: true,
+      updatedAt: at(9),
+    },
+    { id: 't2', title: 'Старый долг', due: at(12, 9), updatedAt: at(9) },
+    { id: 't3', title: 'Готово сегодня', completed: true, updatedAt: at(10) },
+    { id: 't4', title: 'Готово вчера', completed: true, updatedAt: at(10, 10) },
+    { id: 't5', title: 'На завтра', due: at(12, 12), updatedAt: at(9) },
+  ],
+  sessions: [
+    {
+      id: 's1',
+      name: 'Разбор писем',
+      minutes: 0,
+      messages: [],
+      worked: [at(8), at(10)],
+    },
+    {
+      id: 's2',
+      name: 'Ждёт ответа',
+      minutes: 0,
+      messages: [],
+      turnState: 'blocked',
+      worked: [at(10), at(11)],
+    },
+  ],
+};
+
+for (const theme of ['light', 'mercury']) {
+  test(`the day puts meetings, deadlines and agents on one scale in the ${theme} theme`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(NOON);
+    await openHome(page, { ...DAY, shown: ['day-timeline'] }, undefined, theme);
+    const day = page.getByTestId('day-timeline-widget');
+    const lane = (name: string) =>
+      day.getByRole('list', { name }).getByRole('button');
+    await expect(lane('Встречи')).toHaveText(['Планёрка', 'Идёт встреча']);
+    await expect(lane('Сроки')).toHaveText(['Отправить смету']);
+    await expect(lane('Агенты')).toHaveText(['Разбор писем', 'Ждёт ответа']);
+    await expect(day.getByText('Старый долг')).toBeVisible();
+    await expect(day.getByText('просрочена на 2 дня')).toBeVisible();
+    await expect(day.getByText('Командировка')).toBeVisible();
+    await expect(day.getByText('На завтра')).toHaveCount(0);
+
+    // What goes on now lies across the line of the present.
+    const now = await day.getByTestId('day-now').boundingBox();
+    const ongoing = await lane('Встречи').nth(1).boundingBox();
+    const over = await lane('Встречи').nth(0).boundingBox();
+    const present = now!.x + now!.width / 2;
+    expect(ongoing!.x).toBeLessThan(present);
+    expect(ongoing!.x + ongoing!.width).toBeGreaterThan(present);
+    expect(over!.x + over!.width).toBeLessThan(present);
+
+    await lane('Агенты').first().click();
+    await expect(page.getByTestId('opened')).toHaveText('agent:s1');
+  });
+}
+
+test('the day is a list on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...DAY, shown: ['day-timeline'] });
+  const day = page.getByTestId('day-timeline-widget');
+  await expect(day.getByRole('listitem')).toHaveCount(5);
+  await expect(day.getByRole('listitem').first()).toContainText('Ждёт ответа');
+  await expect(day.getByTestId('day-now')).toBeHidden();
+});
+
+test('the summary counts what is done, left and worked on by agents', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(at(18)));
+  await openHome(page, { ...DAY, shown: ['day-summary'] });
+  const summary = page.getByTestId('day-summary-widget');
+  await expect(summary.getByRole('heading', { level: 3 })).toHaveText([
+    /1\s*Сделано/,
+    /2\s*Перенести/,
+    /2\s*Работа агентов/,
+  ]);
+  await expect(summary.getByRole('listitem')).toContainText([
+    'Готово сегодня',
+    'Старый долг',
+    'Отправить смету',
+    'Ждёт ответа',
+    'Разбор писем',
+  ]);
+  await expect(summary.getByText('прошли 2 встречи')).toBeVisible();
+});
+
+test('before the evening the summary speaks of what is left', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...DAY, shown: ['day-summary'] });
+  const summary = page.getByTestId('day-summary-widget');
+  await expect(summary.getByText('Осталось на сегодня')).toBeVisible();
+  await expect(summary.getByText('Перенести')).toHaveCount(0);
+});
