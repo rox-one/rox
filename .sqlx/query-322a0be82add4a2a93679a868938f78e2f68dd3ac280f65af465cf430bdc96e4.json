@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE agent_configs config\n            SET program = $2\n            FROM agent_session session\n            WHERE session.id = $1\n              AND config.bot_id = session.bot_id\n              AND config.harness_id IS NOT NULL\n              AND config.program IS DISTINCT FROM $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "322a0be82add4a2a93679a868938f78e2f68dd3ac280f65af465cf430bdc96e4"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            WITH memberships AS (\n                SELECT tu.team_id FROM team_user tu\n                JOIN team t ON t.id = tu.team_id\n                WHERE tu.user_id = $1 AND t.archived_at IS NULL\n            )\n            SELECT\n                h.id, h.kind, h.name, h.owner_user_id, h.created_by, h.allow_permission_bypass,\n                h.created_at, h.updated_at, h.last_connected_at, h.last_disconnected_at,\n                h.computer_id,\n                EXISTS (SELECT 1 FROM harness_account_logins login WHERE login.harness_id = h.id AND login.provider = 'claude' AND login.signed_out_at IS NULL) AS \"has_claude_login!\",\n                EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = h.id AND c.lease_expires_at > now()) AS \"has_live_connection!\",\n                EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = h.id) AS \"has_connection_record!\",\n                harness_access_level(h.id, $1) AS \"access?: AccessLevel\",\n                ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = h.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids\n            FROM harnesses h\n            WHERE h.deleted_at IS NULL\n              AND (\n                h.computer_id IN (SELECT c.id FROM hosted_runtime c WHERE c.team_id IN (\n                    SELECT team_id FROM memberships\n                    UNION ALL SELECT t.id FROM team t WHERE t.owner_id = $1 AND t.archived_at IS NULL\n                )) OR (\n                h.computer_id IS NULL AND (\n                    COALESCE(h.owner_user_id, h.created_by) = $1\n                    OR COALESCE(h.owner_user_id, h.created_by) IN (\n                        SELECT theirs.user_id\n                        FROM memberships mine\n                        JOIN team_user theirs ON theirs.team_id = mine.team_id\n                    )\n                ))\n              )\n            ORDER BY h.created_at DESC\n            ",
+  "query": "\n            UPDATE harnesses\n            SET\n                name = COALESCE($2, name),\n                allow_permission_bypass = COALESCE($3, allow_permission_bypass),\n                updated_at = now()\n            WHERE id = $1 AND deleted_at IS NULL\n            RETURNING\n            id, kind, name, owner_user_id, created_by, allow_permission_bypass,\n            created_at, updated_at, last_connected_at, last_disconnected_at,\n            computer_id,\n            EXISTS (SELECT 1 FROM harness_account_logins login WHERE login.harness_id = harnesses.id AND login.provider = 'claude' AND login.signed_out_at IS NULL) AS \"has_claude_login!\",\n            EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = harnesses.id AND c.lease_expires_at > now()) AS \"has_live_connection!\",\n            EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = harnesses.id) AS \"has_connection_record!\",\n            NULL::\"AccessLevel\" AS \"access?: AccessLevel\",\n            ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = harnesses.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids,\n            NULL::jsonb AS \"agent_programs: Json<BTreeMap<Uuid, String>>\"\n            ",
   "describe": {
     "columns": [
       {
@@ -94,11 +94,18 @@
         "ordinal": 15,
         "name": "shared_team_ids",
         "type_info": "TextArray"
+      },
+      {
+        "ordinal": 16,
+        "name": "agent_programs: Json<BTreeMap<Uuid, String>>",
+        "type_info": "Jsonb"
       }
     ],
     "parameters": {
       "Left": [
-        "Text"
+        "Uuid",
+        "Text",
+        "Bool"
       ]
     },
     "nullable": [
@@ -117,8 +124,9 @@
       null,
       null,
       null,
+      null,
       null
     ]
   },
-  "hash": "9350319931da58cb81adeb0cf6410a6774c538da18a953f39991c6f9ddc1a132"
+  "hash": "3339413857d8286de0b3dc808e9ef760f3c4a3dd0955f98895cc23fea9cd159a"
 }

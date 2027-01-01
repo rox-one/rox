@@ -101,6 +101,8 @@ pub struct InMemoryAgentSessionRepo {
     generated_names: Arc<Mutex<std::collections::HashSet<AgentSessionId>>>,
     /// Session -> whether it is billed, mirroring `agent_session.billing`.
     billings: Arc<Mutex<HashMap<AgentSessionId, crate::model::SessionBilling>>>,
+    /// Every agent program stored, in order.
+    programs: Arc<Mutex<Vec<(AgentSessionId, &'static str)>>>,
     /// Sessions pinned to their model, mirroring `processing_pinned`.
     pinned: Arc<Mutex<std::collections::HashSet<AgentSessionId>>>,
     /// The bots that are somebody's personal ones.
@@ -247,6 +249,15 @@ impl InMemoryAgentSessionRepo {
     #[must_use]
     pub fn working_branch(&self, session: AgentSessionId) -> Option<String> {
         self.working_branches.lock().unwrap().get(&session).cloned()
+    }
+
+    /// Every agent program a writer stored, in order, repeats included.
+    #[must_use]
+    pub fn stored_programs(&self) -> Vec<(AgentSessionId, &'static str)> {
+        self.programs
+            .lock()
+            .expect("in-memory session store is not poisoned")
+            .clone()
     }
 
     /// How many times a session's whole log has been read back.
@@ -624,6 +635,14 @@ impl AgentSessionRepo for InMemoryAgentSessionRepo {
         })?;
         session.model = model.to_owned();
         session.modified_at = chrono::Utc::now();
+        Ok(())
+    }
+
+    async fn set_agent_program(&self, id: AgentSessionId, program: &'static str) -> Result<()> {
+        self.programs
+            .lock()
+            .expect("in-memory session store is not poisoned")
+            .push((id, program));
         Ok(())
     }
 

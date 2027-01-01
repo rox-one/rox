@@ -89,6 +89,7 @@ fn fixture_harness(id: HarnessId) -> Harness {
         computer_id,
         team_agent_user_id: None,
         claude_mode: Default::default(),
+        agent_programs: Default::default(),
     }
 }
 

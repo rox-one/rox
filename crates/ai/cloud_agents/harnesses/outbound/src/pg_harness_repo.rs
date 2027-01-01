@@ -1,5 +1,7 @@
 //! Postgres harness repository.
 
+use std::collections::BTreeMap;
+
 use computer_id::ComputerId;
 use pairing_id::PairingId;
 /// `harness_pairing_requests.status` as stored. The core's
@@ -39,7 +41,7 @@ use entity_access_db_utils::{EntityType, delete_entity_access_rows, team_share};
 use harness_id::HarnessId;
 use permissions_types::share_permission::access_level::AccessLevel;
 use rox_user_id::user_id::RoxUserIdStr;
-use sqlx::PgPool;
+use sqlx::{PgPool, types::Json};
 use uuid::Uuid;
 
 use harnesses_core::{
@@ -121,6 +123,7 @@ struct HarnessRow {
     has_connection_record: bool,
     access: Option<AccessLevel>,
     shared_team_ids: Option<Vec<String>>,
+    agent_programs: Option<Json<BTreeMap<Uuid, String>>>,
 }
 
 impl HarnessRow {
@@ -190,6 +193,7 @@ impl TryFrom<HarnessRow> for Harness {
             } else {
                 ClaudeMode::RoxCredits
             },
+            agent_programs: row.agent_programs.map(|Json(map)| map).unwrap_or_default(),
         })
     }
 }
@@ -209,7 +213,8 @@ async fn fetch_harness(
             EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = harnesses.id AND c.lease_expires_at > now()) AS "has_live_connection!",
             EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = harnesses.id) AS "has_connection_record!",
             NULL::"AccessLevel" AS "access?: AccessLevel",
-            ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = harnesses.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids
+            ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = harnesses.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids,
+            NULL::jsonb AS "agent_programs: Json<BTreeMap<Uuid, String>>"
         FROM harnesses
         WHERE id = $1 AND deleted_at IS NULL
         "#,
@@ -625,7 +630,8 @@ impl HarnessRepo for PgHarnessRepo {
                 EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = h.id AND c.lease_expires_at > now()) AS "has_live_connection!",
                 EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = h.id) AS "has_connection_record!",
                 harness_access_level(h.id, $1) AS "access?: AccessLevel",
-                ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = h.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids
+                ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = h.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids,
+                (SELECT jsonb_object_agg(ac.bot_id, ac.program) FROM agent_configs ac WHERE ac.harness_id = h.id AND ac.program IS NOT NULL) AS "agent_programs: Json<BTreeMap<Uuid, String>>"
             FROM harnesses h
             WHERE h.deleted_at IS NULL AND harness_can_run(h.id, $1)
             ORDER BY h.created_at DESC
@@ -659,7 +665,8 @@ impl HarnessRepo for PgHarnessRepo {
                 EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = h.id AND c.lease_expires_at > now()) AS "has_live_connection!",
                 EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = h.id) AS "has_connection_record!",
                 harness_access_level(h.id, $1) AS "access?: AccessLevel",
-                ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = h.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids
+                ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = h.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids,
+            NULL::jsonb AS "agent_programs: Json<BTreeMap<Uuid, String>>"
             FROM harnesses h
             WHERE h.deleted_at IS NULL
               AND (
@@ -782,7 +789,8 @@ impl HarnessRepo for PgHarnessRepo {
             EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = harnesses.id AND c.lease_expires_at > now()) AS "has_live_connection!",
             EXISTS (SELECT 1 FROM harness_runtime_connection c WHERE c.harness_id = harnesses.id) AS "has_connection_record!",
             NULL::"AccessLevel" AS "access?: AccessLevel",
-            ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = harnesses.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids
+            ARRAY(SELECT ea.source_id FROM entity_access ea WHERE ea.entity_id = harnesses.id AND ea.entity_type = 'harness' AND ea.source_type = 'team') AS shared_team_ids,
+            NULL::jsonb AS "agent_programs: Json<BTreeMap<Uuid, String>>"
             "#,
             harness_id.as_uuid(),
             changes.name,

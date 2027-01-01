@@ -619,6 +619,66 @@ async fn set_acp_session_id_updates_only_the_resume_identity(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn set_agent_program_stores_it_only_for_an_agent_on_a_machine(pool: PgPool) {
+    let repo = test_repo(&pool);
+    let bot_id = create_test_bot(&pool).await;
+    let id = create_session(&repo, new_session(bot_id, None, None))
+        .await
+        .id;
+    let modified_at = AgentSessionRepo::get(&repo, id)
+        .await
+        .expect("get session")
+        .modified_at;
+    sqlx::query(
+        "INSERT INTO agent_configs (bot_id, instructions, harness, default_model, channel_scope, is_coding)
+         VALUES ($1, '', 'cursor', 'default', 'all', true)
+         ON CONFLICT (bot_id) DO UPDATE SET harness = 'cursor', harness_id = NULL",
+    )
+    .bind(bot_id.as_uuid())
+    .execute(&pool)
+    .await
+    .expect("configure the agent");
+    let program = || async {
+        sqlx::query_scalar::<_, Option<String>>(
+            "SELECT program FROM agent_configs WHERE bot_id = $1",
+        )
+        .bind(bot_id.as_uuid())
+        .fetch_one(&pool)
+        .await
+        .expect("read the program")
+    };
+
+    repo.set_agent_program(id, "cursor")
+        .await
+        .expect("no machine");
+    assert_eq!(program().await, None);
+
+    sqlx::query(
+        "WITH machine AS (
+             INSERT INTO harnesses (id, name, owner_user_id, created_by)
+             SELECT gen_random_uuid(), 'mine', id, id FROM \"User\" LIMIT 1
+             RETURNING id
+         )
+         UPDATE agent_configs SET harness = 'roxd', harness_id = machine.id
+         FROM machine WHERE bot_id = $1",
+    )
+    .bind(bot_id.as_uuid())
+    .execute(&pool)
+    .await
+    .expect("move the agent to a machine");
+    repo.set_agent_program(id, "codex").await.expect("store");
+    assert_eq!(program().await.as_deref(), Some("codex"));
+    assert_eq!(
+        AgentSessionRepo::get(&repo, id)
+            .await
+            .expect("get session")
+            .modified_at,
+        modified_at,
+        "learning the program does not move the session in lists"
+    );
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn set_model_updates_only_the_model(pool: PgPool) {
     let repo = test_repo(&pool);
     let bot_id = create_test_bot(&pool).await;
