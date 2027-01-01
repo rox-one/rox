@@ -473,6 +473,41 @@ export type BotRoutine = {
 export type BotRoutinePriority = 'normal' | 'important';
 
 /**
+ * Something a bot brought its owner.
+ */
+export type BroughtProposal = {
+    declined?: null | DeclineScope;
+    /**
+     * Its id.
+     */
+    id: string;
+    /**
+     * What it is.
+     */
+    kind: ProposalKind;
+    /**
+     * The message in the bot's chat that shows it.
+     */
+    messageId: string;
+    /**
+     * What the bot will do if its owner asks for it.
+     */
+    offer?: string | null;
+    /**
+     * When it comes back, for one put off.
+     */
+    postponedUntil?: string | null;
+    /**
+     * What became of it.
+     */
+    state: ProposalState;
+    /**
+     * Names it in a few words.
+     */
+    title: string;
+};
+
+/**
  * One of Macro's routines, ready to start a new routine from.
  */
 export type CatalogEntry = {
@@ -756,6 +791,11 @@ export type DayUsage = UsageTotals & {
     direct: boolean;
     source: UsageSource;
 };
+
+/**
+ * How much like it its owner doesn't want either.
+ */
+export type DeclineScope = 'this' | 'similar' | 'kind';
 
 /**
  * What AI drafted, or why it couldn't.
@@ -1436,6 +1476,64 @@ export type InitiativePlan = {
 };
 
 /**
+ * When something put off comes back.
+ */
+export type Later = 'two_hours' | 'tomorrow' | 'monday';
+
+/**
+ * How a look around ended.
+ */
+export type LookOutcome = 'wrote' | 'silent' | 'stopped' | 'failed';
+
+/**
+ * Why a bot looked around.
+ */
+export type LookReason = 'schedule' | 'events';
+
+/**
+ * One look around, as its bot's owner sees it.
+ */
+export type LookRecord = {
+    /**
+     * When it started.
+     */
+    at: string;
+    /**
+     * Why the bot kept silent, in its words, as plain text.
+     */
+    note?: string | null;
+    /**
+     * How it ended.
+     */
+    outcome: LookOutcome;
+    /**
+     * Why.
+     */
+    reason: LookReason;
+};
+
+/**
+ * An owner's answer to something a bot brought.
+ */
+export type ProposalAnswer = {
+    answer: 'accept';
+} | {
+    answer: 'postpone';
+    /**
+     * When to bring it again.
+     */
+    until: Later;
+} | {
+    answer: 'decline';
+    /**
+     * Nor what else.
+     */
+    scope: DeclineScope;
+} | {
+    answer: 'reopen';
+};
+
+/**
  * What a bot can bring its owner.
  */
 export type ProposalKind = 'scenario' | 'automation' | 'collection' | 'brief' | 'insight';
@@ -1774,6 +1872,11 @@ export type PropertySelector = {
 };
 
 /**
+ * What became of something a bot brought.
+ */
+export type ProposalState = 'open' | 'accepted' | 'postponed' | 'declined';
+
+/**
  * What became of a proposal.
  */
 export type ProposalStatus = 'pending' | 'applied' | 'rejected' | 'stale' | 'expired';
@@ -1819,6 +1922,28 @@ export type ProposedChange = (BotEdit & {
      * The site, with everything under it.
      */
     site: string;
+};
+
+/**
+ * Something an owner told a bot not to bring.
+ */
+export type Refusal = {
+    /**
+     * Its id.
+     */
+    id: string;
+    /**
+     * What it was.
+     */
+    kind: ProposalKind;
+    /**
+     * Whether anything like it is unwanted too.
+     */
+    similar: boolean;
+    /**
+     * How it was named.
+     */
+    title: string;
 };
 
 /**
@@ -4047,6 +4172,159 @@ export type SetBotInitiativeResponses = {
 };
 
 export type SetBotInitiativeResponse = SetBotInitiativeResponses[keyof SetBotInitiativeResponses];
+
+export type ListBotInitiativeLooksData = {
+    body?: never;
+    path: {
+        /**
+         * ID of one of the user's personal bots
+         */
+        bot_id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/initiative/bots/{bot_id}/looks';
+};
+
+export type ListBotInitiativeLooksErrors = {
+    401: string;
+    /**
+     * No such bot
+     */
+    404: string;
+};
+
+export type ListBotInitiativeLooksError = ListBotInitiativeLooksErrors[keyof ListBotInitiativeLooksErrors];
+
+export type ListBotInitiativeLooksResponses = {
+    200: Array<LookRecord>;
+};
+
+export type ListBotInitiativeLooksResponse = ListBotInitiativeLooksResponses[keyof ListBotInitiativeLooksResponses];
+
+export type ListBotInitiativeProposalsData = {
+    body?: never;
+    path: {
+        /**
+         * ID of one of the user's personal bots
+         */
+        bot_id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/initiative/bots/{bot_id}/proposals';
+};
+
+export type ListBotInitiativeProposalsErrors = {
+    401: string;
+    /**
+     * No such bot
+     */
+    404: string;
+};
+
+export type ListBotInitiativeProposalsError = ListBotInitiativeProposalsErrors[keyof ListBotInitiativeProposalsErrors];
+
+export type ListBotInitiativeProposalsResponses = {
+    200: Array<BroughtProposal>;
+};
+
+export type ListBotInitiativeProposalsResponse = ListBotInitiativeProposalsResponses[keyof ListBotInitiativeProposalsResponses];
+
+export type ListBotInitiativeRefusalsData = {
+    body?: never;
+    path: {
+        /**
+         * ID of one of the user's personal bots
+         */
+        bot_id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/initiative/bots/{bot_id}/refusals';
+};
+
+export type ListBotInitiativeRefusalsErrors = {
+    401: string;
+    /**
+     * No such bot
+     */
+    404: string;
+};
+
+export type ListBotInitiativeRefusalsError = ListBotInitiativeRefusalsErrors[keyof ListBotInitiativeRefusalsErrors];
+
+export type ListBotInitiativeRefusalsResponses = {
+    200: Array<Refusal>;
+};
+
+export type ListBotInitiativeRefusalsResponse = ListBotInitiativeRefusalsResponses[keyof ListBotInitiativeRefusalsResponses];
+
+export type AnswerBotInitiativeProposalData = {
+    body: ProposalAnswer;
+    path: {
+        /**
+         * ID of something one of the user's bots brought
+         */
+        proposal_id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/initiative/proposals/{proposal_id}/answer';
+};
+
+export type AnswerBotInitiativeProposalErrors = {
+    400: string;
+    401: string;
+    /**
+     * A program asked; only the owner may
+     */
+    403: string;
+    /**
+     * No such proposal
+     */
+    404: string;
+    /**
+     * It was answered already
+     */
+    409: string;
+};
+
+export type AnswerBotInitiativeProposalError = AnswerBotInitiativeProposalErrors[keyof AnswerBotInitiativeProposalErrors];
+
+export type AnswerBotInitiativeProposalResponses = {
+    200: BroughtProposal;
+};
+
+export type AnswerBotInitiativeProposalResponse = AnswerBotInitiativeProposalResponses[keyof AnswerBotInitiativeProposalResponses];
+
+export type ForgetBotInitiativeRefusalData = {
+    body?: never;
+    path: {
+        /**
+         * ID of something the user told a bot not to bring
+         */
+        refusal_id: string;
+    };
+    query?: never;
+    url: '/scheduled-actions/initiative/refusals/{refusal_id}';
+};
+
+export type ForgetBotInitiativeRefusalErrors = {
+    401: string;
+    /**
+     * A program asked; only the owner may
+     */
+    403: string;
+    /**
+     * No such refusal
+     */
+    404: string;
+};
+
+export type ForgetBotInitiativeRefusalError = ForgetBotInitiativeRefusalErrors[keyof ForgetBotInitiativeRefusalErrors];
+
+export type ForgetBotInitiativeRefusalResponses = {
+    204: void;
+};
+
+export type ForgetBotInitiativeRefusalResponse = ForgetBotInitiativeRefusalResponses[keyof ForgetBotInitiativeRefusalResponses];
 
 export type GetMonthlyRunsData = {
     body?: never;

@@ -932,6 +932,308 @@
         }
       }
     },
+    "/scheduled-actions/initiative/bots/{bot_id}/looks": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "summary": "The last looks one of the user's bots took on its own, the newest first,\nand why it kept silent.",
+        "operationId": "list_bot_initiative_looks",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "description": "ID of one of the user's personal bots",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LookRecord"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bot",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/initiative/bots/{bot_id}/proposals": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "summary": "What one of the user's bots brought lately on its own, the newest first,\nwith the user's answers.",
+        "operationId": "list_bot_initiative_proposals",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "description": "ID of one of the user's personal bots",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BroughtProposal"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bot",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/initiative/bots/{bot_id}/refusals": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "summary": "What the user told one of their bots not to bring, the latest first.",
+        "operationId": "list_bot_initiative_refusals",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "description": "ID of one of the user's personal bots",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Refusal"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bot",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/initiative/proposals/{proposal_id}/answer": {
+      "post": {
+        "tags": ["scheduled actions"],
+        "summary": "Answer something a bot brought: ask for it, put it off, refuse it for good,\nor take the answer back. Asking for it only records that: the bot starts\nwhen the user writes so in its chat.",
+        "operationId": "answer_bot_initiative_proposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "description": "ID of something one of the user's bots brought",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BroughtProposal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A program asked; only the owner may",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such proposal",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It was answered already",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/initiative/refusals/{refusal_id}": {
+      "delete": {
+        "tags": ["scheduled actions"],
+        "summary": "Let a bot bring again what the user refused.",
+        "operationId": "forget_bot_initiative_refusal",
+        "parameters": [
+          {
+            "name": "refusal_id",
+            "in": "path",
+            "description": "ID of something the user told a bot not to bring",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A program asked; only the owner may",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such refusal",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/scheduled-actions/monthly-runs": {
       "get": {
         "tags": ["scheduled actions"],
@@ -5546,6 +5848,55 @@
         "description": "Which of a bot's routines stop first as its owner's daily limit runs out.",
         "enum": ["normal", "important"]
       },
+      "BroughtProposal": {
+        "type": "object",
+        "description": "Something a bot brought its owner.",
+        "required": ["id", "messageId", "kind", "title", "state"],
+        "properties": {
+          "declined": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeclineScope",
+                "description": "What else its owner doesn't want, for one declined."
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its id."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProposalKind",
+            "description": "What it is."
+          },
+          "messageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The message in the bot's chat that shows it."
+          },
+          "offer": {
+            "type": ["string", "null"],
+            "description": "What the bot will do if its owner asks for it."
+          },
+          "postponedUntil": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When it comes back, for one put off."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProposalState",
+            "description": "What became of it."
+          },
+          "title": {
+            "type": "string",
+            "description": "Names it in a few words."
+          }
+        }
+      },
       "CatalogEntry": {
         "type": "object",
         "description": "One of Macro's routines, ready to start a new routine from.",
@@ -5990,6 +6341,11 @@
           }
         ],
         "description": "One day's spend of one source, by the routine or the routines it created."
+      },
+      "DeclineScope": {
+        "type": "string",
+        "description": "How much like it its owner doesn't want either.",
+        "enum": ["this", "similar", "kind"]
       },
       "Draft": {
         "oneOf": [
@@ -7194,6 +7550,102 @@
           }
         }
       },
+      "Later": {
+        "type": "string",
+        "description": "When something put off comes back.",
+        "enum": ["two_hours", "tomorrow", "monday"]
+      },
+      "LookOutcome": {
+        "type": "string",
+        "description": "How a look around ended.",
+        "enum": ["wrote", "silent", "stopped", "failed"]
+      },
+      "LookReason": {
+        "type": "string",
+        "description": "Why a bot looked around.",
+        "enum": ["schedule", "events"]
+      },
+      "LookRecord": {
+        "type": "object",
+        "description": "One look around, as its bot's owner sees it.",
+        "required": ["at", "reason", "outcome"],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it started."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "Why the bot kept silent, in its words, as plain text."
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LookOutcome",
+            "description": "How it ended."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/LookReason",
+            "description": "Why."
+          }
+        }
+      },
+      "ProposalAnswer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Do it. The bot hears of it from the owner's message in its chat.",
+            "required": ["answer"],
+            "properties": {
+              "answer": {
+                "type": "string",
+                "enum": ["accept"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Not now.",
+            "required": ["until", "answer"],
+            "properties": {
+              "answer": {
+                "type": "string",
+                "enum": ["postpone"]
+              },
+              "until": {
+                "$ref": "#/components/schemas/Later",
+                "description": "When to bring it again."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Don't bring it again.",
+            "required": ["scope", "answer"],
+            "properties": {
+              "answer": {
+                "type": "string",
+                "enum": ["decline"]
+              },
+              "scope": {
+                "$ref": "#/components/schemas/DeclineScope",
+                "description": "Nor what else."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Take the last answer back.",
+            "required": ["answer"],
+            "properties": {
+              "answer": {
+                "type": "string",
+                "enum": ["reopen"]
+              }
+            }
+          }
+        ],
+        "description": "An owner's answer to something a bot brought."
+      },
       "ProposalKind": {
         "type": "string",
         "description": "What a bot can bring its owner.",
@@ -7726,6 +8178,11 @@
         },
         "additionalProperties": false
       },
+      "ProposalState": {
+        "type": "string",
+        "description": "What became of something a bot brought.",
+        "enum": ["open", "accepted", "postponed", "declined"]
+      },
       "ProposalStatus": {
         "type": "string",
         "description": "What became of a proposal.",
@@ -7842,16 +8299,11 @@
           {
             "type": "object",
             "description": "Let the bot's browser visit a site.",
-            "required": [
-              "site",
-              "kind"
-            ],
+            "required": ["site", "kind"],
             "properties": {
               "kind": {
                 "type": "string",
-                "enum": [
-                  "allow_site"
-                ]
+                "enum": ["allow_site"]
               },
               "site": {
                 "type": "string",
@@ -7861,6 +8313,30 @@
           }
         ],
         "description": "A change to a personal bot waiting for its owner."
+      },
+      "Refusal": {
+        "type": "object",
+        "description": "Something an owner told a bot not to bring.",
+        "required": ["id", "kind", "title", "similar"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its id."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProposalKind",
+            "description": "What it was."
+          },
+          "similar": {
+            "type": "boolean",
+            "description": "Whether anything like it is unwanted too."
+          },
+          "title": {
+            "type": "string",
+            "description": "How it was named."
+          }
+        }
       },
       "RegenerationCooldown": {
         "type": "object",
