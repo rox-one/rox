@@ -23,6 +23,7 @@ import {
   useSessionReviewQuery,
 } from './queries/session-outcomes';
 import { useHomeEntities } from './queries/use-home-lists';
+import { createSessionAsk, sessionRevision } from './session-ask';
 import { useWidgetSetup, WidgetSetupButton } from './widget-setup';
 
 const ID = 'session-review';
@@ -47,7 +48,7 @@ function sessionRow(entity: EntityData): SessionRow[] {
       name: entity.name,
       waiting: state === 'waiting',
       time,
-      revision: `${time ?? ''}:${entity.turnState ?? ''}`,
+      revision: sessionRevision(entity),
       entity,
     },
   ];
@@ -77,6 +78,12 @@ function ConnectedSessionCard(props: {
     () => props.session.revision
   );
   const answer = useAnswerSession();
+  const asking = createSessionAsk({
+    widget: ID,
+    sessionId: () => props.session.id,
+    review: () =>
+      !review.isError && queryReadyGate(review) ? review.data : undefined,
+  });
   const [comment, setComment] = createSignal<string>();
   let lastAnswer: SessionAnswer | undefined;
 
@@ -122,6 +129,12 @@ function ConnectedSessionCard(props: {
       session={props.session}
       review={state()}
       nextSteps={props.nextSteps}
+      asking={{
+        ask: asking.ask(),
+        sentence: asking.sentence,
+        phase: asking.phase(),
+        onAnswer: asking.respond,
+      }}
       answering={{
         phase: answerPhase(
           {

@@ -87,6 +87,7 @@ export function HomeLedgerRow(props: { item: HomeListItem }) {
           </span>
         </Show>
       </button>
+      <Show when={props.item.below}>{(draw) => draw()(props.item.id)}</Show>
     </li>
   );
 }

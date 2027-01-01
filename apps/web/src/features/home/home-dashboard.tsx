@@ -33,21 +33,12 @@ import {
   useHarnessesQuery,
   useHarnessRoundTrip,
 } from '@queries/harnesses/harnesses';
-import {
-  QUICK_ACCESS_FEED_OPTIONS,
-  type SoupItemsQueryOptions,
-} from '@queries/soup/items';
-import type { SoupInitialInput } from '@service-storage/graphql/generated/graphql';
 import { Tabs } from '@ui';
 import { createMemo, mapArray, Show } from 'solid-js';
 import { match, P } from 'ts-pattern';
 import { conversationState } from '../agents-view/core/conversation-state';
 import { HomeBentoView } from './bento/HomeBentoView';
-import {
-  type HomeWidgetAction,
-  HomeWidgetFrame,
-  HomeWidgetList,
-} from './bento/HomeWidgetFrame';
+import { HomeWidgetFrame, HomeWidgetList } from './bento/HomeWidgetFrame';
 import type { HomeListItem, HomeListState, HomeWidgetId } from './bento/types';
 import { AskRoxWidget } from './bento/widgets/AskRoxWidget';
 import {
@@ -60,12 +51,7 @@ import {
   StatusWidget,
 } from './bento/widgets/StatusWidget';
 import { HomeAskComposer } from './components/HomeAskComposer';
-import {
-  HomeSurfaceProvider,
-  useHomeSurface,
-  useWidgetState,
-} from './context/home-surface-context';
-import { byUrgency } from './core/session-standing';
+import { HomeSurfaceProvider } from './context/home-surface-context';
 import { DaySummaryWidget } from './day-summary-widget';
 import { DayTimelineWidget } from './day-timeline-widget';
 import { useHomeChat, useHomeNavigation } from './home-navigation';
@@ -77,7 +63,6 @@ import {
   createRows,
   kindBadge,
   LIST_ROWS,
-  type RowText,
   wayTo,
 } from './primitives/list-rows';
 import { HOME_BENTO_INPUT } from './queries/home-bento-query';
@@ -95,6 +80,8 @@ import {
   useHomeEntities,
   useMyOpenTasks,
 } from './queries/use-home-lists';
+import { RecentSessionsWidget } from './recent-sessions-widget';
+import { RecentWidget } from './recent-widget';
 import { ConnectedSessionReviewWidget } from './session-review';
 import { TeamOnlineWidget } from './team-online-widget';
 
@@ -120,60 +107,6 @@ function dueDate(entity: EntityData): string | undefined {
         month: 'short',
       }).format(new Date(due))
     : undefined;
-}
-
-function sessionBadge(entity: EntityData): string | undefined {
-  if (entity.type !== 'agent_session') return undefined;
-  return match(conversationState(entity.status, entity.turnState))
-    .with('starting', 'working', () => t('home.sessionWorking'))
-    .with('waiting', () => t('home.sessionWaiting'))
-    .with('dormant', () => undefined)
-    .exhaustive();
-}
-
-/** A widget listing the latest entities of its kinds. */
-function RecentWidget(props: {
-  id: HomeWidgetId;
-  input: SoupInitialInput;
-  belongs: (entity: EntityData) => boolean;
-  options?: SoupItemsQueryOptions;
-  text?: RowText;
-  note?: string;
-  empty: string;
-  emptyAction?: HomeWidgetAction;
-  actions: readonly HomeWidgetAction[];
-}) {
-  const navigation = useHomeNavigation();
-  const list = useHomeEntities(
-    () => props.input,
-    () => props.belongs,
-    () => props.options ?? QUICK_ACCESS_FEED_OPTIONS
-  );
-  const surface = useHomeSurface();
-  const open = (entity: EntityData) => {
-    surface.count(props.id, 'open_item');
-    navigation.openEntity(entity);
-  };
-  const rows = createRows(list, LIST_ROWS, open, props.text);
-  useWidgetState(props.id, () => {
-    if (rows.status !== 'ready')
-      return rows.status === 'error' ? 'error' : undefined;
-    return rows.items.length > 0 ? 'ready' : 'empty';
-  });
-  return (
-    <HomeWidgetFrame
-      id={props.id}
-      note={props.note}
-      checkedAt={rows.checkedAt}
-      actions={props.actions}
-    >
-      <HomeWidgetList
-        state={rows}
-        empty={props.empty}
-        emptyAction={props.emptyAction}
-      />
-    </HomeWidgetFrame>
-  );
 }
 
 function MyTasksWidget() {
@@ -452,22 +385,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
     .with('day-summary', () => <DaySummaryWidget />)
     .with('shortcuts', () => <ShortcutsWidget />)
     .with('video-lessons', () => <VideoLessonsWidget />)
-    .with('recent-sessions', (id) => (
-      <RecentWidget
-        id={id}
-        input={HOME_SESSIONS_INPUT}
-        belongs={isSession}
-        text={{
-          badge: sessionBadge,
-          ledgerOrder: byUrgency,
-          announces: true,
-        }}
-        note={isMercuryLive() ? t('home.sessionsOrder') : undefined}
-        empty={t('home.sessionsEmpty')}
-        emptyAction={section('agents', t('home.sessionsAction'))}
-        actions={[section('agents', wayTo('home.allSessions'))]}
-      />
-    ))
+    .with('recent-sessions', () => <RecentSessionsWidget />)
     .with('drive-recent', (id) => (
       <RecentWidget
         id={id}

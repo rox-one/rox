@@ -36,7 +36,11 @@ Pinned tab, the same favorites.
   - **Agent results** lists sessions that wait for the person and finished ones,
     with the outcome and the proposed next steps. **OK** sends the agent on with
     those steps; **Change** asks for a comment and sends both. An agent that asks
-    for a permission or an answer has neither button: the row leads to the session.
+    for a permission has **Allow once** and **Deny** beside the whole command,
+    paths or arguments, here and under its row in **Recent sessions**. The answer
+    goes to that request only: if it changed or was answered, nothing is sent. A
+    form, a request too long to show, an edit or a move, and a session of someone
+    else who decides lead to the session.
     If the session moved on meanwhile, nothing is sent and the comment stays.
   - **What Rox remembers for suggestions**: the place and state of widgets always;
     how often the buttons are used, and the kinds of view and connected apps, only

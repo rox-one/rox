@@ -6,6 +6,7 @@ import { DayTimelineWidget } from '@app/features/home/day-timeline-widget';
 import { useHomeSurfaceTracker } from '@app/features/home/home-surface';
 import { ConnectedMailAssistantWidget } from '@app/features/home/mail-assistant';
 import { MeetingsWidget } from '@app/features/home/meetings-widget';
+import { RecentSessionsWidget } from '@app/features/home/recent-sessions-widget';
 import { ConnectedSessionReviewWidget } from '@app/features/home/session-review';
 import { TeamOnlineWidget } from '@app/features/home/team-online-widget';
 import { MobileSettingsProvider } from '@app/features/settings/context/mobile-settings';
@@ -76,6 +77,7 @@ function HomeWidgetsFixture() {
             match(id)
               .with('mail-assistant', () => <ConnectedMailAssistantWidget />)
               .with('session-review', () => <ConnectedSessionReviewWidget />)
+              .with('recent-sessions', () => <RecentSessionsWidget />)
               .with('today-calendar', () => <MeetingsWidget />)
               .with('team-online', () => <TeamOnlineWidget />)
               .with('day-timeline', () => <DayTimelineWidget />)

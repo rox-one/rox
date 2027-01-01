@@ -76,6 +76,11 @@ export type HomeListItem = {
   /** The badge names what is so right now, such as a person online. */
   live?: boolean;
   onClick?: () => void;
+  /**
+   * What the person can do about the row, under it. One function for all rows,
+   * so that a refresh of the list keeps what is drawn there.
+   */
+  below?: (id: string) => JSX.Element;
   ledger?: HomeLedgerParts;
 };
 

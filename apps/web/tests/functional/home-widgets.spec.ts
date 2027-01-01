@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
   message,
   type StubLetter,
@@ -236,16 +236,130 @@ test('an answer to a result that has changed is not sent', async ({ page }) => {
   expect(server.prompts).toEqual([]);
 });
 
-test('a session asking for permission is answered in the session', async ({
+const commandAsk = (
+  command: string,
+  changes: Partial<StubSession> = {}
+): StubSession => ({
+  ...QUESTION,
+  name: 'Проверка сборки',
+  messages: [
+    message(0, 'user', 'Проверь сборку'),
+    message(0, 'agent', 'Запускаю проверку.', {
+      parts: [
+        {
+          kind: 'tool_use',
+          id: 'call',
+          name: { kind: 'native', name: 'Bash' },
+          status: 'pending',
+          detail: { kind: 'terminal', command, output: null, exitCode: null },
+        },
+        {
+          kind: 'permission',
+          requestId: 0,
+          toolCall: 'call',
+          options: [
+            { id: 'yes', name: 'Allow', kind: 'allow_once' },
+            { id: 'always', name: 'Always allow', kind: 'allow_always' },
+            { id: 'no', name: 'Reject', kind: 'reject_once' },
+          ],
+          outcome: { kind: 'pending' },
+        },
+      ],
+    }),
+  ],
+  ...changes,
+});
+const allow = (row: Locator) =>
+  row.getByRole('button', { name: /^Разрешить один раз/ });
+const deny = (row: Locator) => row.getByRole('button', { name: /^Отклонить/ });
+
+test('a held call is allowed where it is shown with its arguments', async ({
   page,
 }) => {
   const server = await openHome(page);
   const question = session(page, QUESTION);
-  await expect(question).toContainText('Агент просит разрешение или ответ.');
+  await expect(question).toContainText('Агент хочет');
   await expect(question.getByRole('button', { name: /^ОК/ })).toHaveCount(0);
+
+  await allow(question).click();
+  await expect(question).toContainText('Ваш ответ отправлен.');
+  await expect(allow(question)).toHaveCount(0);
+  expect(server.approvals).toEqual([
+    { approvalId: 'approval', answer: 'approve' },
+  ]);
+  expect(server.prompts).toEqual([]);
 
   await question.getByRole('button', { name: 'Открыть сессию' }).click();
   await expect(page.getByTestId('opened')).toHaveText(`agent:${QUESTION.id}`);
+});
+
+for (const theme of ['light', 'mercury']) {
+  test(`a command is denied from the sessions list, ${theme}`, async ({
+    page,
+  }) => {
+    const ask = commandAsk('npm run build -- --force');
+    const server = await openHome(
+      page,
+      { sessions: [REPORT, ask], shown: ['recent-sessions'] },
+      undefined,
+      theme
+    );
+    const row = page.getByRole('listitem').filter({ hasText: ask.name });
+    await expect(row).toContainText('Агент хочет выполнить эту команду.');
+    await expect(row).toContainText('npm run build -- --force');
+    await expect(
+      allow(page.getByRole('listitem').filter({ hasText: REPORT.name }))
+    ).toHaveCount(0);
+
+    await deny(row).click();
+    await expect(row).toContainText('Ваш ответ отправлен.');
+    expect(server.prompts).toEqual([
+      {
+        sessionId: ask.id,
+        request: {
+          type: 'respondToPermission',
+          requestId: 0,
+          answer: { kind: 'selected', optionId: 'no' },
+        },
+      },
+    ]);
+  });
+}
+
+test('an answer to a request that changed meanwhile is not sent', async ({
+  page,
+}) => {
+  const server = await openHome(page, { sessions: [commandAsk('ls')] });
+  const row = session(page, commandAsk('ls'));
+  await expect(allow(row)).toBeVisible();
+
+  // The agent was restarted and counts its requests from zero again.
+  server.state.sessions = [commandAsk('rm -rf build')];
+  await allow(row).click();
+  await expect(row).toContainText('Ничего не отправлено.');
+  await expect(row).toContainText('rm -rf build');
+  expect(server.prompts).toEqual([]);
+});
+
+test('a request that is not whole or not theirs is left to the session', async ({
+  page,
+}) => {
+  const long = commandAsk('echo '.repeat(200));
+  const foreign = commandAsk('ls', {
+    id: '01a2f000-0000-7000-8000-000000000023',
+    name: 'Чужая проверка',
+    ownerId: 'macro|other@example.com',
+  });
+  const server = await openHome(page, { sessions: [long, foreign] });
+  for (const stub of [long, foreign]) {
+    const row = session(page, stub);
+    await expect(row).toContainText('Агент просит разрешение или ответ.');
+    await expect(allow(row)).toHaveCount(0);
+  }
+  await session(page, long)
+    .getByRole('button', { name: 'Открыть сессию' })
+    .click();
+  await expect(page.getByTestId('opened')).toHaveText(`agent:${long.id}`);
   expect(server.prompts).toEqual([]);
 });
 

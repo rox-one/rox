@@ -128,6 +128,8 @@ export type StubSession = {
   name: string;
   minutes: number;
   turnState?: 'blocked' | 'running';
+  /** The viewer unless it says another. */
+  ownerId?: string;
   messages: FoldedMessage[];
   canEdit?: boolean;
   /** The server refuses the session's history. */
@@ -236,6 +238,8 @@ export type StubServer = {
   state: StubState;
   drafts: string[];
   prompts: { sessionId: string; request: ControlRequest }[];
+  /** The answers to held tool calls. */
+  approvals: { approvalId: string; answer: string }[];
   patches: HomeWidgetSettingsPatch[];
   reports: HomeSurfaceReport[];
   /** Requests that would send a letter. */
@@ -273,6 +277,7 @@ export async function stubServer(
     state,
     drafts: [],
     prompts: [],
+    approvals: [],
     patches: [],
     reports: [],
     sent: [],
@@ -385,9 +390,20 @@ export async function stubServer(
         await route.fulfill({ json: { status: 'accepted' } });
         return;
       }
+      const held = /^\/tool-approvals\/([^/]+)$/.exec(agent[2] ?? '');
+      if (held && method === 'POST') {
+        const { answer } = request.postDataJSON();
+        server.approvals.push({ approvalId: held[1]!, answer });
+        await route.fulfill({ json: { status: 'approved' } });
+        return;
+      }
       if (!agent[2]) {
         await route.fulfill({
-          json: { id: known.id, canEdit: known.canEdit ?? true },
+          json: {
+            id: known.id,
+            canEdit: known.canEdit ?? true,
+            ownerId: known.ownerId ?? VIEWER,
+          },
         });
         return;
       }

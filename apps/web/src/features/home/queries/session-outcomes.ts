@@ -10,6 +10,7 @@ import {
   useQuery,
 } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
+import type { SessionAsk } from '../core/session-ask';
 import {
   canAnswer,
   type SessionOutcome,
@@ -20,6 +21,7 @@ export type SessionReview = {
   outcome: SessionOutcome;
   /** The person may prompt the session, not only read it. */
   canEdit: boolean;
+  ownerId: string;
 };
 
 const readHistory = async (sessionId: string) =>
@@ -36,7 +38,11 @@ function sessionReviewQueryOptions(sessionId: string, revision: string) {
         readHistory(sessionId),
         throwOnErr(() => agentHarnessServiceClient.get(sessionId)),
       ]);
-      return { outcome: sessionOutcome(messages), canEdit: session.canEdit };
+      return {
+        outcome: sessionOutcome(messages),
+        canEdit: session.canEdit,
+        ownerId: session.ownerId,
+      };
     },
     placeholderData: keepPreviousData,
     staleTime: 60_000,
@@ -107,6 +113,66 @@ export function useAnswerSession() {
         return 'sent';
       }),
     onSuccess: (_result, { sessionId }) =>
+      queryClient.invalidateQueries({
+        queryKey: agentSessionOutcomeKeys.session(sessionId).queryKey,
+      }),
+  }));
+}
+
+export type SessionAskAnswer = {
+  sessionId: string;
+  /** The request exactly as the person read it. */
+  ask: SessionAsk;
+  allow: boolean;
+};
+
+async function sendAskAnswer({ sessionId, ask, allow }: SessionAskAnswer) {
+  const { target } = ask;
+  if (target.kind === 'tool_approval') {
+    const answered = await agentHarnessServiceClient.answerToolApproval(
+      sessionId,
+      target.approvalId,
+      allow ? 'approve' : 'deny'
+    );
+    return answered.map(() => undefined);
+  }
+  const answered = await agentHarnessServiceClient.control(sessionId, {
+    type: 'respondToPermission',
+    requestId: target.requestId,
+    answer: { kind: 'selected', optionId: allow ? target.allow : target.deny },
+  });
+  return answered.map(() => undefined);
+}
+
+/**
+ * Answers one request for permission, once. The history is read again first:
+ * unless the same request still waits there, word for word, nothing is sent
+ * and `moved_on` says so.
+ */
+export function useAnswerSessionAsk() {
+  return useMutation(() => ({
+    retry: false,
+    mutationFn: (answer: SessionAskAnswer): Promise<'sent' | 'moved_on'> =>
+      Telemetry.span('home_widgets.answer_ask', async (span) => {
+        span.setAttr('agent.session_id', answer.sessionId);
+        span.setAttr('home_widgets.ask', answer.ask.target.kind);
+        span.setAttr('home_widgets.decision', answer.allow ? 'allow' : 'deny');
+        // The trace context doesn't survive the wait for the history.
+        const context = Telemetry.captureContext();
+        const now = sessionOutcome(await readHistory(answer.sessionId));
+        if (now.ask?.key !== answer.ask.key) {
+          span.setAttr('home_widgets.answer', 'moved_on');
+          return 'moved_on';
+        }
+        const sent = await context.run(() => sendAskAnswer(answer));
+        // Somebody answered between the reading and the sending.
+        const late =
+          sent.isErr() && sent.error.some(({ code }) => code === 'CONFLICT');
+        if (!late) await throwOnErr(async () => sent);
+        span.setAttr('home_widgets.answer', late ? 'moved_on' : 'sent');
+        return late ? 'moved_on' : 'sent';
+      }),
+    onSettled: (_result, _error, { sessionId }) =>
       queryClient.invalidateQueries({
         queryKey: agentSessionOutcomeKeys.session(sessionId).queryKey,
       }),

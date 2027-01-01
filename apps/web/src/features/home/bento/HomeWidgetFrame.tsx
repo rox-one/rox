@@ -2,6 +2,7 @@ import { isMercuryLive } from '@app/features/theme/signals/themeSignals';
 import { formatLocale, t } from '@app/lib/i18n';
 import InfoIcon from '@icon/system/regular/info.svg';
 import WarningIcon from '@icon/system/regular/warning-circle.svg';
+import { Key } from '@solid-primitives/keyed';
 import { Button, cn, Skeleton } from '@ui';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
@@ -131,6 +132,7 @@ function HomeListRow(props: { item: HomeListItem }) {
           </span>
         </Show>
       </button>
+      <Show when={props.item.below}>{(draw) => draw()(props.item.id)}</Show>
     </li>
   );
 }
@@ -213,16 +215,16 @@ export function HomeWidgetList(props: {
           </p>
         </Show>
         <ul class="flex flex-col">
-          <For each={props.state.items}>
+          <Key each={props.state.items} by="id">
             {(item) => (
               <Show
                 when={isMercuryLive()}
-                fallback={<HomeListRow item={item} />}
+                fallback={<HomeListRow item={item()} />}
               >
-                <HomeLedgerRow item={item} />
+                <HomeLedgerRow item={item()} />
               </Show>
             )}
-          </For>
+          </Key>
         </ul>
       </Match>
     </Switch>
