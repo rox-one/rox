@@ -123,6 +123,8 @@ export type ApiKeySource = {
 
 /** Whether the bot looks for things to suggest on its own, when and which. */
 export type InitiativeSource = {
+  /** No bot can look around on this server, so it can only be turned off. */
+  unavailable: boolean;
   initiative: Read<Initiative>;
   /** What is left out stays as it is. */
   change(

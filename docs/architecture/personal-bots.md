@@ -336,6 +336,14 @@ with the browser is in `bot_machines`. Turning it on and off:
   title only: the offer may quote somebody else's mail. Every look leaves a
   record with why it kept silent, shown in the bot's settings. Turning the
   initiative off keeps the refusals; deleting the bot deletes all of it.
+- All bots of an owner share one pace (`initiative/pace.rs`): at most two
+  messages a day. A bot with three unanswered in a row takes no looks after
+  events until the owner writes to it. It is asked before a look, so that nothing is spent
+  on a message that can't be sent, and again before posting. Settings name the
+  same number (`MESSAGES_A_DAY` in `initiative-section.tsx`).
+- A look is two runs: a cheap model reads and reports (`SCOUT`), and only when
+  it found something a better one writes (`WRITER`). What the scout reports
+  quotes other people, so the writer gets it as data.
 - Before a run does something outside Macro, call `RunLog::record_external_action`:
   a repeat of that firing then fails instead of doing it twice.
 

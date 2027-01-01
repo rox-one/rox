@@ -6,6 +6,7 @@ use sqlx::PgPool;
 
 use super::super::test::{agents, noon, turn, user};
 use super::*;
+use crate::pg_bot_routines::test::insert_agent;
 use crate::pg_scheduled_action_repo::test::{USER_A, USER_B};
 
 fn proposal(title: &str, offer: Option<&str>) -> Proposal {
@@ -134,6 +135,23 @@ async fn what_was_put_off_is_taken_by_one_and_again_when_posting_failed(pool: Pg
     let none = store.take_due(bot, noon("2026-10-01"), retry).await;
     assert!(none.unwrap().is_empty());
 
+    assert_eq!(
+        store.enabled().await.unwrap()[0].recent_proposals,
+        ["Again", "Both"]
+    );
+
+    // Taken back while it was being posted: the new message shows it.
+    assert!(store.answer(id, KeptAnswer::Postponed(due)).await.unwrap());
+    store.take_due(bot, due, retry).await.unwrap();
+    assert!(store.answer(id, KeptAnswer::Reopened).await.unwrap());
+    store
+        .returned(&[id], &posted(5, "Once more"))
+        .await
+        .unwrap();
+    let back = state(&store, id).await;
+    assert_eq!(back.state, ProposalState::Open);
+    assert_eq!(back.message_id, Uuid::from_u128(5));
+
     // Answered while it was being posted.
     assert!(store.answer(id, KeptAnswer::Accepted).await.unwrap());
     store.returned(&[id], &posted(3, "Late")).await.unwrap();
@@ -175,4 +193,57 @@ async fn old_looks_and_proposals_go_and_a_deleted_bot_leaves_nothing(pool: PgPoo
     assert!(recent.is_empty());
     assert!(store.refused(bot).await.unwrap().is_empty());
     assert!(store.looks(bot).await.unwrap().is_empty());
+}
+
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn the_pace_counts_all_of_an_owners_bots_and_who_answers(pool: PgPool) {
+    let (store, bot, brought) = with_two(&pool).await;
+    let owner = user(USER_A);
+    let (today, tomorrow) = (noon("2026-09-22"), noon("2026-09-23"));
+    let pace = async |day| store.pace(&owner, bot, day).await.unwrap();
+    let counts = |today, unanswered| Pace { today, unanswered };
+    assert_eq!(pace(today).await, counts(1, 1), "two in one message");
+    assert_eq!(pace(tomorrow).await, counts(0, 1));
+
+    let other = insert_agent(&pool, USER_A, "max", "in_memory").await;
+    let one = [proposal("Cy", None)];
+    store
+        .brought(other, &posted(7, "Other"), &one, today)
+        .await
+        .unwrap();
+    assert_eq!(pace(today).await, counts(2, 1));
+    let stranger = store.pace(&user(USER_B), bot, today).await.unwrap();
+    assert_eq!(stranger.today, 0);
+
+    let declined = KeptAnswer::Declined(DeclineScope::This);
+    assert!(store.answer(brought[1].id, declined).await.unwrap());
+    assert_eq!(pace(today).await, counts(2, 0), "one button is an answer");
+    store
+        .brought(bot, &posted(8, "More"), &one, tomorrow)
+        .await
+        .unwrap();
+    assert_eq!(pace(tomorrow).await, counts(1, 1));
+
+    // So is a message of theirs after it, and the bot's own isn't.
+    say(&pool, Uuid::from_u128(8), "bot", tomorrow).await;
+    let later = tomorrow + chrono::Duration::minutes(5);
+    say(&pool, Uuid::from_u128(9), "bot", later).await;
+    assert_eq!(pace(tomorrow).await, counts(1, 1));
+    say(&pool, Uuid::from_u128(10), USER_A, later).await;
+    assert_eq!(pace(tomorrow).await, counts(1, 0));
+}
+
+/// `sender`'s message in the bot's chat.
+async fn say(pool: &PgPool, id: Uuid, sender: &str, at: DateTime<Utc>) {
+    sqlx::query!(
+        "INSERT INTO comms_messages (
+             id, sender_id, content, created_at, parent_entity_type, parent_entity_id
+         ) VALUES ($1, $2, 'Hi', $3, 'document', 'chat')",
+        id,
+        sender,
+        at,
+    )
+    .execute(pool)
+    .await
+    .unwrap();
 }

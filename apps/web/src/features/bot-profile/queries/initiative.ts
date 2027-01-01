@@ -22,6 +22,8 @@ export function useInitiativeSource(botId: Accessor<string>): InitiativeSource {
   const initiative = useQuery(() => initiativeQueryOptions(botId()));
 
   return {
+    // The server keeps every look off (`initiative/closed.rs`).
+    unavailable: true,
     initiative: readOf(initiative, (found) => found),
     change: async (change) => {
       const id = botId();
