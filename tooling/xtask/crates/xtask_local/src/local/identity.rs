@@ -1,12 +1,24 @@
-//! The fixed local FusionAuth/JWT identity, the shared internal-auth key, and
-//! the per-instance secret derivation.
+//! The local FusionAuth identity, the shared internal-auth key, and
+//! per-instance secrets.
 //!
 //! These are NOT optional defaults — they're the mandatory contract that the
 //! FusionAuth kickstart (which writes them *into* FusionAuth) and the service env
 //! (which tells the services what identity to expect) must agree on byte-for-byte.
 //! Single-sourcing them here is what prevents the kickstart↔service drift that
-//! the old Pulumi-configure-then-patch-`.env` approach kept hitting. They are
-//! deterministic, local-only, and safe to check in — never used in dev or prod.
+//! the old Pulumi-configure-then-patch-`.env` approach kept hitting. IDs and
+//! non-authentication fixtures are deterministic and local-only; signing secrets
+//! are generated into machine-local state outside every checkout.
+
+use std::io::Write as _;
+use std::os::unix::fs::DirBuilderExt as _;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, ensure};
+
+use super::instance::Instance;
+
+#[cfg(test)]
+mod test;
 
 /// FusionAuth API key registered by the kickstart and used by services that
 /// call the FusionAuth admin API (auth-service).
@@ -16,8 +28,89 @@ pub const FUSIONAUTH_API_KEY: &str = "bf69486b-4733-4954-a44e-2e1b5f2c8a91";
 /// / application JWT config.
 pub const JWT_SIGNING_KEY_ID: &str = "d7d09513-a3f5-401c-9685-34ab6c552453";
 
-/// The HS256 secret. `rox_auth` reads this as `JWT_SECRET_KEY`.
-pub const JWT_SECRET: &str = "super-secret-jwt-signing-key-for-local-development-only";
+/// Filename holding one local instance's HS256 signing authority.
+const JWT_SECRET_FILE: &str = "jwt-signing-secret";
+
+/// Load or create the instance's HS256 secret outside source control.
+///
+/// FusionAuth imports this value and `rox_auth` reads it as `JWT_SECRET_KEY`.
+/// Keeping it stable in machine-local state lets resumed stacks and another
+/// worktree controlling the same Docker instance keep validating sessions,
+/// without disclosing the signing authority to repository readers.
+pub fn jwt_secret(instance: &Instance) -> Result<String> {
+    let path = jwt_secret_path(instance)?;
+    load_or_create_jwt_secret(&path)
+}
+
+fn jwt_secret_path(instance: &Instance) -> Result<PathBuf> {
+    #[cfg(test)]
+    {
+        Ok(instance.artifact_dir().join(JWT_SECRET_FILE))
+    }
+
+    #[cfg(not(test))]
+    {
+        let home = rox_env_var::maybe_read_env("HOME").context("HOME is not set")?;
+        Ok(Path::new(&home)
+            .join(".local/state/macro-local/identity")
+            .join(instance.name())
+            .join(JWT_SECRET_FILE))
+    }
+}
+
+fn load_or_create_jwt_secret(path: &Path) -> Result<String> {
+    if let Some(secret) = read_jwt_secret(path)? {
+        return Ok(secret);
+    }
+
+    let secret: String = rand::random::<[u8; 32]>()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    let parent = path
+        .parent()
+        .with_context(|| format!("JWT secret path {} has no parent", path.display()))?;
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(parent)
+        .with_context(|| format!("creating JWT secret directory {}", parent.display()))?;
+    let mut file = tempfile::NamedTempFile::new_in(parent)
+        .with_context(|| format!("staging JWT secret in {}", parent.display()))?;
+    file.write_all(secret.as_bytes())
+        .with_context(|| format!("writing JWT secret {}", path.display()))?;
+    match file.persist_noclobber(path) {
+        Ok(_) => Ok(secret),
+        Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => {
+            return read_jwt_secret(path)?.with_context(|| {
+                format!("reading concurrently created JWT secret {}", path.display())
+            });
+        }
+        Err(error) => {
+            Err(error.error).with_context(|| format!("creating JWT secret {}", path.display()))
+        }
+    }
+}
+
+fn read_jwt_secret(path: &Path) -> Result<Option<String>> {
+    let raw = match std::fs::read_to_string(path) {
+        Ok(raw) => raw,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(error).with_context(|| format!("reading JWT secret {}", path.display()));
+        }
+    };
+    let secret = raw.trim();
+    ensure!(
+        secret.len() == 64
+            && secret
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()),
+        "JWT secret file {} is invalid; remove it and restart the stack with --fresh",
+        path.display(),
+    );
+    Ok(Some(secret.to_owned()))
+}
 
 /// Public fixture key for local Macro API tokens, including CRM settings calls.
 pub const ROX_API_TOKEN_PUBLIC_KEY: &str =

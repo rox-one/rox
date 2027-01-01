@@ -303,6 +303,10 @@ export class StaticFileService extends pulumi.ComponentResource {
         name: args.dynamoDbTableName,
         billingMode: 'PAY_PER_REQUEST',
         hashKey: 'file_id', // Only file_id as primary key
+        ttl: {
+          attributeName: 'expires_at',
+          enabled: true,
+        },
         tags: this.tags,
         attributes: [
           {
@@ -343,6 +347,7 @@ export class StaticFileService extends pulumi.ComponentResource {
                 'dynamodb:Scan',
                 'dynamodb:BatchGetItem',
                 'dynamodb:BatchWriteItem',
+                'dynamodb:TransactWriteItems',
               ],
               Resource: [
                 metadataTable.arn,
@@ -396,9 +401,11 @@ export class StaticFileService extends pulumi.ComponentResource {
             {
               Action: [
                 's3:ListBucket',
+                's3:ListBucketVersions',
                 's3:GetObject',
                 's3:PutObject',
                 's3:DeleteObject',
+                's3:DeleteObjectVersion',
               ],
               Resource: [
                 staticFilesBucket.arn,

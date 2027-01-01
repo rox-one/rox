@@ -18,9 +18,8 @@ pub struct PutFileRequest {
     /// extra metadata to store with file
     /// don't put anything private in here it is public
     pub extension_data: Option<Value>,
-    /// Exact upload size in bytes, signed into the upload URL when set.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub content_length: Option<u64>,
+    /// Exact upload size in bytes, signed into the upload URL.
+    pub content_length: u64,
 }
 
 // HACK: duplicate logic. put into model crate later
@@ -65,13 +64,14 @@ impl StaticFileServiceClient {
         file_bytes: Bytes,
         content_type: String,
     ) -> Result<PutFileResponse> {
+        let content_length = u64::try_from(file_bytes.len()).context("file is too large")?;
         self.upload(
             None,
             PutFileRequest {
                 file_name: file_url.to_string(),
                 content_type: Some(content_type.clone()),
                 extension_data: None,
-                content_length: None,
+                content_length,
             },
             file_bytes,
             &content_type,
@@ -92,13 +92,14 @@ impl StaticFileServiceClient {
         bytes: Bytes,
         content_type: &str,
     ) -> Result<PutFileResponse> {
+        let content_length = u64::try_from(bytes.len()).context("file is too large")?;
         self.upload(
             None,
             PutFileRequest {
                 file_name: file_name.to_string(),
                 content_type: Some(content_type.to_string()),
                 extension_data: None,
-                content_length: None,
+                content_length,
             },
             bytes,
             content_type,
@@ -114,13 +115,14 @@ impl StaticFileServiceClient {
         bytes: Bytes,
         content_type: &str,
     ) -> Result<PutFileResponse> {
+        let content_length = u64::try_from(bytes.len()).context("file is too large")?;
         self.upload(
             Some(owner_id),
             PutFileRequest {
                 file_name: file_name.to_string(),
                 content_type: Some(content_type.to_string()),
                 extension_data: None,
-                content_length: None,
+                content_length,
             },
             bytes,
             content_type,
@@ -128,21 +130,22 @@ impl StaticFileServiceClient {
         .await
     }
 
-    /// Reserve a file owned by `owner_id` without uploading it. The caller
-    /// PUTs the bytes to the returned `upload_url`, declaring `content_type`,
-    /// before the URL expires.
+    /// Reserve a file owned by `owner_id` without uploading it. The caller PUTs
+    /// exactly `content_length` bytes to the returned `upload_url`, declaring
+    /// `content_type`, before the URL expires.
     #[tracing::instrument(skip(self), err)]
     pub async fn reserve_for_user(
         &self,
         owner_id: &str,
         file_name: &str,
         content_type: &str,
+        content_length: u64,
     ) -> Result<PutFileResponse> {
-        self.reserve(owner_id, file_name, content_type, None).await
+        self.reserve(owner_id, file_name, content_type, content_length)
+            .await
     }
 
-    /// Like [`Self::reserve_for_user`], but storage rejects an upload of any
-    /// size other than `content_length`.
+    /// Backwards-compatible alias for [`Self::reserve_for_user`].
     #[tracing::instrument(skip(self), err)]
     pub async fn reserve_sized_for_user(
         &self,
@@ -151,7 +154,7 @@ impl StaticFileServiceClient {
         content_type: &str,
         content_length: u64,
     ) -> Result<PutFileResponse> {
-        self.reserve(owner_id, file_name, content_type, Some(content_length))
+        self.reserve(owner_id, file_name, content_type, content_length)
             .await
     }
 
@@ -160,7 +163,7 @@ impl StaticFileServiceClient {
         owner_id: &str,
         file_name: &str,
         content_type: &str,
-        content_length: Option<u64>,
+        content_length: u64,
     ) -> Result<PutFileResponse> {
         let full_url = format!("{}/internal/file", self.url);
         let res = self

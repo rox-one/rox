@@ -119,8 +119,11 @@ before a download is reused, the updater checks that every listed file is still
 there at that size; otherwise it falls back to the embedded bundle (rejection
 `files_missing`) and downloads again. Without this check, a bundle that lost a
 startup chunk still has its `index.html`, so the document loads, its scripts
-404, and the app shows a blank screen with no telemetry. Records written before
-the file list hold only the bundle build and are trusted as before.
+404, and the app shows a blank screen with no telemetry. The record also names
+the native-embedded signing key that authenticated the archive. Unsigned legacy
+records and records naming a key no longer in the embedded rotation set are
+rejected, so startup cannot reuse content that has not crossed the current
+publisher trust boundary.
 
 ## File saving and sharing
 
@@ -766,28 +769,40 @@ iOS CFBundleVersion that implements it. Set both together: build numbers are
 independent. Production builds (`just build-prod`) read both from
 `apps/web/min-native-build.json`; `just ios-bump` raises the iOS one (see
 `apps/web/docs/ios-releases.md`) and `just android-bump` the Android one (see
-`docs/development/android.md`). The schema 3 manifest carries
+`docs/development/android.md`). Schema 4 carries
 `minNativeBuilds: { android, ios }`;
 the endpoint returns the requesting platform's minimum in its existing response.
 The updater checks that minimum during extraction, restore, and application.
-Old schema 2 updaters reject schema 3 and continue using their existing bundle.
+Schema 4 also means the native host verifies detached publisher signatures.
+The endpoint withholds executable bundles from schema 2 and 3 clients, which
+continue using their existing bundle until a native update installs the trust
+anchor.
 Android cannot receive legacy schema 2 updates because their shared minimum
 cannot establish Android compatibility. `MIN_NATIVE_BUILD` remains supported
 for iOS/desktop-only schema 2 releases.
 
-Desktop reads `minNativeBuild` (`MIN_NATIVE_BUILD`) from schema 3 manifests too.
+Desktop reads `minNativeBuild` (`MIN_NATIVE_BUILD`) from schema 4 manifests too.
 Its release numbers come from hand-typed tags, so they never gate updater
 capabilities: each check sends `manifest_schema`, the newest manifest schema the
-updater reads, and the endpoint offers desktop no bundle with a newer schema.
-Desktop updaters that predate the parameter reject schema 3 after downloading
-it, so they keep their bundle until a native update.
+updater reads, and the endpoint offers no platform a bundle without signature
+support or with a newer schema.
 
 Every new native command used by shared JS must raise the corresponding
 platform minimum to a binary that implements it. Optional reachability falls
 back to browser connectivity if an older native binary lacks the command.
-Deploy the updated native_app_service before publishing schema 3 archives;
+Deploy the updated native_app_service before publishing schema 4 archives;
 an old server returns the legacy minimum and the client rejects the mismatch.
 Never lower a minimum to force an incompatible update to apply.
+
+The deploy workflow signs the exact filtered `app-archive.zip` before Pulumi
+publishes it. `bundle-signing-keys.json` is compiled into the native plugin;
+origin-provided key IDs only select among that embedded rotation set. The client
+checks SHA-256 and the minisign signature before extraction, rejects unknown
+keys and non-advancing build numbers, and records the accepted key beside the
+completed bundle. The signing key remains in Doppler `macos-release/prd`, not
+the web origin. To rotate it, first add the new public key and ship native
+releases that embed it, then switch `activeKeyId` and the protected private key;
+keep the old public key until unsupported installations are retired.
 
 macOS notification delivery requires `send_macos_notification`, which uses
 UserNotifications for both authorization and delivery. Ship a full macOS native

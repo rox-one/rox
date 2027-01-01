@@ -57,27 +57,48 @@ pub async fn handle_delete_file(
         return Err((StatusCode::FORBIDDEN, "access denied").into_response());
     }
 
-    storage_client
-        .hard_delete_object(metadata.s3_key)
+    metadata_client
+        .begin_delete(&metadata.file_id)
         .await
-        .map_err(|e| {
-            tracing::error!(error =? e, "failed to delete s3 object");
-            (StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response()
+        .map_err(|error| {
+            tracing::warn!(error=?error, "file is already being deleted");
+            (StatusCode::NOT_FOUND, "not found").into_response()
         })?;
 
-    metadata_client
-        .delete_metadata(file_id.as_str())
+    if let Err(error) = storage_client
+        .hard_delete_object(metadata.s3_key.clone())
         .await
-        .map_err(|e| match e {
+    {
+        tracing::error!(error=?error, "failed to delete s3 object");
+        metadata_client
+            .cancel_delete(&metadata.file_id)
+            .await
+            .inspect_err(|rollback_error| {
+                tracing::error!(error=?rollback_error, "failed to cancel file deletion")
+            })
+            .ok();
+        return Err((StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response());
+    }
+
+    if let Err(error) = metadata_client.delete_metadata(&metadata).await {
+        metadata_client
+            .cancel_delete(&metadata.file_id)
+            .await
+            .inspect_err(|rollback_error| {
+                tracing::error!(error=?rollback_error, "failed to cancel file deletion")
+            })
+            .ok();
+        return Err(match error {
             DeleteError::NotFound(not_found) => {
                 tracing::warn!(error=?not_found, "metadata not found");
                 (StatusCode::NOT_FOUND, "not found").into_response()
             }
-            DeleteError::Other(err) => {
-                tracing::error!(error = err, "error deleting metadata");
+            DeleteError::Other(error) => {
+                tracing::error!(error, "error deleting metadata");
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response()
             }
-        })?;
+        });
+    }
 
     let scaled_prefix = format!("file/{file_id}/");
     storage_client

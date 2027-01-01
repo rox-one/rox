@@ -5,9 +5,9 @@
 //!   - Doppler (`lcl_personal`/`dev_personal`) — the integration/secret config
 //!     services require.
 //!   - Local only: the typed [`local_env::LocalEnv`] overlaid on top —
-//!     code is the AUTHORITATIVE source for local plumbing + the fixed FusionAuth
-//!     identity (it wins over Doppler; the deleted defaults.env was the reverse,
-//!     a fallback Doppler overrode).
+//!     code is the AUTHORITATIVE source for local plumbing + the per-instance
+//!     FusionAuth identity (it wins over Doppler; the deleted defaults.env was
+//!     the reverse, a fallback Doppler overrode).
 //!   - `--env-file`  <  process env (existing keys only).
 //!   - Dev only: overrides (pin env/project, strip local endpoints, real AWS creds).
 //!
@@ -73,7 +73,7 @@ pub fn resolve(
     // Base = Doppler (`lcl_personal`/`dev_personal`); it supplies the
     // integration/secret config services require. For local we then overlay the
     // typed `LocalEnv` ON TOP, so code is the AUTHORITATIVE source for local
-    // plumbing + the fixed FusionAuth identity (it wins over whatever Doppler
+    // plumbing + the per-instance FusionAuth identity (it wins over whatever Doppler
     // has — unlike the old defaults.env, which Doppler overrode). Dev keeps
     // Doppler as-is.
     let spec = mode.spec();

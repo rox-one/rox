@@ -1,15 +1,14 @@
 use crate::{
     models::{
-        AllTargets, BundleAction, BundleClear, BundleNativeUpdateRequired, BundlePolicyAction,
-        BundleUpdate, BundleUpdatePolicy, BundleUpdateRequest, PlatformData, PlatformVerifier,
-        UpdateErr,
+        BundleAction, BundleClear, BundleNativeUpdateRequired, BundlePolicyAction, BundleUpdate,
+        BundleUpdatePolicy, BundleUpdateRequest, PlatformData, PlatformVerifier, UpdateErr,
     },
     ports::{GetJsBundleManifest, NativeAppService},
 };
 use rootcause::Report;
 
-/// Desktop updaters that send no `manifest_schema` read schema 2 only.
-const LEGACY_DESKTOP_MANIFEST_SCHEMA: u64 = 2;
+/// Schema 4 updaters authenticate archives against a native-embedded key.
+const SIGNED_BUNDLE_UPDATER_SCHEMA: u64 = 4;
 
 /// the concrete struct which implements [NativeAppService]
 pub struct NativeAppServiceImpl<T> {
@@ -67,8 +66,9 @@ where
             return Ok(None);
         }
 
-        if matches!(target, AllTargets::Desktop(_))
-            && manifest.schema_version > manifest_schema.unwrap_or(LEGACY_DESKTOP_MANIFEST_SCHEMA)
+        let manifest_schema = manifest_schema.unwrap_or(2);
+        if manifest_schema < SIGNED_BUNDLE_UPDATER_SCHEMA
+            || manifest.schema_version > manifest_schema
         {
             return Ok(None);
         }
@@ -97,12 +97,18 @@ where
             .bundle_fetcher
             .get_app_bundle_checksum(manifest.bundle_build)
             .await?;
+        let signature = self
+            .bundle_fetcher
+            .get_app_bundle_signature(manifest.bundle_build)
+            .await?;
         Ok(Some(BundleAction::Update(BundleUpdate {
             bundle_build: manifest.bundle_build,
             min_native_build,
             notes: None,
             url: self.bundle_fetcher.get_app_bundle_path(),
             checksum,
+            signature_key_id: signature.key_id,
+            signature: signature.signature,
         })))
     }
 

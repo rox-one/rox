@@ -84,7 +84,7 @@ bun run dev
 The first run, or a run after a wasm version change, may build wasm packages.
 Vite detects your hostname and prints `https://<hostname>:3000/app/` when ready
 (`PORT` overrides the port). It generates a certificate with the same stable
-development CA as `just local`; trust `infra/local/certs/ca.pem` once on the
+development CA as `just local`; trust `infra/local/generated/authority/ca.pem` once on the
 machine running the browser. See the [certificate README](../../infra/local/certs/README.md).
 The visiting machine must resolve the hostname and reach that port. No Docker
 proxy or Tailscale is needed. Vite forwards hosted development API and WebSocket
@@ -135,7 +135,9 @@ Run this command from the repository root if you do not have Doppler access:
 just run_local --no-doppler
 ```
 
-The local stack does not need Doppler. It uses the code-defined local configuration with dummy AWS credentials and fixed test secrets. Most contributors are not on the team, so this is the common path.
+The local stack does not need Doppler. It uses the code-defined local configuration with dummy AWS credentials, fixed integration stubs, and a machine-local per-instance session signing secret. Most contributors are not on the team, so this is the common path.
+
+The session secret lives under `~/.local/state/macro-local/identity/<instance>/` with owner-only permissions. Worktrees that control the same Docker instance reuse it; separately named instances do not.
 
 Local authentication includes a working signing key pair for Macro API tokens,
 which settings actions such as enabling CRM require. New teams start with CRM
@@ -166,7 +168,7 @@ In a terminal it stays attached with hotkeys. Without one (an agent's shell, a p
 CI), it runs in the background and returns once the stack is ready. See
 [Run without a terminal](#run-without-a-terminal).
 
-The reverse proxy is HTTPS at `https://localhost:8090` (or the instance's proxy port) using a generated machine certificate signed by the checked-in development CA. Trust `infra/local/certs/ca.pem` once so the browser accepts it; see that directory's README. For requests addressed to `localhost`, `*.localhost`, `127.0.0.1`, or `::1`, local Caddy reflects the browser's `Origin` with credentials and answers preflight locally. This lets development frontends call the loopback proxy from another origin. Requests addressed to a public, Tailscale, or tunnel hostname keep each upstream service's CORS policy instead. A frontend served from the same proxy origin needs no CORS exception; a separate frontend origin must be allowed by the service. Preserve the external `Host` when forwarding a public hostname to this proxy.
+The reverse proxy is HTTPS at `https://localhost:8090` (or the instance's proxy port) using a generated machine certificate signed by this checkout's private development CA. Trust `infra/local/generated/authority/ca.pem` once so the browser accepts it; see the certificate README. For requests addressed to `localhost`, `*.localhost`, `127.0.0.1`, or `::1`, local Caddy reflects the browser's `Origin` with credentials and answers preflight locally. This lets development frontends call the loopback proxy from another origin. Requests addressed to a public, Tailscale, or tunnel hostname keep each upstream service's CORS policy instead. A frontend served from the same proxy origin needs no CORS exception; a separate frontend origin must be allowed by the service. Preserve the external `Host` when forwarding a public hostname to this proxy.
 For document sync, local Caddy normalizes the upstream `Origin` to the worker's
 accepted localhost origin only for loopback request hosts or when the browser's
 origin matches the proxy's scheme, hostname and port. This keeps same-origin
@@ -721,7 +723,8 @@ After changing the cookie rules (`cookie_rewrites` in `xtask_local`'s
 
 `just local` (the `run_local` alias) and `run_dev` call `hostname`, add that
 name to Vite's allowed hosts, and issue a certificate for it using the stable
-CA in `infra/local/certs`. Startup prints `https://<hostname>:<proxy-port>/app/`.
+checkout-local CA in `infra/local/generated/authority`. Startup prints
+`https://<hostname>:<proxy-port>/app/`.
 Caddy serves backend routes directly and forwards frontend assets and HMR to
 Vite, so the browser only needs the HTTPS proxy port.
 Login fallback redirects, Pipedream origins, MCP callbacks, and file permalinks
@@ -744,7 +747,7 @@ Docker-to-host connections during startup. The generated proxy limits Vite to
 listener. After applying an updated proxy configuration, restart only the
 instance's proxy and reload the page; existing databases and volumes can stay.
 
-Trust `infra/local/certs/ca.pem` in the visiting browser once (see the
+Trust `infra/local/generated/authority/ca.pem` in the visiting browser once (see the
 [certificate README](../../infra/local/certs/README.md)), then open that URL.
 The visiting machine must resolve the hostname and reach the proxy port over
 your network. Tailscale is not required. The generated certificate also covers

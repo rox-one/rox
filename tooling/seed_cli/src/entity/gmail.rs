@@ -65,7 +65,7 @@ pub enum GmailCommand {
 pub struct ForwardArgs {
     /// The local email-service webhook to deliver notifications to, through
     /// the instance proxy (e.g. https://localhost:50009/email/gmail/webhook
-    /// for `--instance 2634`). Local HTTPS uses `infra/local/certs/ca.pem`.
+    /// for `--instance 2634`). Local HTTPS uses the generated checkout-local CA.
     #[arg(
         long,
         default_value = "https://localhost:8090/email/gmail/webhook",
@@ -171,14 +171,14 @@ fn http_client() -> anyhow::Result<reqwest::Client> {
 
 /// Client for the local-stack webhook only. Google calls stay on
 /// [`http_client`] so public TLS verification is unchanged. Local HTTPS
-/// (the host default, through the reverse proxy) adds the checked-in CA;
+/// (the host default, through the reverse proxy) adds the generated local CA;
 /// rustls does not honor `SSL_CERT_FILE`.
 fn webhook_client(target: &Url) -> anyhow::Result<reqwest::Client> {
     let mut builder = reqwest::Client::builder().timeout(Duration::from_secs(120));
     if is_local_https(target) {
         let cert = local_proxy_ca().with_context(|| {
             format!(
-                "local HTTPS webhook {target} needs infra/local/certs/ca.pem \
+                "local HTTPS webhook {target} needs infra/local/generated/authority/ca.pem \
                  (run from the repo, or pass --target http://…)"
             )
         })?;
@@ -209,7 +209,7 @@ fn local_proxy_ca_pem() -> Option<Vec<u8>> {
 }
 
 fn local_proxy_ca_paths() -> Vec<PathBuf> {
-    const REL: &str = "infra/local/certs/ca.pem";
+    const REL: &str = "infra/local/generated/authority/ca.pem";
     let mut paths = Vec::new();
     if let Ok(mut dir) = std::env::current_dir() {
         loop {
@@ -219,7 +219,10 @@ fn local_proxy_ca_paths() -> Vec<PathBuf> {
             }
         }
     }
-    paths.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../infra/local/certs/ca.pem"));
+    paths.push(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../infra/local/generated/authority/ca.pem"),
+    );
     paths
 }
 

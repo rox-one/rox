@@ -47,12 +47,65 @@ type AnyHandler = (event: unknown) => void | Promise<void>;
 /** Sent by Rox when validating a newly registered endpoint; acked, never dispatched. */
 const VALIDATION_EVENT = 'webhook.validation.test';
 
+/** Largest request body the Fetch webhook receiver buffers before verification. */
+const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
+
 /**
  * One of the headers a delivery carries, under its current name (`x-rox-…`) or
  * the older one (`x-macro-…`) that a server from before the rename sends.
  */
 const deliveryHeader = (headers: Headers, name: string): string | undefined =>
   headers.get(`x-rox-${name}`) ?? headers.get(`x-macro-${name}`) ?? undefined;
+
+function cancelBody(body: { cancel(): Promise<void> } | null): void {
+  // A tee waits for every branch before its cancellation promise resolves.
+  // Observe failures without delaying the 413 that lets callers close clones.
+  void body?.cancel().catch(() => {});
+}
+
+/**
+ * Read at most the webhook body budget, including when its declared length is
+ * absent or incorrect.
+ */
+async function readWebhookBody(req: Request): Promise<string | undefined> {
+  const declaredLength = req.headers.get('content-length');
+  if (
+    declaredLength !== null &&
+    /^\d+$/.test(declaredLength) &&
+    Number(declaredLength) > MAX_WEBHOOK_BODY_BYTES
+  ) {
+    cancelBody(req.body);
+    return undefined;
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) return '';
+
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > MAX_WEBHOOK_BODY_BYTES) {
+        cancelBody(reader);
+        return undefined;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
 
 /** Options for {@link RoxEvents.listen}. */
 export interface ListenOptions {
@@ -522,6 +575,7 @@ export class RoxEvents {
    * A Fetch-style handler to mount at your persisted webhook route.
    *
    * Requires `webhookSecret` (or `ROX_WEBHOOK_SECRET`).
+   * Rejects request bodies larger than 1 MiB with HTTP 413 before verification.
    *
    * @example
    * app.post('/webhook', macro.events.webhook()); // Hono
@@ -533,7 +587,12 @@ export class RoxEvents {
       );
     }
     return async (req: Request) => {
-      await this.handle(await req.text(), {
+      const rawBody = await readWebhookBody(req);
+      if (rawBody === undefined) {
+        return new Response('payload too large', { status: 413 });
+      }
+
+      await this.handle(rawBody, {
         event: deliveryHeader(req.headers, 'event'),
         eventId: deliveryHeader(req.headers, 'event-id'),
         timestamp: deliveryHeader(req.headers, 'timestamp'),

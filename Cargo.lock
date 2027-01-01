@@ -19277,6 +19277,7 @@ dependencies = [
  "base64 0.22.1",
  "message_parent",
  "reqwest 0.13.4",
+ "rox_env_var",
  "rox_tower_layers",
  "serde",
  "serde_json",
@@ -26777,6 +26778,7 @@ dependencies = [
  "aws-sdk-s3",
  "base64 0.22.1",
  "hex",
+ "tokio",
  "tracing",
  "workspace-hack",
 ]
@@ -30607,6 +30609,7 @@ dependencies = [
  "base64 0.22.1",
  "document_sync_core",
  "reqwest 0.13.4",
+ "rox_env_var",
  "rox_sync_service_jwt",
  "serde",
  "serde_json",

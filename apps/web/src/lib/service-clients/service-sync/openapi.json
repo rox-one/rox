@@ -198,10 +198,21 @@
           "200": {
             "description": "Document exists"
           },
+          "401": {
+            "description": ""
+          },
           "404": {
             "description": "Not found"
           }
-        }
+        },
+        "security": [
+          {
+            "document_permission": []
+          },
+          {
+            "internal_key": []
+          }
+        ]
       }
     },
     "/document/{document_id}/initialize": {
@@ -320,8 +331,19 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": ""
           }
-        }
+        },
+        "security": [
+          {
+            "document_permission": []
+          },
+          {
+            "internal_key": []
+          }
+        ]
       }
     },
     "/document/{document_id}/raw": {

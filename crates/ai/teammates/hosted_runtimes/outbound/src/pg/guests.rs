@@ -17,6 +17,13 @@ use hosted_runtimes_core::ids::ComputerId;
 /// How long a renewal may take in all: half the renewal period, so a stalled
 /// one ends before the next tick and that one still lands inside the lease.
 const RENEWAL_TIMEOUT: Duration = Duration::from_secs(5);
+/// Claims are unauthenticated until their secret is judged, so they may wait
+/// only briefly for one of their dedicated connections.
+const CLAIM_ACQUIRE_TIMEOUT: Duration = Duration::from_secs(2);
+/// No claim statement may hold one of those connections indefinitely.
+const CLAIM_STATEMENT_TIMEOUT: Duration = Duration::from_secs(5);
+/// Claim transactions never occupy more database connections than this.
+const CLAIM_CONNECTIONS: u32 = 2;
 
 /// SQLSTATE `lock_not_available`: a `lock_timeout` ran out.
 const LOCK_NOT_AVAILABLE: &str = "55P03";
@@ -25,14 +32,28 @@ const LOCK_NOT_AVAILABLE: &str = "55P03";
 #[derive(Clone)]
 pub struct PgGuests {
     pub(super) pool: PgPool,
+    /// Claim-only connections keep unauthenticated work out of the shared
+    /// application pool and cap its database concurrency.
+    claim_pool: PgPool,
     /// One connection only renewals use, so a burst of other work can't hold
     /// them past the lease.
     renewal_pool: PgPool,
 }
 
 impl PgGuests {
-    /// Over `pool`; renewals get their own connection to the same database.
+    /// Over `pool`; claims and renewals get bounded connections to the same
+    /// database, separate from ordinary application work.
     pub fn new(pool: PgPool) -> Self {
+        let claim_statement_timeout = format!("{}ms", CLAIM_STATEMENT_TIMEOUT.as_millis());
+        let claim_pool = PgPoolOptions::new()
+            .max_connections(CLAIM_CONNECTIONS)
+            .acquire_timeout(CLAIM_ACQUIRE_TIMEOUT)
+            .connect_lazy_with(
+                pool.connect_options()
+                    .as_ref()
+                    .clone()
+                    .options([("statement_timeout", claim_statement_timeout.as_str())]),
+            );
         let statement_timeout = format!("{}ms", RENEWAL_TIMEOUT.as_millis());
         let renewal_pool = PgPoolOptions::new()
             .max_connections(1)
@@ -43,7 +64,11 @@ impl PgGuests {
                     .clone()
                     .options([("statement_timeout", statement_timeout.as_str())]),
             );
-        Self { pool, renewal_pool }
+        Self {
+            pool,
+            claim_pool,
+            renewal_pool,
+        }
     }
 }
 
@@ -73,7 +98,11 @@ impl GuestStore for PgGuests {
     async fn claim(&self, claim: GuestClaim) -> Result<ClaimVerdict, PgComputerError> {
         let computer = claim.computer_id.as_uuid();
         let generation = i64::from(claim.generation.get());
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = match self.claim_pool.begin().await {
+            Ok(transaction) => transaction,
+            Err(sqlx::Error::PoolTimedOut) => return Ok(ClaimVerdict::Busy),
+            Err(error) => return Err(error.into()),
+        };
 
         // The guard the operator holds while it issues a secret, through the
         // fleet's create. A claim waits for it only briefly, off the shared

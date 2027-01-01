@@ -97,15 +97,26 @@ async function receive(id: string): Promise<void> {
     hostname: '0.0.0.0',
     port,
     fetch: async (request) => {
-      const bodyPromise = request.clone().text();
+      // The receiver bounds and verifies the original before this clone is
+      // decoded.
+      const body = request.clone();
       try {
         const response = await receiver(request);
+        if (!response.ok) return response;
         const event = request.headers.get('x-rox-event') ?? 'unknown';
-        console.log(`[${event}] ${await bodyPromise}`);
+        console.log(`[${event}] ${await body.text()}`);
         return response;
       } catch (error) {
         console.error('Webhook signature verification failed:', error);
         return new Response('invalid signature', { status: 401 });
+      } finally {
+        if (!body.bodyUsed) {
+          try {
+            await body.body?.cancel();
+          } catch {
+            // The receiver may already have closed the shared request stream.
+          }
+        }
       }
     },
   });

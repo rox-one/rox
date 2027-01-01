@@ -174,7 +174,10 @@ where
         client_version,
         accepts: runtime_accepts(&headers),
     };
-    span.record("agent.runtime.accepts_leases", metadata.accepts.executor.leases);
+    span.record(
+        "agent.runtime.accepts_leases",
+        metadata.accepts.executor.leases,
+    );
     let adapt_socket = state.adapt_socket;
     ws.on_upgrade(move |socket| {
         async move {
@@ -319,8 +322,16 @@ impl<Key: Eq + std::hash::Hash + Copy + std::fmt::Display> DialBudget<Key> {
         if full_again.len() >= self.max_tracked && !full_again.contains_key(&harness) {
             full_again.retain(|_, full| *full > now);
             if full_again.len() >= self.max_tracked {
-                tracing::warn!(%harness, tracked = full_again.len(), "dial budget is full; admitting untracked");
-                return DialAdmission::Admitted;
+                let retry_after = full_again
+                    .values()
+                    .map(|full| *full - now)
+                    .min()
+                    .unwrap_or(self.interval);
+                tracing::warn!(
+                    tracked = full_again.len(),
+                    "dial budget is full; refusing untracked"
+                );
+                return DialAdmission::Refused { retry_after };
             }
         }
         full_again.insert(harness, due + self.interval);

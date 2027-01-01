@@ -10,6 +10,7 @@ base64 = { workspace = true }
 rox_sync_service_jwt = { workspace = true }
 shared_types = { workspace = true, default-features = true }
 reqwest = { workspace = true }
+rox_env_var = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

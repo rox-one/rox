@@ -12,7 +12,10 @@ use std::{
 };
 
 use anyhow::Context;
-use shared_types::convert::ConvertQueueMessage;
+use shared_types::{
+    convert::{ConvertQueueMessage, MAX_CONVERSION_FILE_BYTES},
+    document::FileType,
+};
 use tracing::Instrument;
 
 use crate::{
@@ -32,6 +35,11 @@ const LOK_PROFILE_DIR: &str = "lok-profile";
 /// file exists, the failure happened during LOK startup rather than while
 /// converting the document.
 const LOK_READY_MARKER: &str = "lok-ready";
+
+/// S3 download and upload allowance around the existing LibreOffice budget.
+/// The sum is an end-to-end deadline, while ordinary conversions retain their
+/// full 30- or 120-second LibreOffice timeout when object I/O is prompt.
+const CONVERSION_IO_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Minimum free space required on the job folder's filesystem to treat a
 /// failed LibreOffice load or save as a document failure rather than a full
@@ -63,18 +71,24 @@ pub(super) const EXIT_LOK_INIT_FAILED: i32 = 2;
 /// disk-pressure evidence before the parent runs `statvfs`.
 pub(super) const EXIT_LOW_DISK_SPACE: i32 = 3;
 
+/// Child exit status when LibreOffice reached the per-file disk/output limit.
+pub(super) const EXIT_FILE_TOO_LARGE: i32 = 4;
+
 /// Why a conversion attempt failed.
 ///
 /// Only `ConversionFailed` can mark a document `damaged` on the final queue
-/// receive; timeouts, S3, disk, LOK-init, OOM/stop-signal, and message errors
-/// leave the document `pending` (with Download, Try again, and backfill
-/// eligibility intact).
+/// receive; timeouts, size limits, S3, disk, LOK-init, OOM/stop-signal, and
+/// message errors leave the document `pending` (with Download, Try again, and
+/// backfill eligibility intact).
 #[derive(Debug)]
 pub(crate) enum ConvertError {
     /// After LibreOfficeKit initialized (with disk space available and without
     /// timing out), the child exited with [`EXIT_CONVERSION_FAILED`] or crashed
     /// with a signal while converting the document.
     ConversionFailed(anyhow::Error),
+    /// The source, generated output, or a LibreOffice scratch file exceeded
+    /// the conversion pipeline's explicit per-file byte limit.
+    TooLarge(anyhow::Error),
     /// Anything that does not establish the document itself is damaged: bad
     /// message or unsupported file types, S3 I/O, local filesystem/fork/wait
     /// errors, LibreOfficeKit init failure (exit, crash, or timeout before
@@ -89,9 +103,13 @@ impl ConvertError {
         matches!(self, Self::ConversionFailed(_))
     }
 
+    pub(crate) fn is_too_large(&self) -> bool {
+        matches!(self, Self::TooLarge(_))
+    }
+
     pub(super) fn into_anyhow(self) -> anyhow::Error {
         match self {
-            Self::ConversionFailed(err) | Self::Other(err) => err,
+            Self::ConversionFailed(err) | Self::TooLarge(err) | Self::Other(err) => err,
         }
     }
 }
@@ -99,7 +117,9 @@ impl ConvertError {
 impl std::fmt::Display for ConvertError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::ConversionFailed(err) | Self::Other(err) => std::fmt::Display::fmt(err, f),
+            Self::ConversionFailed(err) | Self::TooLarge(err) | Self::Other(err) => {
+                std::fmt::Display::fmt(err, f)
+            }
         }
     }
 }
@@ -107,9 +127,25 @@ impl std::fmt::Display for ConvertError {
 impl std::error::Error for ConvertError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::ConversionFailed(err) | Self::Other(err) => err.source(),
+            Self::ConversionFailed(err) | Self::TooLarge(err) | Self::Other(err) => err.source(),
         }
     }
+}
+
+fn transfer_error(error: anyhow::Error, context: &'static str) -> ConvertError {
+    let exceeded_limit = error
+        .downcast_ref::<s3_client::TransferLimitExceeded>()
+        .is_some();
+    let error = error.context(context);
+    if exceeded_limit {
+        ConvertError::TooLarge(error)
+    } else {
+        ConvertError::Other(error)
+    }
+}
+
+fn deadline_exceeded() -> ConvertError {
+    ConvertError::Other(anyhow::anyhow!("conversion deadline exceeded"))
 }
 
 /// Marks a pending Word document as permanently damaged after its final
@@ -411,34 +447,81 @@ pub(crate) async fn convert(
     let to_file_type =
         resolve_file_type(req.to_file_type, &req.to_key).map_err(ConvertError::Other)?;
 
-    let filter = get_lok_filter_from_file_types(&from_file_type, &to_file_type)
+    convert_object(
+        job_id,
+        ObjectLocation {
+            bucket: &req.from_bucket,
+            key: &req.from_key,
+        },
+        ObjectLocation {
+            bucket: &req.to_bucket,
+            key: &req.to_key,
+        },
+        &from_file_type,
+        &to_file_type,
+        s3_client,
+    )
+    .await
+}
+
+/// Where an object is stored.
+#[derive(Clone, Copy)]
+pub(crate) struct ObjectLocation<'a> {
+    pub(crate) bucket: &'a str,
+    pub(crate) key: &'a str,
+}
+
+pub(crate) async fn convert_object(
+    job_id: &str,
+    from: ObjectLocation<'_>,
+    to: ObjectLocation<'_>,
+    from_file_type: &FileType,
+    to_file_type: &FileType,
+    s3_client: &s3_client::S3,
+) -> Result<(), ConvertError> {
+    let ObjectLocation {
+        bucket: from_bucket,
+        key: from_key,
+    } = from;
+    let ObjectLocation {
+        bucket: to_bucket,
+        key: to_key,
+    } = to;
+    let filter = get_lok_filter_from_file_types(from_file_type, to_file_type)
         .context("unable to get lok filter")
         .map_err(ConvertError::Other)?;
+
+    let conversion_wait = conversion_timeout(from_file_type, to_file_type);
+    let deadline = tokio::time::Instant::now() + conversion_wait + CONVERSION_IO_TIMEOUT;
 
     let directory = format!("./{}", job_id);
     let in_file_path = format!("{directory}/IN.{}", from_file_type.as_str());
     let out_file_path = format!("{directory}/OUT.{}", to_file_type.as_str());
 
-    // Make directory of job_id
-    let file_content = s3_client
-        .get(&req.from_bucket, &req.from_key)
+    tokio::time::timeout_at(deadline, tokio::fs::create_dir(&directory))
         .await
-        .context("unable to get object from S3")
+        .map_err(|_| deadline_exceeded())?
+        .with_context(|| format!("unable to create directory {directory}"))
         .map_err(ConvertError::Other)?;
 
-    std::fs::create_dir(&directory)
-        .map_err(|e| anyhow::anyhow!("unable to create directory {}: {}", directory, e))
-        .map_err(ConvertError::Other)?;
+    tokio::time::timeout_at(
+        deadline,
+        s3_client.download_to_file(
+            from_bucket,
+            from_key,
+            Path::new(&in_file_path),
+            MAX_CONVERSION_FILE_BYTES,
+        ),
+    )
+    .await
+    .map_err(|_| deadline_exceeded())?
+    .map_err(|error| transfer_error(error, "unable to download conversion input"))?;
 
-    let mut file = File::create(&in_file_path)
-        .context("unable to create input file")
-        .map_err(ConvertError::Other)?;
-
-    file.write_all(&file_content)
-        .context("unable to write to input file")
-        .map_err(ConvertError::Other)?;
-
-    let max_wait = conversion_timeout(&from_file_type, &to_file_type);
+    let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+    let max_wait = conversion_wait.min(remaining);
+    if max_wait.is_zero() {
+        return Err(deadline_exceeded());
+    }
     run_lok_conversion(
         job_id,
         &LOK_PATH,
@@ -450,15 +533,18 @@ pub(crate) async fn convert(
     )
     .await?;
 
-    let file_content = std::fs::read(out_file_path)
-        .context("unable to read result file")
-        .map_err(ConvertError::Other)?;
-
-    s3_client
-        .put(&req.to_bucket, &req.to_key, &file_content)
-        .await
-        .context("unable to upload file")
-        .map_err(ConvertError::Other)?;
+    tokio::time::timeout_at(
+        deadline,
+        s3_client.put_file_bounded(
+            to_bucket,
+            to_key,
+            Path::new(&out_file_path),
+            MAX_CONVERSION_FILE_BYTES,
+        ),
+    )
+    .await
+    .map_err(|_| deadline_exceeded())?
+    .map_err(|error| transfer_error(error, "unable to upload conversion output"))?;
 
     Ok(())
 }
@@ -565,6 +651,17 @@ pub(super) fn classify_child_status(
             );
             Err(ConvertError::Other(anyhow::anyhow!("conversion failed")))
         }
+        WaitStatus::Exited(_, EXIT_FILE_TOO_LARGE)
+        | WaitStatus::Signaled(_, Signal::SIGXFSZ, _) => {
+            tracing::warn!(
+                job_id=%job_id,
+                status=?status,
+                "conversion exceeded its file size limit"
+            );
+            Err(ConvertError::TooLarge(anyhow::anyhow!(
+                "conversion output exceeds the file size limit"
+            )))
+        }
         // An untimed-out SIGKILL comes from outside the conversion (such as
         // the cgroup OOM killer); document crashes raise SIGSEGV/SIGABRT/etc.
         WaitStatus::Signaled(_, Signal::SIGKILL, _) if !timed_out => {
@@ -639,6 +736,18 @@ pub(crate) async fn run_lok_conversion(
         Ok(ForkResult::Child) => unsafe {
             tracing::info!(job_id=%job_id, "child process: initializing lok");
             let result: Result<(), (i32, anyhow::Error)> = (|| {
+                let file_limit = nix::libc::rlimit {
+                    rlim_cur: MAX_CONVERSION_FILE_BYTES,
+                    rlim_max: MAX_CONVERSION_FILE_BYTES,
+                };
+                if nix::libc::setrlimit(nix::libc::RLIMIT_FSIZE, &file_limit) != 0 {
+                    return Err((
+                        EXIT_LOK_INIT_FAILED,
+                        anyhow::Error::new(std::io::Error::last_os_error())
+                            .context("unable to set conversion file size limit"),
+                    ));
+                }
+
                 std::env::set_var("SAL_LOG", "");
                 // LibreOffice deletes its TMPDIR scratch files only in its own
                 // teardown, which a child killed at its timeout, crashed, or
@@ -681,7 +790,13 @@ pub(crate) async fn run_lok_conversion(
                     .map_err(|e| anyhow::anyhow!(e))
                     .context("unable to save document")
                 {
-                    let exit_code = conversion_failure_exit_code(available_disk_bytes(&job_folder));
+                    let exit_code = if std::fs::metadata(out_file_path)
+                        .is_ok_and(|metadata| metadata.len() >= MAX_CONVERSION_FILE_BYTES)
+                    {
+                        EXIT_FILE_TOO_LARGE
+                    } else {
+                        conversion_failure_exit_code(available_disk_bytes(&job_folder))
+                    };
                     std::mem::forget(document);
                     std::mem::forget(office);
                     return Err((exit_code, e));

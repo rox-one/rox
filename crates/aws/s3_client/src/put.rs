@@ -1,8 +1,11 @@
 use anyhow::Context;
 use aws_sdk_s3::presigning::PresigningConfig;
 use base64::Engine;
+use std::path::Path;
 use std::time::Duration;
 use tracing::instrument;
+
+use crate::TransferLimitExceeded;
 
 #[tracing::instrument(skip(client, content))]
 pub async fn put(
@@ -16,6 +19,37 @@ pub async fn put(
         .put_object()
         .bucket(bucket)
         .key(key)
+        .body(body)
+        .send()
+        .await?;
+    Ok(())
+}
+
+/// Streams a file to S3 after enforcing `max_bytes` against its metadata.
+pub async fn put_file_bounded(
+    client: &aws_sdk_s3::Client,
+    bucket: &str,
+    key: &str,
+    path: &Path,
+    max_bytes: u64,
+) -> anyhow::Result<()> {
+    let size = tokio::fs::metadata(path)
+        .await
+        .context("could not read S3 upload file metadata")?
+        .len();
+    if size > max_bytes {
+        return Err(TransferLimitExceeded::new(size, max_bytes).into());
+    }
+
+    let content_length = i64::try_from(size).context("S3 upload size does not fit in i64")?;
+    let body = aws_sdk_s3::primitives::ByteStream::from_path(path)
+        .await
+        .context("could not open S3 upload file")?;
+    client
+        .put_object()
+        .bucket(bucket)
+        .key(key)
+        .content_length(content_length)
         .body(body)
         .send()
         .await?;

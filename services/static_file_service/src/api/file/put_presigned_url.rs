@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use crate::api::context::{AppState, AuthorizationService};
 use crate::model::api::*;
-use crate::service::dynamodb::model::MetadataObject;
+use crate::service::dynamodb::model::{MetadataObject, PutMetadataError, UploadReservationLimits};
 use axum::extract::{Json, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -14,6 +14,16 @@ use {
     rox_authorization_inbound::RoxAuthorizationExtractor, rox_authorization_inbound::UserOrInternal,
 };
 
+pub const MAX_UPLOAD_SIZE_BYTES: u64 = 300 * 1024 * 1024;
+const USER_STORAGE_QUOTA_BYTES: u64 = 20 * 1024 * 1024 * 1024;
+const USER_MAX_OBJECTS: u64 = 10_000;
+const USER_UPLOADS_PER_MINUTE: u64 = 120;
+const USER_LIMITS: UploadReservationLimits = UploadReservationLimits {
+    storage_bytes: USER_STORAGE_QUOTA_BYTES,
+    object_count: USER_MAX_OBJECTS,
+    uploads_per_minute: USER_UPLOADS_PER_MINUTE,
+};
+
 #[utoipa::path(
   put,
   path = "/api/file",
@@ -22,6 +32,9 @@ use {
     (status = 200, body=PutFileResponse),
     (status = 400, body=String),
     (status = 401, body=String),
+    (status = 413, body=String),
+    (status = 422, body=String),
+    (status = 429, body=String),
     (status = 500, body=String),
   ),
 )]
@@ -31,12 +44,8 @@ pub async fn put_presigned_url(
     user: RoxAuthorizationExtractor<AuthorizationService, UserOrInternal>,
     Json(request): Json<PutFileRequest>,
 ) -> Result<Response, Response> {
-    // Checked before any metadata is written, so a rejected request leaves no row.
-    if request
-        .content_length
-        .is_some_and(|length| i64::try_from(length).is_err())
-    {
-        return Err((StatusCode::BAD_REQUEST, "content length is out of range").into_response());
+    if request.content_length > MAX_UPLOAD_SIZE_BYTES {
+        return Err((StatusCode::PAYLOAD_TOO_LARGE, "file is too large").into_response());
     }
 
     let content_type = if let Some(content_type) = request.content_type {
@@ -66,34 +75,60 @@ pub async fn put_presigned_url(
     let permalink = format!("{}/{}", ctx.public_url, s3_key);
 
     let owner_id = user.authorization.user.rox_user_id.as_ref().to_string();
-
     let metadata = MetadataObject {
         file_id: id.clone(),
         content_type: content_type.clone(),
         is_uploaded: false,
+        is_deleting: false,
         last_accessed: Utc::now(),
         owner_id,
         extension_data: request.extension_data,
         file_name: request.file_name,
         s3_key: s3_key.clone(),
+        reserved_bytes: Some(request_content_length),
+        uploaded_version_id: None,
     };
 
     ctx.metadata_client
-        .put_metadata(metadata)
+        .put_metadata(&metadata, USER_LIMITS)
         .await
-        .map_err(|err| {
-            tracing::error!(error=?err, "coult not create metadata");
-            (StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response()
+        .map_err(|err| match err {
+            PutMetadataError::LimitExceeded => {
+                (StatusCode::TOO_MANY_REQUESTS, "upload limit exceeded").into_response()
+            }
+            PutMetadataError::Other(err) => {
+                tracing::error!(error=?err, "could not reserve upload");
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response()
+            }
         })?;
 
-    let upload_url = ctx
+    let upload_url = match ctx
         .storage_client
         .put_presigned_url(s3_key.clone(), content_type.clone(), request_content_length)
         .await
-        .map_err(|err| {
+    {
+        Ok(upload_url) => upload_url,
+        Err(err) => {
             tracing::error!(error=?err, "could not create presigned url");
-            (StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response()
-        })?;
+            if ctx
+                .metadata_client
+                .begin_delete(&metadata.file_id)
+                .await
+                .is_ok()
+            {
+                ctx.metadata_client
+                    .delete_metadata(&metadata)
+                    .await
+                    .inspect_err(|cleanup_err| {
+                        tracing::error!(error=?cleanup_err, "could not release failed upload reservation")
+                    })
+                    .ok();
+            }
+            return Err(
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal server error").into_response()
+            );
+        }
+    };
 
     Ok((
         StatusCode::OK,

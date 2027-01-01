@@ -192,7 +192,11 @@ impl DocumentRepo for FakeInnerDocumentRepo {
             .ok_or_else(|| anyhow::Error::new(sqlx::Error::RowNotFound))
     }
 
-    async fn get_document_shas(&self, _document_version_id: i64) -> Result<Vec<String>, Self::Err> {
+    async fn get_document_shas(
+        &self,
+        _document_id: &str,
+        _document_version_id: i64,
+    ) -> Result<Vec<String>, Self::Err> {
         unimplemented!()
     }
 

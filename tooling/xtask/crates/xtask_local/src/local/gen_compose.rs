@@ -83,11 +83,6 @@ pub fn caddyfile_path(instance: &Instance) -> PathBuf {
     instance.artifact_dir().join("proxy/Caddyfile")
 }
 
-/// Checked-in development CA and localhost fixtures.
-pub fn tls_certs_dir() -> PathBuf {
-    repo_root().join("infra/local/certs")
-}
-
 /// The sidecars a stack's resolved env turns on. They are not Rust services
 /// of ours, so they have no modes in the inventory.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -152,6 +147,8 @@ pub fn generate(
     computers: &Computers,
 ) -> Result<PathBuf> {
     super::tls::issue(instance)?;
+    let local_proxy_ca = std::fs::read_to_string(super::proxy::ca_pem())
+        .context("reading the generated local proxy CA")?;
     // Both Compose modes boot services with ENVIRONMENT=local and use
     // local RPC identities for calls within the stack.
     let internal_rpc = super::internal_rpc::issue(instance)?;
@@ -171,7 +168,7 @@ pub fn generate(
 
     // 1. Rust services → runtime image + mounted binaries.
     for svc in services_for_mode(mode) {
-        let mut extra = Vec::new();
+        let mut extra = vec![("ROX_LOCAL_CA_PEM", local_proxy_ca.as_str())];
         if let Some(libraries) = &runtime_libraries {
             extra.push(("LD_LIBRARY_PATH", libraries.as_str()));
         }

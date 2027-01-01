@@ -24,10 +24,11 @@ impl StaticMediaStore for StaticFileMediaUploads {
         owner: &RoxUserIdStr<'_>,
         file_name: &str,
         content_type: &str,
+        size_bytes: u64,
     ) -> anyhow::Result<StaticMediaReservation> {
         let reserved = self
             .client
-            .reserve_for_user(&owner.to_string(), file_name, content_type)
+            .reserve_for_user(&owner.to_string(), file_name, content_type, size_bytes)
             .await?;
         Ok(StaticMediaReservation {
             file_id: reserved

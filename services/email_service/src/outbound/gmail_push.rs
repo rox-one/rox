@@ -45,11 +45,16 @@ impl PushKeySource for GooglePushKeySource {
     }
 }
 
-pub struct GooglePushTokenVerifier(pub Arc<gmail_client::GmailClient>);
+pub struct GooglePushTokenVerifier {
+    pub client: Arc<gmail_client::GmailClient>,
+    pub expected_service_account_email: crate::config::GmailPushServiceAccountEmail,
+}
 
 impl PushTokenVerifier for GooglePushTokenVerifier {
     fn verify(&self, token: &str, keys: KeyMap) -> Result<(), JwtVerificationError> {
-        self.0.verify_google_token(token, keys).map(|_| ())
+        self.client
+            .verify_google_token(token, keys, self.expected_service_account_email.as_ref())
+            .map(|_| ())
     }
 }
 

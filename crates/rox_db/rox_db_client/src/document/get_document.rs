@@ -625,6 +625,7 @@ pub async fn get_document_sha(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::document::document_shas::get_document_shas;
     use rox_db_migrator::ROX_DB_MIGRATIONS;
     use sqlx::{Pool, Postgres};
 
@@ -803,6 +804,57 @@ mod tests {
         let document_version = get_document_version_id(&pool, "document-four").await?;
 
         assert_eq!(document_version, (2, false));
+        Ok(())
+    }
+
+    #[sqlx::test(
+        migrator = "ROX_DB_MIGRATIONS",
+        fixtures(path = "../../fixtures", scripts("basic_user_with_lots_of_documents"))
+    )]
+    async fn test_get_document_shas_scopes_version_to_document(
+        pool: Pool<Postgres>,
+    ) -> anyhow::Result<()> {
+        let target_version_id = get_latest_document_bom_version_id(&pool, "document-seven").await?;
+        let target_shas = get_document_shas(&pool, "document-seven", target_version_id).await?;
+
+        assert_eq!(
+            target_shas,
+            vec![
+                "sha-1".to_string(),
+                "sha-2".to_string(),
+                "sha-3".to_string(),
+            ]
+        );
+
+        sqlx::query!(
+            r#"
+            INSERT INTO "Document" (id, name, "fileType", owner)
+            VALUES ('document-eight', 'document-eight', 'docx', 'macro|user@user.com')
+            "#
+        )
+        .execute(&pool)
+        .await?;
+        let authorized_version_id = sqlx::query_scalar!(
+            r#"
+            INSERT INTO "DocumentBom" ("documentId")
+            VALUES ('document-eight')
+            RETURNING id
+            "#
+        )
+        .fetch_one(&pool)
+        .await?;
+
+        assert!(
+            get_document_shas(&pool, "document-eight", target_version_id)
+                .await
+                .is_err()
+        );
+        assert!(
+            get_document_shas(&pool, "document-eight", authorized_version_id)
+                .await?
+                .is_empty()
+        );
+
         Ok(())
     }
 }

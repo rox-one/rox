@@ -2,9 +2,10 @@ use crate::domain::{
     bundle_routes::{BundleRoutes, BundleSource, BundleSourceKind},
     completion::CompletionRecord,
     models::{
-        AppInfo, BundleAction, BundleManifest, BundleRoot, ClearRequiredStatus, CompletedStatus,
-        NativeUpdateRequiredStatus, ProgressPercentage, Target, UnzipRequest, UnzipStatus,
-        UpdateDownloadingStatus, UpdateError, UpdateFoundStatus, UpdateGranted, UpdateStatus,
+        AppInfo, BundleAction, BundleManifest, BundleRoot, BundleSigningKeys, ClearRequiredStatus,
+        CompletedStatus, NativeUpdateRequiredStatus, ProgressPercentage, Target, UnzipRequest,
+        UnzipStatus, UpdateDownloadingStatus, UpdateError, UpdateFoundStatus, UpdateGranted,
+        UpdateStatus,
     },
     ports::{AutoUpdateService, FsRepo, SystemQuery, TaskSpawner, UpdateRepo},
     startup::{BundleRejection, BundleStartup, StartupSelection},
@@ -25,6 +26,7 @@ pub struct Service<Fs: FsRepo> {
     fs_repo: Fs,
     embedded_bundle_build: u64,
     native_build: u64,
+    signing_keys: BundleSigningKeys,
     bundle_root: BundleRoot,
     bundle_routes: BundleRoutes,
     pending_reload_bundle_build: Option<u64>,
@@ -60,6 +62,7 @@ struct Worker<U, Fs, Q, S> {
     fs_repo: Fs,
     system_query: Q,
     bundle_routes: BundleRoutes,
+    signing_keys: BundleSigningKeys,
     _task_spawner: PhantomData<S>,
     status_tx: tokio::sync::watch::Sender<Result<UpdateStatus, Report<UpdateError>>>,
     start_rx: StartRx,
@@ -81,6 +84,7 @@ impl<U: UpdateRepo, Fs: FsRepo, Q: SystemQuery, S: TaskSpawner> Worker<U, Fs, Q,
         fs_repo: Fs,
         system_query: Q,
         bundle_routes: BundleRoutes,
+        signing_keys: BundleSigningKeys,
     ) -> WorkerHandle {
         let (status_tx, status_rx) = tokio::sync::watch::channel(Ok(UpdateStatus::Idle));
         let (start_tx, start_rx) = tokio::sync::mpsc::channel(1);
@@ -90,6 +94,7 @@ impl<U: UpdateRepo, Fs: FsRepo, Q: SystemQuery, S: TaskSpawner> Worker<U, Fs, Q,
             fs_repo,
             system_query,
             bundle_routes,
+            signing_keys,
             _task_spawner: PhantomData::<S>,
             status_tx: status_tx.clone(),
             start_rx,
@@ -189,6 +194,7 @@ impl<U: UpdateRepo, Fs: FsRepo, Q: SystemQuery, S: TaskSpawner> Worker<U, Fs, Q,
             }
             UpdateStatus::CheckingForDownload(app_info) => {
                 let native_build = app_info.native_build;
+                let current_bundle_build = app_info.current_bundle_build;
                 let res = self
                     .update_repo
                     .check_for_update(app_info)
@@ -202,6 +208,9 @@ impl<U: UpdateRepo, Fs: FsRepo, Q: SystemQuery, S: TaskSpawner> Worker<U, Fs, Q,
 
                 match res {
                     Some(BundleAction::Update(update)) => {
+                        if update.bundle_build <= current_bundle_build {
+                            return Err(report!(UpdateError::Rollback));
+                        }
                         // Check if this bundle build was already downloaded in a previous session.
                         if let Ok(update_dir) = self.system_query.get_update_dir().await
                             && let Some(entrypoint) = find_cached_bundle(
@@ -209,6 +218,7 @@ impl<U: UpdateRepo, Fs: FsRepo, Q: SystemQuery, S: TaskSpawner> Worker<U, Fs, Q,
                                 &update_dir,
                                 update.bundle_build,
                                 native_build,
+                                &self.signing_keys,
                             )
                             .await
                         {
@@ -293,6 +303,8 @@ impl<U: UpdateRepo, Fs: FsRepo, Q: SystemQuery, S: TaskSpawner> Worker<U, Fs, Q,
                 let expected_bundle_build = status.update.bundle_build;
                 let expected_min_native_build = status.update.min_native_build;
                 let expected_checksum = status.update.checksum.clone();
+                let signature_key_id = status.update.signature_key_id.clone();
+                let signature = status.update.signature.clone();
                 let (req, rx) = status.update.into_download_request(&download_filename);
 
                 let status_tx = self.status_tx.clone();
@@ -314,12 +326,26 @@ impl<U: UpdateRepo, Fs: FsRepo, Q: SystemQuery, S: TaskSpawner> Worker<U, Fs, Q,
                     expected_bundle_build,
                     expected_min_native_build,
                     expected_checksum,
+                    signature_key_id,
+                    signature,
                     progress: ProgressPercentage::default(),
                 }))
             }
             UpdateStatus::UnzippingBundle(unzip_status) => {
+                let public_key = self
+                    .signing_keys
+                    .public_key(&unzip_status.signature_key_id)
+                    .ok_or_else(|| {
+                        report!("Bundle signature key is not trusted")
+                            .context(UpdateError::Unzip)
+                    })?;
                 self.fs_repo
-                    .verify_checksum(&unzip_status.zip_filename, &unzip_status.expected_checksum)
+                    .verify_archive(
+                        &unzip_status.zip_filename,
+                        &unzip_status.expected_checksum,
+                        &unzip_status.signature,
+                        public_key,
+                    )
                     .await
                     .context(UpdateError::Unzip)?;
 
@@ -373,8 +399,12 @@ impl<U: UpdateRepo, Fs: FsRepo, Q: SystemQuery, S: TaskSpawner> Worker<U, Fs, Q,
                 if let Ok(archive) = archive.strip_prefix(&bundle_dir) {
                     files.retain(|file| file.path != archive);
                 }
-                let record = CompletionRecord::new(unzip_status.expected_bundle_build, files)
-                    .context(UpdateError::Unzip)?;
+                let record = CompletionRecord::new(
+                    unzip_status.signature_key_id,
+                    unzip_status.expected_bundle_build,
+                    files,
+                )
+                .context(UpdateError::Unzip)?;
                 self.fs_repo
                     .write(
                         &bundle_dir.with_extension("complete"),
@@ -497,19 +527,27 @@ pub(crate) fn next_bundle_index(names: &[String]) -> u64 {
         .map_or(0, |m| m + 1)
 }
 
-async fn extraction_is_complete(fs: &impl FsRepo, bundle_dir: &Path, build: u64) -> bool {
-    check_extraction(fs, bundle_dir, build).await.is_ok()
+async fn extraction_is_complete(
+    fs: &impl FsRepo,
+    bundle_dir: &Path,
+    build: u64,
+    signing_keys: &BundleSigningKeys,
+) -> bool {
+    check_extraction(fs, bundle_dir, build, signing_keys)
+        .await
+        .is_ok()
 }
 
 /// Check that `bundle_dir` was fully extracted for `build` and still holds
 /// every file its completion record lists, at the size it was extracted with.
 ///
-/// Records written before file lists existed only mark the extraction as
-/// complete; there is nothing to check their files against.
+/// Only records written after publisher authentication are accepted; legacy
+/// completion formats cannot authorize a cached bundle.
 async fn check_extraction(
     fs: &impl FsRepo,
     bundle_dir: &Path,
     build: u64,
+    signing_keys: &BundleSigningKeys,
 ) -> Result<(), (BundleRejection, Option<std::io::ErrorKind>)> {
     let record = fs
         .read_to_string(&bundle_dir.with_extension("complete"))
@@ -518,13 +556,17 @@ async fn check_extraction(
         .and_then(|contents| CompletionRecord::parse(&contents))
         .filter(|record| record.bundle_build == build)
         .ok_or((BundleRejection::ExtractionIncomplete, None))?;
-    let Some(files) = record.files else {
-        return Ok(());
-    };
+    if signing_keys.public_key(&record.signature_key_id).is_none() {
+        return Err((BundleRejection::ExtractionIncomplete, None));
+    }
 
-    let paths = files.iter().map(|file| file.path.clone()).collect();
+    let paths = record
+        .files
+        .iter()
+        .map(|file| file.path.clone())
+        .collect();
     let sizes = fs.file_sizes(bundle_dir, paths).await;
-    for (file, size) in files.iter().zip(sizes) {
+    for (file, size) in record.files.iter().zip(sizes) {
         match size {
             Ok(size) if size == file.size => {}
             Ok(size) => {
@@ -552,6 +594,7 @@ async fn find_cached_bundle(
     update_dir: &std::path::Path,
     bundle_build: u64,
     native_build: u64,
+    signing_keys: &BundleSigningKeys,
 ) -> Option<PathBuf> {
     let names = fs.list_dir_names(update_dir).await;
     tracing::debug!(
@@ -569,7 +612,7 @@ async fn find_cached_bundle(
         };
         if manifest.bundle_build == bundle_build
             && manifest.min_native_build <= native_build
-            && extraction_is_complete(fs, &dir, bundle_build).await
+            && extraction_is_complete(fs, &dir, bundle_build, signing_keys).await
         {
             let entrypoint = dir.join(ENTRYPOINT_NAME);
             if fs.read_to_string(&entrypoint).await.is_ok() {
@@ -659,25 +702,28 @@ async fn glue_channels<F>(
 
 impl<Fs: FsRepo> Service<Fs> {
     /// Create a new service, spawning the background update worker.
-    pub fn new<U: UpdateRepo, Q: SystemQuery, S: TaskSpawner>(
+    pub(crate) fn new<U: UpdateRepo, Q: SystemQuery, S: TaskSpawner>(
         update_repo: U,
         fs_repo: Fs,
         system_query: Q,
         embedded_bundle_build: u64,
         native_build: u64,
         bundle_routes: BundleRoutes,
+        signing_keys: BundleSigningKeys,
     ) -> Self {
         let handle = Worker::<U, Fs, Q, S>::new_handle(
             update_repo,
             fs_repo.clone(),
             system_query,
             bundle_routes.clone(),
+            signing_keys.clone(),
         );
         Service {
             handle,
             fs_repo,
             embedded_bundle_build,
             native_build,
+            signing_keys,
             bundle_root: BundleRoot::new(),
             bundle_routes,
             pending_reload_bundle_build: None,
@@ -1010,7 +1056,13 @@ impl<Fs: FsRepo> Service<Fs> {
             else {
                 continue;
             };
-            if !extraction_is_complete(&self.fs_repo, &bundle_dir, manifest.bundle_build).await
+            if !extraction_is_complete(
+                &self.fs_repo,
+                &bundle_dir,
+                manifest.bundle_build,
+                &self.signing_keys,
+            )
+            .await
                 || manifest.bundle_build < self.embedded_bundle_build
                 || manifest.min_native_build > native_build
                 || self
@@ -1073,7 +1125,13 @@ impl<Fs: FsRepo> Service<Fs> {
         let manifest =
             BundleManifest::read(&bundle_dir.join("bundle-manifest.json"), &self.fs_repo).await?;
         let entrypoint = bundle_dir.join(ENTRYPOINT_NAME);
-        let usable = extraction_is_complete(&self.fs_repo, bundle_dir, manifest.bundle_build).await
+        let usable = extraction_is_complete(
+            &self.fs_repo,
+            bundle_dir,
+            manifest.bundle_build,
+            &self.signing_keys,
+        )
+        .await
             && manifest.bundle_build >= self.embedded_bundle_build
             && manifest.min_native_build <= native_build
             && self.fs_repo.read_to_string(&entrypoint).await.is_ok();
@@ -1193,7 +1251,13 @@ impl<Fs: FsRepo> Service<Fs> {
             return Err((BundleRejection::RequiresNewerNative, None));
         }
         // Checked last: it reads the metadata of every file in the bundle.
-        check_extraction(&self.fs_repo, path, manifest.bundle_build).await
+        check_extraction(
+            &self.fs_repo,
+            path,
+            manifest.bundle_build,
+            &self.signing_keys,
+        )
+        .await
     }
 }
 
@@ -1428,10 +1492,12 @@ mod tests {
     }
 
     impl FsRepo for FakeFs {
-        async fn verify_checksum<P: AsRef<Path> + Send>(
+        async fn verify_archive<P: AsRef<Path> + Send>(
             &self,
             _path: P,
-            _expected: &str,
+            _expected_checksum: &str,
+            _signature: &str,
+            _public_key: &str,
         ) -> Result<(), UnzipError> {
             if self.state.lock().unwrap().checksum_should_fail {
                 return Err(UnzipError::ChecksumMismatch {
@@ -1634,6 +1700,8 @@ mod tests {
             notes: None,
             url: "https://example.com/bundle.zip".parse().unwrap(),
             checksum: "checksum".to_string(),
+            signature_key_id: "desktop-2026-01".to_string(),
+            signature: "signature".to_string(),
         }
     }
 
@@ -1670,13 +1738,27 @@ mod tests {
         min_native_build: u64,
     ) -> PathBuf {
         let dir = cache_dir.join(dir_name);
+        let index = "<html></html>";
+        let manifest = manifest_json(bundle_build, min_native_build);
         fs.create_dir(dir.clone());
-        fs.write_file(dir.join(ENTRYPOINT_NAME), "<html></html>");
-        fs.write_file(dir.with_extension("complete"), bundle_build.to_string());
-        fs.write_file(
-            dir.join("bundle-manifest.json"),
-            manifest_json(bundle_build, min_native_build),
-        );
+        fs.write_file(dir.join(ENTRYPOINT_NAME), index);
+        fs.write_file(dir.join("bundle-manifest.json"), manifest.clone());
+        let record = CompletionRecord::new(
+            "desktop-2026-01".to_string(),
+            bundle_build,
+            vec![
+                BundleFile {
+                    path: ENTRYPOINT_NAME.into(),
+                    size: index.len() as u64,
+                },
+                BundleFile {
+                    path: "bundle-manifest.json".into(),
+                    size: manifest.len() as u64,
+                },
+            ],
+        )
+        .unwrap();
+        fs.write_file(dir.with_extension("complete"), record.render());
         dir
     }
 
@@ -1704,6 +1786,7 @@ mod tests {
             0,
             0,
             BundleRoutes::new(0),
+            BundleSigningKeys::bundled().unwrap(),
         );
         (service, system_query)
     }
@@ -1736,6 +1819,7 @@ mod tests {
                 fs_repo,
                 embedded_bundle_build,
                 native_build: 0,
+                signing_keys: BundleSigningKeys::bundled().unwrap(),
                 bundle_root: BundleRoot::new(),
                 bundle_routes: BundleRoutes::new(embedded_bundle_build),
                 pending_reload_bundle_build: None,
@@ -1764,6 +1848,7 @@ mod tests {
                 native_build,
             ),
             bundle_routes: BundleRoutes::new(0),
+            signing_keys: BundleSigningKeys::bundled().unwrap(),
             _task_spawner: PhantomData::<TestTaskSpawner>,
             status_tx,
             start_rx,
@@ -1790,6 +1875,8 @@ mod tests {
             expected_bundle_build,
             expected_min_native_build,
             expected_checksum: "checksum".to_string(),
+            signature_key_id: "desktop-2026-01".to_string(),
+            signature: "signature".to_string(),
             progress: ProgressPercentage::default(),
         }
     }
@@ -2134,6 +2221,43 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn server_cannot_roll_back_the_active_bundle_build() {
+        let fs = FakeFs::default();
+        let cache_dir = cache_dir();
+        let mut update = bundle_update();
+        update.bundle_build = 30;
+        let mut worker = worker_with_fs_and_native_build(
+            fs,
+            Some(BundleAction::Update(update)),
+            cache_dir,
+            0,
+        );
+        let mut current = app_info(0);
+        current.current_bundle_build = 30;
+
+        let result = worker
+            .next_status(UpdateStatus::CheckingForDownload(current))
+            .await;
+
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn origin_selected_signature_keys_are_rejected_before_extraction() {
+        let fs = FakeFs::default();
+        let cache_dir = cache_dir();
+        let mut worker = worker_with_fs_and_native_build(fs, None, cache_dir.clone(), 0);
+        let mut status = unzip_status(&cache_dir, 30, 0);
+        status.signature_key_id = "origin-selected-key".to_string();
+
+        let result = worker
+            .next_status(UpdateStatus::UnzippingBundle(status))
+            .await;
+
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
     async fn clear_action_from_server_becomes_clear_required_status() {
         let fs = FakeFs::default();
         let cache_dir = cache_dir();
@@ -2396,6 +2520,7 @@ mod tests {
             fs_repo: FakeFs::default(),
             embedded_bundle_build: 0,
             native_build: 0,
+            signing_keys: BundleSigningKeys::bundled().unwrap(),
             bundle_root: BundleRoot::new(),
             bundle_routes: BundleRoutes::new(0),
             pending_reload_bundle_build: None,

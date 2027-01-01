@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { join } from 'node:path';
 import * as aws from '@pulumi/aws';
 import { Runtime } from '@pulumi/aws/lambda';
 import * as command from '@pulumi/command';
@@ -63,15 +64,10 @@ const publicAccessBlock = new aws.s3.BucketPublicAccessBlock(
   }
 );
 
-// Stage web delivery and a native/OTA archive separately. Web delivery keeps
-// the Brotli sidecar for targeted S3 upload and the source maps; native clients
-// need the raw WASM only and never read source maps (crash frames point at the
-// public web copies), so their archive copy removes both before FileArchive
-// snapshots it.
-// The archive also leaves out web-hosted/ (videos), which native clients load
-// from this deploy's published copy instead.
+// Stage web delivery separately from the native/OTA archive. The deploy
+// workflow signs the exact archive bytes before Pulumi starts; rebuilding the
+// archive here would invalidate that publisher signature.
 const buildOutputPath = './output/app';
-const appArchiveOutputPath = './output/app-archive';
 const cacheWasmRetentionDays = 7;
 // How many builds of content-hashed assets stay published. A tab keeps
 // running the build it loaded until it is reloaded, and the client defers
@@ -81,34 +77,33 @@ const assetBuildRetention = 10;
 const shellQuote = (value: string): string =>
   "'" + value.split("'").join("'\\''") + "'";
 execSync('rm -rf ./output', { stdio: 'inherit' });
-execSync(
-  `mkdir -p ${shellQuote(buildOutputPath)} ${shellQuote(appArchiveOutputPath)}`,
-  { stdio: 'inherit' }
-);
+execSync(`mkdir -p ${shellQuote(buildOutputPath)}`, { stdio: 'inherit' });
 execSync(`cp -r ${shellQuote(localPath)}/* ${shellQuote(buildOutputPath)}`, {
   stdio: 'inherit',
 });
-execSync(
-  `cp -r ${shellQuote(localPath)}/* ${shellQuote(appArchiveOutputPath)}`,
-  { stdio: 'inherit' }
-);
-execSync(
-  `find ${shellQuote(appArchiveOutputPath)} -type f \\( -name 'cache_wasm_bg*.wasm.br' -o -name '*.map' \\) -delete`,
-  { stdio: 'inherit' }
-);
-execSync(`rm -rf ${shellQuote(`${appArchiveOutputPath}/web-hosted`)}`, {
-  stdio: 'inherit',
-});
 
-const appArchive = new pulumi.asset.FileArchive(appArchiveOutputPath);
 const appArchiveObject = new aws.s3.BucketObjectv2(
   'app-archive',
   {
     bucket: webAppAssets.bucket,
     key: 'app/app-archive.zip',
-    source: appArchive,
+    source: new pulumi.asset.FileAsset(join(localPath, 'app-archive.zip')),
     acl: 'public-read',
     cacheControl: 'no-store',
+  },
+  {
+    dependsOn: [ownershipControls, publicAccessBlock],
+  }
+);
+const appArchiveSignatureObject = new aws.s3.BucketObjectv2(
+  'app-archive-signature',
+  {
+    bucket: webAppAssets.bucket,
+    key: 'app/app-archive.zip.sig',
+    source: new pulumi.asset.FileAsset(join(localPath, 'app-archive.zip.sig')),
+    acl: 'public-read',
+    cacheControl: 'no-store',
+    contentType: 'application/json',
   },
   {
     dependsOn: [ownershipControls, publicAccessBlock],
@@ -144,7 +139,12 @@ const publishEntrypointsCommand = new command.local.Command(
     triggers: [Date.now()],
   },
   {
-    dependsOn: [webAppAssets, syncAssetsCommand, appArchiveObject],
+    dependsOn: [
+      webAppAssets,
+      syncAssetsCommand,
+      appArchiveObject,
+      appArchiveSignatureObject,
+    ],
     replaceOnChanges: ['*'],
   }
 );

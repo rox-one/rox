@@ -1,4 +1,4 @@
-//! Machine-specific leaf certificates signed by the stable development CA.
+//! Machine-specific leaf certificates signed by this checkout's private CA.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -31,7 +31,12 @@ pub fn certs_dir(instance: &Instance) -> PathBuf {
     instance.artifact_dir().join("proxy/certs")
 }
 
-/// Issue a leaf for this machine, keeping the checked-in CA unchanged.
+/// The ignored directory containing this checkout's generated authority.
+pub fn authority_dir() -> PathBuf {
+    repo_root().join("infra/local/generated/authority")
+}
+
+/// Issue a leaf for this machine, creating the private local CA when needed.
 pub fn issue(instance: &Instance) -> Result<()> {
     let output = Command::new("bash")
         .arg(repo_root().join("infra/local/certs/issue-host.sh"))

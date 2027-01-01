@@ -92,10 +92,10 @@ export type FileMetadata = {
 
 export type PutFileRequest = {
     /**
-     * Exact size of the upload in bytes. When set, it is signed into the upload
-     * URL, so storage rejects a body of any other size.
+     * Exact size of the upload in bytes, up to 300 MiB. It is signed into the
+     * upload URL, so storage rejects a body of any other size.
      */
-    content_length?: number | null;
+    content_length: number;
     /**
      * optional mime type if type cannot be infered from file_name
      */
@@ -136,6 +136,9 @@ export type PutPresignedUrlData = {
 export type PutPresignedUrlErrors = {
     400: string;
     401: string;
+    413: string;
+    422: string;
+    429: string;
     500: string;
 };
 

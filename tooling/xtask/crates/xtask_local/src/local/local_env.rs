@@ -1,11 +1,12 @@
 //! The typed, code-owned local-stack environment — the replacement for the
 //! checked-in `infra/local/defaults.env`.
 //!
-//! Every value here is deterministic and local-only — docker-network hostnames,
-//! LocalStack dummy creds, fixed queue/bucket names, the fixed FusionAuth
-//! kickstart identity, and per-instance internal secrets. Anything that needs a
-//! *real* secret or a real integration (Gmail, Stripe, …) comes from Doppler or
-//! `--env-file`. When `~/.config/macro/rox-local-secrets.env` exists, the
+//! Values here are local-only — deterministic docker-network hostnames,
+//! LocalStack dummy creds, fixed queue/bucket names, the FusionAuth kickstart
+//! identity with a machine-local per-instance JWT secret, and other per-instance
+//! internal secrets. Anything that needs a *real* third-party secret or
+//! integration (Gmail, Stripe, …) comes from Doppler or `--env-file`. When
+//! `~/.config/macro/rox-local-secrets.env` exists, the
 //! owner's LiveKit, PostHog project key, and Groq values are written by
 //! [`LocalEnv::to_env`] so the next generate does not put the boot-stub fakes
 //! back. The personal PostHog key is never copied. [`BootStubEnv`] only
@@ -186,7 +187,7 @@ impl LocalEnv {
             mail: MailEnv::local(),
             agent_harness: AgentHarnessEnv::local(instance, tunnels.egress),
             service_auth: ServiceAuthEnv::for_instance(name),
-            fusionauth: FusionAuthEnv::for_instance(instance),
+            fusionauth: FusionAuthEnv::for_instance(instance)?,
             boot_stubs: BootStubEnv,
             instance_name: name.to_string(),
             owner_secrets,
@@ -836,11 +837,13 @@ impl ServiceAuthEnv {
     }
 }
 
-/// FusionAuth identity — all fixed UUIDs/secrets shared with the deterministic
-/// kickstart (see [`identity`]). Browser-facing URLs are instance-specific.
+/// FusionAuth identity shared with the kickstart (see [`identity`]). The JWT
+/// secret and browser-facing URLs are instance-specific; stable IDs remain
+/// fixed so service configuration can address the same local entities.
 struct FusionAuthEnv {
     oauth_redirect_uri: String,
     public_url: String,
+    jwt_secret: String,
     /// The auth service's own public origin (`BASE_URL`): OAuth callbacks and
     /// email verification links are built on it. Same host-port convention as
     /// [`identity::oauth_redirect_uri`]. Doppler supplies it for dev; the
@@ -850,12 +853,13 @@ struct FusionAuthEnv {
 }
 
 impl FusionAuthEnv {
-    fn for_instance(instance: &Instance) -> Self {
-        FusionAuthEnv {
+    fn for_instance(instance: &Instance) -> Result<Self> {
+        Ok(FusionAuthEnv {
             oauth_redirect_uri: identity::oauth_redirect_uri(instance.port(Port::Auth)),
             public_url: format!("http://localhost:{}", instance.port(Port::FusionAuth)),
             base_url: format!("http://localhost:{}", instance.port(Port::Auth)),
-        }
+            jwt_secret: identity::jwt_secret(instance)?,
+        })
     }
 
     fn write(&self, env: &mut BTreeMap<String, String>) {
@@ -889,7 +893,7 @@ impl FusionAuthEnv {
         // rox_auth JWT claim validation.
         env.insert("AUDIENCE".into(), identity::APPLICATION_ID.into());
         env.insert("ISSUER".into(), identity::ISSUER.into());
-        env.insert("JWT_SECRET_KEY".into(), identity::JWT_SECRET.into());
+        env.insert("JWT_SECRET_KEY".into(), self.jwt_secret.clone());
     }
 }
 
@@ -1061,6 +1065,10 @@ impl BootStubEnv {
         // email_service's GCP pubsub queue (gmail watch notifications) and
         // its own CloudFront signer for attachment presigned URLs.
         env.insert("GMAIL_GCP_QUEUE".into(), "gmail-gcp-queue-local".into());
+        env.insert(
+            "GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL".into(),
+            "unconfigured-local-gmail-push@invalid.example".into(),
+        );
         // A key the service can sign with: it signs every attachment link.
         env.insert(
             "EMAIL_SERVICE_CLOUDFRONT_SIGNER_PRIVATE_KEY".into(),

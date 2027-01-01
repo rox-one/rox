@@ -530,10 +530,13 @@ where
     }
     tracing::info!(port, "agent harness service http listening");
 
-    axum::serve(listener, app.into_make_service())
-        .with_graceful_shutdown(shutdown)
-        .await
-        .context("agent harness service http failed")
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown)
+    .await
+    .context("agent harness service http failed")
 }
 
 fn api_router<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes>(

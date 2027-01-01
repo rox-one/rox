@@ -1,5 +1,6 @@
 use crate::models::{
-    BundleAction, BundleManifest, BundleUpdateRequest, PlatformVerifier, UpdateErr,
+    BundleAction, BundleArchiveSignature, BundleManifest, BundleUpdateRequest, PlatformVerifier,
+    UpdateErr,
 };
 use rootcause::Report;
 use url::Url;
@@ -17,6 +18,11 @@ pub trait GetJsBundleManifest: Send + Sync + 'static {
         &self,
         bundle_build: u64,
     ) -> impl Future<Output = Result<String, Report<UpdateErr>>> + Send;
+    /// get the publisher signature over the archive for the given bundle build
+    fn get_app_bundle_signature(
+        &self,
+        bundle_build: u64,
+    ) -> impl Future<Output = Result<BundleArchiveSignature, Report<UpdateErr>>> + Send;
 }
 
 /// the service level trait for dealing with tauri app integration

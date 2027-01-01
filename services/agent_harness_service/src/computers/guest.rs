@@ -5,7 +5,8 @@
 //!   enrollment's one-time secret for the computer credential. 200
 //!   `{"credential": "mgc_…"}` (again on a re-claim, revoking the earlier one),
 //!   401 wrong secret, 503 with `Retry-After` while an enrollment is issued, 410 a
-//!   newer generation exists, 429 over the computer's claim budget.
+//!   newer generation exists, 429 over the source, global, or computer claim
+//!   budget.
 //! - `GET /computers/guest/ws`, `Authorization: Bearer mgc_…`: 401 before the
 //!   upgrade for an unknown or revoked credential. The first frame is a hello
 //!   within [`HELLO_DEADLINE`] (else 4408) of this protocol (else 4400), naming the
@@ -69,6 +70,9 @@ use hosted_runtimes_core::guest::{
 use hosted_runtimes_core::ids::ComputerId;
 use hosted_runtimes_core::runtime_admin::DesiredBundle;
 use hosted_runtimes_core::runtime_update::{BundleIdentity, RunningRuntime, RuntimeUpdateResult};
+use rate_limit_core::models::{RateLimitKey, TokenBucketConfig, TokenBucketResult};
+use rate_limit_core::ports::TokenBucketPort;
+use rox_middleware::tracking::ClientIp;
 use teammate_guest_protocol::command::{
     AgentOutcome, Capability, GuestCommand, GuestOutcome, HomeCommand, RuntimeCommand,
     RuntimeOutcome, ScreenCommand,
@@ -109,6 +113,73 @@ const QUEUED_COMMANDS: usize = 16;
 struct SocketControl {
     closed: oneshot::Receiver<GuestClose>,
     commands: mpsc::Receiver<Envelope>,
+}
+
+/// A source may burst during enrollment, then makes at most one claim every
+/// two seconds across every replica.
+const CLAIM_SOURCE_LIMIT: TokenBucketConfig = TokenBucketConfig {
+    capacity: 30,
+    refill_interval: std::time::Duration::from_secs(2),
+};
+/// All sources share a larger burst, then at most four claims a second across
+/// every replica.
+const CLAIM_GLOBAL_LIMIT: TokenBucketConfig = TokenBucketConfig {
+    capacity: 120,
+    refill_interval: std::time::Duration::from_millis(250),
+};
+
+/// Distributed budgets spent before a claim reaches its store.
+pub(crate) struct ClaimLimits<Limit> {
+    limiter: Arc<Limit>,
+    source: TokenBucketConfig,
+    global: TokenBucketConfig,
+}
+
+impl<Limit> ClaimLimits<Limit> {
+    pub(crate) fn new(limiter: Limit) -> Self {
+        Self {
+            limiter: Arc::new(limiter),
+            source: CLAIM_SOURCE_LIMIT,
+            global: CLAIM_GLOBAL_LIMIT,
+        }
+    }
+}
+
+impl<Limit> Clone for ClaimLimits<Limit> {
+    fn clone(&self) -> Self {
+        Self {
+            limiter: Arc::clone(&self.limiter),
+            source: self.source,
+            global: self.global,
+        }
+    }
+}
+
+impl<Limit: TokenBucketPort> ClaimLimits<Limit> {
+    async fn take(
+        &self,
+        key: RateLimitKey,
+        config: TokenBucketConfig,
+    ) -> Result<DialAdmission, rootcause::Report> {
+        match self.limiter.take(key, config).await? {
+            TokenBucketResult::Taken { .. } => Ok(DialAdmission::Admitted),
+            TokenBucketResult::Empty { retry_after } => Ok(DialAdmission::Refused { retry_after }),
+        }
+    }
+
+    async fn admit(&self, source: std::net::IpAddr) -> Result<DialAdmission, rootcause::Report> {
+        // The source's own budget goes first: a source over it is refused
+        // without spending what every other computer's claim shares.
+        let source_key = RateLimitKey::builder(&"guest-claim-source")
+            .append(&source)
+            .finish();
+        if let refused @ DialAdmission::Refused { .. } = self.take(source_key, self.source).await? {
+            return Ok(refused);
+        }
+
+        let global_key = RateLimitKey::from_str_hashed(&"guest-claim-global");
+        self.take(global_key, self.global).await
+    }
 }
 
 impl GuestSockets {
@@ -229,10 +300,12 @@ impl GuestSockets {
 }
 
 /// What the routes share.
-pub(crate) struct GuestRoutes<Store, CommandStore, Bus> {
+pub(crate) struct GuestRoutes<Store, CommandStore, Bus, Limit> {
     pub guests: Arc<GuestService<Store>>,
     pub commands: Arc<GuestCommandService<CommandStore, Bus>>,
     pub sockets: Arc<GuestSockets>,
+    /// Source-stable and global claim budgets shared by every replica.
+    pub claim_limits: ClaimLimits<Limit>,
     /// Claims per computer: a claim costs a transaction under the
     /// enrollment guard.
     pub claims: Arc<DialBudget<ComputerId>>,
@@ -324,12 +397,13 @@ impl Default for GuestTimings {
     }
 }
 
-impl<Store, CommandStore, Bus> Clone for GuestRoutes<Store, CommandStore, Bus> {
+impl<Store, CommandStore, Bus, Limit> Clone for GuestRoutes<Store, CommandStore, Bus, Limit> {
     fn clone(&self) -> Self {
         Self {
             guests: Arc::clone(&self.guests),
             commands: Arc::clone(&self.commands),
             sockets: Arc::clone(&self.sockets),
+            claim_limits: self.claim_limits.clone(),
             claims: Arc::clone(&self.claims),
             dials: Arc::clone(&self.dials),
             timings: self.timings,
@@ -343,15 +417,23 @@ impl<Store, CommandStore, Bus> Clone for GuestRoutes<Store, CommandStore, Bus> {
 }
 
 /// The claim and socket routes.
-pub(crate) fn router<Store: GuestStore, CommandStore: GuestCommandStore, Bus: GuestCommandBus>(
-    routes: GuestRoutes<Store, CommandStore, Bus>,
+pub(crate) fn router<
+    Store: GuestStore,
+    CommandStore: GuestCommandStore,
+    Bus: GuestCommandBus,
+    Limit: TokenBucketPort,
+>(
+    routes: GuestRoutes<Store, CommandStore, Bus, Limit>,
 ) -> Router {
     Router::new()
         .route(
             "/computers/{computer_id}/guest/claim",
-            post(claim::<Store, CommandStore, Bus>),
+            post(claim::<Store, CommandStore, Bus, Limit>),
         )
-        .route("/computers/guest/ws", get(dial::<Store, CommandStore, Bus>))
+        .route(
+            "/computers/guest/ws",
+            get(dial::<Store, CommandStore, Bus, Limit>),
+        )
         .with_state(routes)
 }
 
@@ -382,11 +464,29 @@ fn rate_limited(retry_after: std::time::Duration) -> Response {
         .into_response()
 }
 
-async fn claim<Store: GuestStore, CommandStore: GuestCommandStore, Bus: GuestCommandBus>(
-    State(routes): State<GuestRoutes<Store, CommandStore, Bus>>,
+async fn claim<
+    Store: GuestStore,
+    CommandStore: GuestCommandStore,
+    Bus: GuestCommandBus,
+    Limit: TokenBucketPort,
+>(
+    State(routes): State<GuestRoutes<Store, CommandStore, Bus, Limit>>,
     Path(computer_id): Path<ComputerId>,
+    client_ip: ClientIp,
     Json(request): Json<ClaimRequest>,
 ) -> Response {
+    match routes.claim_limits.admit(client_ip.origin_ip()).await {
+        Ok(DialAdmission::Admitted) => {}
+        Ok(DialAdmission::Refused { retry_after }) => return rate_limited(retry_after),
+        Err(error) => {
+            tracing::error!(error = ?error, "guest claim limiter failed");
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                [(RETRY_AFTER, CLAIM_BUSY_RETRY_AFTER_SECONDS.to_string())],
+            )
+                .into_response();
+        }
+    }
     if let DialAdmission::Refused { retry_after } = routes.claims.admit(computer_id, Instant::now())
     {
         return rate_limited(retry_after);
@@ -445,8 +545,13 @@ enum ConnectOutcome {
         outcome = tracing::field::Empty,
     )
 )]
-async fn dial<Store: GuestStore, CommandStore: GuestCommandStore, Bus: GuestCommandBus>(
-    State(routes): State<GuestRoutes<Store, CommandStore, Bus>>,
+async fn dial<
+    Store: GuestStore,
+    CommandStore: GuestCommandStore,
+    Bus: GuestCommandBus,
+    Limit: TokenBucketPort,
+>(
+    State(routes): State<GuestRoutes<Store, CommandStore, Bus, Limit>>,
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Response {
@@ -514,10 +619,15 @@ async fn close(socket: &mut WebSocket, reason: GuestClose) {
 }
 
 /// Admit the socket on its hello, then serve it until it ends.
-async fn serve<Store: GuestStore, CommandStore: GuestCommandStore, Bus: GuestCommandBus>(
+async fn serve<
+    Store: GuestStore,
+    CommandStore: GuestCommandStore,
+    Bus: GuestCommandBus,
+    Limit: TokenBucketPort,
+>(
     mut socket: WebSocket,
     identity: GuestIdentity,
-    routes: GuestRoutes<Store, CommandStore, Bus>,
+    routes: GuestRoutes<Store, CommandStore, Bus, Limit>,
     connect: tracing::Span,
 ) {
     let admitted = async {

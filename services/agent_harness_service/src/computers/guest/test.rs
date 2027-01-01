@@ -31,11 +31,41 @@ const COMPUTER: ComputerId =
 #[error("fake guest store failure")]
 struct FakeError;
 
+#[derive(Default)]
+struct FakeClaimLimits {
+    remaining: Mutex<HashMap<String, u64>>,
+    failed: Arc<Mutex<bool>>,
+}
+
+impl TokenBucketPort for FakeClaimLimits {
+    async fn take(
+        &self,
+        key: RateLimitKey,
+        config: TokenBucketConfig,
+    ) -> Result<TokenBucketResult, rootcause::Report> {
+        if *self.failed.lock().unwrap() {
+            return Err(rootcause::Report::new(FakeError).into_dynamic());
+        }
+        let mut remaining = self.remaining.lock().unwrap();
+        let tokens = remaining
+            .entry(key.to_hex_string())
+            .or_insert(config.capacity);
+        if *tokens == 0 {
+            return Ok(TokenBucketResult::Empty {
+                retry_after: Duration::from_secs(1),
+            });
+        }
+        *tokens -= 1;
+        Ok(TokenBucketResult::Taken { remaining: *tokens })
+    }
+}
+
 /// One live credential, a scripted claim verdict, and the presence rows.
 struct FakeGuests {
     credential: GuestCredential,
     identity: GuestIdentity,
     verdict: ClaimVerdict,
+    claims: Arc<Mutex<usize>>,
     revoked: Arc<Mutex<bool>>,
     connections: Mutex<HashMap<ComputerId, GuestConnectionId>>,
 }
@@ -44,6 +74,7 @@ impl GuestStore for FakeGuests {
     type Err = FakeError;
 
     async fn claim(&self, _claim: GuestClaim) -> Result<ClaimVerdict, FakeError> {
+        *self.claims.lock().unwrap() += 1;
         Ok(self.verdict)
     }
 
@@ -271,7 +302,9 @@ struct Served {
     presence: Arc<RecordedPresence>,
     base: String,
     credential: String,
-    routes: GuestRoutes<FakeGuests, FakeCommands, FakeBus>,
+    routes: GuestRoutes<FakeGuests, FakeCommands, FakeBus, FakeClaimLimits>,
+    claims: Arc<Mutex<usize>>,
+    limit_failed: Arc<Mutex<bool>>,
     revoked: Arc<Mutex<bool>>,
     commands: Arc<Mutex<HashMap<Uuid, CommandRow>>>,
     published: Arc<Mutex<Vec<(Uuid, CommandEvent)>>>,
@@ -286,6 +319,14 @@ const HARNESS: HarnessId =
     HarnessId::new_from_uuid(Uuid::from_u128(0x0197_0000_0000_7000_8000_0000_0000_0a01));
 
 async fn serve(verdict: ClaimVerdict) -> Served {
+    serve_with_claim_limits(verdict, 100, 1_000).await
+}
+
+async fn serve_with_claim_limits(
+    verdict: ClaimVerdict,
+    source_capacity: u64,
+    global_capacity: u64,
+) -> Served {
     let credential = GuestCredential::generate();
     let raw = credential.expose().to_owned();
     let revoked = Arc::new(Mutex::new(false));
@@ -299,6 +340,8 @@ async fn serve(verdict: ClaimVerdict) -> Served {
     };
     let rows = Arc::clone(&commands.0);
     let published = Arc::clone(&bus.published);
+    let claims = Arc::new(Mutex::new(0));
+    let limit_failed = Arc::new(Mutex::new(false));
     let presence = Arc::new(RecordedPresence::default());
     let harness_asked = Arc::new(Mutex::new(Vec::new()));
     let asked = Arc::clone(&harness_asked);
@@ -314,10 +357,25 @@ async fn serve(verdict: ClaimVerdict) -> Served {
                 generation: EnrollmentGeneration::new(1),
             },
             verdict,
+            claims: Arc::clone(&claims),
             revoked: Arc::clone(&revoked),
             connections: Mutex::new(HashMap::new()),
         })),
         sockets,
+        claim_limits: ClaimLimits {
+            limiter: Arc::new(FakeClaimLimits {
+                failed: Arc::clone(&limit_failed),
+                ..FakeClaimLimits::default()
+            }),
+            source: TokenBucketConfig {
+                capacity: source_capacity,
+                refill_interval: Duration::from_secs(60),
+            },
+            global: TokenBucketConfig {
+                capacity: global_capacity,
+                refill_interval: Duration::from_secs(60),
+            },
+        },
         claims: Arc::new(DialBudget::new(
             std::num::NonZeroU32::new(2).unwrap(),
             Duration::from_secs(60),
@@ -340,12 +398,20 @@ async fn serve(verdict: ClaimVerdict) -> Served {
     let app = router(routes.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(listener, app).await });
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+    });
     Served {
         presence,
         base: format!("127.0.0.1:{}", address.port()),
         credential: raw,
         routes,
+        claims,
+        limit_failed,
         revoked,
         commands: rows,
         published,
@@ -875,6 +941,117 @@ async fn claims_answer_by_verdict_within_the_computers_budget() {
     let limited = client.post(&url).json(&body).send().await.unwrap();
     assert_eq!(limited.status().as_u16(), 429);
     assert!(limited.headers().contains_key("retry-after"));
+}
+
+#[tokio::test]
+async fn one_source_cannot_bypass_claim_limits_with_rotating_computers() {
+    let served = serve_with_claim_limits(ClaimVerdict::Granted, 2, 100).await;
+    let client = reqwest::Client::new();
+    let body = serde_json::json!({ "generation": 1, "secret": "ab".repeat(32) });
+    let mut statuses = Vec::new();
+    for offset in 1..=3 {
+        let computer = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0d00 + offset);
+        statuses.push(
+            client
+                .post(format!(
+                    "http://{}/computers/{computer}/guest/claim",
+                    served.base
+                ))
+                .header("x-forwarded-for", "203.0.113.10")
+                .json(&body)
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16(),
+        );
+    }
+
+    assert_eq!(statuses, [200, 200, 429]);
+    assert_eq!(*served.claims.lock().unwrap(), 2);
+}
+
+#[tokio::test]
+async fn rotating_sources_and_computers_cannot_bypass_the_global_claim_limit() {
+    let served = serve_with_claim_limits(ClaimVerdict::Granted, 100, 2).await;
+    let client = reqwest::Client::new();
+    let body = serde_json::json!({ "generation": 1, "secret": "ab".repeat(32) });
+    let mut statuses = Vec::new();
+    for offset in 1..=3 {
+        let computer = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_0e00 + offset);
+        statuses.push(
+            client
+                .post(format!(
+                    "http://{}/computers/{computer}/guest/claim",
+                    served.base
+                ))
+                .header("x-forwarded-for", format!("203.0.113.{offset}"))
+                .json(&body)
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16(),
+        );
+    }
+
+    assert_eq!(statuses, [200, 200, 429]);
+    assert_eq!(*served.claims.lock().unwrap(), 2);
+}
+
+/// One noisy source uses up its own budget, never everyone's.
+#[tokio::test]
+async fn a_refused_source_leaves_the_global_budget_to_others() {
+    let limits = ClaimLimits {
+        limiter: Arc::new(FakeClaimLimits::default()),
+        source: TokenBucketConfig {
+            capacity: 1,
+            refill_interval: Duration::from_secs(60),
+        },
+        global: TokenBucketConfig {
+            capacity: 2,
+            refill_interval: Duration::from_secs(60),
+        },
+    };
+    let noisy = std::net::IpAddr::from([203, 0, 113, 10]);
+    let other = std::net::IpAddr::from([203, 0, 113, 11]);
+
+    assert!(matches!(
+        limits.admit(noisy).await.unwrap(),
+        DialAdmission::Admitted
+    ));
+    for _ in 0..5 {
+        assert!(matches!(
+            limits.admit(noisy).await.unwrap(),
+            DialAdmission::Refused { .. }
+        ));
+    }
+    assert!(matches!(
+        limits.admit(other).await.unwrap(),
+        DialAdmission::Admitted
+    ));
+}
+
+#[tokio::test]
+async fn a_claim_limiter_failure_never_reaches_the_guest_store() {
+    let served = serve(ClaimVerdict::Granted).await;
+    *served.limit_failed.lock().unwrap() = true;
+    let response = reqwest::Client::new()
+        .post(format!(
+            "http://{}/computers/{COMPUTER}/guest/claim",
+            served.base
+        ))
+        .json(&serde_json::json!({
+            "generation": 1,
+            "secret": "ab".repeat(32),
+        }))
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(response.status().as_u16(), 503);
+    assert_eq!(response.headers()["retry-after"], "2");
+    assert_eq!(*served.claims.lock().unwrap(), 0);
 }
 
 /// A guest that answers every command at once with `outcome`, as a store

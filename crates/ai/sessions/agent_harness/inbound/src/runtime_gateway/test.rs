@@ -293,14 +293,18 @@ fn the_budget_forgets_harnesses_back_at_full_budget() {
         budget.admit(HarnessId::TEST_A, start),
         DialAdmission::Admitted
     );
-    // A is still spent, so B is admitted untracked rather than evicting it.
+    // A is still spent, so an untracked B fails closed until a slot expires.
     assert_eq!(
         budget.admit(HarnessId::TEST_B, start),
-        DialAdmission::Admitted
+        DialAdmission::Refused {
+            retry_after: Duration::from_secs(60)
+        }
     );
     assert_eq!(
         budget.admit(HarnessId::TEST_B, start),
-        DialAdmission::Admitted
+        DialAdmission::Refused {
+            retry_after: Duration::from_secs(60)
+        }
     );
     assert!(matches!(
         budget.admit(HarnessId::TEST_A, start),

@@ -51,6 +51,7 @@ it('keeps the reservation readable and forwards cancellation to the PUT', async 
       body: JSON.stringify({
         file_name: 'animation.gif',
         content_type: 'image/gif',
+        content_length: 6,
       }),
     }
   );

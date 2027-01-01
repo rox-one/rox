@@ -168,6 +168,7 @@ class Stand:
             "EMAIL_SERVICE_CLOUDFRONT_DISTRIBUTION_URL": f"{self.aws}/{BUCKET}",
             "EMAIL_SERVICE_CLOUDFRONT_SIGNER_PUBLIC_KEY_ID": SESSION,
             "GMAIL_GCP_QUEUE": "projects/local/topics/gmail",
+            "GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL": "gmail-push@example.com",
             "AUTHENTICATION_SERVICE_SECRET_KEY": SESSION,
             "INTERNAL_API_KEY": SESSION,
             "IMAP_CREDENTIAL_KMS_KEY_ID": "alias/local",

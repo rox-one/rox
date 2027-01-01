@@ -98,14 +98,14 @@ kb_capture = { path = "../../../../crates/documents/kb_capture", default-feature
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-updater = "=2.10.1"
 # The updater's own signature library, to verify the download it keeps on disk.
-minisign-verify = "0.2"
+minisign-verify = { workspace = true }
 # 2.5 requires tauri 2.12; the pinned fork is 2.11.
 tauri-plugin-window-state = "=2.4.1"
 
 # WhatsApp passkey pairing: caBLE (phone over Bluetooth) on macOS/Linux,
 # native WebAuthn on Windows. See src/whatsapp_passkey.rs.
 [target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))'.dependencies]
-base64 = "0.22"
+base64 = { workspace = true }
 sha2 = "0.10"
 webauthn-rs-proto = { workspace = true }
 

@@ -18,7 +18,7 @@
 #                 document_storage_service email_service notification_service"
 #   HEALTH_BASE   base for health probes, default https://localhost:24209
 #   HEALTH_PATHS  space separated paths, default the six service paths
-#   CA_CERT       CA bundle for the proxy, default $STAND_DIR/infra/local/certs/ca.pem
+#   CA_CERT       CA bundle for the proxy, default $STAND_DIR/infra/local/generated/authority/ca.pem
 #   WAIT_SECONDS / --wait N     health budget, default 180
 #   MIN_FREE_GB   refuse to build under this free space, default 15
 #   DB_CONTAINER  postgres container, default ${PROJECT}-postgres-1
@@ -48,7 +48,7 @@ BUNDLE_IMAGE="${BUNDLE_IMAGE:-rox-local-rust-services:dev}"
 SERVICES_STR="${SERVICES:-authentication-service connection_gateway contacts_service document_storage_service email_service notification_service}"
 HEALTH_BASE="${HEALTH_BASE:-https://localhost:24209}"
 HEALTH_PATHS="${HEALTH_PATHS:-/auth/health /gateway/health /contacts/health /dss/health /email/health /notification/health}"
-CA_CERT="${CA_CERT:-$STAND_DIR/infra/local/certs/ca.pem}"
+CA_CERT="${CA_CERT:-$STAND_DIR/infra/local/generated/authority/ca.pem}"
 WAIT_SECONDS="${WAIT_SECONDS:-180}"
 MIN_FREE_GB="${MIN_FREE_GB:-15}"
 DB_CONTAINER="${DB_CONTAINER:-}"

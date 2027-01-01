@@ -129,7 +129,7 @@ while IFS= read -r key; do
   [ -n "$key" ] || continue
   case "$key" in
   "$records_prefix"/*) continue ;;
-  *app-archive.zip | app-archive/*) continue ;;
+  *app-archive.zip | *app-archive.zip.sig | app-archive/*) continue ;;
   *cache_wasm_bg*) continue ;;
   web-hosted/* | */web-hosted/*) continue ;;
   *index.html) continue ;;

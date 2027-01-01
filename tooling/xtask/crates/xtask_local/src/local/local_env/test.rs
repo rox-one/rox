@@ -140,6 +140,7 @@ fn emits_required_keys() {
         "ROX_API_TOKEN_PRIVATE_SECRET_KEY",
         "ROX_API_TOKEN_EXPIRY_SECONDS",
         "GMAIL_GCP_QUEUE",
+        "GMAIL_PUSH_SERVICE_ACCOUNT_EMAIL",
         "EMAIL_SERVICE_CLOUDFRONT_SIGNER_PRIVATE_KEY",
         "EMAIL_SERVICE_CLOUDFRONT_SIGNER_PUBLIC_KEY_ID",
         "APPLE_BUNDLE_ID",
@@ -460,10 +461,10 @@ fn aws_creds_are_dummy() {
     );
 }
 
-/// Per-instance internal secrets must differ between instances (deterministic
-/// but instance-scoped), while the fixed FusionAuth identity stays constant.
+/// Per-instance internal and JWT secrets differ, while non-secret FusionAuth
+/// identifiers and the local admin API fixture stay constant.
 #[test]
-fn instance_secrets_are_scoped_but_identity_is_fixed() {
+fn instance_secrets_and_jwt_authority_are_scoped() {
     let default = Instance::derive(None, None).unwrap();
     let agent_a = Instance::derive(Some("agent-a"), None).unwrap();
     let a = LocalEnv::for_instance(Mode::Local, &default, true, Tunnels::default())
@@ -478,10 +479,15 @@ fn instance_secrets_are_scoped_but_identity_is_fixed() {
         b.get("INTERNAL_CALL_SECRET"),
         "per-instance secrets should differ between instances"
     );
+    assert_ne!(
+        a.get("JWT_SECRET_KEY"),
+        b.get("JWT_SECRET_KEY"),
+        "independent instances must not share JWT signing authority"
+    );
     assert_eq!(
         a.get("FUSIONAUTH_API_KEY_SECRET_KEY"),
         b.get("FUSIONAUTH_API_KEY_SECRET_KEY"),
-        "the fixed FusionAuth identity should be constant across instances"
+        "the local FusionAuth API fixture should remain compatible"
     );
 }
 

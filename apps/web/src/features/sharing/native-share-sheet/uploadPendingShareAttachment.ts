@@ -40,6 +40,7 @@ export async function uploadPendingShareAttachment(options: {
   prepareMedia: (file: {
     name: string;
     mimeType: string;
+    size: number;
   }) => Promise<{ id: string; upload_url: string }>;
   uploadPendingShareFile:
     | ((args: UploadPendingShareFileArgs) => Promise<void>)

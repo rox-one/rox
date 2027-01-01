@@ -182,6 +182,7 @@ fn deploy_web_app() -> CallJob {
         .secret_dd_api_key(vars::DD_API_KEY)
         .secret_segment_write_key(vars::SEGMENT_WRITE_KEY_PRODUCTION)
         .secret_posthog_api_key(vars::POSTHOG_API_KEY)
+        .secret_macos_release_doppler_token(vars::MACOS_RELEASE_DOPPLER_TOKEN)
         .job()
         .name("Deploy Web App")
         .needs(vec![

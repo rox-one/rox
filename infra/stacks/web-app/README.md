@@ -10,7 +10,7 @@ Deployment requires explicit authorization; tests below do not contact AWS.
 The resource dependency graph, not TypeScript declaration order, enforces:
 
 ```text
-immutable assets + native archive
+immutable assets + signed native archive and detached signature
               ↓
 HTML, manifests, version files, and service-worker retirement script
               ↓
@@ -27,12 +27,16 @@ old WASM pruning → retained-build pruning
   on CloudFront headers. Do not delete previous builds during upload.
 - `entrypoints`: publish `*.html`, `*.json`, `*.txt`, and `sw.js` with `no-store`,
   only after the assets and managed native archive are ready. The stable
-  `app-archive.zip` is managed separately with `no-store`.
+  `app-archive.zip` and `app-archive.zip.sig` are managed separately with
+  `no-store`.
 
-The native archive (`app-archive.zip`, the OTA bundle) is staged from its own
-copy of the build without the cache WASM Brotli sidecar or source maps. Native
-apps' PostHog exception frames are rewritten to the public web copies, whose
-published maps still resolve them. Web delivery and the deploy workflow's
+Before Pulumi starts, `apps/web/scripts/sign-bundle-archive.sh` makes the native
+archive (`app-archive.zip`, the OTA bundle) without the cache WASM Brotli
+sidecar or source maps, signs those exact bytes with the protected desktop
+release key, and writes `app-archive.zip.sig` with its embedded-key identifier.
+Pulumi uploads both files as `FileAsset`s; it must never reconstruct the zip.
+Native apps' PostHog exception frames are rewritten to the public web copies,
+whose published maps still resolve them. Web delivery and the deploy workflow's
 Datadog upload keep every map.
 
 The archive also leaves out `web-hosted/`. Vite writes imported videos there
@@ -41,6 +45,12 @@ immutable assets, and the native apps load them from this deploy
 (`webHostedUrl`) instead of carrying them in every binary and update. Their
 names carry a content hash, and retained-build pruning never deletes them, so
 an app stuck on an older bundle still finds its videos.
+
+The signing step reads `TAURI_SIGNING_PRIVATE_KEY` through the existing
+`MACOS_RELEASE_DOPPLER_TOKEN` secret and checks its committed public key against
+`apps/web/tauri/bundle-signing-keys.json`. Rotate by adding the new public key,
+shipping a native release that embeds it, and only then changing
+`activeKeyId`; retain the previous key while installed clients still trust it.
 
 The routing Lambda depends on entrypoint publication. Updating it independently
 could expose HTML naming an asset that still returns 403. Every Lambda HTML

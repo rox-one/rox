@@ -6,13 +6,16 @@ import { fileURLToPath } from 'node:url';
 import type { ServerOptions } from 'node:https';
 import type { Plugin } from 'vite';
 
-/** Standalone browser development shares the local stack's stable CA. */
+/** Standalone browser development shares this checkout's private local CA. */
 export function devHttps(
   env: Record<string, string | undefined> = process.env
 ): Plugin {
   let hostname: string;
   const caDir = fileURLToPath(
     new URL('../../../infra/local/certs/', import.meta.url)
+  );
+  const authorityDir = fileURLToPath(
+    new URL('../../../infra/local/generated/authority/', import.meta.url)
   );
 
   return {
@@ -61,7 +64,7 @@ export function devHttps(
         if (!address || typeof address === 'string') return;
         server.config.logger.info(
           `\n  App: https://${hostname}:${address.port}/app/\n` +
-            `  Trust ${join(caDir, 'ca.pem')} once in the visiting browser.\n`
+            `  Trust ${join(authorityDir, 'ca.pem')} once in the visiting browser.\n`
         );
       });
     },

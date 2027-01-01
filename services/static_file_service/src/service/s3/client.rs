@@ -21,19 +21,17 @@ impl S3Client {
         &self,
         key: String,
         content_type: String,
-        content_length: Option<u64>,
+        content_length: u64,
     ) -> Result<String> {
         let duration = Duration::from_secs(2 * 60);
-        let content_length = content_length
-            .map(i64::try_from)
-            .transpose()
-            .context("content length is out of range")?;
+        let content_length =
+            i64::try_from(content_length).context("content length is out of range")?;
         let presigned_url = self
             .inner
             .put_object()
             .key(key)
             .content_type(content_type)
-            .set_content_length(content_length)
+            .content_length(content_length)
             .bucket(self.storage_bucket.clone())
             .presigned(PresigningConfig::expires_in(duration)?)
             .await
@@ -42,15 +40,77 @@ impl S3Client {
         Ok(rox_aws_config::transform_aws_url(presigned_url.uri()))
     }
 
+    /// Deletes every version of an object. Storage without versions, or that
+    /// can't list them, deletes the one object it has.
     #[tracing::instrument(skip(self))]
     pub async fn hard_delete_object(&self, key: String) -> Result<()> {
+        let version_ids = self.version_ids(&key).await.unwrap_or_else(|error| {
+            tracing::warn!(error=?error, "could not list object versions, deleting the current one");
+            Vec::new()
+        });
+        if version_ids.is_empty() {
+            return self.delete_object_version(&key, None).await;
+        }
+        for version_id in version_ids {
+            self.delete_object_version(&key, version_id.as_deref())
+                .await?;
+        }
+        Ok(())
+    }
+
+    async fn version_ids(&self, key: &str) -> Result<Vec<Option<String>>> {
+        let mut key_marker = None;
+        let mut version_id_marker = None;
+        let mut version_ids = Vec::new();
+
+        loop {
+            let response = self
+                .inner
+                .list_object_versions()
+                .bucket(&self.storage_bucket)
+                .prefix(key)
+                .set_key_marker(key_marker)
+                .set_version_id_marker(version_id_marker)
+                .send()
+                .await
+                .context("failed to list object versions")?;
+
+            for version in response
+                .versions()
+                .iter()
+                .filter(|version| version.key() == Some(key))
+            {
+                version_ids.push(version.version_id().map(str::to_string));
+            }
+            for marker in response
+                .delete_markers()
+                .iter()
+                .filter(|marker| marker.key() == Some(key))
+            {
+                version_ids.push(marker.version_id().map(str::to_string));
+            }
+
+            let Some(next_key_marker) = response.next_key_marker() else {
+                break;
+            };
+            key_marker = Some(next_key_marker.to_string());
+            version_id_marker = response.next_version_id_marker().map(str::to_string);
+        }
+
+        Ok(version_ids)
+    }
+
+    #[tracing::instrument(skip(self))]
+    pub async fn delete_object_version(&self, key: &str, version_id: Option<&str>) -> Result<()> {
+        let version_id = version_id.filter(|version_id| *version_id != "null");
         self.inner
             .delete_object()
             .key(key)
-            .bucket(self.storage_bucket.clone())
+            .bucket(&self.storage_bucket)
+            .set_version_id(version_id.map(str::to_string))
             .send()
             .await
-            .context("failed to delete object")?;
+            .context("failed to delete object version")?;
         Ok(())
     }
 
@@ -110,101 +170,10 @@ impl S3Client {
 
     #[tracing::instrument(skip(self), fields(count = keys.len()))]
     pub async fn bulk_hard_delete_objects(&self, keys: Vec<String>) -> Vec<Result<()>> {
-        if keys.is_empty() {
-            return Vec::new();
-        }
-
-        // S3 delete_objects has a limit of 1000 keys per request
-        let chunk_size = 1000;
         let mut all_results = Vec::with_capacity(keys.len());
-
-        for chunk in keys.chunks(chunk_size) {
-            let mut object_identifiers = Vec::new();
-            for key in chunk {
-                object_identifiers.push(
-                    aws_sdk_s3::types::ObjectIdentifier::builder()
-                        .key(key.clone())
-                        .build()
-                        .expect("failed to build ObjectIdentifier"),
-                );
-            }
-
-            let delete_request = aws_sdk_s3::types::Delete::builder()
-                .set_objects(Some(object_identifiers))
-                .build()
-                .context("failed to build Delete request");
-
-            match delete_request {
-                Ok(delete_req) => {
-                    match self
-                        .inner
-                        .delete_objects()
-                        .bucket(self.storage_bucket.clone())
-                        .delete(delete_req)
-                        .send()
-                        .await
-                    {
-                        Ok(output) => {
-                            // Build a map of error keys to their error messages
-                            let errors = output.errors();
-                            let error_map: std::collections::HashMap<&str, String> = errors
-                                .iter()
-                                .filter_map(|e| {
-                                    e.key().map(|key| {
-                                        let msg =
-                                            e.message().unwrap_or("unknown error").to_string();
-                                        (key, msg)
-                                    })
-                                })
-                                .collect();
-
-                            // Log errors
-                            for error in errors {
-                                if let Some(key) = error.key() {
-                                    tracing::warn!(
-                                        key = key,
-                                        error = ?error,
-                                        "failed to delete object from S3"
-                                    );
-                                }
-                            }
-
-                            // Add results in the same order as the input keys
-                            for key in chunk {
-                                if let Some(error_msg) = error_map.get(key.as_str()) {
-                                    all_results.push(Err(anyhow::anyhow!(
-                                        "failed to delete {}: {}",
-                                        key,
-                                        error_msg
-                                    )));
-                                } else {
-                                    all_results.push(Ok(()));
-                                }
-                            }
-                        }
-                        Err(e) => {
-                            tracing::error!(error = ?e, "failed to delete batch of objects from S3");
-                            // Add error for each key in this chunk
-                            for _ in chunk {
-                                all_results
-                                    .push(Err(anyhow::anyhow!("batch delete failed: {}", e)));
-                            }
-                        }
-                    }
-                }
-                Err(e) => {
-                    let err_msg = e.to_string();
-                    tracing::error!(error = ?e, "failed to build delete request");
-                    for _ in chunk {
-                        all_results.push(Err(anyhow::anyhow!(
-                            "failed to build delete request: {}",
-                            err_msg
-                        )));
-                    }
-                }
-            }
+        for key in keys {
+            all_results.push(self.hard_delete_object(key).await);
         }
-
         all_results
     }
 }
@@ -227,7 +196,7 @@ mod test {
     #[tokio::test]
     async fn a_declared_length_is_signed_so_storage_rejects_other_sizes() {
         let url = client()
-            .put_presigned_url("key".to_string(), "image/png".to_string(), Some(5))
+            .put_presigned_url("key".to_string(), "image/png".to_string(), 5)
             .await
             .unwrap();
 
@@ -236,15 +205,5 @@ mod test {
                 .contains("x-amz-signedheaders=content-length"),
             "{url}"
         );
-    }
-
-    #[tokio::test]
-    async fn no_declared_length_leaves_the_size_unsigned() {
-        let url = client()
-            .put_presigned_url("key".to_string(), "image/png".to_string(), None)
-            .await
-            .unwrap();
-
-        assert!(!url.to_lowercase().contains("content-length"), "{url}");
     }
 }

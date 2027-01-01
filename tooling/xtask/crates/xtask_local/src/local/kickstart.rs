@@ -1,13 +1,13 @@
-//! The deterministic FusionAuth kickstart document.
+//! The FusionAuth kickstart document.
 //!
 //! Replaces the Pulumi-driven local FusionAuth configuration with a single
 //! declarative kickstart that FusionAuth applies once against an empty DB:
 //! API key, HS256 signing key, the (unlicensed) populate-JWT lambda, and the
-//! tenant and Rox application with fixed ids + a fixed client secret. Every
-//! id/secret is fixed (see `identity`) so services and FusionAuth always agree
-//! without any API read-back or patch step. The admin user is provisioned last
-//! (after the app it registers against exists); passwordless login auto-creates
-//! all other users on demand.
+//! tenant and Rox application with fixed ids + a fixed client secret. The
+//! per-instance HS256 secret is supplied from `identity` so services and
+//! FusionAuth always agree without any API read-back or patch step. The admin
+//! user is provisioned last (after the app it registers against exists);
+//! passwordless login auto-creates all other users on demand.
 
 use std::collections::BTreeMap;
 
@@ -244,6 +244,7 @@ pub fn build(
     redirect_urls: Vec<String>,
     lambda_body: &str,
     reconcile_lambda_body: &str,
+    jwt_secret: &str,
     google: Option<&GoogleIdp>,
     github: Option<&GithubIdp>,
 ) -> Value {
@@ -271,7 +272,7 @@ pub fn build(
                 "id": key_id,
                 "algorithm": "HS256",
                 "name": "Local JWT Signing Key",
-                "secret": identity::JWT_SECRET,
+                "secret": jwt_secret,
                 "type": "HMAC",
             }}
         }),

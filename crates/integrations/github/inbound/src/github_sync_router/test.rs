@@ -1,6 +1,10 @@
 use std::sync::{Arc, Mutex};
 
-use axum::{Router, http::Request};
+use axum::{
+    Router,
+    body::Body,
+    http::{Request, header::CONTENT_LENGTH},
+};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use model_user::UserContext;
 use rootcause::Report;
@@ -35,8 +39,8 @@ use github_core::{
 };
 
 use super::{
-    GithubSyncRouterState, GithubWebhookEventExtractor, github_sync_router,
-    github_webhook_event_handler,
+    GithubSyncRouterState, GithubWebhookEventExtractor, MAX_GITHUB_WEBHOOK_BODY_BYTES,
+    github_sync_router, github_webhook_event_handler,
 };
 
 const USER_ID: &str = "macro|github-installer@example.com";
@@ -197,9 +201,18 @@ struct CompleteCall {
     setup_action: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct WebhookValidationCall {
+    event_type: String,
+    signature: String,
+    body: Vec<u8>,
+}
+
 struct MockGithubSyncService {
     begin_calls: Arc<Mutex<Vec<BeginCall>>>,
     complete_calls: Arc<Mutex<Vec<CompleteCall>>>,
+    webhook_validation_calls: Arc<Mutex<Vec<WebhookValidationCall>>>,
+    block_webhook_processing: bool,
     webhook_started: Notify,
     webhook_released: Notify,
     webhook_finished: Notify,
@@ -207,9 +220,15 @@ struct MockGithubSyncService {
 
 impl MockGithubSyncService {
     fn new() -> Self {
+        Self::new_with_blocked_webhook(false)
+    }
+
+    fn new_with_blocked_webhook(block_webhook_processing: bool) -> Self {
         Self {
             begin_calls: Arc::new(Mutex::new(Vec::new())),
             complete_calls: Arc::new(Mutex::new(Vec::new())),
+            webhook_validation_calls: Arc::new(Mutex::new(Vec::new())),
+            block_webhook_processing,
             webhook_started: Notify::new(),
             webhook_released: Notify::new(),
             webhook_finished: Notify::new(),
@@ -223,16 +242,32 @@ impl MockGithubSyncService {
     fn complete_calls(&self) -> Vec<CompleteCall> {
         self.complete_calls.lock().unwrap().clone()
     }
+
+    fn webhook_validation_calls(&self) -> Vec<WebhookValidationCall> {
+        self.webhook_validation_calls.lock().unwrap().clone()
+    }
 }
 
 impl GithubSyncService for MockGithubSyncService {
     async fn validate_webhook_event(
         &self,
-        _event_type: &str,
-        _signature: &str,
-        _body: &[u8],
+        event_type: &str,
+        signature: &str,
+        body: &[u8],
     ) -> Result<ValidatedGithubWebhookEvent, GithubError> {
-        unimplemented!()
+        self.webhook_validation_calls
+            .lock()
+            .unwrap()
+            .push(WebhookValidationCall {
+                event_type: event_type.to_owned(),
+                signature: signature.to_owned(),
+                body: body.to_vec(),
+            });
+
+        Ok(ValidatedGithubWebhookEvent::new(
+            event_type.to_owned(),
+            serde_json::json!({}),
+        ))
     }
 
     async fn process_webhook_event(
@@ -240,7 +275,9 @@ impl GithubSyncService for MockGithubSyncService {
         _webhook_event: &ValidatedGithubWebhookEvent,
     ) -> Result<(), GithubError> {
         self.webhook_started.notify_one();
-        self.webhook_released.notified().await;
+        if self.block_webhook_processing {
+            self.webhook_released.notified().await;
+        }
         self.webhook_finished.notify_one();
         Ok(())
     }
@@ -513,8 +550,79 @@ async fn wrong_path_returns_not_found() {
 }
 
 #[tokio::test]
+async fn webhook_rejects_an_oversized_declared_body_before_validation() {
+    let (router, service) = mock_router();
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/webhook")
+                .header(
+                    CONTENT_LENGTH,
+                    (MAX_GITHUB_WEBHOOK_BODY_BYTES + 1).to_string(),
+                )
+                .header("X-Hub-Signature-256", "sha256=untrusted")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), axum::http::StatusCode::PAYLOAD_TOO_LARGE);
+    assert!(service.webhook_validation_calls().is_empty());
+}
+
+#[tokio::test]
+async fn webhook_rejects_an_oversized_body_without_content_length() {
+    let (router, service) = mock_router();
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/webhook")
+                .header("X-Hub-Signature-256", "sha256=untrusted")
+                .body(Body::from(vec![b'x'; MAX_GITHUB_WEBHOOK_BODY_BYTES + 1]))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), axum::http::StatusCode::PAYLOAD_TOO_LARGE);
+    assert!(service.webhook_validation_calls().is_empty());
+}
+
+#[tokio::test]
+async fn webhook_forwards_a_bounded_body_for_validation() {
+    let (router, service) = mock_router();
+    let body = br#"{"installation":{"id":1}}"#;
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/webhook")
+                .header("X-GitHub-Event", "installation")
+                .header("X-GitHub-Delivery", "delivery-id")
+                .header("X-Hub-Signature-256", "sha256=valid-signature")
+                .body(Body::from(body.as_slice()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    assert_eq!(
+        service.webhook_validation_calls(),
+        vec![WebhookValidationCall {
+            event_type: "installation".to_owned(),
+            signature: "valid-signature".to_owned(),
+            body: body.to_vec(),
+        }]
+    );
+}
+
+#[tokio::test]
 async fn webhook_work_finishes_after_the_sender_hangs_up() {
-    let service = Arc::new(MockGithubSyncService::new());
+    let service = Arc::new(MockGithubSyncService::new_with_blocked_webhook(true));
     let state = GithubSyncRouterState {
         service: service.clone(),
         entity_access_service: Arc::new(TestEntityAccessService { team_id: None }),

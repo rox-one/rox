@@ -7,12 +7,12 @@
 
 export interface PutFileRequest {
   /**
-   * Exact size of the upload in bytes. When set, it is signed into the upload
-   * URL, so storage rejects a body of any other size.
+   * Exact size of the upload in bytes, up to 300 MiB. It is signed into the
+   * upload URL, so storage rejects a body of any other size.
    * @minimum 0
-   * @nullable
+   * @maximum 314572800
    */
-  content_length?: number | null;
+  content_length: number;
   /**
    * optional mime type if type cannot be infered from file_name
    * @nullable
