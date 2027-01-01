@@ -21,6 +21,7 @@ use scheduled_action_core::{lambda, models::Schedule};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
 use super::memory_schedule::paused;
+use crate::private_budget::{PrivateBudget, Share, estimated};
 
 #[cfg(test)]
 mod test;
@@ -32,14 +33,22 @@ const MODEL: &str = "groq/openai/gpt-oss-120b";
 const MAX_SENT: u16 = 100;
 /// How much of each message is read.
 const SNIPPET_CHARS: u16 = 300;
+/// What an answer counts for in the budget, in tokens, with the thinking before
+/// it.
+const ANSWER_TOKENS: u64 = 3_000;
+/// How long a read waits for its turn with the model. It leaves the call time
+/// before the whole read is given up.
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(2 * 60);
 
 /// Look for due profiles every five minutes. A profile exists only for a
 /// person who switched it on. The kill switch of memory, read from `flags`
-/// before each profile, stops this too.
+/// before each profile, stops this too. The model is shared with bots' looks
+/// around through `budget`.
 pub fn start<Mail, F>(
     db: sqlx::PgPool,
     mail: Mail,
     recorder: Arc<dyn UsageRecorder>,
+    budget: Arc<dyn PrivateBudget>,
     flags: Option<F>,
     tracker: &TaskTracker,
     stop: CancellationToken,
@@ -55,7 +64,7 @@ where
             stored: PgTraces::new(db),
             mail,
         },
-        RouterProfileReader { recorder },
+        RouterProfileReader { recorder, budget },
     ));
     let flags = flags.map(Arc::new);
     let cron = Schedule::from_cron("0 */5 * * * *".to_owned())?;
@@ -178,6 +187,7 @@ struct ModelCallFailed;
 /// schedule tries again later.
 struct RouterProfileReader {
     recorder: Arc<dyn UsageRecorder>,
+    budget: Arc<dyn PrivateBudget>,
 }
 
 impl ProfileReader for RouterProfileReader {
@@ -190,6 +200,12 @@ impl ProfileReader for RouterProfileReader {
         input: String,
         schema: serde_json::Value,
     ) -> Result<serde_json::Value, Self::Err> {
+        let tokens = estimated(&system) + estimated(&input) + ANSWER_TOKENS;
+        let taken = self.budget.take(Share::Profiles, tokens, PATIENCE).await;
+        if !taken.unwrap_or(false) {
+            tracing::warn!("the model has no room for a profile now");
+            return Err(ModelCallFailed);
+        }
         let read = agent_loop::structured_output::private_structured_completion(
             MODEL,
             &system,

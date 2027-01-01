@@ -341,9 +341,17 @@ with the browser is in `bot_machines`. Turning it on and off:
   events until the owner writes to it. It is asked before a look, so that nothing is spent
   on a message that can't be sent, and again before posting. Settings name the
   same number (`MESSAGES_A_DAY` in `initiative-section.tsx`).
-- A look is two runs: a cheap model reads and reports (`SCOUT`), and only when
-  it found something a better one writes (`WRITER`). What the scout reports
-  quotes other people, so the writer gets it as data.
+- A look gives its model no tools. Code reads the owner's calendar, tasks, chats,
+  mail and documents (`initiative/digest.rs`) and sends one short line for each;
+  the model names up to four by number, and only then a second request gets
+  their text and writes. A look after events opens what came and sends only the
+  second. The model never sees an id: numbers become mentions afterwards. Each
+  request is held to `REQUEST_TOKENS`, whatever there is to read.
+- Looks and living profiles share the provider's limits
+  (`private_budget.rs` in the harness): they queue for its tokens per minute,
+  and each has its own part of the day. A look that finds no room is not taken
+  and starts later. After raising the provider's plan, raise `MINUTE_TOKENS`
+  and `DAY_TOKENS` there.
 - Before a run does something outside Macro, call `RunLog::record_external_action`:
   a repeat of that firing then fails instead of doing it twice.
 

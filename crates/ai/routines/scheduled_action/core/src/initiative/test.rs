@@ -38,6 +38,8 @@ struct Bots {
     /// Runs between the writer's two steps.
     between: Mutex<Option<Box<dyn Fn(&Bots) + Send>>>,
     looks: Mutex<Vec<Look>>,
+    /// Whether the writer's model has room for a look.
+    room: AtomicBool,
     /// Whether the writer got to its last step.
     finished: AtomicBool,
     posted: Mutex<Vec<String>>,
@@ -75,6 +77,7 @@ fn bots() -> Arc<Bots> {
         proposes: Mutex::new(vec![proposal(ProposalKind::Scenario, "Answer Ada")]),
         between: Mutex::default(),
         looks: Mutex::default(),
+        room: AtomicBool::new(true),
         finished: AtomicBool::new(false),
         posted: Mutex::default(),
         brought: Mutex::default(),
@@ -385,6 +388,10 @@ impl SignalStore for Bots {
 
 #[async_trait::async_trait]
 impl ProposalWriter for Bots {
+    async fn has_room(&self) -> Result<bool> {
+        Ok(self.room.load(Ordering::SeqCst))
+    }
+
     async fn write(
         &self,
         bot: &InitiativeBot,
@@ -448,6 +455,19 @@ async fn proposals_arrive_in_the_bots_chat_once_each_working_morning() {
     assert_eq!(bots.looks(), 1, "once a day");
     bots.look(morning() + chrono::Duration::days(1)).await;
     assert_eq!(bots.looks(), 2);
+}
+
+#[tokio::test]
+async fn a_look_the_model_has_no_room_for_is_not_lost() {
+    let bots = bots();
+    bots.room.store(false, Ordering::SeqCst);
+    bots.look(morning()).await;
+    assert_eq!(bots.looks(), 0);
+    assert_eq!(*bots.last_day.lock().unwrap(), None, "the day is not taken");
+
+    bots.room.store(true, Ordering::SeqCst);
+    bots.look(morning() + chrono::Duration::minutes(2)).await;
+    assert_eq!(bots.posted(), ["Answer Ada"]);
 }
 
 #[tokio::test]

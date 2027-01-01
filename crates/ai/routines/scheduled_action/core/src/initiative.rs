@@ -59,8 +59,9 @@ pub const TIME_LIMIT: std::time::Duration = std::time::Duration::from_secs(10 * 
 /// How long after a failure what was put off is tried again. Longer than
 /// posting takes, so that no two processes bring it at once.
 const RETRY_RETURN: chrono::Duration = chrono::Duration::minutes(10);
-/// How many look around at once in one process.
-const AT_ONCE: usize = 4;
+/// How many look around at once in one process. They queue for one model, and
+/// more would wait there longer than [`TIME_LIMIT`].
+const AT_ONCE: usize = 2;
 
 /// Whether a bot brings proposals, when and which, and what it did.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -163,6 +164,9 @@ pub enum InitiativeStopped {
     /// Another of the owner's bots wrote meanwhile.
     #[error("its owner got enough messages today")]
     EnoughToday,
+    /// The model's provider takes no more today, or not soon.
+    #[error("the model has no room for a look now")]
+    NoRoom,
 }
 
 /// Keeps which bots bring proposals. Only personal bots that weren't deleted
@@ -217,6 +221,9 @@ pub struct Written {
 /// Looks around for a bot with tools that can only read.
 #[async_trait::async_trait]
 pub trait ProposalWriter: Send + Sync + 'static {
+    /// Whether the model has room for one more look today.
+    async fn has_room(&self) -> Result<bool>;
+
     /// What `bot` proposes to its owner after `look`, knowing what they
     /// `refused`. Asks `run` before each step whether to go on.
     async fn write(
@@ -479,8 +486,15 @@ impl Initiatives {
         self.answers.pace(&bot.owner, bot.bot_id, today).await
     }
 
+    /// Start a run before its look is taken: what can't start now leaves the
+    /// day, or what waits, for later.
     async fn start(&self, bot: &InitiativeBot) -> Result<InitiativeRun> {
-        InitiativeRun::start(Arc::clone(&self.store), Arc::clone(&self.limits), bot).await
+        let run = InitiativeRun::start(Arc::clone(&self.store), Arc::clone(&self.limits), bot);
+        let run = run.await?;
+        if !self.writer.has_room().await? {
+            return Err(InitiativeStopped::NoRoom.into());
+        }
+        Ok(run)
     }
 
     #[tracing::instrument(

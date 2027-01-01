@@ -75,7 +75,7 @@ fake_tool!(
     ToolAnnotations::additive("Send a message")
 );
 // Listed by name, but it says that it writes.
-fake_tool!(ListInboxes, ToolAnnotations::additive("Add an inbox"));
+fake_tool!(GetThread, ToolAnnotations::additive("Mark it read"));
 
 #[tokio::test]
 async fn a_write_finds_no_tool_whatever_the_bot_may_do() {
@@ -84,7 +84,7 @@ async fn a_write_finds_no_tool_whatever_the_bot_may_do() {
         AsyncToolCollection::<Called>::new()
             .add_tool::<ReadContent, Called>()
             .add_tool::<SendChannelMessage, Called>()
-            .add_tool::<ListInboxes, Called>(),
+            .add_tool::<GetThread, Called>(),
     );
     let called = Called::default();
     let call = |name: &'static str| {
@@ -92,7 +92,7 @@ async fn a_write_finds_no_tool_whatever_the_bot_may_do() {
         let (tools, called) = (&tools, called.clone());
         async move { tools.try_tool_call(called, request, name, &json!({})).await }
     };
-    for name in ["SendChannelMessage", "ListInboxes"] {
+    for name in ["SendChannelMessage", "GetThread"] {
         let refused = call(name).await;
         assert!(matches!(refused, Err(ToolSetError::NotFound(_))), "{name}");
     }

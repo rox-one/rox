@@ -17,7 +17,8 @@ that finds something new is one paid model call. It goes straight to Groq, whose
 terms forbid training on requests, and never through the Rox gateway: this needs
 `GROQ_API_KEY`, with `GROQ_API_BASE` unset or Groq's own address. Without an
 answer from there the read is skipped and tried again after 30 minutes, 2 hours,
-8 hours, then the next night; no other model stands in.
+8 hours, then the next night; no other model stands in. The same happens when
+the day's share of Groq's limit for profiles is used up.
 
 | Address | Shows |
 | --- | --- |

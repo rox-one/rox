@@ -159,6 +159,7 @@ async fn a_private_session_reaches_only_the_provider_itself() {
         util::test_loop()
             .with_model("groq/openai/gpt-oss-120b")
             .with_private_reach()
+            .with_max_tokens(1_200)
     };
     let (elsewhere, direct) = (
         ScriptedProvider::default(),
@@ -168,6 +169,9 @@ async fn a_private_session_reaches_only_the_provider_itself() {
     let (collected, _) = run(private(), &provider).await;
     assert!(collected.error.is_none(), "{:?}", collected.error);
     assert_eq!(direct.bodies()[0]["model"], json!("openai/gpt-oss-120b"));
+    // Without tools the field is left out: the provider refuses an empty list.
+    assert_eq!(direct.bodies()[0].get("tools"), None);
+    assert_eq!(direct.bodies()[0]["max_tokens"], 1_200);
 
     // A gateway in the provider's place, or no key for it, gets nothing.
     let gateway = ScriptedProvider::new([ANSWER.to_owned()]);

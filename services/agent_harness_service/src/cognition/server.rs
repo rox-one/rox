@@ -1141,6 +1141,7 @@ pub async fn build(config: Config, deps: CognitionDeps<'_>) -> anyhow::Result<Co
         db.clone(),
         email_rpc_client,
         tool_service_context.recorder.clone(),
+        crate::private_budget::over((*redis_client).clone()),
         feature_flags.clone(),
         &event_broker_tracker,
         cancellation.clone(),
