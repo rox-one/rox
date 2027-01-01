@@ -80,6 +80,15 @@ describe('to work items', () => {
     });
   });
 
+  it('names the agent its machine reported, and only where it is known', () => {
+    const connectionOf = (harness: string, program?: string) =>
+      toWorkSession({ ...SESSION, harness }, program).connectionId;
+    expect(connectionOf('roxd', 'claude-code')).toBe('claude-code');
+    expect(connectionOf('roxd', 'codex')).toBe('codex');
+    expect(connectionOf('roxd', 'opencode')).toBe('other-agents');
+    expect(connectionOf('cursor', 'codex')).toBe('cursor');
+  });
+
   it('reads a review asked of the viewer, and unknown checks as unknown', () => {
     expect(toWorkPullRequest(PULL_REQUEST, { userId: '42' })).toMatchObject({
       standing: 'waiting',

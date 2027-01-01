@@ -15,8 +15,9 @@ the sources itself.
 ## Gotchas
 
 - `unknown` never means `not_connected`: it is a missing answer, or a paired
-  machine, which does not say which agent program it runs. Never guess Claude
-  Code from a machine.
+  machine none of whose sessions has named its agent yet. The name comes from
+  `agent_programs` of the machine, kept per agent. Never guess Claude Code from
+  a machine.
 - The feed order lives in `core/work-feed.ts`. Session standings come from
   Home's `sessionStanding`, so the lists agree.
 - `conflicts: false` does not mean mergeable: branch protection is not read.

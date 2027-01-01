@@ -8,8 +8,8 @@ export type WorkConnectionId =
   | 'gitlab';
 
 /**
- * `unknown` is not `not_connected`: the server did not answer, or it cannot
- * tell which agent runs on a paired machine.
+ * `unknown` is not `not_connected`: the server did not answer, or no session on
+ * a paired machine has named its agent yet.
  */
 export type WorkConnectionState =
   | 'connected'

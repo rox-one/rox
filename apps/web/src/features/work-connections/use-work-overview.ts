@@ -80,18 +80,27 @@ function useAgentWork() {
       : undefined;
   });
   const list = useHomeEntities(input, () => isSession);
+  const harnesses = useHarnessesQuery();
+  const programs = createMemo(
+    (): Partial<Record<string, string>> =>
+      queryReadyGate(harnesses)
+        ? Object.assign(
+            {},
+            ...harnesses.data.map((harness) => harness.agent_programs)
+          )
+        : {}
+  );
   const sessions = createMemo(() =>
     list
       .entities()
       .flatMap((entity) =>
         entity.type === 'agent_session' && !entity.archivedAt
-          ? [toWorkSession(entity)]
+          ? [toWorkSession(entity, programs()[entity.botId])]
           : []
       )
   );
 
   const saved = useAgentsQuery();
-  const harnesses = useHarnessesQuery();
   const machineOnline = (harnessId: string | null | undefined) =>
     queryReadyGate(harnesses)
       ? harnesses.data.find(({ id }) => id === harnessId)?.connected
@@ -102,7 +111,10 @@ function useAgentWork() {
         ? saved.data.map((agent) => ({
             id: agent.bot.id,
             name: agent.bot.name,
-            connectionId: connectionOfHarness(agent.harness),
+            connectionId: connectionOfHarness(
+              agent.harness,
+              programs()[agent.bot.id]
+            ),
             online: isPairedRuntime(agent.harness)
               ? machineOnline(agent.harness_id)
               : undefined,
