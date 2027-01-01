@@ -93,7 +93,7 @@ impl World {
             priority: found.bot.priority,
             reserved_micros: None,
             others: Vec::new(),
-            run_browsers_micros: 0,
+            run_machines_micros: 0,
         };
         self.runs.lock().unwrap().push((routine, run));
     }
@@ -108,7 +108,7 @@ impl World {
             priority: RoutinePriority::Important,
             reserved_micros: None,
             others: Vec::new(),
-            run_browsers_micros: 0,
+            run_machines_micros: 0,
         });
         id
     }
@@ -338,6 +338,11 @@ impl BotRunLedger for Arc<World> {
             found.cloned()
         };
         Ok(asking.map(|run| self.locked(run)))
+    }
+
+    async fn lock_computer(&self, computer: Uuid) -> Result<Option<Box<dyn LockedRun>>> {
+        // To the limit they are the same.
+        self.lock_browser(computer).await
     }
 
     async fn reserved(&self, run: Uuid) -> Result<Option<i64>> {

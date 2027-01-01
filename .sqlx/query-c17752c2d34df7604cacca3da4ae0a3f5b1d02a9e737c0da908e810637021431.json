@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE bot_computer_sessions\n            SET host_id = $2, opened_at = now(), last_used_at = now()\n            WHERE id = $1 AND host_id IS NULL AND closed_at IS NULL\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c17752c2d34df7604cacca3da4ae0a3f5b1d02a9e737c0da908e810637021431"
+}

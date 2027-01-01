@@ -11,6 +11,8 @@ pub mod assignee_agents;
 pub mod browser_access;
 /// The browsers a personal bot has open, as its owner sees and controls them.
 pub mod browser_screens;
+/// The computer a personal bot has open, as its owner sees and controls it.
+pub mod computer_screens;
 /// The personal bot every user starts with.
 pub mod default_bot;
 /// Bot lifecycle event contracts.

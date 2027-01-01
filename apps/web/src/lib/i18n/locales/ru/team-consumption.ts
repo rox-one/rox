@@ -51,6 +51,7 @@ export default {
   total: 'Итого',
   nothing: 'За этот период расход не записан.',
   browser: 'Браузер для бота',
+  computer: 'Компьютер для бота',
   details: 'Подробнее: {{name}}',
   featureChat: 'Чат',
   featureMemory: 'Память',

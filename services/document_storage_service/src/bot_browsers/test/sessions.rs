@@ -22,8 +22,9 @@ use extension_packages::agent_browser::{
 use rootcause::Report;
 use serde_json::{Value, json};
 
-use super::super::service::{StepEnd, WorkingBot};
+use super::super::service::StepEnd;
 use super::*;
+use crate::bot_machines::{WithBotTools, WorkingBot};
 
 const LINK: &str = "https://screen.example/live?token=bearer-secret";
 const PRICE: i64 = 90_000;
@@ -813,10 +814,10 @@ async fn only_a_personal_bots_session_gets_the_browser(pool: PgPool) {
         BuiltinCatalog::default(),
         Arc::new(PgCallerRights::new(pool.clone())),
     ));
-    let tools = WithBrowser {
+    let tools = WithBotTools {
         extensions: platform.management(),
         decision: platform.tool_decision(),
-        browser: Arc::new(BrowserTools::new(rig.browsers.clone())),
+        machines: vec![Arc::new(BrowserTools::new(rig.browsers.clone()))],
     };
     let caller = |session| agent_ports::Caller::program(owner(), Some(session));
 

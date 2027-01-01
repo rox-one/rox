@@ -20,6 +20,10 @@ const STALE_AFTER_HIDDEN_MS = 60_000;
  *  watching. */
 const PRESENCE_MS = 20_000;
 
+/** A screen lost sooner than this after it appeared isn't asked for again by
+ *  itself, or one that always breaks would be for ever. */
+const STEADY_AFTER_MS = 5_000;
+
 export type ScreenTarget = {
   sessionId: string;
   mode: ScreenMode;
@@ -62,6 +66,7 @@ export function createScreenLink(input: {
   const target = createMemo(input.target, undefined, { equals: sameTarget });
   let attempt = 0;
   let loadTimer: ReturnType<typeof setTimeout> | undefined;
+  let shownAt = 0;
   let hiddenAt: number | undefined;
 
   const close = () => {
@@ -132,7 +137,17 @@ export function createScreenLink(input: {
       const current = state();
       if (current.phase !== 'loading' || current.url !== url) return;
       clearTimeout(loadTimer);
+      shownAt = Date.now();
       setState({ phase: 'shown', url });
+    },
+    /** The screen behind `url` broke off, or never came. */
+    lost: (url: string) => {
+      const current = state();
+      if (!('url' in current) || current.url !== url) return;
+      const steady = Date.now() - shownAt >= STEADY_AFTER_MS;
+      if (current.phase === 'shown' && steady) return renew();
+      close();
+      setState({ phase: 'failed' });
     },
   };
 }

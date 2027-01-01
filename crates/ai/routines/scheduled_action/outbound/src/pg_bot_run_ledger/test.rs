@@ -319,6 +319,82 @@ async fn a_browser_and_a_run_share_the_limit(pool: PgPool) {
     assert_eq!(f.reserved(next).await, Some(320_000));
 }
 
+/// A computer is paid from the same day as browsers and runs, and a run's own
+/// is within what the run may spend.
+#[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
+async fn a_computer_shares_the_limit_with_browsers_and_runs(pool: PgPool) {
+    let f = fixture(pool).await;
+    f.set_limit(DOLLAR).await;
+    // A bot has one computer at a time, so each is closed before the next.
+    let computer = async |run: Option<Uuid>| {
+        sqlx::query!("UPDATE bot_computer_sessions SET closed_at = now() WHERE closed_at IS NULL")
+            .execute(&f.pool)
+            .await
+            .unwrap();
+        let id = generate_uuid_v7();
+        sqlx::query!(
+            "INSERT INTO bot_computer_sessions
+                 (id, bot_id, user_id, agent_session_id, run_id, price_per_hour_micros)
+             VALUES ($1, $2, $3, $1, $4, 133200)",
+            id,
+            f.bot.as_uuid(),
+            USER_A,
+            run,
+        )
+        .execute(&f.pool)
+        .await
+        .unwrap();
+        id
+    };
+    let keeper = f.keeper();
+    let talk = computer(None).await;
+    let set_aside = keeper.admit_computer(talk, None, 400_000).await.unwrap();
+    assert_eq!(set_aside, 400_000);
+    sqlx::query!(
+        "UPDATE bot_computer_sessions SET charged_micros = 100000 WHERE id = $1",
+        talk,
+    )
+    .execute(&f.pool)
+    .await
+    .unwrap();
+    let browser = generate_uuid_v7();
+    sqlx::query!(
+        "INSERT INTO bot_browser_sessions
+             (id, bot_id, user_id, agent_session_id, price_per_hour_micros)
+         VALUES ($1, $2, $3, $1, 90000)",
+        browser,
+        f.bot.as_uuid(),
+        USER_A,
+    )
+    .execute(&f.pool)
+    .await
+    .unwrap();
+    let set_aside = keeper.admit_browser(browser, None, 200_000).await.unwrap();
+    assert_eq!(set_aside, 200_000);
+
+    let routine = f.routine().await;
+    let run = f.start(&routine, Utc::now()).await;
+    f.gate()
+        .authorize_paid_send(&routine, None, Uuid::nil())
+        .await
+        .unwrap();
+    assert_eq!(f.reserved(run).await, Some(500_000));
+    f.spend(run, 0.4).await;
+    let own = computer(Some(run)).await;
+    let set_aside = keeper
+        .admit_computer(own, Some(run), 133_200)
+        .await
+        .unwrap();
+    assert_eq!(set_aside, 100_000);
+    let nothing_left = computer(None).await;
+    assert!(
+        keeper
+            .admit_computer(nothing_left, None, 133_200)
+            .await
+            .is_err()
+    );
+}
+
 #[sqlx::test(migrator = "ROX_DB_MIGRATIONS")]
 async fn a_repeat_of_a_firing_whose_attempt_died_is_admitted_anew(pool: PgPool) {
     let f = fixture(pool).await;

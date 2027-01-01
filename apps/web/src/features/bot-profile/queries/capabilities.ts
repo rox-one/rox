@@ -12,6 +12,7 @@ import { useApiKeySource } from './api-key';
 import { useAutomationsSource, useRunsSource } from './automations';
 import { useBotSource } from './bot';
 import { useBotLogins, useBrowserSource, useSitesSource } from './browser';
+import { useComputerSource } from './computer';
 import { bothReads, readOf } from './http';
 import { useInitiativeSource } from './initiative';
 import { useInitiativeHistory } from './initiative-answers';
@@ -80,5 +81,6 @@ export const botProfileCapabilities: BotProfileCapabilities = {
   spend: useSpendSource,
   links: useProfileLinks,
   browser: useBrowserSource,
+  computer: useComputerSource,
   sites: useSitesSource,
 };

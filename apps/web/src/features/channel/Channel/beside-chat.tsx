@@ -18,7 +18,8 @@ const BesideChatContext = createContext<{
 
 /**
  * Room to the right of a chat for what belongs to its conversation, such as the
- * screen of a bot's browser. It takes space only while something is in it.
+ * screen of a bot's browser. It takes space only while something is in it, and
+ * what is there at once shares its height.
  */
 export function BesideChat(props: ParentProps) {
   const [row, setRow] = createSignal<HTMLElement>();
@@ -30,7 +31,7 @@ export function BesideChat(props: ParentProps) {
         <div class="relative h-full min-w-0 flex-1">{props.children}</div>
         <div
           ref={setMount}
-          class="h-full w-[45%] max-w-3xl shrink-0 empty:hidden"
+          class="flex h-full w-[45%] max-w-3xl shrink-0 flex-col gap-px bg-edge-muted empty:hidden"
         />
       </div>
     </BesideChatContext.Provider>

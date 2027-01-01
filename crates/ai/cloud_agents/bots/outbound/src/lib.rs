@@ -13,6 +13,8 @@ pub mod browser_access;
 pub mod browser_access_kms;
 /// Postgres store of the browsers bots have open and what they ask in them.
 pub mod browser_sessions;
+/// Postgres store of the computers bots have open.
+pub mod computer_sessions;
 #[cfg(feature = "realtime")]
 /// Connection-gateway publisher for changed bot profiles.
 pub mod connection_gateway_profiles;

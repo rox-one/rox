@@ -507,6 +507,9 @@ fn api_router(state: ApiContext, agent_permissions: bool) -> Router {
         .merge(bots_inbound::browser_screens::browser_screens_router(
             state.bot_browser_screens_state.clone(),
         ))
+        .merge(bots_inbound::computer_screens::computer_screens_router(
+            state.bot_computer_screens_state.clone(),
+        ))
         .merge(harnesses_inbound::axum_router::harnesses_router(
             state.harnesses_state.clone(),
         ))

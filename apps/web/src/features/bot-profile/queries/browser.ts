@@ -23,7 +23,8 @@ const WORKING_POLL_MS = 2000;
 /** After a failure, or on a server without these routes. */
 const UNKNOWN_POLL_MS = 60_000;
 
-function browserPollMs(
+/** How soon to look again at what a bot has open. */
+export function machinePollMs(
   data: BotBrowser | undefined,
   botWorks: boolean
 ): number | false {
@@ -37,7 +38,7 @@ function browserQueryOptions(botId: string, botWorks: boolean) {
   return queryOptions({
     queryKey: botProfileKeys.browser(botId).queryKey,
     queryFn: ({ signal }) => browserClient.browser(botId, signal),
-    refetchInterval: (query) => browserPollMs(query.state.data, botWorks),
+    refetchInterval: (query) => machinePollMs(query.state.data, botWorks),
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
   });

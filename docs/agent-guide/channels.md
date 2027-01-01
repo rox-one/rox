@@ -420,6 +420,10 @@ touch. **Take control**, **Hand back** and **Stop** are beside the screen;
 bot opens another browser. A blank screen offers **Watch**, which a protected
 site waits for. The Linux and phone apps show no screen.
 
+When the bot turns its computer on, its screen appears the same way, under the
+browser's when both are open, with **Turn off** in the full-size view. It is a
+Linux desktop with no internet; what is on it is erased when it turns off.
+
 In a channel only its owner summons a bot by its tag: a mention by anyone else
 starts nothing. The owner chooses the channels under the profile's
 **Connections**. After a bot is deleted its chat stays, read only.

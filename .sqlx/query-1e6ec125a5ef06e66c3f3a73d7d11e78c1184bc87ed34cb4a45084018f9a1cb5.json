@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id FROM bot_computer_sessions\n            WHERE closed_at IS NOT NULL AND finished_at IS NULL\n            ORDER BY id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1e6ec125a5ef06e66c3f3a73d7d11e78c1184bc87ed34cb4a45084018f9a1cb5"
+}

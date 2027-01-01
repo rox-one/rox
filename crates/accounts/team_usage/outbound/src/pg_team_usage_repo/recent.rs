@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod test;
 
-use ai_usage_core::BROWSER_TIME;
+use ai_usage_core::MACHINE_TIMES;
 use chrono::{DateTime, Utc};
 use rox_user_id::user_id::RoxUserIdStr;
 use team_usage_core::ports::{ReadReportError, RecentConsumptionRepo};
@@ -115,7 +115,7 @@ impl PgTeamUsageRepo {
                        usage.cache_read_input_tokens + usage.cache_write_input_tokens
                            as cached_tokens,
                        ROUND(usage.audio_seconds * 1000)::bigint as audio_ms,
-                       usage.model = $5 as browser,
+                       usage.model = ANY($5) as browser,
                        usage.agent_api_key_id IS NOT NULL as own_key,
                        ROUND(usage.total::float8 * 1000000000)::bigint as nano_usd
                 FROM ai_usage usage
@@ -146,7 +146,7 @@ impl PgTeamUsageRepo {
             period.since(),
             period.until(),
             unit(period),
-            BROWSER_TIME,
+            &MACHINE_TIMES as &[&str],
         )
         .fetch_all(&mut *transaction)
         .await?;
@@ -199,7 +199,7 @@ impl PgTeamUsageRepo {
                        usage.cache_read_input_tokens + usage.cache_write_input_tokens
                            as cached_tokens,
                        ROUND(usage.audio_seconds * 1000)::bigint as audio_ms,
-                       usage.model = $5 as browser,
+                       usage.model = ANY($5) as browser,
                        usage.agent_api_key_id IS NOT NULL as own_key,
                        ROUND(usage.total::float8 * 1000000000)::bigint as nano_usd
                 FROM seat
@@ -238,7 +238,7 @@ impl PgTeamUsageRepo {
             period.since(),
             period.until(),
             unit(period),
-            BROWSER_TIME,
+            &MACHINE_TIMES as &[&str],
         )
         .fetch_all(&mut *transaction)
         .await?;

@@ -266,6 +266,11 @@ fn a_run_that_sends_nothing_reaches_nobody() {
         ("POST", "/dss/bots/01a1/browser/sessions/b1/handback"),
         ("PUT", "/dss/bots/01a1/browser/sessions/b1/presence"),
         ("DELETE", "/dss/bots/01a1/browser/sessions/b1"),
+        // Its computer, the same.
+        ("POST", "/dss/bots/01a1/computer/sessions/02b2/screen"),
+        ("POST", "/dss/bots/01a1/computer/sessions/02b2/takeover"),
+        ("POST", "/dss/bots/01a1/computer/sessions/02b2/handback"),
+        ("DELETE", "/dss/bots/01a1/computer/sessions/02b2"),
         ("POST", "/harness-pairings/ABCD-1234/approve"),
         // The computers agents run on.
         ("PATCH", "/harnesses/01a1"),
@@ -415,7 +420,7 @@ fn a_dry_run_reads_and_writes_nothing() {
 }
 
 /// A screen ticket lets a person watch or drive a computer in their browser,
-/// and a bot's screen link its browser; no scoped run gets one, the bot's own
+/// and a bot's screen link its browser or computer; no scoped run gets one, the bot's own
 /// code included.
 #[test]
 fn no_scope_gets_a_screen() {
@@ -430,6 +435,7 @@ fn no_scope_gets_a_screen() {
         for path in [
             "/agent-harness/computers/0193a3c2-0000-7000-8000-000000000001/screen/tickets",
             "/dss/bots/0193a3c2-0000-7000-8000-000000000001/browser/sessions/b1/screen",
+            "/dss/bots/0193a3c2-0000-7000-8000-000000000001/computer/sessions/0193a3c2-0000-7000-8000-000000000002/screen",
         ] {
             assert!(!scope.allows("POST", path), "{scope:?} {path}");
         }

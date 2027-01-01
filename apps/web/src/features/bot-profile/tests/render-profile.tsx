@@ -300,6 +300,10 @@ export function createFakeService(
       openTab: () => undefined,
     }),
     browser: () => browser.source,
+    computer: () => ({
+      ...createFakeBrowser({ available: false, session: null }).source,
+      machine: 'computer',
+    }),
     sites: () => ({
       sites: read(({ sites }) => sites),
       add: (site) => change(({ sites }) => ({ sites: [...sites, { site }] })),

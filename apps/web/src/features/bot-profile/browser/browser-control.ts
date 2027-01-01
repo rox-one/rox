@@ -2,6 +2,7 @@ import { createEffect, createSignal, on } from 'solid-js';
 import type { BrowserSource, Outcome } from '../context/bot-profile-context';
 import { createChange } from '../primitives/lifecycle';
 import type { AnsweredRequest, HandBack } from './browser';
+import { machineWords } from './machine-words';
 
 type Action = 'take' | 'handBack' | 'cancel' | 'close';
 /** `page`: handed back on a page that isn't on the bot's list. */
@@ -11,10 +12,11 @@ const NOT_FOUND = 404;
 const CONFLICT = 409;
 
 /**
- * Who holds a bot's browser, and taking, giving back and closing it. One per
+ * Who holds a bot's browser or computer, and taking, giving back and closing it. One per
  * place that shows the browser: its card and its full-size view say the same.
  */
 export function createBrowserControl(source: BrowserSource) {
+  const machine = source.machine ?? 'browser';
   const change = createChange();
   const [failed, setFailed] = createSignal<ControlProblem>();
   const [lost, setLost] = createSignal(false);
@@ -76,7 +78,10 @@ export function createBrowserControl(source: BrowserSource) {
     // Read again since: a browser that is gone has nothing left to give back.
     if (action !== 'take' && source.browser.data() && session()?.id !== id)
       return true;
-    const offList = action === 'handBack' && outcome.status === CONFLICT;
+    const offList =
+      machine === 'browser' &&
+      action === 'handBack' &&
+      outcome.status === CONFLICT;
     setFailed(offList ? 'page' : action);
     return false;
   };
@@ -102,6 +107,8 @@ export function createBrowserControl(source: BrowserSource) {
 
   return {
     session,
+    machine,
+    words: machineWords(machine),
     /** Whether control can be taken here: not without seeing the screen. */
     canTake: source.showsScreen,
     /** Whether the owner, who is the one looking, has the browser. */

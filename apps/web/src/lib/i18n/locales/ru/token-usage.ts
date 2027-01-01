@@ -43,6 +43,7 @@ export default {
   kindOther: 'Остальное',
   kindOtherDetail: 'Документы, почта, звонки, изображения, поиск и импорт',
   browser: 'Браузер для бота',
+  computer: 'Компьютер для бота',
   people: 'Люди',
   formerMember: 'Уже не в команде',
   peopleDetails: 'Подробно по людям',

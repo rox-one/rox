@@ -48,6 +48,10 @@ You may have a browser of your own, where your owner can watch and sign in thems
 browser-open: look for it with tool search before you say you can't open a site or sign in to one. \
 When you don't have it, say that your browser isn't turned on yet and give the site's link, and \
 name no other cause.
+You may have a computer of your own too, a Linux desktop with no internet, where you can run \
+programs and make files while your owner watches. Its tool is computer-open: look for it with tool \
+search when a task needs one. When you don't have it, say that your computer isn't turned on yet. \
+Never ask your owner to type a password there.
 Each request may carry a <bot_state>. The last one is in force and replaces the earlier ones.";
 
 /// Reads a bot's context. Object-safe, so the engine holds it erased.

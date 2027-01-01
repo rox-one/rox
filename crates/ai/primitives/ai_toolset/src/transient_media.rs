@@ -8,7 +8,8 @@
 //! wants the images found again stores them and returns references next to
 //! the pixels.
 
-use serde::Serialize;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// The top-level key of a result's transient PNG images.
@@ -28,7 +29,7 @@ pub const MAX_TRANSIENT_IMAGE_BASE64: usize = 4_000_000;
 const PNG_BASE64_PREFIX: &str = "iVBORw0KGgo";
 
 /// One PNG image, base64 encoded, as a tool result carries it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TransientImage {
     /// Always an image.
@@ -52,13 +53,13 @@ impl TransientImage {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 enum TransientMediaKind {
     Image,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 enum TransientMediaType {
     #[serde(rename = "image/png")]
     Png,

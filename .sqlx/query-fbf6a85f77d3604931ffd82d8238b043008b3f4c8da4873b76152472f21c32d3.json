@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id, host_id AS \"host_id!\", bot_id AS \"bot: BotId\",\n                   agent_session_id AS agent_session, price_per_hour_micros,\n                   COALESCE(reserved_micros, 0) AS \"reserved_micros!\",\n                   charged_secs, opened_at, last_used_at, taken_at, handing_back\n            FROM bot_computer_sessions\n            WHERE closed_at IS NULL AND host_id IS NOT NULL\n            ORDER BY id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "host_id!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "bot: BotId",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "agent_session",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 4,
+        "name": "price_per_hour_micros",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 5,
+        "name": "reserved_micros!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 6,
+        "name": "charged_secs",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "opened_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "last_used_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 9,
+        "name": "taken_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 10,
+        "name": "handing_back",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "fbf6a85f77d3604931ffd82d8238b043008b3f4c8da4873b76152472f21c32d3"
+}

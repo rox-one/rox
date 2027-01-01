@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE bot_computer_sessions\n            SET taken_at = COALESCE(taken_at, now()), handing_back = FALSE,\n                turns = turns + CASE WHEN taken_at IS NULL THEN 1 ELSE 0 END\n            WHERE id = $1 AND closed_at IS NULL\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0627a21a2e8827c037d71302a9e995bd467b75bc08c753e7c035ba9470fa81b8"
+}

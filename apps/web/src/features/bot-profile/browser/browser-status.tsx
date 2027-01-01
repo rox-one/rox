@@ -2,6 +2,7 @@
 // help-request card (CopilotKit/OpenBot, MIT; see ./LICENSE).
 import { t } from '@app/lib/i18n';
 import DoneIcon from '@icon/system/regular/check-circle.svg';
+import DesktopIcon from '@icon/system/regular/desktop.svg';
 import GlobeIcon from '@icon/system/regular/globe.svg';
 import WarningIcon from '@icon/system/regular/warning.svg';
 import CloseIcon from '@icon/system/regular/x.svg';
@@ -121,7 +122,7 @@ function HelpEnded(props: { request: HelpRequest; onDismiss(): void }) {
   );
 }
 
-/** The bot has a browser open: which site, its screen in a chat, and the way
+/** The bot has a browser or a computer open: which site, its screen in a chat, and the way
  *  to the full-size view. */
 function LiveRow(props: {
   source: BrowserSource;
@@ -135,18 +136,23 @@ function LiveRow(props: {
   onOpen(): void;
 }) {
   const text = () => {
-    if (props.session.state === 'taken') return t('botBrowser.rowHeld');
+    if (props.session.state === 'taken') return props.control.words.rowHeld();
     if (props.session.state === 'waiting')
       return t('botBrowser.needsYou', { name: props.botName });
-    return t('botBrowser.rowOpen', { name: props.botName });
+    return props.control.words.rowOpen(props.botName);
   };
   return (
     <section
-      aria-label={t('botBrowser.title', { name: props.botName })}
+      aria-label={props.control.words.title(props.botName)}
       class="grid min-w-0 gap-1 rounded-xl border border-(color:--card-line,var(--color-edge)) bg-(--card-fill,var(--color-surface)) py-1.5 pr-1.5 pl-3"
     >
       <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-        <GlobeIcon class="size-4 shrink-0 text-ink-muted" />
+        <Show
+          when={props.control.machine === 'computer'}
+          fallback={<GlobeIcon class="size-4 shrink-0 text-ink-muted" />}
+        >
+          <DesktopIcon class="size-4 shrink-0 text-ink-muted" />
+        </Show>
         <p class="min-w-0 flex-1 basis-40 break-words text-ink">
           {text()}
           <Show when={props.session.host}>
@@ -176,7 +182,7 @@ function LiveRow(props: {
           <StopButton control={props.control} botName={props.botName} />
         </Show>
         <Button size="sm" variant="secondary" onClick={() => props.onOpen()}>
-          {t('botBrowser.open')}
+          {props.control.words.open()}
         </Button>
       </div>
       <Show when={props.screen?.shown && !props.covered}>
@@ -196,7 +202,7 @@ function LiveRow(props: {
 }
 
 /**
- * A bot's browser where its owner meets the bot. While it is open: a row that
+ * A bot's browser, or its computer, where its owner meets the bot. While it is open: a row that
  * leads to its screen. In a chat (`withRequests`), the row shows the screen
  * itself until the person hides it, and a request for help is a card until it
  * is answered, then one line. With room `beside` the chat, the screen and the

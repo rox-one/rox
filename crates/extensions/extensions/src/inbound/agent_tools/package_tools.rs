@@ -19,7 +19,8 @@
 //! 5. Ask the host decision function. It re-reads the install, so a package
 //!    disabled or a grant revoked after the listing is refused here.
 //! 6. Quota, 7. handler and 9. audit (`ExtensionManagement::run_package_tool`).
-//! 8. Cut the result: `text` to 4 KiB, `data` to `maxResultBytes`.
+//! 8. Cut the result: `text` to 4 KiB, `data` to `maxResultBytes`, and no
+//!    pictures but those of the host's own tools.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -276,6 +277,10 @@ impl ExtensionToolSet {
             .map(|mut result| {
                 if repaired.is_some() {
                     result.text.insert_str(0, "[Input repair: normalized the completed-card filter from canonical boolean text to a boolean; no other arguments changed.] ");
+                }
+                // Only the host's own tools have no install.
+                if !registration.install_id.is_nil() {
+                    result.shown.clear();
                 }
                 cut(result, registration.max_result_bytes)
             })

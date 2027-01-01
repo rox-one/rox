@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT machine.id AS \"id!\", machine.bot_id AS \"bot_id!\", machine.unspent AS \"left!\"\n        FROM (\n            SELECT id, bot_id, run_id, reserved_micros - charged_micros AS unspent\n            FROM bot_browser_sessions\n            WHERE user_id = $1 AND finished_at IS NULL\n            UNION ALL\n            SELECT id, bot_id, run_id, reserved_micros - charged_micros AS unspent\n            FROM bot_computer_sessions\n            WHERE user_id = $1 AND finished_at IS NULL\n        ) AS machine\n        WHERE machine.id <> $2 AND machine.unspent > 0\n          AND NOT EXISTS (\n              SELECT 1 FROM scheduled_action_run AS run\n              WHERE run.run_id = machine.run_id AND run.finished_at IS NULL\n                AND run.waiting_until IS NULL\n                AND COALESCE(run.resumed_at, run.started_at) > $3\n          )\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "bot_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "left!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "97bca3e167190e8f268095555ce767ae5148adf424ec5c5a4f9e9205e7bc131d"
+}

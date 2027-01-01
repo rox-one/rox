@@ -4011,6 +4011,98 @@ export const RemoveBotBrowserSiteParams = zod.object({
 export const RemoveBotBrowserSiteResponse = zod.void();
 
 /**
+ * @summary Whether a personal bot can have a computer, and the one it has open.
+ */
+export const GetBotComputerParams = zod.object({
+  bot_id: zod.uuid().describe('The personal bot'),
+});
+
+export const GetBotComputerResponse = zod
+  .object({
+    available: zod
+      .boolean()
+      .describe('Whether bots here can have computers at all.'),
+    session: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            closesAt: zod.iso
+              .datetime({ offset: true })
+              .describe(
+                'When it is turned off at the latest. Everything on it goes with it.'
+              ),
+            id: zod.uuid().describe('Its id.'),
+            openedAt: zod.iso
+              .datetime({ offset: true })
+              .describe('When it was turned on.'),
+            state: zod.enum(['working', 'taken']).describe('Whose turn it is.'),
+          })
+          .describe('The one it has open.'),
+      ])
+      .optional(),
+  })
+  .describe('Whether a bot can have a computer, and the one it has open.');
+
+/**
+ * @summary Turn a personal bot's computer off; everything on it is lost. Safe to
+repeat.
+ */
+export const CloseBotComputerParams = zod.object({
+  bot_id: zod.uuid().describe('The personal bot'),
+  computer_id: zod.uuid().describe('The computer'),
+});
+
+export const CloseBotComputerResponse = zod.void();
+
+/**
+ * @summary Give a personal bot its computer back. Every link to its screen made before
+stops working.
+ */
+export const HandBackBotComputerParams = zod.object({
+  bot_id: zod.uuid().describe('The personal bot'),
+  computer_id: zod.uuid().describe('The computer'),
+});
+
+export const HandBackBotComputerResponse = zod.void();
+
+/**
+ * @summary Make a new link to the live screen of a personal bot's computer. Using the
+screen takes a takeover first.
+ */
+export const OpenBotComputerScreenParams = zod.object({
+  bot_id: zod.uuid().describe('The personal bot'),
+  computer_id: zod.uuid().describe('The computer'),
+});
+
+export const OpenBotComputerScreenBody = zod
+  .object({
+    mode: zod
+      .enum(['view', 'control'])
+      .describe('Whether to look or also to use it.'),
+  })
+  .describe("How to open a computer's screen.");
+
+export const OpenBotComputerScreenResponse = zod
+  .object({
+    url: zod.string().describe('Where the screen is, for a frame.'),
+  })
+  .describe(
+    "A link to a computer's live screen. A secret: don't store or log it."
+  );
+
+/**
+ * @summary Take a personal bot's computer over. The bot's steps are refused until the
+owner hands it back. Safe to repeat.
+ */
+export const TakeOverBotComputerParams = zod.object({
+  bot_id: zod.uuid().describe('The personal bot'),
+  computer_id: zod.uuid().describe('The computer'),
+});
+
+export const TakeOverBotComputerResponse = zod.void();
+
+/**
  * @summary Handler for `GET /bots/{bot_id}/channels`.
  */
 export const ListBotChannelsParams = zod.object({

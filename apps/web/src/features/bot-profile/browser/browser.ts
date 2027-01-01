@@ -32,6 +32,8 @@ export type BrowserSession = {
    *  Null or absent while the server doesn't know. */
   tab?: string | null;
   openedAt: string;
+  /** When a computer turns off at the latest. Browsers don't say. */
+  closesAt?: string;
   /** `waiting` for the owner, or `taken` by them; the bot acts in neither. */
   state: 'working' | 'waiting' | 'taken';
   request: HelpRequest | null;
@@ -98,6 +100,25 @@ export function isScreenLink(value: string): boolean {
     url?.protocol === 'https:' &&
     (url.hostname === 'browser.run' || url.hostname.endsWith('.browser.run'))
   );
+}
+
+/**
+ * The address and the password in a link to the screen of a bot's computer:
+ * where one E2B sandbox speaks VNC. Undefined for anything else.
+ */
+export function parseComputerLink(
+  value: string
+): { address: string; password: string } | undefined {
+  const url = parseUrl(value);
+  const password =
+    url && new URLSearchParams(url.hash.slice(1)).get('password');
+  const fits =
+    url?.protocol === 'wss:' &&
+    /^6080-[a-z0-9-]+\.e2b\.app$/.test(url.host) &&
+    url.pathname === '/websockify';
+  return fits && password
+    ? { address: `wss://${url.host}${url.pathname}`, password }
+    : undefined;
 }
 
 /** A site the bot may visit, with its login there if it has one. */

@@ -199,6 +199,10 @@ it('keeps nothing of a link to a bot’s live screen but its host', () => {
   expect(redactLinkTokens(`Failed to load "${link}"`)).toBe(
     'Failed to load "https://live.browser.run/:screen"'
   );
+  const computer = 'wss://6080-abc.e2b.app/websockify#password=secret';
+  expect(redactLinkTokens(`Failed to open '${computer}'`)).toBe(
+    "Failed to open 'wss://6080-abc.e2b.app/:screen'"
+  );
 });
 
 describe('teammate People telemetry', () => {
