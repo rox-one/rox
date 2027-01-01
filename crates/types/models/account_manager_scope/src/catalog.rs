@@ -2264,5 +2264,9 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("DELETE", "/user/living-profile/facts/{fact_id}", NEVER),
     ("DELETE", "/user/living-profile/forgotten/{fact_id}", NEVER),
     ("PUT", "/user/living-profile/topics/{topic}", NEVER),
-    ("PUT", "/user/living-profile/predictions/{prediction_id}", NEVER),
+    (
+        "PUT",
+        "/user/living-profile/predictions/{prediction_id}",
+        NEVER,
+    ),
 ];

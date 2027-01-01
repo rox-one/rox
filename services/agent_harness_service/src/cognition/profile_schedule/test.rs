@@ -30,7 +30,11 @@ fn sent_mail_counts_inside_the_window_and_names_no_address() {
     let since = until - Duration::hours(24);
     let response = RecentInboxMessagesResponse {
         messages: vec![
-            message(Some("Plan"), Some("Friday works"), until - Duration::hours(1)),
+            message(
+                Some("Plan"),
+                Some("Friday works"),
+                until - Duration::hours(1),
+            ),
             // The window is asked for in whole days, so older mail comes too.
             message(Some("Older"), None, since - Duration::hours(1)),
         ],

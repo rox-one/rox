@@ -121,8 +121,7 @@ where
         });
         let response = self.mail.recent_messages(claim.user_id.clone(), read);
 
-        sent(response.await.map_err(TracesError::Mail)?, since, until)
-            .ok_or(TracesError::Mailboxes)
+        sent(response.await.map_err(TracesError::Mail)?, since, until).ok_or(TracesError::Mailboxes)
     }
 }
 

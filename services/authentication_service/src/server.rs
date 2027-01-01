@@ -1164,9 +1164,9 @@ async fn run_server() -> anyhow::Result<()> {
             bots.clone(),
         ));
 
-    let person_profile_service = Arc::new(PersonProfileServiceImpl::new(
-        PgPersonProfileRepo::new(db.clone()),
-    ));
+    let person_profile_service = Arc::new(PersonProfileServiceImpl::new(PgPersonProfileRepo::new(
+        db.clone(),
+    )));
 
     let daily_briefs_service = Arc::new(DailyBriefsServiceImpl::new(PgDailyBriefsRepo::new(
         db.clone(),
