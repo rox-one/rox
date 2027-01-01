@@ -1553,6 +1553,7 @@ dependencies = [
  "schemars 1.2.1",
  "sdk_catalog",
  "search_types",
+ "secret_masking",
  "secretsmanager_client",
  "semver",
  "serde",

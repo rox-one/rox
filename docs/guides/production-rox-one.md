@@ -82,7 +82,10 @@ local development guide. Every rule below is required for a production rollout.
   unless zero data retention is on in its console.
 - Bots' own looks read their owner's mail and chats only on Groq itself too,
   with the same two settings of `agent_harness_service`. Without them no look
-  runs, nobody can turn looks on, and the bot's settings say so.
+  runs, nobody can turn looks on, and the bot's settings say so. Looks and
+  living profiles count what they ask in Redis and stay within the limits of
+  Groq's first plan for `gpt-oss-120b` (8,000 tokens a minute, 200,000 a day).
+  With a larger plan, raise both in `private_budget.rs` and build again.
 - Never put the Rox API key, Resend key, tunnel token, or JWT secrets into the
   repository, the frontend bundle, screenshots, or logs. The frontend receives
   only non-secret deployment settings.

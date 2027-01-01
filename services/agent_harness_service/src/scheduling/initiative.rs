@@ -1,5 +1,6 @@
 //! Personal bots' background initiative in this process: the models that look
-//! around, with tools that can only read, and the chat proposals are posted in.
+//! around, with what tools
+//! that can only read gathered for them, and the chat proposals are posted in.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -7,7 +8,7 @@ use std::time::Duration;
 use agent_loop::types::{ChatMessage, ChatMessageContent, Role};
 use agent_loop::{AgentLoop, ReasoningEffort, StreamPart};
 use agent_tools::{AiHost, ToolServiceContext, tools_for};
-use ai_toolset::AsyncToolCollection;
+use ai_toolset::{AsyncToolCollection, RequestContext, ToolSet as _};
 use ai_usage_core::{AiFeature, UsageContext, UsageEvent, UsageRecorder};
 use anyhow::{Context, Result};
 use bot_id::BotId;
@@ -24,17 +25,21 @@ use messages_core::service::MessageWrite;
 use rox_user_id::user_id::RoxUserIdStr;
 use scheduled_action_core::initiative::answers::{Posted, Refusal};
 use scheduled_action_core::initiative::proposals::Proposal;
+use scheduled_action_core::initiative::settings::ProposalKind;
 use scheduled_action_core::initiative::{
-    BotChats, InitiativeBot, InitiativeRun, Initiatives, Look, Occasion, OwnerZones,
-    ProposalWriter, Written,
+    BotChats, InitiativeBot, InitiativeRun, InitiativeStopped, Initiatives, Look, Occasion,
+    OwnerZones, ProposalWriter, Written,
 };
 
 use super::readers::Readers;
 use super::run_results::ResultChats;
+use crate::private_budget::{PrivateBudget, Share, estimated};
 use crate::routine_code::OwnerTimeZones;
-use request::{Known, Scouted};
+use digest::{Gatherer, Reads};
+use request::{Chosen, Known, MOST_OPENED};
 
 pub(super) mod closed;
+mod digest;
 mod message;
 mod request;
 #[cfg(test)]
@@ -44,38 +49,39 @@ mod test;
 /// comes only minutes before it.
 pub(super) const INTERVAL: Duration = Duration::from_secs(2 * 60);
 
-/// Reads first and, only when that found something, writes to the owner. It is
-/// the direct provider's, which may not train on what a look reads, and the
-/// cheapest of its models that is careful enough with tools.
+/// Chooses from a list what is worth it and, only when something is, reads
+/// that and writes to the owner. It is the direct provider's, which may not
+/// train on what a look reads.
 const MODEL: &str = "groq/openai/gpt-oss-120b";
-const EFFORT: ReasoningEffort = ReasoningEffort::Medium;
-/// The most steps the scout may take on a daily look.
-const SCOUT_STEPS: usize = 40;
-/// The most it may take after events: it is told where to start.
-const SCOUT_EVENT_STEPS: usize = 15;
-/// The most steps the writer may take, to read again what it relies on.
-const WRITER_STEPS: usize = 12;
 
-/// What a bot reads with on its own. Nothing here writes, sends, starts work
+/// The most tokens one request may take, its answer included: a look asks for
+/// two at most. Less than the provider takes in a minute, whatever it counts.
+const REQUEST_TOKENS: u64 = 7_500;
+/// The most a look may take, and what has to be left of the day to start one.
+const LOOK_TOKENS: u64 = 2 * REQUEST_TOKENS;
+/// The most tokens of a choice, with the thinking before it.
+const CHOICE_TOKENS: u64 = 1_200;
+/// The most tokens of the proposals, with the thinking before them.
+const PROPOSALS_TOKENS: u64 = 2_500;
+/// The most characters of what the owner told the bot to be.
+const LONGEST_INSTRUCTIONS: usize = 1_500;
+/// How long a request waits for its turn. Both of a look fit in its time.
+const PATIENCE: Duration = Duration::from_secs(4 * 60);
+/// How long one tool may read.
+const READ_TIME: Duration = Duration::from_secs(20);
+
+/// What is read for a bot on its own, by code: the model gets no tools. Nothing here writes, sends, starts work
 /// or loads other tools, and nothing reaches the web, where an address could
 /// carry out what was read. Connected apps are left out: nothing says for sure
 /// which of their tools only read.
 const READ_TOOLS: &[&str] = &[
-    "ContentSearch",
-    "GetEntityProperties",
     "GetThread",
     "ListCalendarEvents",
-    "ListCalendars",
     "ListEntities",
-    "ListInboxes",
-    "NameSearch",
     "ReadCalendarEvent",
-    "ReadChannelMessageContext",
     "ReadChannelMessages",
-    "ReadChannelThread",
     "ReadContent",
     "ReadDiscussion",
-    "ReadMetadata",
 ];
 
 /// Keep only the tools a bot reads with, by name and by what each declares.
@@ -115,20 +121,64 @@ impl UsageRecorder for BackgroundOf {
     }
 }
 
-/// [`ProposalWriter`] over the agent loop and [`READ_TOOLS`].
+/// The tools as `owner`, with the rights they have anyway.
+struct OwnerReads<'a> {
+    tools: &'a AsyncToolCollection<ToolServiceContext>,
+    context: &'a ToolServiceContext,
+    owner: &'a RoxUserIdStr<'static>,
+}
+
+#[async_trait::async_trait]
+impl Reads for OwnerReads<'_> {
+    async fn read(
+        &self,
+        tool: &'static str,
+        asked: serde_json::Value,
+    ) -> Option<serde_json::Value> {
+        let request = RequestContext::new(self.owner.clone());
+        let reading = self
+            .tools
+            .try_tool_call(self.context.clone(), request, tool, &asked);
+        // What went wrong can quote what was read.
+        match tokio::time::timeout(READ_TIME, reading).await {
+            Ok(Ok(Ok(answer))) => Some(answer),
+            Ok(Ok(Err(_))) => {
+                tracing::warn!(tool, "a tool could not read for a bot");
+                None
+            }
+            Ok(Err(_)) => {
+                tracing::error!(tool, "a bot's reading asked a tool in the wrong way");
+                None
+            }
+            Err(_) => {
+                tracing::warn!(tool, "a tool read for a bot too long");
+                None
+            }
+        }
+    }
+}
+
+/// [`ProposalWriter`] over [`READ_TOOLS`] and one model without tools.
 pub(super) struct ReadingWriter {
-    tools: Arc<AsyncToolCollection<ToolServiceContext>>,
+    tools: AsyncToolCollection<ToolServiceContext>,
     context: ToolServiceContext,
     readers: Arc<dyn Readers>,
+    budget: Arc<dyn PrivateBudget>,
 }
 
 impl ReadingWriter {
-    /// Read with `context`'s services and write in the language `readers` know.
-    pub(super) fn new(context: ToolServiceContext, readers: Arc<dyn Readers>) -> Result<Self> {
+    /// Read with `context`'s services, write in the language `readers` know and
+    /// spend from `budget`.
+    pub(super) fn new(
+        context: ToolServiceContext,
+        readers: Arc<dyn Readers>,
+        budget: Arc<dyn PrivateBudget>,
+    ) -> Result<Self> {
         Ok(Self {
-            tools: Arc::new(read_tools()?),
+            tools: read_tools()?,
             context,
             readers,
+            budget,
         })
     }
 
@@ -148,43 +198,43 @@ impl ReadingWriter {
         }
     }
 
-    /// What [`MODEL`] answers `asked` after reading for `bot` in at most `steps`.
+    /// What [`MODEL`] answers `asked`, in at most `answer` tokens.
     #[tracing::instrument(
         name = "bot_initiative.ask",
         skip_all,
-        fields(bot_id = %bot.bot_id, model = MODEL, calls = tracing::field::Empty),
+        fields(bot_id = %bot.bot_id, model = MODEL, tokens = tracing::field::Empty),
         err
     )]
     async fn ask(
         &self,
         bot: &InitiativeBot,
         run: &InitiativeRun,
-        steps: usize,
+        system: String,
         asked: String,
+        effort: ReasoningEffort,
+        answer: u64,
     ) -> Result<String> {
+        let tokens = estimated(&system) + estimated(&asked) + answer;
+        tracing::Span::current().record("tokens", tokens);
+        if !self.budget.take(Share::Looks, tokens, PATIENCE).await? {
+            return Err(InitiativeStopped::NoRoom.into());
+        }
+        // Waiting for its turn can take minutes.
         run.goes_on().await?;
         let recorder: Arc<dyn UsageRecorder> = Arc::new(BackgroundOf {
             bot: bot.bot_id,
             recorder: Arc::clone(&self.context.recorder),
         });
-        // What the tools themselves ask a model is the bot's work too.
-        let mut context = self.context.clone();
-        context.recorder = Arc::clone(&recorder);
-
         let agent = AgentLoop::new(recorder)
             .with_model(MODEL)
             .with_private_reach()
-            .with_reasoning_effort(EFFORT)
-            .with_max_turns(steps);
-        let system = agent_prompts::compose(&[
-            &agent_prompts::DIRECT_TOOL_USE_PROMPT,
-            &agent_prompts::privacy::PROMPT,
-            &identity(bot),
-        ]);
+            .with_reasoning_effort(effort)
+            .with_max_tokens(answer)
+            .with_max_turns(1);
         let mut session = agent
             .session(
-                Arc::clone(&self.tools) as _,
-                Arc::new(context),
+                Arc::new(AsyncToolCollection::<()>::new()) as _,
+                Arc::new(()),
                 system,
                 UsageContext::new(AiFeature::BotBackground, bot.owner.clone()),
             )
@@ -196,31 +246,106 @@ impl ReadingWriter {
         }]);
 
         let mut output = String::new();
-        let mut calls = 0_u32;
         let mut stream = session.send_message(messages).await?;
         while let Some(part) = stream.next().await {
-            match part? {
-                StreamPart::Content(text) => output.push_str(&text),
-                // One model call ended: ask before the next. Dropping the
-                // stream ends the loop.
-                StreamPart::Usage(_) => {
-                    calls += 1;
-                    run.goes_on().await?;
-                }
-                _ => {}
+            if let StreamPart::Content(text) = part? {
+                output.push_str(&text);
             }
         }
-        tracing::Span::current().record("calls", calls);
         Ok(output)
     }
+
+    /// The items of the owner's day worth opening, or why there are none.
+    async fn choose(
+        &self,
+        known: &Known<'_>,
+        gatherer: &Gatherer<'_>,
+        run: &InitiativeRun,
+    ) -> Result<std::result::Result<Vec<digest::Item>, Option<String>>> {
+        let bot = known.bot;
+        let repeating = bot.plan.kinds.contains(&ProposalKind::Automation);
+        let items = gatherer.day(bot.last_look_at, repeating).await?;
+        let system = identity(bot);
+        let [before, after] = request::choosing(known);
+        let room = room([&system, &before, &after], CHOICE_TOKENS);
+        let (items, list) = digest::listed(items, room);
+        if items.is_empty() {
+            return Ok(Err(None));
+        }
+        let asked = format!("{before}{list}{after}");
+        let effort = ReasoningEffort::Low;
+        let answer = self.ask(bot, run, system, asked, effort, CHOICE_TOKENS);
+        Ok(match request::chosen(&answer.await?)? {
+            Chosen::Nothing(silence) => Err(silence),
+            Chosen::Items(numbers) => Ok(digest::numbered(&items, &numbers, MOST_OPENED)),
+        })
+    }
+
+    async fn write_about(
+        &self,
+        known: &Known<'_>,
+        look: &Look,
+        run: &InitiativeRun,
+    ) -> Result<Written> {
+        let bot = known.bot;
+        let reads = OwnerReads {
+            tools: &self.tools,
+            context: &self.context,
+            owner: &bot.owner,
+        };
+        let gatherer = Gatherer {
+            reads: &reads,
+            owner: bot.owner.as_ref(),
+            now: chrono::Utc::now(),
+        };
+        let (items, left_out) = match look {
+            Look::Scheduled => match self.choose(known, &gatherer, run).await? {
+                Ok(items) => (items, 0),
+                Err(silence) => {
+                    return Ok(Written {
+                        silence,
+                        ..Written::default()
+                    });
+                }
+            },
+            // What came is known, so nothing has to be chosen.
+            Look::Events(signals) => {
+                let items = gatherer.events(signals, MOST_OPENED).await;
+                let left_out = signals.len().saturating_sub(items.len());
+                (items, left_out)
+            }
+        };
+        tracing::Span::current().record("opened", items.len());
+        let system = identity(bot);
+        let [before, after] = request::writing(known, look, left_out);
+        let room = room([&system, &before, &after], PROPOSALS_TOKENS);
+        let Some(opened) = gatherer.open(&items, room).await else {
+            return Ok(Written::default());
+        };
+        let asked = format!("{before}{opened}{after}");
+        let effort = ReasoningEffort::Medium;
+        let answer = self.ask(bot, run, system, asked, effort, PROPOSALS_TOKENS);
+        request::written(&answer.await?, &items)
+    }
+}
+
+/// The tokens a request has left for the owner's items beside `texts` and an
+/// answer of `answer`.
+fn room(texts: [&str; 3], answer: u64) -> u64 {
+    let taken: u64 = texts.into_iter().map(estimated).sum();
+    REQUEST_TOKENS.saturating_sub(taken + answer)
 }
 
 #[async_trait::async_trait]
 impl ProposalWriter for ReadingWriter {
+    async fn has_room(&self) -> Result<bool> {
+        self.budget.has_room(Share::Looks, LOOK_TOKENS).await
+    }
+
     #[tracing::instrument(
         name = "bot_initiative.write",
         skip_all,
-        fields(bot_id = %bot.bot_id, found = tracing::field::Empty),
+        fields(bot_id = %bot.bot_id, opened = tracing::field::Empty),
         err
     )]
     async fn write(
@@ -237,40 +362,27 @@ impl ProposalWriter for ReadingWriter {
             refused,
             wording,
         };
-        let steps = match look {
-            Look::Scheduled => SCOUT_STEPS,
-            Look::Events(_) => SCOUT_EVENT_STEPS,
-        };
-        let asked = request::scouting(&known, look);
         // What is read is the owner's mail and chats: no trace may show it.
-        let scout = self.ask(bot, run, steps, asked);
-        let scouted = genai_telemetry::withhold_content(scout).await?;
-        let scouted = request::scouted(&scouted)?;
-        tracing::Span::current().record("found", matches!(scouted, Scouted::Finds(_)));
-        match scouted {
-            Scouted::Nothing(silence) => Ok(Written {
-                silence,
-                ..Written::default()
-            }),
-            Scouted::Finds(finds) => {
-                let asked = request::request(&known, look, &finds);
-                let writer = self.ask(bot, run, WRITER_STEPS, asked);
-                let written = genai_telemetry::withhold_content(writer).await?;
-                request::written(&written)
-            }
-        }
+        genai_telemetry::withhold_content(self.write_about(&known, look, run)).await
     }
 }
 
+/// Who the model is, for whom, and when.
 fn identity(bot: &InitiativeBot) -> String {
-    format!(
+    let instructions: String = bot
+        .instructions
+        .chars()
+        .take(LONGEST_INSTRUCTIONS)
+        .collect();
+    let identity = format!(
         "You are {}, a personal assistant of {}. Current UTC time: {}.\nYour owner's \
          instructions to you:\n{}",
         bot.name,
         bot.owner,
-        chrono::Utc::now(),
-        bot.instructions,
-    )
+        chrono::Utc::now().format("%Y-%m-%d %H:%M"),
+        instructions,
+    );
+    agent_prompts::compose(&[&agent_prompts::privacy::PROMPT, &identity])
 }
 
 /// [`BotChats`] over bots' direct conversations with their owners.

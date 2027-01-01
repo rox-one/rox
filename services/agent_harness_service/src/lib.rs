@@ -51,6 +51,7 @@ mod model_providers;
 mod operational_telemetry;
 mod permission_policy;
 mod preview;
+mod private_budget;
 mod prompt_people;
 mod public_mcp;
 mod pull_request_archive;
@@ -3132,7 +3133,12 @@ pub async fn run() -> anyhow::Result<()> {
     )
     .await?;
     scheduling_runtime.go_on_with_waiting_runs((*harness).clone());
-    scheduling_runtime.bring_proposals(&pool, tool_context.clone(), message_service.clone())?;
+    scheduling_runtime.bring_proposals(
+        &pool,
+        tool_context.clone(),
+        message_service.clone(),
+        private_budget::over(redis.clone()),
+    )?;
     late_bound_routines
         .bind(Arc::clone(&scheduling_runtime.routine_service))
         .map_err(|error| anyhow::anyhow!("{error}"))?;

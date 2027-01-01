@@ -852,14 +852,15 @@ impl SchedulingRuntime {
     }
 
     /// Let the bots whose owners allow it look around on schedule and after
-    /// events, reading with `tools`, and post what they propose, and what
-    /// their automations found, in their chats through `messages`. Without it
-    /// none does.
+    /// events, reading with `tools` and spending from `budget`, and post what
+    /// they propose, and what their automations found, in their chats through
+    /// `messages`. Without it none does.
     pub fn bring_proposals(
         &self,
         pool: &sqlx::PgPool,
         tools: agent_tools::ToolServiceContext,
         messages: Arc<dyn messages_core::api::MessageCommands>,
+        budget: Arc<dyn crate::private_budget::PrivateBudget>,
     ) -> Result<()> {
         let chats = Arc::new(initiative::DirectChats {
             channels: channels_outbound::pg_channels_repo::PgChannelsRepo::new(pool.clone()),
@@ -870,8 +871,8 @@ impl SchedulingRuntime {
             readers: Arc::new(readers::PgReaders(pool.clone())),
         });
         let _ = self.result_chats.set(chats.clone());
-        let writer =
-            initiative::ReadingWriter::new(tools, Arc::new(readers::PgReaders(pool.clone())))?;
+        let readers = Arc::new(readers::PgReaders(pool.clone()));
+        let writer = initiative::ReadingWriter::new(tools, readers, budget)?;
         let initiatives = Arc::new((self.initiatives)(Arc::new(writer), chats));
         let stop = self.lifecycle.stop_workers.clone();
         spawn_ticker(
