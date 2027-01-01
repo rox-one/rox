@@ -2202,6 +2202,31 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("PUT", "/scheduled-actions/bot-limit/bots/{bot_id}", NEVER),
     ("GET", "/scheduled-actions/initiative/bots/{bot_id}", NEVER),
     ("PUT", "/scheduled-actions/initiative/bots/{bot_id}", NEVER),
+    (
+        "GET",
+        "/scheduled-actions/initiative/bots/{bot_id}/looks",
+        NEVER,
+    ),
+    (
+        "GET",
+        "/scheduled-actions/initiative/bots/{bot_id}/proposals",
+        NEVER,
+    ),
+    (
+        "GET",
+        "/scheduled-actions/initiative/bots/{bot_id}/refusals",
+        NEVER,
+    ),
+    (
+        "POST",
+        "/scheduled-actions/initiative/proposals/{proposal_id}/answer",
+        NEVER,
+    ),
+    (
+        "DELETE",
+        "/scheduled-actions/initiative/refusals/{refusal_id}",
+        NEVER,
+    ),
     ("GET", "/scheduled-actions/monthly-runs", NEVER),
     ("POST", "/scheduled-actions/task-plans/preview", NEVER),
     ("GET", "/scheduled-actions/{id}/dry-run", NEVER),

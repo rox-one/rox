@@ -626,6 +626,8 @@ fn a_run_that_sends_nothing_starts_no_work_with_the_persons_access() {
         "storage.patchAgent",
         "storage.createBot",
         "storage.patchBot",
+        "scheduled-action.answerBotInitiativeProposal",
+        "scheduled-action.forgetBotInitiativeRefusal",
     ] {
         let operation = operations
             .get(key)

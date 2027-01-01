@@ -1046,6 +1046,14 @@ const OWNER_ONLY: Operations = &[
     ("POST", "/registration/complete"),
     ("POST", "/registration/handles"),
     ("PUT", "/scheduled-actions/bot-limit/bots/{bot_id}"),
+    (
+        "POST",
+        "/scheduled-actions/initiative/proposals/{proposal_id}/answer",
+    ),
+    (
+        "DELETE",
+        "/scheduled-actions/initiative/refusals/{refusal_id}",
+    ),
     ("POST", "/scheduled-actions/{id}/plan/execute"),
     ("POST", "/scheduled-actions/{id}/sponsorship/confirm"),
     ("POST", "/scheduled-actions/{id}/sponsorship/revoke"),

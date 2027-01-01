@@ -280,6 +280,12 @@ const SENDS: &[(&str, &str)] = &[
     ("PUT", "/scheduled-actions/{id}"),
     ("PUT", "/scheduled-actions/{id}/enabled"),
     ("PUT", "/scheduled-actions/initiative/bots/{id}"),
+    // Its owner's answers to what a bot brought; the routes refuse a program.
+    (
+        "POST",
+        "/scheduled-actions/initiative/proposals/{id}/answer",
+    ),
+    ("DELETE", "/scheduled-actions/initiative/refusals/{id}"),
     ("PUT", "/scheduled-actions/bot-limit/bots/{id}"),
     ("PUT", "/scheduled-actions/{id}/preferences"),
     ("POST", "/scheduled-actions/{id}/sponsorship/confirm"),
