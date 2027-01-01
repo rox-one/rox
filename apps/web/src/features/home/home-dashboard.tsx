@@ -61,6 +61,7 @@ import { type HomePageId, homePageSearch } from './home-page-search';
 import { useHomeSurfaceTracker } from './home-surface';
 import { ConnectedMailAssistantWidget } from './mail-assistant';
 import { MeetingsWidget } from './meetings-widget';
+import { useHomePlugins } from './plugin-widgets';
 import { createFirstStepsDismissal } from './primitives/first-steps-dismissal';
 import {
   createRows,
@@ -462,6 +463,7 @@ function HomeWidget(props: { id: HomeWidgetId; place: HomeWidgetPlace }) {
 export function HomeDashboard() {
   const tracker = useHomeSurfaceTracker();
   const steps = createFirstStepsDismissal();
+  const plugins = useHomePlugins();
   const [search, setSearch] = createSearchParams(homePageSearch);
   return (
     <HomeSurfaceProvider tracker={tracker}>
@@ -483,6 +485,7 @@ export function HomeDashboard() {
         renderWidget={(id, place) => <HomeWidget id={id} place={place} />}
         renderActivityDock={() => <ActivityDock />}
         steps={steps}
+        plugins={plugins}
         onShown={tracker.setShown}
       />
     </HomeSurfaceProvider>

@@ -7,6 +7,7 @@ import {
   useSaveTeamHomeLayout,
 } from '../queries/home-layouts';
 import {
+  addWidgetToList,
   createDefaultHomeLayout,
   fromLayout,
   HOME_BENTO_PREFS_KEY,
@@ -20,7 +21,7 @@ import type {
   HomeDockPanel,
   HomeLayoutPrefs,
   HomeWidgetConfig,
-  HomeWidgetId,
+  HomeWidgetKey,
   HomeWidgetSpan,
 } from './types';
 
@@ -107,18 +108,25 @@ export function useHomeLayout(steps?: FirstStepsDismissal) {
   const edit = (change: (widgets: HomeWidgetConfig[]) => HomeWidgetConfig[]) =>
     setDraft((widgets) => change(widgets ?? savedWidgets()));
 
-  const setWidgetSpan = (id: HomeWidgetId, span: HomeWidgetSpan) =>
+  const setWidgetSpan = (id: HomeWidgetKey, span: HomeWidgetSpan) =>
     edit((widgets) => widgets.map((w) => (w.id === id ? { ...w, span } : w)));
 
-  const toggleWidget = (id: HomeWidgetId, enabled: boolean) =>
+  const toggleWidget = (id: HomeWidgetKey, enabled: boolean) =>
     edit((widgets) =>
       widgets.map((w) => (w.id === id ? { ...w, enabled } : w))
     );
 
-  const reorderWidgets = (sourceId: HomeWidgetId, targetId: HomeWidgetId) =>
+  /** Shows a widget; one hidden since the last save returns to its place. */
+  const addWidget = (id: HomeWidgetKey, before?: HomeWidgetKey) => {
+    const hiddenJustNow = savedWidgets().some((w) => w.id === id && w.enabled);
+    if (hiddenJustNow && !before) toggleWidget(id, true);
+    else edit((widgets) => addWidgetToList(widgets, id, before));
+  };
+
+  const reorderWidgets = (sourceId: HomeWidgetKey, targetId: HomeWidgetKey) =>
     edit((widgets) => reorderWidgetList(widgets, sourceId, targetId));
 
-  const moveWidget = (id: HomeWidgetId, step: -1 | 1) =>
+  const moveWidget = (id: HomeWidgetKey, step: -1 | 1) =>
     edit((widgets) => moveWidgetInList(widgets, id, step));
 
   const toggleDockPanel = (panel: Exclude<HomeDockPanel, 'none'>) => {
@@ -151,7 +159,7 @@ export function useHomeLayout(steps?: FirstStepsDismissal) {
    * Takes a widget off Home without the edit mode. The first steps leave an
    * arrangement that isn't the person's own without making it theirs.
    */
-  const hideWidget = async (id: HomeWidgetId) => {
+  const hideWidget = async (id: HomeWidgetKey) => {
     if (id === 'first-steps' && steps && !layouts()?.personal) {
       steps.dismiss();
       return;
@@ -177,6 +185,7 @@ export function useHomeLayout(steps?: FirstStepsDismissal) {
     resetDraft: () => setDraft(defaultWidgets()),
     setWidgetSpan,
     toggleWidget,
+    addWidget,
     reorderWidgets,
     moveWidget,
     toggleDockPanel,

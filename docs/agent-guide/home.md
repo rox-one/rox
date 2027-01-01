@@ -18,8 +18,12 @@ Pinned tab, the same favorites.
   stay in it, and **Send** waits, until the session has them.
 - **Customize** opens layout editing. A banner offers **Done**, **Cancel** and
   **Restore default**; nothing is saved before Done. Move a widget by dragging it or with
-  its arrow buttons, choose a labelled width, or hide it; a live region reads out
-  the new place. The layout is saved to the account. The banner says whose layout
+  its arrow buttons, choose a labelled width or pull its corner, or hide it; a live
+  region reads out the new place. The **Widgets** gallery beside it (a sheet behind
+  **Add widget** on a narrow screen) has every widget with a picture, a search and
+  groups: press plus to put one last, or drag it to its place. **Extensions** lists
+  the stand-alone screens of the extensions the person has switched on; one whose
+  extension is off keeps its place and isn't shown. The layout is saved to the account. The banner says whose layout
   is on screen: the person's own, the team's, the shared one or the standard one,
   the first that exists in that order. A default never changes a saved own layout;
   saving a layout equal to the default goes back to following it. Team admins and

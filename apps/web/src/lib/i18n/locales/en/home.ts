@@ -8,9 +8,9 @@ export default {
   done: 'Done',
   cancel: 'Cancel',
   reset: 'Restore default',
-  editTitle: 'Arranging widgets',
+  editTitle: 'Put your Home together',
   editHelp:
-    'Drag a widget, or use its arrow buttons. Pick a width for each one. Changes are saved when you press Done.',
+    'Drag a widget to its place, pull it by the corner or choose a width. Changes are saved after Done.',
   sourcePersonal: 'You see your own layout.',
   sourceTeam:
     "You see your team's layout and will follow its changes until you save your own.",
@@ -304,4 +304,20 @@ export default {
   starterCode: 'Check code',
   starterCodePrompt:
     'Check the latest changes in the repository: find mistakes and say what to fix first.',
+  galleryAll: 'All',
+  galleryWork: 'Work',
+  galleryAgents: 'Agents',
+  galleryCode: 'Code',
+  galleryPlugins: 'Extensions',
+  galleryRox: 'About Rox',
+  galleryGroups: 'Kind of widget',
+  gallerySearch: 'Find a widget',
+  galleryClose: 'Close the widget list',
+  galleryShow: 'Show on Home: {{title}}',
+  galleryShown: 'On Home',
+  galleryNothing: 'No widget matches.',
+  galleryPluginsHelp:
+    'Extensions you switch on that have a screen of their own appear here.',
+  galleryOpenPlugins: 'Open the extension catalog',
+  pluginHint: 'A screen of the extension “{{name}}”.',
 };
