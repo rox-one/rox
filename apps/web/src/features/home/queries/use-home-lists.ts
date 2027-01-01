@@ -1,3 +1,4 @@
+import type { FacetSelection } from '@app/features/soup/filters/facets';
 import { DEFAULT_TASK_FACET_SELECTION } from '@app/features/tasks-view/filters/task-facets';
 import { taskMatchesView } from '@app/features/tasks-view/filters/task-predicates';
 import { buildFlatTaskSoupInput } from '@app/features/tasks-view/queries/task-query';
@@ -83,32 +84,46 @@ export function useHomeEntities(
   };
 }
 
-const isMyOpenTask =
-  (userId: string | undefined): SoupEntityFilter =>
+const COMPLETED_TASKS: FacetSelection = { status: ['completed'] };
+
+const isMyTask =
+  (userId: string | undefined, facets: FacetSelection): SoupEntityFilter =>
   (entity) =>
     isTaskEntity(entity) &&
     taskMatchesView(entity as TaskEntityWithProperties, {
       tab: 'my-tasks',
       userId,
-      facets: DEFAULT_TASK_FACET_SELECTION,
+      facets,
     });
 
-/** The same open tasks the Tasks section lists under "My tasks" by default. */
-export function useMyOpenTasks(
+type TaskSort = Parameters<typeof buildFlatTaskSoupInput>[0]['sort'];
+
+function useMyTasks(
   userId: Accessor<string | undefined>,
-  sort: Parameters<typeof buildFlatTaskSoupInput>[0]['sort'] = []
+  facets: FacetSelection,
+  sort: TaskSort
 ) {
   const input = createMemo(() =>
     userId()
       ? buildFlatTaskSoupInput({
           tab: 'my-tasks',
           userId: userId(),
-          facets: DEFAULT_TASK_FACET_SELECTION,
+          facets,
           groupBy: 'none',
           sort,
         })
       : undefined
   );
-  const belongs = createMemo(() => isMyOpenTask(userId()));
+  const belongs = createMemo(() => isMyTask(userId(), facets));
   return useHomeEntities(input, belongs);
 }
+
+/** The same open tasks the Tasks section lists under "My tasks" by default. */
+export const useMyOpenTasks = (
+  userId: Accessor<string | undefined>,
+  sort: TaskSort = []
+) => useMyTasks(userId, DEFAULT_TASK_FACET_SELECTION, sort);
+
+/** The person's completed tasks, those that changed last first. */
+export const useMyCompletedTasks = (userId: Accessor<string | undefined>) =>
+  useMyTasks(userId, COMPLETED_TASKS, [{ id: 'updated_at' }]);

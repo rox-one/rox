@@ -17,7 +17,9 @@ export type HomeWidgetId =
   | 'feed'
   | 'mail-assistant'
   | 'session-review'
-  | 'team-online';
+  | 'team-online'
+  | 'day-timeline'
+  | 'day-summary';
 
 export type HomeWidgetSpan = '1/3' | '1/2' | '2/3' | 'full';
 

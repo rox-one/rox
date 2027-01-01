@@ -5,9 +5,11 @@ import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import ChatsIcon from '@icon/system/regular/chats-circle.svg';
 import CheckIcon from '@icon/system/regular/check-square.svg';
 import ChecksIcon from '@icon/system/regular/checks.svg';
+import ClockIcon from '@icon/system/regular/clock.svg';
 import DatabaseIcon from '@icon/system/regular/database.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg';
 import FileIcon from '@icon/system/regular/file-text.svg';
+import FlagIcon from '@icon/system/regular/flag.svg';
 import KeyboardIcon from '@icon/system/regular/keyboard.svg';
 import NewspaperIcon from '@icon/system/regular/newspaper.svg';
 import PulseIcon from '@icon/system/regular/pulse.svg';
@@ -206,6 +208,26 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     hint: 'home.teamOnlineHint',
     icon: UsersIcon,
     defaultSpan: '1/3',
+    defaultEnabled: false,
+  },
+  {
+    id: 'day-timeline',
+    title: 'home.dayTitle',
+    plane: 'work',
+    tone: 'call',
+    hint: 'home.dayHint',
+    icon: ClockIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'day-summary',
+    title: 'home.summaryTitle',
+    plane: 'work',
+    tone: 'task',
+    hint: 'home.summaryHint',
+    icon: FlagIcon,
+    defaultSpan: 'full',
     defaultEnabled: false,
   },
 ];

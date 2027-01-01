@@ -66,6 +66,8 @@ import {
   useWidgetState,
 } from './context/home-surface-context';
 import { byUrgency } from './core/session-standing';
+import { DaySummaryWidget } from './day-summary-widget';
+import { DayTimelineWidget } from './day-timeline-widget';
 import { useHomeChat, useHomeNavigation } from './home-navigation';
 import { type HomePageId, homePageSearch } from './home-page-search';
 import { useHomeSurfaceTracker } from './home-surface';
@@ -446,6 +448,8 @@ function HomeWidget(props: { id: HomeWidgetId }) {
     .with('mail-assistant', () => <ConnectedMailAssistantWidget />)
     .with('session-review', () => <ConnectedSessionReviewWidget />)
     .with('team-online', () => <TeamOnlineWidget />)
+    .with('day-timeline', () => <DayTimelineWidget />)
+    .with('day-summary', () => <DaySummaryWidget />)
     .with('shortcuts', () => <ShortcutsWidget />)
     .with('video-lessons', () => <VideoLessonsWidget />)
     .with('recent-sessions', (id) => (

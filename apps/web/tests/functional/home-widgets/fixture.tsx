@@ -1,6 +1,8 @@
 import '../../../src/index.css';
 import { HomeBentoView } from '@app/features/home/bento/HomeBentoView';
 import { HomeSurfaceProvider } from '@app/features/home/context/home-surface-context';
+import { DaySummaryWidget } from '@app/features/home/day-summary-widget';
+import { DayTimelineWidget } from '@app/features/home/day-timeline-widget';
 import { useHomeSurfaceTracker } from '@app/features/home/home-surface';
 import { ConnectedMailAssistantWidget } from '@app/features/home/mail-assistant';
 import { MeetingsWidget } from '@app/features/home/meetings-widget';
@@ -76,6 +78,8 @@ function HomeWidgetsFixture() {
               .with('session-review', () => <ConnectedSessionReviewWidget />)
               .with('today-calendar', () => <MeetingsWidget />)
               .with('team-online', () => <TeamOnlineWidget />)
+              .with('day-timeline', () => <DayTimelineWidget />)
+              .with('day-summary', () => <DaySummaryWidget />)
               .otherwise(() => null)
           }
           renderActivityDock={() => null}
