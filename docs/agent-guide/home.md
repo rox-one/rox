@@ -62,6 +62,10 @@ Pinned tab, the same favorites.
 - **Day summary** (off at first) counts completed tasks that changed today, open
   tasks due by today and today's sessions. From 17:00 the open ones are named
   **To carry over**.
+- **The day at a glance** (off at first) greets the person and shows four figures in
+  the quarters of the logo: what waits for them, what agents run, the next meeting
+  (the tasks due when none is left) and what is done today. A dash means that the
+  figure is not known, never zero.
 - **Project factory** (off at first) shows the person's agent sessions and open GitHub
   pull requests and GitLab merge requests in four stages: waiting for them, running, being checked, done today.
   A command an agent asks to run is answered on its card. A session handed over as an

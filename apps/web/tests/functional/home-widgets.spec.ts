@@ -848,3 +848,19 @@ test('a token GitLab refuses leaves GitHub and the agents', async ({
   ).toBeVisible();
   await expect(stage(page, 'Проверяются')).toContainText('acme/shop #94');
 });
+
+test('the day at a glance greets and counts', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...DAY, ...FACTORY(), shown: ['day-hero'] });
+  const hero = page.getByTestId('day-hero-widget');
+  await expect(hero.getByRole('heading')).toHaveText(/^Добрый день/);
+  await expect(hero.getByRole('button')).toHaveText([
+    /2\s*Ждут вас/,
+    /1\s*В работе/,
+    /^11.*Идёт встреча/,
+    /Готово сегодня/,
+  ]);
+  await expect(hero).toContainText('2 задачи со сроком');
+  await hero.getByRole('button', { name: /Ждут вас/ }).click();
+  await expect(page.getByTestId('opened')).toContainText('agents');
+});

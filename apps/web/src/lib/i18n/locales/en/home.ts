@@ -249,4 +249,22 @@ export default {
     'Connect GitHub or GitLab to see how your changes are checked.',
   factoryRequestsFailed: 'Could not load pull requests.',
   factoryLess: 'Show less',
+  heroTitle: 'The day at a glance',
+  heroHint:
+    'A greeting and four figures: what waits for you, what agents work on, your next meeting and what is done today.',
+  heroNight: 'Good night',
+  heroMorning: 'Good morning',
+  heroDay: 'Good afternoon',
+  heroEvening: 'Good evening',
+  heroMeetings: {
+    one: '{{count}} meeting today',
+    other: '{{count}} meetings today',
+  },
+  heroDue: {
+    one: '{{count}} task due',
+    other: '{{count}} tasks due',
+  },
+  heroFree: 'No meetings and no deadlines today.',
+  heroLeft: 'Tasks due',
+  heroUnknown: 'Not known yet',
 };

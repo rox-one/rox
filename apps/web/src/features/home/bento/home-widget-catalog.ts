@@ -17,6 +17,7 @@ import PulseIcon from '@icon/system/regular/pulse.svg';
 import PushPinIcon from '@icon/system/regular/push-pin.svg';
 import RobotIcon from '@icon/system/regular/robot.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
+import SunIcon from '@icon/system/regular/sun.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
 import VideoIcon from '@icon/system/regular/video-camera.svg';
 import type { Component, JSX } from 'solid-js';
@@ -273,6 +274,16 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     color: 'violet',
     hint: 'home.factoryHint',
     icon: FactoryIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'day-hero',
+    title: 'home.heroTitle',
+    plane: 'strip',
+    color: 'blue',
+    hint: 'home.heroHint',
+    icon: SunIcon,
     defaultSpan: 'full',
     defaultEnabled: false,
   },
