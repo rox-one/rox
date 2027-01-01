@@ -27,6 +27,15 @@ describe('pages', () => {
     expect(titles.size).toBe(paths.length);
   });
 
+  test('the mark turns in the header and in the tab icon', async () => {
+    const header = (await (await get('/')).text()).match(
+      /<a class="brand".*?<\/a>/s
+    )?.[0];
+    const icon = await (await get('/icon.svg')).text();
+    for (const mark of [header, icon])
+      expect(mark?.match(/<animateTransform /g)).toHaveLength(4);
+  });
+
   test('every link inside the site opens a page', async () => {
     for (const path of paths) {
       const html = await (await get(path)).text();
