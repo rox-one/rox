@@ -49,7 +49,8 @@ impl ProfileReadings for FakeReadings {
     }
 }
 
-/// Tasks have one trace, the calendar is quiet and mail does not answer.
+/// Tasks have one trace, documents have more than one read takes with the
+/// newest last, the calendar is quiet and mail does not answer.
 #[derive(Default)]
 struct FakeTraces {
     since: Mutex<Vec<DateTime<Utc>>>,
@@ -73,6 +74,15 @@ impl Traces for FakeTraces {
                 text: "a task".to_string(),
                 detail: "created".to_string(),
             }]),
+            Source::Documents => Ok((0..=MAX_SOURCE_TRACES)
+                .rev()
+                .map(|age| Trace {
+                    source,
+                    at: until - Duration::minutes(i64::try_from(age).unwrap()),
+                    text: format!("document {age}"),
+                    detail: "edited".to_string(),
+                })
+                .collect()),
             Source::Mail => Err(Failure::other("away")),
             _ => Ok(Vec::new()),
         }
@@ -185,6 +195,17 @@ async fn a_source_is_never_read_further_back_than_a_month() {
 
     let since = service.traces.since.lock().unwrap()[0];
     assert!(Utc::now() - since < FIRST_READ + Duration::minutes(1));
+}
+
+#[tokio::test]
+async fn a_busy_source_gives_its_newest_traces() {
+    let service = service(Vec::new(), None);
+
+    let due = claim(&[Source::Documents], 0);
+    let (traces, _) = service.collect(&due, Utc::now()).await;
+
+    assert_eq!(traces.len(), MAX_SOURCE_TRACES);
+    assert_eq!(traces[0].text, "document 0");
 }
 
 #[tokio::test]

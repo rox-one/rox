@@ -32,7 +32,7 @@ const RETRY_AFTER: [Duration; 3] = [
 const READ_HOUR: u32 = 4;
 /// The most profiles one round reads.
 const ROUND: usize = 25;
-/// The most traces of one source in one read.
+/// The most traces of one source in one read, the newest ones.
 const MAX_SOURCE_TRACES: usize = 120;
 
 /// What became of one claimed read.
@@ -194,9 +194,12 @@ impl<R: ProfileReadings, T: Traces, M: ProfileReader> ProfileReadingService<R, T
                 .map_or(earliest, |read| read.max(earliest));
             let found = self.traces.traces(claim, cursor.source, since, now).await;
             match found {
-                Ok(found) => {
+                Ok(mut found) => {
                     answered.push(cursor.source);
-                    traces.extend(found.into_iter().take(MAX_SOURCE_TRACES));
+                    // A source may answer in parts, each in its own order.
+                    found.sort_by_key(|trace| std::cmp::Reverse(trace.at));
+                    found.truncate(MAX_SOURCE_TRACES);
+                    traces.append(&mut found);
                 }
                 Err(error) => {
                     tracing::warn!(error = ?error, source = %cursor.source, "a profile source did not answer");

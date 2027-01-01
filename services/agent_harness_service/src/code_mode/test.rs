@@ -522,6 +522,9 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         "storage.validateDocumentPermissionsToken",
         // Taking an extension's permission back reaches nobody.
         "storage.extensionsRevoke",
+        // A fact about the person in their own private profile, which the
+        // route refuses to a scoped run anyway.
+        "auth.postLivingProfileFact",
         // Old conversations of the person's own, which nothing runs.
         "agent-harness.importAgentSessions",
     ];

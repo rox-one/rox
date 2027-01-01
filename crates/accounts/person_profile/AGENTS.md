@@ -15,6 +15,10 @@ Served at `/user/living-profile` by authentication_service. Layers:
 - Switching a source off deletes its evidence and the guesses that rest on
   nothing else. Whatever stores new facts must lock the `person_profile` row
   and drop evidence from sources that are no longer allowed.
+- `agent_harness_service` fills due profiles every five minutes
+  (`cognition/profile_schedule.rs`): a few minutes after the start, then at 4 in
+  the morning where the person is. The kill switch of memory pauses it too. A
+  source that fails is read from the same moment next time.
 - A forgotten fact keeps its text, only so that it is not learned again. Never
   show it as known and never send it to an assistant.
 - Topics, sources and the other stored names are the enums' camelCase names:
