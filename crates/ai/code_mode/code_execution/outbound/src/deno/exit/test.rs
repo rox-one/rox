@@ -42,6 +42,7 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for Captured {
     fn on_event(&self, event: &Event<'_>, _: LayerContext<'_, S>) {
         let mut fields = Fields::new();
         fields.insert("level".into(), event.metadata().level().to_string());
+        fields.insert("target".into(), event.metadata().target().to_owned());
         event.record(&mut FieldText(&mut fields));
         self.events.lock().unwrap().push(fields);
     }
@@ -79,13 +80,15 @@ async fn record_exit_of(
     (usage, captured)
 }
 
+/// The warnings code execution itself logged. A dependency warning about
+/// its own surroundings says nothing about how a program ended.
 fn warnings(captured: &Captured) -> Vec<Fields> {
     captured
         .events
         .lock()
         .unwrap()
         .iter()
-        .filter(|event| event["level"] == "WARN")
+        .filter(|event| event["level"] == "WARN" && event["target"].starts_with("code_execution"))
         .cloned()
         .collect()
 }
@@ -236,9 +239,10 @@ async fn a_program_that_exhausts_its_heap_records_how_deno_died() {
     assert!(span.contains_key("process.cpu_ms"), "{span:?}");
     assert!(span.contains_key("process.wall_ms"), "{span:?}");
     assert_eq!(span["process.out_of_memory"], "true", "{span:?}");
+    let warnings = warnings(&captured);
     assert!(
-        warnings(&captured).is_empty(),
-        "the outcome says it ran out of memory"
+        warnings.is_empty(),
+        "the outcome says it ran out of memory: {warnings:?}"
     );
 }
 
@@ -278,5 +282,6 @@ async fn a_program_the_deadline_stops_records_its_end() {
     assert_eq!(span["process.killed"], "true");
     assert!(span.contains_key("process.peak_rss_kib"), "{span:?}");
     assert!(span.contains_key("process.cpu_ms"), "{span:?}");
-    assert!(warnings(&captured).is_empty());
+    let warnings = warnings(&captured);
+    assert!(warnings.is_empty(), "{warnings:?}");
 }

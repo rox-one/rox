@@ -28,7 +28,8 @@ async fn reserve(server: &MockServer) {
         .and(body_json(serde_json::json!({
             "file_name": "generated-image",
             "content_type": "image/png",
-            "extension_data": null
+            "extension_data": null,
+            "content_length": PNG.len()
         })))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "id": FILE_ID,
