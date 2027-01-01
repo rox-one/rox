@@ -176,7 +176,8 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
   document storage every 30 seconds. A request still open after 95 minutes, as
   when nothing looks after browsers, counts as one nobody came for.
 - On a protected site a browser opens blank, and the owner's app shows its screen
-  all the same: that is what tells the server that they watch. The bot waits for
+  all the same. The full view tells the server that they watch; the blank screen
+  in the chat offers it (`onWatch`). The bot waits for
   it by a request of its own (`waits_to_be_watched`, ids that begin with
   `watch-`), which ends when they watch or the browser closes, and holds no
   site back.
@@ -190,10 +191,18 @@ Turning it on and off: [bot browsers](../runbooks/bot-browsers.md).
   notice or give it to the bot. It shows one tab, so the session has a mark of
   the tab on screen (`tab`), and the app asks for a new link when it changes. The
   mark is a hash: a tab's own id stays in the engine.
-- In a chat with the bot the row of an open browser shows its screen at once, until
-  the owner hides it or leaves the chat (`BrowserStatus` with `withRequests`). It
-  doesn't count as watching (`glance`): a chat left open must not let a bot go
-  on with a protected site. A native app shows no screen (`showsScreen`).
+- In a chat with the bot an open browser shows its screen at once, until the owner
+  hides that browser or leaves the chat (`BrowserStatus` with `withRequests`):
+  in a panel beside the chat where the pane is at least 900 px wide
+  (`BrowserPanel`, mounted into `BesideChat`), in the row above the composer
+  otherwise. It doesn't count as watching (`glance`) until the owner has
+  control: a chat left open must not let a bot go on with a protected site.
+  While the bot is at work the app looks for a new browser every 2 seconds.
+- The screen needs a shell that lets another site load in a frame
+  (`canFrameOtherSites`): a web browser, and the macOS and Windows apps, whose
+  Chromium asks the navigation policy about the app's own page only. Linux and
+  phones show none (`showsScreen`): WebKit asks about frames too, and the policy
+  would open the link in the system browser.
 - A site off the owner's list is asked for where the owner is: the step answers
   `StepEnd::WaitsForSite` and `proposals::ask_for_site` puts one card per site in
   the bot's chat, five at most. A conversation is told the answer once

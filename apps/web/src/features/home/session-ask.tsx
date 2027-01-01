@@ -10,6 +10,7 @@ import { useEmail, useUserId } from '@core/context/user';
 import { getDisplayName, tryRoxId } from '@core/user';
 import type { EntityData } from '@entity';
 import { queryReadyGate } from '@queries/gate';
+import { cn } from '@ui';
 import { type Accessor, createMemo, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import { AskStatus, SessionAskPrompt } from './bento/widgets/SessionAskPrompt';
@@ -115,7 +116,13 @@ export function createSessionAsk(source: {
 }
 
 /** The request of one session in a list, under its row. */
-function SessionAskRow(props: { id: string }) {
+export function SessionAskRow(props: {
+  id: string;
+  /** The widget that lists it, for the count of what is used. */
+  widget: string;
+  /** Starts at the edge, not under the title of a row with a mark. */
+  flush?: boolean;
+}) {
   const navigation = useHomeNavigation();
   const surface = useHomeSurface();
   const list = useHomeEntities(
@@ -133,19 +140,19 @@ function SessionAskRow(props: { id: string }) {
     }
   );
   const asking = createSessionAsk({
-    widget: 'recent-sessions',
+    widget: props.widget,
     sessionId: () => props.id,
     review: () =>
       !review.isError && queryReadyGate(review) ? review.data : undefined,
   });
   const open = () => {
     const entity = session();
-    if (!entity) return;
-    surface.count('recent-sessions', 'open_item');
-    navigation.openEntity(entity);
+    surface.count(props.widget, 'open_item');
+    if (entity) navigation.openEntity(entity);
+    else navigation.openContent({ type: 'agent', id: props.id });
   };
   return (
-    <div class="px-2 pb-2 empty:hidden mercury:pl-8">
+    <div class={cn('px-2 pb-2 empty:hidden', !props.flush && 'mercury:pl-8')}>
       <Show
         when={asking.ask()}
         fallback={
@@ -169,7 +176,9 @@ function SessionAskRow(props: { id: string }) {
   );
 }
 
-const drawAsk = (id: string) => <SessionAskRow id={id} />;
+const drawAsk = (id: string) => (
+  <SessionAskRow id={id} widget="recent-sessions" />
+);
 
 /** What a waiting session asks, for the row that lists it. */
 export const askBelow = (entity: EntityData) =>

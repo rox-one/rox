@@ -110,6 +110,8 @@ export function BrowserScreen(props: {
   /** Shown without the person asking for it. It doesn't count as watching: a
    *  bot may go on with a bank's site only while its owner watches. */
   glance?: boolean;
+  /** Opens the view that counts as watching, offered where a glance doesn't. */
+  onWatch?(): void;
   /** Loads the screen again each time it changes. */
   round?: number;
   /** The person pressed a screen they only watch. */
@@ -155,12 +157,27 @@ export function BrowserScreen(props: {
                 onTouch={props.onTouch}
               />
               <Show when={!session().host && !props.control.held()}>
-                <p
-                  role="status"
-                  class="pointer-events-none absolute inset-x-0 bottom-0 bg-surface p-2 text-center text-sm text-ink-muted"
-                >
-                  {t('botBrowser.noPage')}
-                </p>
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 grid justify-items-center gap-2 bg-surface p-2 text-center text-sm text-ink-muted">
+                  <p role="status">
+                    {t('botBrowser.noPage')}
+                    <Show when={props.onWatch}>
+                      {' '}
+                      {t('botBrowser.watchHint')}
+                    </Show>
+                  </p>
+                  <Show when={props.onWatch}>
+                    {(onWatch) => (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        class="pointer-events-auto"
+                        onClick={() => onWatch()()}
+                      >
+                        {t('botBrowser.watch')}
+                      </Button>
+                    )}
+                  </Show>
+                </div>
               </Show>
             </>
           )}

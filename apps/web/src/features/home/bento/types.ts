@@ -19,7 +19,9 @@ export type HomeWidgetId =
   | 'session-review'
   | 'team-online'
   | 'day-timeline'
-  | 'day-summary';
+  | 'day-summary'
+  | 'work-factory'
+  | 'day-hero';
 
 export type HomeWidgetSpan = '1/3' | '1/2' | '2/3' | 'full';
 

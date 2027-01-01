@@ -61,7 +61,7 @@ FROM bot_browser_sessions WHERE finished_at IS NULL ORDER BY opened_at;
   (`bot_action_requests`, `status = 'pending'`). It closes when the money set
   aside for it is used up, three hours at most.
 - **A bank's site stays blank.** The bot works on protected sites only while its
-  owner has the browser's screen open in a web browser. It goes on within about
+  owner has the browser's screen open at full size, or has control of it. It goes on within about
   half a minute; after 20 minutes without them the browser closes.
 - **Taking control says to try again.** The page didn't answer. The bot is
   stopped already; it works on the next try, at the latest 40 seconds later.

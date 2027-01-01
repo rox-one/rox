@@ -1,6 +1,7 @@
 import '../../../src/index.css';
 import { HomeBentoView } from '@app/features/home/bento/HomeBentoView';
 import { HomeSurfaceProvider } from '@app/features/home/context/home-surface-context';
+import { DayHeroWidget } from '@app/features/home/day-hero-widget';
 import { DaySummaryWidget } from '@app/features/home/day-summary-widget';
 import { DayTimelineWidget } from '@app/features/home/day-timeline-widget';
 import { useHomeSurfaceTracker } from '@app/features/home/home-surface';
@@ -9,6 +10,7 @@ import { MeetingsWidget } from '@app/features/home/meetings-widget';
 import { RecentSessionsWidget } from '@app/features/home/recent-sessions-widget';
 import { ConnectedSessionReviewWidget } from '@app/features/home/session-review';
 import { TeamOnlineWidget } from '@app/features/home/team-online-widget';
+import { WorkFactoryWidget } from '@app/features/home/work-factory-widget';
 import { MobileSettingsProvider } from '@app/features/settings/context/mobile-settings';
 import { macroDarkTheme } from '@app/features/theme/themes/rox-dark';
 import { macroLightTheme } from '@app/features/theme/themes/rox-light';
@@ -82,6 +84,8 @@ function HomeWidgetsFixture() {
               .with('team-online', () => <TeamOnlineWidget />)
               .with('day-timeline', () => <DayTimelineWidget />)
               .with('day-summary', () => <DaySummaryWidget />)
+              .with('day-hero', () => <DayHeroWidget />)
+              .with('work-factory', () => <WorkFactoryWidget />)
               .otherwise(() => null)
           }
           renderActivityDock={() => null}

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { pullRequestUrl } from './home-widgets/github-stub';
 import {
   message,
   type StubLetter,
@@ -692,4 +693,174 @@ test('before the evening the summary speaks of what is left', async ({
   const summary = page.getByTestId('day-summary-widget');
   await expect(summary.getByText('Осталось на сегодня')).toBeVisible();
   await expect(summary.getByText('Перенести')).toHaveCount(0);
+});
+
+const FACTORY = (): Partial<StubState> => {
+  const ago = (minutes: number) =>
+    new Date(NOON.getTime() - minutes * 60_000).toISOString();
+  const run = (
+    id: string,
+    name: string,
+    more: Partial<StubSession> = {}
+  ): StubSession => ({
+    id,
+    name,
+    minutes: 0,
+    worked: [ago(60), ago(20)],
+    messages: [],
+    ...more,
+  });
+  return {
+    shown: ['work-factory'],
+    sessions: [
+      { ...QUESTION, worked: [ago(30), ago(4)] },
+      run('runs', 'Ускорить каталог', {
+        turnState: 'running',
+        harness: 'codex',
+        branch: 'web/mobile-speed',
+      }),
+      run('ended', 'Фильтр по размеру'),
+      run('handed', 'Письма о заказе', { pullRequestUrl: pullRequestUrl(94) }),
+    ],
+    github: [
+      {
+        number: 218,
+        title: 'Новая страница доставки',
+        updatedAt: ago(22),
+        asksViewer: true,
+      },
+      {
+        number: 94,
+        title: 'Письма о статусе заказа',
+        updatedAt: ago(9),
+        checks: 'failure',
+      },
+    ],
+  };
+};
+const factory = (page: Page) => page.getByTestId('work-factory-widget');
+const stage = (page: Page, name: string) =>
+  factory(page).getByRole('region', { name });
+
+test('the factory puts agents and pull requests at their stages', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  const server = await openHome(page, FACTORY());
+  await expect(stage(page, 'Ждут вас').getByRole('listitem')).toHaveText([
+    /Очистка черновиков/,
+    /acme\/shop #218.*Новая страница доставки.*Нужна ваша проверка/,
+  ]);
+  await expect(stage(page, 'В работе').getByRole('listitem')).toHaveText(
+    /Ускорить каталог.*web\/mobile-speed/
+  );
+  await expect(stage(page, 'Проверяются').getByRole('listitem')).toHaveText(
+    /acme\/shop #94.*Письма о статусе заказа.*Проверки не прошли/
+  );
+  // The session handed over as the request above is not listed again.
+  await expect(stage(page, 'Готово сегодня').getByRole('listitem')).toHaveText(
+    /Фильтр по размеру/
+  );
+  await stage(page, 'Проверяются').getByRole('button').click();
+  await expect(page.getByTestId('opened')).toHaveText('pr:pr-94');
+  await stage(page, 'В работе').getByRole('button').click();
+  await expect(page.getByTestId('opened')).toHaveText('agent:runs');
+  expect(server.errors).toEqual([]);
+});
+
+test('an agent is answered from the factory', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  const asks = commandAsk('npm run db:migrate', { minutes: 4 });
+  const server = await openHome(page, { ...FACTORY(), sessions: [asks] });
+  const waiting = stage(page, 'Ждут вас');
+  await expect(waiting).toContainText('npm run db:migrate');
+  await allow(waiting).click();
+  await expect.poll(() => server.prompts).toHaveLength(1);
+  expect(server.prompts[0]?.sessionId).toBe(asks.id);
+});
+
+test('without GitHub the factory offers to connect it', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...FACTORY(), github: undefined });
+  await expect(
+    factory(page).getByRole('button', { name: 'Подключить GitHub' })
+  ).toBeVisible();
+  await expect(
+    factory(page).getByRole('button', { name: 'Подключить GitLab' })
+  ).toBeVisible();
+  await expect(stage(page, 'Проверяются')).toContainText('Подключите GitHub');
+  await expect(stage(page, 'В работе')).toContainText('Ускорить каталог');
+});
+
+test('a failed GitHub list leaves the agents and says so', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...FACTORY(), github: 'broken' });
+  await expect(factory(page).getByRole('alert')).toContainText(
+    'Не удалось загрузить запросы на слияние',
+    { timeout: 20_000 }
+  );
+  await expect(stage(page, 'В работе')).toContainText('Ускорить каталог');
+});
+
+test('GitLab stands beside GitHub and opens its own page', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  const url = 'https://gitlab.com/acme/stock/-/merge_requests/7';
+  await openHome(page, {
+    ...FACTORY(),
+    gitlab: [
+      {
+        id: 'gid://gitlab/MergeRequest/7',
+        number: 7,
+        title: 'Остатки по складам',
+        project: 'acme/stock',
+        url,
+        updatedAt: NOON.toISOString(),
+        draft: false,
+        conflicts: false,
+        owned: true,
+        reviewRequested: false,
+        pipeline: 'running',
+      },
+    ],
+  });
+  await expect(
+    factory(page).getByRole('button', { name: /^GitLab/ })
+  ).toBeVisible();
+  const card = stage(page, 'Проверяются').getByRole('button', {
+    name: /acme\/stock #7.*Остатки по складам.*Идут проверки/,
+  });
+  await page.context().route(url, (route) => route.fulfill({ body: 'GitLab' }));
+  const opened = page.waitForEvent('popup');
+  await card.click();
+  expect((await opened).url()).toBe(url);
+});
+
+test('a token GitLab refuses leaves GitHub and the agents', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...FACTORY(), gitlab: 'refused' });
+  await expect(factory(page).getByRole('alert')).toContainText(
+    'Не удалось загрузить запросы на слияние'
+  );
+  await expect(
+    factory(page).getByRole('button', { name: /^GitLab.*войдите снова/ })
+  ).toBeVisible();
+  await expect(stage(page, 'Проверяются')).toContainText('acme/shop #94');
+});
+
+test('the day at a glance greets and counts', async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  await openHome(page, { ...DAY, ...FACTORY(), shown: ['day-hero'] });
+  const hero = page.getByTestId('day-hero-widget');
+  await expect(hero.getByRole('heading')).toHaveText(/^Добрый день/);
+  await expect(hero.getByRole('button')).toHaveText([
+    /2\s*Ждут вас/,
+    /1\s*В работе/,
+    /^11.*Идёт встреча/,
+    /Готово сегодня/,
+  ]);
+  await expect(hero).toContainText('2 задачи со сроком');
+  await hero.getByRole('button', { name: /Ждут вас/ }).click();
+  await expect(page.getByTestId('opened')).toContainText('agents');
 });
