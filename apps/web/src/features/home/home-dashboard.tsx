@@ -37,7 +37,7 @@ import { Tabs } from '@ui';
 import { createMemo, mapArray, Show } from 'solid-js';
 import { match, P } from 'ts-pattern';
 import { conversationState } from '../agents-view/core/conversation-state';
-import { HomeBentoView } from './bento/HomeBentoView';
+import { HomeBentoView, type HomeWidgetPlace } from './bento/HomeBentoView';
 import { HomeWidgetFrame, HomeWidgetList } from './bento/HomeWidgetFrame';
 import type { HomeListItem, HomeListState, HomeWidgetId } from './bento/types';
 import { AskRoxWidget } from './bento/widgets/AskRoxWidget';
@@ -55,11 +55,13 @@ import { HomeSurfaceProvider } from './context/home-surface-context';
 import { DayHeroWidget } from './day-hero-widget';
 import { DaySummaryWidget } from './day-summary-widget';
 import { DayTimelineWidget } from './day-timeline-widget';
+import { FirstStepsWidget } from './first-steps-widget';
 import { useHomeChat, useHomeNavigation } from './home-navigation';
 import { type HomePageId, homePageSearch } from './home-page-search';
 import { useHomeSurfaceTracker } from './home-surface';
 import { ConnectedMailAssistantWidget } from './mail-assistant';
 import { MeetingsWidget } from './meetings-widget';
+import { createFirstStepsDismissal } from './primitives/first-steps-dismissal';
 import {
   createRows,
   kindBadge,
@@ -366,7 +368,7 @@ function FeedHomeWidget() {
   );
 }
 
-function HomeWidget(props: { id: HomeWidgetId }) {
+function HomeWidget(props: { id: HomeWidgetId; place: HomeWidgetPlace }) {
   const navigation = useHomeNavigation();
   const section = (viewId: string, label = t('home.open')) => ({
     label,
@@ -386,6 +388,12 @@ function HomeWidget(props: { id: HomeWidgetId }) {
     .with('day-timeline', () => <DayTimelineWidget />)
     .with('day-summary', () => <DaySummaryWidget />)
     .with('day-hero', () => <DayHeroWidget />)
+    .with('first-steps', () => (
+      <FirstStepsWidget
+        onHide={() => props.place.hide()}
+        composer={props.place.shows('ask-rox')}
+      />
+    ))
     .with('work-factory', () => <WorkFactoryWidget />)
     .with('shortcuts', () => <ShortcutsWidget />)
     .with('video-lessons', () => <VideoLessonsWidget />)
@@ -453,6 +461,7 @@ function HomeWidget(props: { id: HomeWidgetId }) {
  * while it is shown. */
 export function HomeDashboard() {
   const tracker = useHomeSurfaceTracker();
+  const steps = createFirstStepsDismissal();
   const [search, setSearch] = createSearchParams(homePageSearch);
   return (
     <HomeSurfaceProvider tracker={tracker}>
@@ -471,8 +480,9 @@ export function HomeDashboard() {
           />
         }
         page={search.view === 'brief' ? () => <HomeBrief /> : undefined}
-        renderWidget={(id) => <HomeWidget id={id} />}
+        renderWidget={(id, place) => <HomeWidget id={id} place={place} />}
         renderActivityDock={() => <ActivityDock />}
+        steps={steps}
         onShown={tracker.setShown}
       />
     </HomeSurfaceProvider>

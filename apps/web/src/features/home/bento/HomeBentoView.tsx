@@ -29,7 +29,11 @@ import {
 } from './HomeWidgetControls';
 import { HOME_WIDGET_META_MAP } from './home-widget-catalog';
 import type { HomeWidgetId, HomeWidgetSpan } from './types';
-import { type HomeLayoutSource, useHomeLayout } from './use-home-layout';
+import {
+  type FirstStepsDismissal,
+  type HomeLayoutSource,
+  useHomeLayout,
+} from './use-home-layout';
 
 const SPAN_CLASS: Record<HomeWidgetSpan, string> = {
   '1/3': '@3xl/home:col-span-2',
@@ -38,9 +42,19 @@ const SPAN_CLASS: Record<HomeWidgetSpan, string> = {
   full: '@3xl/home:col-span-6',
 };
 
+/** What a widget may ask of the Home it is on. */
+export type HomeWidgetPlace = {
+  /** Takes the widget off Home. */
+  hide: () => void;
+  /** Whether Home shows the widget `id` too. */
+  shows: (id: HomeWidgetId) => boolean;
+};
+
 export type HomeBentoViewProps = {
-  renderWidget: (id: HomeWidgetId) => JSX.Element;
+  renderWidget: (id: HomeWidgetId, place: HomeWidgetPlace) => JSX.Element;
   renderActivityDock: () => JSX.Element;
+  /** Whether the person put the first steps away. */
+  steps?: FirstStepsDismissal;
   /** Told which widgets are on screen, first to last, once arranging is over. */
   onShown?: (ids: readonly HomeWidgetId[]) => void;
   /** Beside the title: the switch between Home's pages. */
@@ -183,7 +197,7 @@ function EditBanner(props: {
 
 /** Home's widget grid, its edit mode and the activity panel beside it. */
 export function HomeBentoView(props: HomeBentoViewProps) {
-  const layout = useHomeLayout();
+  const layout = useHomeLayout(props.steps);
   const [draggedId, setDraggedId] = createSignal<HomeWidgetId>();
   const [targetId, setTargetId] = createSignal<HomeWidgetId>();
   const [announcement, setAnnouncement] = createSignal('');
@@ -349,7 +363,18 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                         />
                       </Show>
                       <div class="min-h-0 flex-1" inert={layout.editing()}>
-                        {props.renderWidget(id)}
+                        {props.renderWidget(id, {
+                          hide: () =>
+                            fireAndForget(
+                              layout
+                                .hideWidget(id)
+                                .catch(() =>
+                                  toast.failure(t('home.saveFailed'))
+                                ),
+                              'home-layout'
+                            ),
+                          shows: (other) => visibleIds().includes(other),
+                        })}
                       </div>
                     </div>
                   );

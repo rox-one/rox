@@ -16,6 +16,7 @@ import NewspaperIcon from '@icon/system/regular/newspaper.svg';
 import PulseIcon from '@icon/system/regular/pulse.svg';
 import PushPinIcon from '@icon/system/regular/push-pin.svg';
 import RobotIcon from '@icon/system/regular/robot.svg';
+import RocketIcon from '@icon/system/regular/rocket.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
 import SunIcon from '@icon/system/regular/sun.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
@@ -55,6 +56,10 @@ export type HomeWidgetMeta = {
   hint: TranslationKey;
   icon: Component<JSX.SvgSVGAttributes<SVGSVGElement>>;
   defaultSpan: HomeWidgetSpan;
+  /**
+   * Whether an arrangement saved before the app had this widget shows it. What
+   * a Home nobody arranged shows is in `home-layout.ts`.
+   */
   defaultEnabled: boolean;
 };
 
@@ -281,9 +286,19 @@ export const HOME_WIDGET_CATALOG: readonly HomeWidgetMeta[] = [
     id: 'day-hero',
     title: 'home.heroTitle',
     plane: 'strip',
-    color: 'blue',
+    color: 'teal',
     hint: 'home.heroHint',
     icon: SunIcon,
+    defaultSpan: 'full',
+    defaultEnabled: false,
+  },
+  {
+    id: 'first-steps',
+    title: 'home.stepsTitle',
+    plane: 'strip',
+    color: 'lime',
+    hint: 'home.stepsHint',
+    icon: RocketIcon,
     defaultSpan: 'full',
     defaultEnabled: false,
   },
