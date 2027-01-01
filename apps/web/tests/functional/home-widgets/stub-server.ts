@@ -11,6 +11,7 @@ import type {
 } from '../../../src/lib/service-clients/service-auth/generated/schemas';
 import type { TeamMemberPresence } from '../../../src/lib/service-clients/service-connection/generated/schemas';
 import type { DraftReplyResponse } from '../../../src/lib/service-clients/service-email/generated/schemas';
+import type { SavedQuery } from '../../../src/lib/service-clients/service-storage/generated/schemas/savedQuery';
 import type { SoupItemFieldsFragment } from '../../../src/lib/service-clients/service-storage/graphql/generated/graphql';
 import { routeFlagPig } from '../../flagpig-fake';
 import {
@@ -20,6 +21,7 @@ import {
   type StubCall,
   type StubMeeting,
 } from './calendar-stub';
+import { answerDatabases, type StubOrder } from './database-stub';
 import { GITHUB_USER, pullRequest, type StubPullRequest } from './github-stub';
 import { type StubTask, task } from './task-stub';
 
@@ -244,6 +246,8 @@ export type StubState = {
   /** Merge requests of the connected GitLab account; none is without. */
   gitlab?: GitlabMergeRequest[] | 'refused';
   team?: TeamMemberPresence[];
+  /** Rows of the person's database; they have no database without. */
+  orders?: StubOrder[];
   /** Names the server knows, by account id. */
   names?: Record<string, [first: string, last: string]>;
   /** Holds the names back until it resolves, as a slow server does. */
@@ -260,6 +264,8 @@ export type StubServer = {
   reports: HomeSurfaceReport[];
   /** Arrangements of Home that were saved. */
   layouts: HomeLayout[];
+  /** Questions saved for charts. */
+  questions: SavedQuery[];
   /** Prompts the person put away on any device. */
   dismissed: string[];
   /** Requests that would send a letter. */
@@ -303,6 +309,7 @@ export async function stubServer(
     patches: [],
     reports: [],
     layouts: [],
+    questions: [],
     dismissed: [],
     sent: [],
     errors: [],
@@ -336,11 +343,23 @@ export async function stubServer(
       await route.fulfill({
         json: {
           canEditTeam: false,
-          personal: state.unarranged ? undefined : layout(shown),
+          personal:
+            server.layouts.at(-1) ??
+            (state.unarranged ? undefined : layout(shown)),
         },
       });
       return;
     }
+    const { orders } = state;
+    if (
+      orders &&
+      (await answerDatabases(route, {
+        viewer: VIEWER,
+        orders,
+        saved: server.questions,
+      }))
+    )
+      return;
     if (pathname === '/cognition/onboarding/prompts') {
       await route.fulfill({ json: { dismissed: server.dismissed } });
       return;

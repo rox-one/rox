@@ -1,5 +1,6 @@
 import type { HomeWidgetPlacement } from '@service-auth/generated/schemas';
 import { createMemo, For } from 'solid-js';
+import { isAddedWidget } from './chart-widget';
 import {
   WidgetCatalog,
   WidgetControls,
@@ -11,7 +12,6 @@ import {
   moveWidgetInList,
   toPlacements,
 } from './home-layout';
-import { isPluginWidget } from './plugin-widget';
 import type { HomeWidgetConfig, HomeWidgetId } from './types';
 
 /**
@@ -31,7 +31,7 @@ export function HomeLayoutEditor(props: {
   const shown = createMemo(() => widgets().filter((w) => w.enabled));
   // A plugin is each person's own, so a default names only the app's widgets.
   const ids = createMemo(() =>
-    shown().flatMap((w) => (isPluginWidget(w.id) ? [] : [w.id]))
+    shown().flatMap((w) => (isAddedWidget(w.id) ? [] : [w.id]))
   );
 
   const change = (next: HomeWidgetConfig[]) =>

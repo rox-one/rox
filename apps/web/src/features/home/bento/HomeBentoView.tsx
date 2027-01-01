@@ -22,6 +22,12 @@ import {
   Show,
 } from 'solid-js';
 import {
+  type HomeCharts,
+  isAddedWidget,
+  isChartWidget,
+  NEW_CHART,
+} from './chart-widget';
+import {
   WidgetColors,
   WidgetControls,
   widgetTitle,
@@ -58,6 +64,8 @@ export type HomeBentoViewProps = {
   steps?: FirstStepsDismissal;
   /** The panels of plugins that can be put on Home. */
   plugins?: HomePlugins;
+  /** The charts of databases that can be put on Home. */
+  charts?: HomeCharts;
   /** Told which widgets are on screen, first to last, once arranging is over. */
   onShown?: (ids: readonly HomeWidgetId[]) => void;
   /** Beside the title: the switch between Home's pages. */
@@ -213,6 +221,8 @@ export function HomeBentoView(props: HomeBentoViewProps) {
   const [targetId, setTargetId] = createSignal<HomeWidgetKey>();
   const [galleryOpen, setGalleryOpen] = createSignal(false);
   const [announcement, setAnnouncement] = createSignal('');
+  /** A chart is being made, to go before the widget it was dropped on. */
+  const [newChart, setNewChart] = createSignal<{ before?: HomeWidgetKey }>();
   let customizeButton: HTMLButtonElement | undefined;
   let grid!: HTMLDivElement;
 
@@ -222,18 +232,23 @@ export function HomeBentoView(props: HomeBentoViewProps) {
     layout
       .visibleWidgets()
       .map((w) => w.id)
-      .filter((id) => !isPluginWidget(id) || plugins().some((p) => p.id === id))
+      .filter((id) => {
+        if (isPluginWidget(id)) return plugins().some((p) => p.id === id);
+        return !isChartWidget(id) || props.charts !== undefined;
+      })
   );
-  const titleOf = (id: HomeWidgetKey) =>
-    isPluginWidget(id)
+  const titleOf = (id: HomeWidgetKey) => {
+    if (isChartWidget(id)) return t('home.chartTitle');
+    return isPluginWidget(id)
       ? (plugins().find((plugin) => plugin.id === id)?.title ?? id)
       : widgetTitle(id);
+  };
   createEffect(
     on(
       [visibleIds, layout.editing, () => props.page],
       ([ids, editing, page]) => {
         if (!editing && !page)
-          props.onShown?.(ids.filter((id) => !isPluginWidget(id)));
+          props.onShown?.(ids.filter((id) => !isAddedWidget(id)));
       }
     )
   );
@@ -261,6 +276,10 @@ export function HomeBentoView(props: HomeBentoViewProps) {
     setTargetId(undefined);
   };
   const addWidget = (id: HomeWidgetKey, before?: HomeWidgetKey) => {
+    if (id === NEW_CHART) {
+      setNewChart({ before });
+      return;
+    }
     layout.addWidget(id, before);
     announcePlace(id);
     queueMicrotask(() =>
@@ -378,6 +397,23 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                       layout.layout().widgets.find((w) => w.id === id)?.span ??
                       'full'
                   );
+                  const chartName =
+                    isChartWidget(id) && props.charts?.useName(id);
+                  const title = () => (chartName ? chartName() : titleOf(id));
+                  const content = () => {
+                    if (isChartWidget(id)) return props.charts?.render(id);
+                    if (isPluginWidget(id)) return props.plugins?.render(id);
+                    return props.renderWidget(id, {
+                      hide: () =>
+                        fireAndForget(
+                          layout
+                            .hideWidget(id)
+                            .catch(() => toast.failure(t('home.saveFailed'))),
+                          'home-layout'
+                        ),
+                      shows: (other) => visibleIds().includes(other),
+                    });
+                  };
                   return (
                     <div
                       data-testid={`bento-slot-${id}`}
@@ -405,7 +441,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                       <Show when={layout.editing()}>
                         <WidgetControls
                           draggable
-                          title={titleOf(id)}
+                          title={title()}
                           span={span()}
                           first={index() === 0}
                           last={index() === visibleIds().length - 1}
@@ -418,20 +454,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                         />
                       </Show>
                       <div class="min-h-0 flex-1" inert={layout.editing()}>
-                        {isPluginWidget(id)
-                          ? props.plugins?.render(id)
-                          : props.renderWidget(id, {
-                              hide: () =>
-                                fireAndForget(
-                                  layout
-                                    .hideWidget(id)
-                                    .catch(() =>
-                                      toast.failure(t('home.saveFailed'))
-                                    ),
-                                  'home-layout'
-                                ),
-                              shows: (other) => visibleIds().includes(other),
-                            })}
+                        {content()}
                       </div>
                       <Show when={layout.editing()}>
                         <WidgetCorner
@@ -457,6 +480,7 @@ export function HomeBentoView(props: HomeBentoViewProps) {
           <WidgetGallery
             shown={visibleIds()}
             plugins={plugins()}
+            charts={props.charts !== undefined}
             onAdd={addWidget}
             onHide={(id) => layout.toggleWidget(id, false)}
             onDrag={(id) => (id ? setDraggedId(id) : endDrag())}
@@ -464,6 +488,19 @@ export function HomeBentoView(props: HomeBentoViewProps) {
             onOpenPlugins={props.plugins?.openCatalog}
           />
         </aside>
+      </Show>
+
+      <Show when={arranging() && newChart()}>
+        {(place) =>
+          props.charts?.renderForm({
+            onMade: (id) => {
+              const { before } = place();
+              setNewChart(undefined);
+              addWidget(id, before);
+            },
+            onClose: () => setNewChart(undefined),
+          })
+        }
       </Show>
 
       <Show when={activityOpen()}>
