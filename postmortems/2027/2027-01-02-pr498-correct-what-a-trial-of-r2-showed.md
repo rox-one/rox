@@ -1,5 +1,5 @@
 ---
-pr: NNN
+pr: 498
 title: "fix(storage): correct what a trial of R2 showed"
 date: 2027-01-02
 area: "self-hosted storage"
@@ -14,7 +14,7 @@ source: written
 
 # fix(storage): correct what a trial of R2 showed
 
-[#NNN](https://github.com/rox-one/rox/pull/NNN).
+[#498](https://github.com/rox-one/rox/pull/498).
 
 ## Symptom
 
