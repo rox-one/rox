@@ -48,7 +48,7 @@ impl OwnerTimeZones for Fixed {
     }
 }
 
-fn contexts(pool: &PgPool) -> BotTurnContexts<impl AgentSessionRepo> {
+pub(crate) fn contexts(pool: &PgPool) -> BotTurnContexts<impl AgentSessionRepo> {
     BotTurnContexts {
         pool: pool.clone(),
         sessions: agent_session_outbound::postgres::PgAgentSessionRepo::new(
@@ -66,7 +66,7 @@ fn contexts(pool: &PgPool) -> BotTurnContexts<impl AgentSessionRepo> {
 }
 
 /// Ann, her team, and an agent of hers on `harness` with one session.
-async fn session(pool: &PgPool, harness: &str) -> (AgentSessionId, BotId) {
+pub(crate) async fn session(pool: &PgPool, harness: &str) -> (AgentSessionId, BotId) {
     sqlx::raw_sql(
         r#"
         INSERT INTO rox_user (id, username, email, stripe_customer_id)
@@ -119,7 +119,7 @@ async fn session(pool: &PgPool, harness: &str) -> (AgentSessionId, BotId) {
     (AgentSessionId::new_from_uuid(id), BotId::new_from_uuid(id))
 }
 
-fn owner() -> RoxUserIdStr<'static> {
+pub(crate) fn owner() -> RoxUserIdStr<'static> {
     RoxUserIdStr::try_from_email("ann@example.com").unwrap()
 }
 

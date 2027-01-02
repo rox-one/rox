@@ -71,6 +71,7 @@ export function QuestionCard(props: {
               {t('botInitiative.dontAsk')}
             </Button>
           </div>
+          <p class="text-xs text-ink-muted">{t('botInitiative.answerStays')}</p>
         </Match>
         <Match when={props.question.state === 'answered'}>
           <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">

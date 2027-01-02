@@ -92,6 +92,10 @@ export function SourcesSection(props: {
             }}
           />
         </Section>
+        <Section
+          title={t('livingProfile.whoUses')}
+          text={t('livingProfile.whoUsesText')}
+        />
         <Show when={closed().length > 0}>
           <Section
             title={t('livingProfile.closed')}

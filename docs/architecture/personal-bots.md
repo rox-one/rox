@@ -341,10 +341,16 @@ with the browser is in `bot_machines`. Turning it on and off:
   events until the owner writes to it. It is asked before a look, so that nothing is spent
   on a message that can't be sent, and again before posting. Settings name the
   same number (`MESSAGES_A_DAY` in `initiative-section.tsx`).
+- The facts of a living profile go only into the request that chooses items
+  (`request::choosing`), which answers with numbers. Never give them to the one
+  that writes: `bot_turn_context.rs` tells the bot its last proposal in every
+  ordinary conversation, and those go through the gateway, whose providers may
+  train on requests. A question is a message in the chat, so an ordinary turn may
+  read it; an answer given under it goes to the profile only, and the card says so.
 - A bot may ask its owner one question (`initiative/questions.rs`), only while
-  their living profile is on. The request that writes proposals also gets the
-  profile's facts and up to twelve topics it knows nothing about, so a question
-  costs no model call of its own. Across all bots: one a day, three in seven
+  their living profile is on. The request that writes proposals also gets up to
+  twelve topics the profile knows nothing about, so a question costs no model
+  call of its own. Across all bots: one a day, three in seven
   days, none while one from the last seven days is unanswered, and a topic is
   asked once ever. The topic is taken before the message is posted and given
   back when posting fails. A question is its own message, outside the two a day.
