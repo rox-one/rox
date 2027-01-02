@@ -180,6 +180,23 @@ test('part of a static file is answered as a part', async () => {
   assert.equal(past.response.status, 416);
 });
 
+test('a download goes on only while the file is the same', async () => {
+  const resume = async (ifRange, range = 'bytes=2-4') =>
+    (
+      await run('/static-file/file/id-1', {
+        init: { headers: { range, 'if-range': ifRange } },
+        files: bucket(),
+      })
+    ).response;
+  assert.equal((await resume('"e"')).status, 206);
+  assert.equal((await resume(new Date(0).toUTCString())).status, 206);
+  for (const range of ['bytes=2-4', 'bytes=10-']) {
+    const whole = await resume('"older"', range);
+    assert.equal(whole.status, 200);
+    assert.equal(whole.headers.get('content-range'), null);
+  }
+});
+
 test('an unchanged static file is not sent again', async () => {
   const { response } = await run('/static-file/file/id-1', {
     init: { headers: { 'if-none-match': '"e"' } },

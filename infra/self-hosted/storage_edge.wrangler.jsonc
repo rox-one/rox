@@ -10,6 +10,8 @@
   // must stay off: a request passed on to the server would come back here.
   "workers_dev": false,
   "preview_urls": false,
+  // Kept request logs would hold signed links, which are credentials.
+  "observability": { "enabled": false },
   "routes": [
     { "pattern": "app.rox.one/local-storage/*", "zone_name": "rox.one" },
     { "pattern": "app.rox.one/static-file/file/*", "zone_name": "rox.one" }
