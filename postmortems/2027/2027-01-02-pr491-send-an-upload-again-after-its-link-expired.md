@@ -1,5 +1,5 @@
 ---
-pr: NNN
+pr: 491
 title: "fix(uploads): send an upload again after its link expired"
 date: 2027-01-02
 area: uploads
@@ -13,7 +13,7 @@ source: written
 
 # fix(uploads): send an upload again after its link expired
 
-[PR NNN](https://github.com/rox-one/rox/pull/NNN)
+[PR 491](https://github.com/rox-one/rox/pull/491)
 
 ## Symptom
 
