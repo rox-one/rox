@@ -14,6 +14,23 @@ pub const PART_BYTES: u64 = 16 * 1024 * 1024;
 /// The largest file taken in parts: what storage takes as a single request.
 pub const MAX_PART_UPLOAD_BYTES: u64 = 5 * 1024 * 1024 * 1024;
 
+/// Whether the server takes files in parts at all. Off, its routes answer 404
+/// and uploaders send the whole file in one request, as before parts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PartUploads {
+    /// Files go whole, so a proxy's limit on a request body holds.
+    #[default]
+    Off,
+    /// Files too large for one request go in parts.
+    On,
+}
+
+impl From<bool> for PartUploads {
+    fn from(enabled: bool) -> Self {
+        if enabled { Self::On } else { Self::Off }
+    }
+}
+
 /// The uploader's next step.
 // utoipa does not apply `rename_all_fields`, so fields name their wire form.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]

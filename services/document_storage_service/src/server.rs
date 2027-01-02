@@ -4073,12 +4073,14 @@ async fn run_server() -> anyhow::Result<()> {
             access_service: entity_access_service.clone(),
             authorization_state: authorization_state.clone(),
             non_user_owners,
+            part_uploads: config.part_uploads_enabled.into(),
         },
         documents_state: DocumentRouterState {
             service: document_service,
             access_service: entity_access_service.clone(),
             authorization_state: authorization_state.clone(),
             pool: db.clone(),
+            part_uploads: config.part_uploads_enabled.into(),
             task_dedup_service,
             document_objects: Arc::new(
                 documents_outbound::pg_document_objects::PgDocumentObjects::new(db.clone()),

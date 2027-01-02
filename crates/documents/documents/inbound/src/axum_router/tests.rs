@@ -1349,6 +1349,7 @@ fn test_state(
         access_service: Arc::new(access_service.clone()),
         authorization_state: RoxAuthorizationState::new(Arc::new(authorization_service.clone())),
         pool: pool.clone(),
+        part_uploads: shared_types::part_upload::PartUploads::On,
         task_dedup_service: Arc::new(UnexpectedTaskDedup),
         document_objects: Arc::new(
             documents_outbound::pg_document_objects::PgDocumentObjects::new(pool.clone()),
@@ -2851,5 +2852,24 @@ async fn part_upload_runs_the_step_for_a_document_the_caller_can_edit() {
     assert_eq!(
         send_status(&router, request()).await,
         StatusCode::UNAUTHORIZED
+    );
+}
+
+/// The uploaders take exactly this answer as "send the whole file instead".
+#[tokio::test]
+async fn part_upload_is_not_found_while_switched_off() {
+    let (mut state, ..) = test_state(NonUserOwners::Disabled);
+    state.part_uploads = shared_types::part_upload::PartUploads::Off;
+    let request = Request::post(format!("/{RESOLVED_DOCUMENT_ID}/part_upload"))
+        .header("content-type", "application/json")
+        .header("authorization", format!("Bearer {JWT_TOKEN}"))
+        .body(Body::from(
+            json!({ "step": "start", "size": 200_000_000 }).to_string(),
+        ))
+        .expect("request should build");
+
+    assert_eq!(
+        send_status(&router_for(state), request).await,
+        StatusCode::NOT_FOUND
     );
 }

@@ -113,6 +113,7 @@ use entity_registry_core::NonUserOwners;
 use lexical_client::LexicalClient;
 use model_error_response::ErrorResponse;
 use serde::Deserialize;
+use shared_types::part_upload::PartUploads;
 use {
     rox_authorization_core::ports::RoxAuthorizationService,
     rox_authorization_inbound::RoxAuthorizationState,
@@ -264,6 +265,8 @@ pub struct DocumentRouterState<T, Svc, Auth, Adapters: DocumentAdapters> {
     pub authorization_state: RoxAuthorizationState<Auth>,
     /// The database pool (used by middleware for document lookups).
     pub pool: PgPool,
+    /// Whether files may be sent in parts.
+    pub part_uploads: PartUploads,
     /// Task duplicate detection service.
     pub task_dedup_service: Arc<dyn TaskDuplicateDetection>,
     /// Where blocks are registered as document objects.
@@ -355,6 +358,7 @@ impl<T, Svc, Auth, Adapters: DocumentAdapters> Clone
             access_service: self.access_service.clone(),
             authorization_state: self.authorization_state.clone(),
             pool: self.pool.clone(),
+            part_uploads: self.part_uploads,
             task_dedup_service: self.task_dedup_service.clone(),
             document_objects: self.document_objects.clone(),
             lexical_client: self.lexical_client.clone(),
@@ -461,10 +465,6 @@ where
             axum::routing::get(get_short_id_handler::<T, Svc, Auth, Adapters>),
         )
         .route(
-            "/{document_id}/part_upload",
-            axum::routing::post(part_upload::part_upload_handler::<T, Svc, Auth, Adapters>),
-        )
-        .route(
             "/{document_id}/copy",
             axum::routing::post(copy_document_handler::<T, Svc, Auth, Adapters>),
         )
@@ -494,6 +494,18 @@ where
             axum::routing::get(get_skill_description_handler::<T, Svc, Auth, Adapters>)
                 .put(set_skill_description_handler::<T, Svc, Auth, Adapters>),
         );
+
+    // Answered by a route of its own while off: this router's layers turn an
+    // unknown path into 400, and uploaders send a file whole only after 404.
+    let document_id_routes = document_id_routes.route(
+        "/{document_id}/part_upload",
+        match state.part_uploads {
+            PartUploads::Off => axum::routing::post(|| async { StatusCode::NOT_FOUND }),
+            PartUploads::On => {
+                axum::routing::post(part_upload::part_upload_handler::<T, Svc, Auth, Adapters>)
+            }
+        },
+    );
 
     #[cfg(feature = "ai_tools")]
     let document_id_routes = document_id_routes
