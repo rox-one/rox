@@ -26,6 +26,8 @@ export default {
     'While Twin is on, the bot takes into account what it holds and may ask about what is missing: at most one question a day and three a week from all your bots.',
   questionLabel: "Your answer to the bot's question",
   ownAnswer: 'Answer in your own words',
+  answerStays:
+    'The question stays in your chat with the bot. An answer given here is kept in Twin only; what you write as a message is read in the conversation.',
   dontAsk: "Don't ask about this",
   answeredWith: 'You answered: {{answer}}',
   answeredBefore: 'You answered this.',

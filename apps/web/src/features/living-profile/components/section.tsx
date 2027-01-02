@@ -7,7 +7,7 @@ export function Section(props: {
   title: string;
   text?: string;
   class?: string;
-  children: JSX.Element;
+  children?: JSX.Element;
 }) {
   return (
     <Card variant="raised" class={cn('gap-2 p-4 @2xl:p-5', props.class)}>

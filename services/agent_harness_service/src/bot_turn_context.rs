@@ -34,7 +34,7 @@ use trigger_context::origin::{RoutineCause, TriggerOrigin};
 use crate::routine_code::OwnerTimeZones;
 
 #[cfg(test)]
-mod test;
+pub(crate) mod test;
 
 /// How long one part may take. A turn runs without a part that is late.
 const PART_DEADLINE: Duration = Duration::from_secs(3);

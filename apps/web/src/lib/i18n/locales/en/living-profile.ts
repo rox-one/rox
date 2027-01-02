@@ -28,7 +28,7 @@ export default {
   startRuleDelete:
     'Switch a source off, and guesses that rest only on it go. Delete the twin, and nothing is left.',
   startRuleUse:
-    'For now the twin lives on this page only: assistants do not use it yet.',
+    'A personal bot you let suggest on its own uses the twin to choose what matters to you, and may ask about what is missing. Turn it off in the settings of the bot.',
   start: 'Start',
 
   firstReadTitle: 'Rox is reading your sources for the first time',
@@ -154,6 +154,9 @@ export default {
   riversTitle: 'What you do in one place helps in the rest',
   riversText: 'On the left where facts come from, on the right what they tell.',
   riversNone: 'No source has told anything yet.',
+  whoUses: 'Who uses the twin',
+  whoUsesText:
+    'Your personal bots that you let suggest on their own. In the morning they use the facts to choose what matters to you, and they may ask about what is missing here. Only the AI provider that gathers the facts receives them. To turn it off, open the settings of the bot, Suggestions on its own. Other people never see the twin.',
   whatIsRead: 'What Rox reads',
   sourceTasks: 'Tasks',
   sourceTasksText: 'Tasks and projects you create, change and close',
