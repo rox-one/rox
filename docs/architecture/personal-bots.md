@@ -345,9 +345,10 @@ with the browser is in `bot_machines`. Turning it on and off:
   (`request::choosing`), which answers with numbers or says why it brings
   nothing. That explanation is free text, kept in the log of looks for the owner
   and asked, not checked, to name no fact: never give it or the log to an
-  ordinary turn or a bot's tool. Never give the facts to the request that writes: `bot_turn_context.rs` tells the bot its last proposal in every
-  ordinary conversation, and those go through the gateway, whose providers may
-  train on requests. A question is a message in the chat, so an ordinary turn may
+  ordinary turn or a bot's tool. Never give the facts to the request that
+  writes: `bot_turn_context.rs` tells the bot its last proposal in every ordinary
+  conversation, and those go through the gateway, whose providers may train on
+  requests. A question is a message in the chat, so an ordinary turn may
   read it; an answer given under it goes to the profile only, and the card says so.
 - A bot may ask its owner one question (`initiative/questions.rs`), only while
   their living profile is on. The request that writes proposals also gets up to

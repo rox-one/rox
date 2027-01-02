@@ -134,8 +134,9 @@ fn kinds(request: &mut String, bot: &InitiativeBot) {
 }
 
 /// Add what is known of the owner. Only a choice is told, which answers with
-/// numbers, or with a silence that only the owner's log of looks shows: what a look writes is later read in the bot's ordinary
-/// conversations, whose models may train on it, so no fact may shape a text.
+/// numbers, or with a silence that only the owner's log of looks shows. What a
+/// look writes is later read in the bot's ordinary conversations, whose models
+/// may train on it, so no fact may shape it.
 fn facts(request: &mut String, owner: &Understanding) {
     if owner.facts.is_empty() {
         return;
