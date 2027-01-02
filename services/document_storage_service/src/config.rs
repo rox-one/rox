@@ -258,6 +258,12 @@ pub struct Config {
     #[rox_config_default(false)]
     pub slack_import_enabled: bool,
 
+    /// Take files too large for one request in parts (`PART_UPLOADS_ENABLED`).
+    /// Enable only once storage, its backups and its copies can hold large
+    /// files. Off, uploaders send the whole file in one request.
+    #[rox_config_default(false)]
+    pub part_uploads_enabled: bool,
+
     /// Send Gmail label writes as `ModifyMessageLabelsBatch` queue messages.
     /// Enable only after every email-service pubsub worker runs a release that
     /// decodes them; older workers delete the batch form. Off, each message is

@@ -64,6 +64,7 @@ use folder_core::{
     models::{ProjectError, PurgedProjectTree, RevertDeleteResult, SoftDeleteResult},
     ports::ProjectService,
 };
+use shared_types::part_upload::PartUploads;
 
 const TOKEN: &str = "valid-token";
 const INTERNAL_KEY: &str = "internal-key";
@@ -596,6 +597,7 @@ fn router_with(
             access_service: Arc::new(FakeEntityAccessService { access_level }),
             authorization_state: RoxAuthorizationState::new(Arc::new(FakeAuthorizationService)),
             non_user_owners,
+            part_uploads: PartUploads::On,
         },
     )
 }
@@ -1377,6 +1379,7 @@ async fn internal_upload_accepts_a_ten_thousand_file_folder() {
         access_service: Arc::new(FakeEntityAccessService { access_level: None }),
         authorization_state: RoxAuthorizationState::new(Arc::new(FakeAuthorizationService)),
         non_user_owners: NonUserOwners::Disabled,
+        part_uploads: PartUploads::Off,
     });
 
     let response = router
@@ -1446,6 +1449,28 @@ async fn an_archive_part_upload_step_reaches_the_service() {
         json_body(response).await,
         json!({ "step": "link", "presignedUrl": "request-1/link" })
     );
+}
+
+/// The uploaders take exactly this answer as "send the whole archive instead".
+#[tokio::test]
+async fn an_archive_part_upload_is_not_found_while_switched_off() {
+    let router: Router = projects_router(ProjectRouterState {
+        service: Arc::new(FakeProjectService::with_project(USER_ID, false)),
+        access_service: Arc::new(FakeEntityAccessService { access_level: None }),
+        authorization_state: RoxAuthorizationState::new(Arc::new(FakeAuthorizationService)),
+        non_user_owners: NonUserOwners::Disabled,
+        part_uploads: PartUploads::Off,
+    });
+    let response = router
+        .oneshot(authenticated_json_request(
+            "POST",
+            "/upload_extract/request-1/part_upload",
+            json!({ "step": "start", "size": 200_000_000 }),
+        ))
+        .await
+        .expect("router should respond");
+
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
@@ -1566,6 +1591,7 @@ async fn mark_uploaded_preserves_exact_lambda_request_and_response_json() {
         access_service: Arc::new(FakeEntityAccessService { access_level: None }),
         authorization_state: RoxAuthorizationState::new(Arc::new(FakeAuthorizationService)),
         non_user_owners: NonUserOwners::Disabled,
+        part_uploads: PartUploads::Off,
     };
     let router = Router::new()
         .route(

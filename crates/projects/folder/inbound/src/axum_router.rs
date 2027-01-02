@@ -27,7 +27,7 @@ use axum::{
 use entity_access_core::ports::EntityAccessService;
 use entity_registry_core::NonUserOwners;
 use serde::Deserialize;
-use shared_types::response::GenericErrorResponse;
+use shared_types::{part_upload::PartUploads, response::GenericErrorResponse};
 use {
     rox_authorization_core::ports::RoxAuthorizationService,
     rox_authorization_inbound::RoxAuthorizationState,
@@ -60,6 +60,8 @@ pub struct ProjectRouterState<T, Svc, Auth> {
     pub authorization_state: RoxAuthorizationState<Auth>,
     /// Whether a team bot with no acting user may own what it creates.
     pub non_user_owners: NonUserOwners,
+    /// Whether an archive may be sent in parts.
+    pub part_uploads: PartUploads,
 }
 
 // A derived implementation would unnecessarily require all service types to be `Clone`.
@@ -70,6 +72,7 @@ impl<T, Svc, Auth> Clone for ProjectRouterState<T, Svc, Auth> {
             access_service: self.access_service.clone(),
             authorization_state: self.authorization_state.clone(),
             non_user_owners: self.non_user_owners,
+            part_uploads: self.part_uploads,
         }
     }
 }
@@ -209,7 +212,7 @@ where
             },
         ));
 
-    Router::new()
+    let routes = Router::new()
         .merge(project_routes)
         .route(
             "/",
@@ -263,15 +266,20 @@ where
                     .await
                     .map_err(ProjectApiError)
             }),
-        )
-        .route(
-            "/upload_extract/{request_id}/part_upload",
-            axum::routing::post(|state, user, params, step| async move {
-                folder_part_upload_handler::<T, Svc, Auth>(state, user, params, step)
-                    .await
-                    .map_err(ProjectApiError)
-            }),
-        )
+        );
+
+    // Answered by a route of its own while off, so that uploaders get the 404
+    // they send an archive whole after, whatever layers wrap this router.
+    let part_upload = match state.part_uploads {
+        PartUploads::Off => axum::routing::post(|| async { StatusCode::NOT_FOUND }),
+        PartUploads::On => axum::routing::post(|state, user, params, step| async move {
+            folder_part_upload_handler::<T, Svc, Auth>(state, user, params, step)
+                .await
+                .map_err(ProjectApiError)
+        }),
+    };
+    routes
+        .route("/upload_extract/{request_id}/part_upload", part_upload)
         .with_state(state)
 }
 
