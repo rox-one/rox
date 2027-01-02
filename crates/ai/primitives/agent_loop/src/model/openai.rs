@@ -35,6 +35,8 @@ fn completion_model_id(model: &Model<'_>) -> String {
 pub struct OpenAiChatCompletionsModel<'a, H = rig_core::http_client::ReqwestClient> {
     model: Model<'a>,
     client: Arc<openai::CompletionsClient<H>>,
+    /// See [`Self::taking_low_effort`].
+    takes_low_effort: bool,
 }
 
 impl<'a, H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static>
@@ -42,7 +44,21 @@ impl<'a, H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static>
 {
     /// Bind `model` to the client that serves it.
     pub fn new(model: Model<'a>, client: Arc<openai::CompletionsClient<H>>) -> Self {
-        Self { model, client }
+        Self {
+            model,
+            client,
+            takes_low_effort: false,
+        }
+    }
+
+    /// Let a request to think briefly through, though the model advertises no
+    /// effort: every model of the direct provider takes `low`.
+    #[must_use]
+    pub(crate) fn taking_low_effort(self) -> Self {
+        Self {
+            takes_low_effort: true,
+            ..self
+        }
     }
 
     /// The routed id this model was bound to.
@@ -74,6 +90,9 @@ impl<'a, H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static>
         &self,
         reasoning_effort: Option<ReasoningEffort>,
     ) -> Option<serde_json::Value> {
+        if self.takes_low_effort && reasoning_effort == Some(ReasoningEffort::Low) {
+            return Some(serde_json::json!({ "reasoning_effort": "low" }));
+        }
         let model = self.model.name().to_lowercase();
 
         let is_reasoning = model.contains("gpt-5")

@@ -473,9 +473,11 @@ export const scheduledActionExcluded = [
   'confirmScheduledActionSponsorship', // Only the payer in person consents.
   'revokeScheduledActionSponsorship', // The routine page's payer consent.
   'answerBotInitiativeProposal', // Only the owner answers what their bot proposed.
+  'answerBotInitiativeQuestion', // Only the owner answers what their bot asks about them.
   'forgetBotInitiativeRefusal', // Only the owner takes back a refusal.
   'listBotInitiativeLooks', // The bot settings' log of looks.
   'listBotInitiativeProposals', // The buttons under the bot's proposals in the chat.
+  'listBotInitiativeQuestions', // The answers under the bot's questions in the chat.
   'listBotInitiativeRefusals', // The bot settings' list of refusals.
 ] as const satisfies readonly (keyof ScheduledActionSdk)[];
 

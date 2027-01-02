@@ -422,7 +422,7 @@ impl InitiativeAnswers {
     }
 }
 
-fn in_person(requester: Requester) -> Result<()> {
+pub(super) fn in_person(requester: Requester) -> Result<()> {
     if requester != Requester::Person {
         return Err(InitiativeError::OnlyOwner.into());
     }

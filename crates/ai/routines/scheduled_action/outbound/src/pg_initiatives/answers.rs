@@ -185,18 +185,7 @@ impl AnswerStore for PgInitiatives {
         .fetch_all(&self.pool)
         .await?;
         if rows.is_empty() {
-            let theirs = sqlx::query_scalar!(
-                r#"
-                SELECT EXISTS (
-                    SELECT 1 FROM bots
-                    WHERE id = $1 AND owner_user_id = $2 AND personal AND deleted_at IS NULL
-                ) AS "theirs!"
-                "#,
-                bot.as_uuid(),
-                owner.as_ref(),
-            )
-            .fetch_one(&self.pool)
-            .await?;
+            let theirs = self.is_theirs(owner, bot).await?;
             return Ok(theirs.then(Vec::new));
         }
         let proposals: Result<Vec<_>> = rows

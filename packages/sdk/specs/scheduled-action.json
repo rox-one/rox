@@ -1038,6 +1038,59 @@
         }
       }
     },
+    "/scheduled-actions/initiative/bots/{bot_id}/questions": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "summary": "What one of the user's bots asked them about themselves, the newest first.\nThe answers are in the user's living profile. Switching the profile off\ndeletes the questions.",
+        "operationId": "list_bot_initiative_questions",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "description": "ID of one of the user's personal bots",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AskedQuestion"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bot",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/scheduled-actions/initiative/bots/{bot_id}/refusals": {
       "get": {
         "tags": ["scheduled actions"],
@@ -1170,6 +1223,106 @@
           },
           "409": {
             "description": "It was answered already",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/initiative/questions/{question_id}/answer": {
+      "post": {
+        "tags": ["scheduled actions"],
+        "summary": "Answer a question of a bot, which keeps the answer in the user's living\nprofile, or close its topic so that nobody asks about it again.",
+        "operationId": "answer_bot_initiative_question",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "description": "ID of something one of the user's bots asked",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskedQuestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The answer is empty or too long",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A program asked; only the owner may",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such question, or the user's living profile is off",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It was answered already",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The living profile holds no more facts",
             "content": {
               "text/plain": {
                 "schema": {
@@ -5541,6 +5694,42 @@
         ],
         "description": "The source of an entity's custom icon."
       },
+      "AskedQuestion": {
+        "type": "object",
+        "description": "A question a bot asked its owner.",
+        "required": ["id", "messageId", "topic", "text", "options", "state"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its id."
+          },
+          "messageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The message in the bot's chat that shows it."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Answers to choose from, as plain text."
+          },
+          "state": {
+            "$ref": "#/components/schemas/QuestionState",
+            "description": "What became of it."
+          },
+          "text": {
+            "type": "string",
+            "description": "The question, as plain text."
+          },
+          "topic": {
+            "type": "string",
+            "description": "The topic of the living profile an answer belongs to."
+          }
+        }
+      },
       "AttachDraft": {
         "type": "object",
         "description": "A reply draft a session wrote for an open reply suggestion, as the user,\nthrough `macro.email.createDraft`. It replaces the suggestion's draft, if any;\nnothing is ever sent.",
@@ -8317,6 +8506,42 @@
           }
         ],
         "description": "A change to a personal bot waiting for its owner."
+      },
+      "QuestionAnswer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Keep this in their living profile.",
+            "required": ["text", "answer"],
+            "properties": {
+              "answer": {
+                "type": "string",
+                "enum": ["tell"]
+              },
+              "text": {
+                "type": "string",
+                "description": "One of the options or their own words, up to 280 characters."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Don't ask about this again. The profile learns nothing about it either.",
+            "required": ["answer"],
+            "properties": {
+              "answer": {
+                "type": "string",
+                "enum": ["close"]
+              }
+            }
+          }
+        ],
+        "description": "An owner's answer to a question of their bot."
+      },
+      "QuestionState": {
+        "type": "string",
+        "description": "What became of a question.",
+        "enum": ["open", "answered", "closed"]
       },
       "Refusal": {
         "type": "object",

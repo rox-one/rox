@@ -166,7 +166,7 @@ pub(super) fn numbered(items: &[Item], numbers: &[usize], most: usize) -> Vec<It
 /// `text` as one line of at most `longest` characters, fit to quote to a
 /// model: secrets masked, addresses of pages left out (they are long and say
 /// little) and nothing that could end the tags it is quoted in.
-fn clean(text: &str, longest: usize) -> String {
+pub(super) fn clean(text: &str, longest: usize) -> String {
     let masked = secret_masking::mask(text);
     let words: Vec<&str> = masked
         .text

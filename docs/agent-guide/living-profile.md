@@ -35,6 +35,10 @@ the day's share of Groq's limit for profiles is used up.
   and its text stays under **Forgotten** until **Delete the text**.
 - Switching a source off deletes the guesses that rest only on it, after a
   confirmation that counts them. **Delete the twin** deletes everything.
+- A bot whose own initiative is on may ask about something Twin doesn't know, in
+  its chat: at most one question a day and three a week. Under the message are
+  the answers, **Answer in your own words** and **Don't ask about this**. An
+  answer becomes a fact here.
 - The account button in the sidebar wears the sign once there are facts. Its
   click still opens Settings.
 

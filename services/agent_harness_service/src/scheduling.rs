@@ -42,6 +42,8 @@ mod run_results;
 mod task_dates;
 mod waiting_runs;
 use config::Config;
+use person_profile_core::service::PersonProfileServiceImpl;
+use person_profile_outbound::pg_person_profile_repo::PgPersonProfileRepo;
 use scheduled_action_core::bot_limits::{BotLimitGate, BotLimitKeeper};
 use scheduled_action_core::code_upgrade;
 use scheduled_action_core::drafts::finding::DraftFinding;
@@ -1283,6 +1285,12 @@ where
     let waiting_ready = ready.clone();
     let pg_initiatives = Arc::new(PgInitiatives::new(db.clone()));
     let initiative_signals: Arc<dyn SignalStore> = pg_initiatives.clone();
+    let owner_questions = scheduled_action_core::initiative::questions::Questions::new(
+        pg_initiatives.clone(),
+        Arc::new(initiative::profile::LivingProfiles(
+            PersonProfileServiceImpl::new(PgPersonProfileRepo::new(db.clone())),
+        )),
+    );
     let initiative_answers: Arc<dyn AnswerStore> = pg_initiatives.clone();
     let initiative_zones: Arc<dyn scheduled_action_core::initiative::OwnerZones> =
         Arc::new(initiative::CalendarZones(Arc::clone(&owner_zones)));
@@ -1293,6 +1301,7 @@ where
         let zones = Arc::clone(&initiative_zones);
         let signals = Arc::clone(&initiative_signals);
         let answers = Arc::clone(&initiative_answers);
+        let questions = owner_questions.clone();
         Arc::new(move |writer, chats| {
             Initiatives::new(
                 Arc::clone(&store),
@@ -1303,6 +1312,7 @@ where
                 writer,
                 chats,
             )
+            .with_questions(questions.clone())
         })
     };
 
@@ -1869,6 +1879,7 @@ where
             initiative_zones,
         ),
         settings: InitiativeSettings::new(initiative_store),
+        questions: owner_questions,
         authorization_state: authorization_state.clone(),
     };
     // Skill changes are proposed by the skill routes, sites by document storage's.

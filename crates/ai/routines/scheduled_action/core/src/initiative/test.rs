@@ -6,11 +6,14 @@ use super::answers::{
     ProposalState,
 };
 use super::proposals::Proposal;
+use super::questions::test::Kept;
 use super::settings::ProposalKind;
 use super::signals::{InitiativeSignals, Notified};
 use super::*;
 use crate::block_reasons::{BlockReason, RoutinePriority};
 use crate::bot_limits::fakes::{DOLLAR, World, owner};
+
+mod asking;
 
 const ZONE: &str = "America/New_York";
 
@@ -49,6 +52,13 @@ struct Bots {
     silence: Mutex<Option<String>>,
     log: Mutex<Vec<LookRecord>>,
     pace: Mutex<Pace>,
+    /// What the writer asks.
+    asks: Mutex<Option<Question>>,
+    /// What the writer knew of the owner at its last look.
+    understood: Mutex<Understanding>,
+    /// Whether a question can be posted.
+    chat_works: AtomicBool,
+    kept: Arc<Kept>,
 }
 
 fn proposal(kind: ProposalKind, title: &str) -> Proposal {
@@ -85,6 +95,10 @@ fn bots() -> Arc<Bots> {
         silence: Mutex::default(),
         log: Mutex::default(),
         pace: Mutex::default(),
+        asks: Mutex::default(),
+        understood: Mutex::default(),
+        chat_works: AtomicBool::new(true),
+        kept: Kept::lacking(&["rhythm", "goals"]),
     })
 }
 
@@ -99,6 +113,7 @@ impl Bots {
             Arc::clone(self) as _,
             Arc::clone(self) as _,
         )
+        .with_questions(self.kept.questions())
     }
 
     async fn look(self: &Arc<Self>, now: DateTime<Utc>) {
@@ -396,11 +411,12 @@ impl ProposalWriter for Bots {
         &self,
         bot: &InitiativeBot,
         look: &Look,
-        refused: &[Refusal],
+        known: &Knowledge,
         run: &InitiativeRun,
     ) -> Result<Written> {
         *self.reminded.lock().unwrap() = bot.recent_proposals.clone();
-        assert_eq!(refused, *self.refused.lock().unwrap());
+        assert_eq!(known.refused, *self.refused.lock().unwrap());
+        *self.understood.lock().unwrap() = known.owner.clone();
         self.looks.lock().unwrap().push(look.clone());
         run.goes_on().await?;
         if let Some(happens) = &*self.between.lock().unwrap() {
@@ -411,6 +427,7 @@ impl ProposalWriter for Bots {
         Ok(Written {
             proposals: self.proposes.lock().unwrap().clone(),
             silence: self.silence.lock().unwrap().clone(),
+            question: self.asks.lock().unwrap().clone(),
         })
     }
 }
@@ -434,6 +451,16 @@ impl BotChats for Bots {
             message_id: rox_uuid::generate_uuid_v7(),
             text,
         })
+    }
+
+    async fn ask(&self, bot: &InitiativeBot, question: &Question, message_id: Uuid) -> Result<()> {
+        assert_eq!((bot.bot_id, &bot.owner), (self.bot, &owner()));
+        anyhow::ensure!(self.chat_works.load(Ordering::SeqCst), "no chat");
+        let (_, kept) = self.kept.asked.lock().unwrap().last().cloned().unwrap();
+        assert_eq!(kept.message_id, message_id, "kept before it is posted");
+        let text = format!("asks: {}", question.text);
+        self.posted.lock().unwrap().push(text);
+        Ok(())
     }
 }
 

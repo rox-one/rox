@@ -289,6 +289,10 @@ const SENDS: &[(&str, &str)] = &[
         "POST",
         "/scheduled-actions/initiative/proposals/{id}/answer",
     ),
+    (
+        "POST",
+        "/scheduled-actions/initiative/questions/{id}/answer",
+    ),
     ("DELETE", "/scheduled-actions/initiative/refusals/{id}"),
     ("PUT", "/scheduled-actions/bot-limit/bots/{id}"),
     ("PUT", "/scheduled-actions/{id}/preferences"),

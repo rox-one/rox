@@ -9,6 +9,9 @@ use scheduled_action_core::initiative::answers::{
 };
 use scheduled_action_core::initiative::pace::Pace;
 use scheduled_action_core::initiative::proposals::Proposal;
+use scheduled_action_core::initiative::questions::{
+    Asked, NewQuestion, OwnerProfile, QuestionState, QuestionStore, Remembered, Understanding,
+};
 use scheduled_action_core::initiative::settings::{InitiativePlan, ProposalKind};
 use scheduled_action_core::initiative::{InitiativeBot, InitiativeStore, OwnerZones};
 use serde_json::{Value, json};
@@ -179,6 +182,79 @@ impl AnswerStore for Answers {
     }
 }
 
+/// One question of the bot, and the profile its answer is kept in.
+struct Asks(Mutex<AskedQuestion>);
+
+#[async_trait::async_trait]
+impl QuestionStore for Asks {
+    async fn asked(&self, _: &RoxUserIdStr<'static>, _: DateTime<Utc>) -> anyhow::Result<Asked> {
+        unimplemented!()
+    }
+
+    async fn take(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        _: BotId,
+        _: &NewQuestion,
+        _: DateTime<Utc>,
+    ) -> anyhow::Result<bool> {
+        unimplemented!()
+    }
+
+    async fn give_back(&self, _: Uuid) -> anyhow::Result<()> {
+        unimplemented!()
+    }
+
+    async fn recent(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        bot: BotId,
+    ) -> anyhow::Result<Option<Vec<AskedQuestion>>> {
+        Ok((bot.as_uuid() == BOT).then(|| vec![self.0.lock().unwrap().clone()]))
+    }
+
+    async fn find(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        question: Uuid,
+    ) -> anyhow::Result<Option<AskedQuestion>> {
+        let one = self.0.lock().unwrap().clone();
+        Ok((question == one.id).then_some(one))
+    }
+
+    async fn settle(&self, _: Uuid, state: QuestionState) -> anyhow::Result<bool> {
+        let mut one = self.0.lock().unwrap();
+        let open = one.state == QuestionState::Open;
+        one.state = state;
+        Ok(open)
+    }
+}
+
+#[async_trait::async_trait]
+impl OwnerProfile for Asks {
+    async fn understanding(&self, _: &RoxUserIdStr<'static>) -> anyhow::Result<Understanding> {
+        unimplemented!()
+    }
+
+    async fn remember(
+        &self,
+        _: &RoxUserIdStr<'static>,
+        _: &str,
+        said: String,
+        _: Uuid,
+    ) -> anyhow::Result<Remembered> {
+        Ok(if said.ends_with("too much") {
+            Remembered::Full
+        } else {
+            Remembered::Kept
+        })
+    }
+
+    async fn close_topic(&self, _: &RoxUserIdStr<'static>, _: &str) -> anyhow::Result<bool> {
+        Ok(true)
+    }
+}
+
 struct NoZones;
 
 #[async_trait::async_trait]
@@ -199,9 +275,18 @@ fn app(store: &Arc<Store>) -> Router {
         postponed_until: None,
         declined: None,
     }));
+    let asks = Arc::new(Asks(Mutex::new(AskedQuestion {
+        id: PROPOSAL,
+        message_id: Uuid::from_u128(11),
+        topic: "rhythm".into(),
+        text: "When do you plan?".into(),
+        options: vec!["Monday".into(), "Friday".into()],
+        state: QuestionState::Open,
+    })));
     let bots: Arc<dyn InitiativeStore> = store.clone();
     initiative_router(InitiativeRouterState {
         answers: InitiativeAnswers::new(bots, Arc::new(answers), Arc::new(NoZones)),
+        questions: Questions::new(asks.clone(), asks),
         settings: InitiativeSettings::new(Arc::clone(store) as _),
         authorization_state: RoxAuthorizationState::new(Arc::new(FakeAuth)),
     })
@@ -383,4 +468,51 @@ async fn the_owner_reads_the_looks_and_takes_a_refusal_back() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (status, _) = request(&app, "DELETE", &refusal(BOT), "owner", Value::Null).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn the_owner_answers_what_the_bot_asked_once() {
+    let app = app(&Arc::default());
+    let asked = format!("{}/questions", path(BOT));
+    let (status, list) = request(&app, "GET", &asked, "owner", Value::Null).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        list,
+        json!([{
+            "id": PROPOSAL,
+            "messageId": Uuid::from_u128(11),
+            "topic": "rhythm",
+            "text": "When do you plan?",
+            "options": ["Monday", "Friday"],
+            "state": "open",
+        }])
+    );
+    let unknown = format!("{}/questions", path(Uuid::from_u128(8)));
+    let (status, _) = request(&app, "GET", &unknown, "owner", Value::Null).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let answer = |id: Uuid| format!("/scheduled-actions/initiative/questions/{id}/answer");
+    let friday = json!({"answer": "tell", "text": "Friday"});
+    for token in ["agent", "routine", "key"] {
+        let (status, _) = request(&app, "POST", &answer(PROPOSAL), token, friday.clone()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{token}");
+    }
+    for (id, answered, expected) in [
+        (
+            PROPOSAL,
+            json!({"answer": "tell", "text": " "}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            PROPOSAL,
+            json!({"answer": "tell", "text": "too much"}),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (BOT, friday.clone(), StatusCode::NOT_FOUND),
+        (PROPOSAL, friday.clone(), StatusCode::OK),
+        (PROPOSAL, json!({"answer": "close"}), StatusCode::CONFLICT),
+    ] {
+        let (status, _) = request(&app, "POST", &answer(id), "owner", answered.clone()).await;
+        assert_eq!(status, expected, "{answered}");
+    }
 }

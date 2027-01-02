@@ -172,6 +172,15 @@ async fn a_private_session_reaches_only_the_provider_itself() {
     // Without tools the field is left out: the provider refuses an empty list.
     assert_eq!(direct.bodies()[0].get("tools"), None);
     assert_eq!(direct.bodies()[0]["max_tokens"], 1_200);
+    assert_eq!(direct.bodies()[0].get("reasoning_effort"), None);
+
+    // Asked to think briefly, it does: thinking counts against the limits.
+    let direct = ScriptedProvider::new([ANSWER.to_owned()]);
+    let provider = router_at(&elsewhere, &direct, "https://api.groq.com/openai/v1");
+    let briefly = private().with_reasoning_effort(crate::ReasoningEffort::Low);
+    let (collected, _) = run(briefly, &provider).await;
+    assert!(collected.error.is_none(), "{:?}", collected.error);
+    assert_eq!(direct.bodies()[0]["reasoning_effort"], "low");
 
     // A gateway in the provider's place, or no key for it, gets nothing.
     let gateway = ScriptedProvider::new([ANSWER.to_owned()]);

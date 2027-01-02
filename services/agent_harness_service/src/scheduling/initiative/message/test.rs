@@ -45,3 +45,20 @@ fn one_asks_for_a_yes_only_when_there_is_something_to_do() {
         "You asked me to come back to this later.\n\n**Brief: The call**\n\nBea asked twice."
     );
 }
+
+#[test]
+fn a_question_says_why_it_is_asked_and_who_sees_the_answer() {
+    let asked = Question {
+        topic: "goals_week".into(),
+        text: "What matters most this week?".into(),
+        reason: "You moved two meetings.".into(),
+        options: vec!["The launch".into(), "Hiring".into()],
+    };
+    assert_eq!(
+        question(&asked, Wording::English),
+        "**What matters most this week?**\n\nYou moved two meetings.\n\n\
+         Choose an answer below or write your own there. I'll keep it in Twin, which \
+         only you see."
+    );
+    assert!(question(&asked, Wording::Russian).contains("который видите только вы"));
+}

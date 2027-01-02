@@ -13,6 +13,7 @@ use rox_uuid::Uuid;
 use scheduled_action_core::initiative::answers::{
     BroughtProposal, InitiativeAnswers, LookRecord, ProposalAnswer, Refusal,
 };
+use scheduled_action_core::initiative::questions::{AskedQuestion, QuestionAnswer, Questions};
 use scheduled_action_core::initiative::settings::InitiativeChange;
 use scheduled_action_core::initiative::{Initiative, InitiativeSettings};
 
@@ -27,6 +28,8 @@ pub struct InitiativeRouterState<Auth> {
     pub settings: InitiativeSettings,
     /// What their owners do with what they bring.
     pub answers: InitiativeAnswers,
+    /// What the bots ask their owners, and the answers.
+    pub questions: Questions,
     /// Who asks.
     pub authorization_state: RoxAuthorizationState<Auth>,
 }
@@ -36,6 +39,7 @@ impl<Auth> Clone for InitiativeRouterState<Auth> {
         Self {
             settings: self.settings.clone(),
             answers: self.answers.clone(),
+            questions: self.questions.clone(),
             authorization_state: self.authorization_state.clone(),
         }
     }
@@ -77,6 +81,14 @@ where
         .route(
             "/scheduled-actions/initiative/refusals/{refusal_id}",
             delete(forget_refusal::<Auth>),
+        )
+        .route(
+            "/scheduled-actions/initiative/bots/{bot_id}/questions",
+            get(list_questions::<Auth>),
+        )
+        .route(
+            "/scheduled-actions/initiative/questions/{question_id}/answer",
+            post(answer_question::<Auth>),
         )
         .with_state(state)
 }
@@ -308,4 +320,74 @@ where
         )
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    get,
+    path = "/scheduled-actions/initiative/bots/{bot_id}/questions",
+    tag = "scheduled actions",
+    operation_id = "list_bot_initiative_questions",
+    params(("bot_id" = String, Path, description = "ID of one of the user's personal bots")),
+    responses(
+        (status = 200, body = Vec<AskedQuestion>),
+        (status = 401, body = String),
+        (status = 404, body = String, description = "No such bot"),
+    )
+)]
+/// What one of the user's bots asked them about themselves, the newest first.
+/// The answers are in the user's living profile. Switching the profile off
+/// deletes the questions.
+pub async fn list_questions<Auth>(
+    State(state): State<InitiativeRouterState<Auth>>,
+    user: RoxAuthorizationExtractor<Auth, UserOrInternal>,
+    Path(bot_id): Path<Uuid>,
+) -> Result<Json<Vec<AskedQuestion>>, ScheduledActionApiError>
+where
+    Auth: RoxAuthorizationService,
+{
+    let bot = BotId::new_from_uuid(bot_id);
+    let owner = &user.authorization.user.rox_user_id;
+    Ok(Json(state.questions.recent(owner, bot).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/scheduled-actions/initiative/questions/{question_id}/answer",
+    tag = "scheduled actions",
+    operation_id = "answer_bot_initiative_question",
+    params(("question_id" = String, Path, description = "ID of something one of the user's bots asked")),
+    request_body = QuestionAnswer,
+    responses(
+        (status = 200, body = AskedQuestion),
+        (status = 400, body = String, description = "The answer is empty or too long"),
+        (status = 401, body = String),
+        (status = 403, body = String, description = "A program asked; only the owner may"),
+        (status = 404, body = String, description = "No such question, or the user's living profile is off"),
+        (status = 409, body = String, description = "It was answered already"),
+        (status = 422, body = String, description = "The living profile holds no more facts"),
+    )
+)]
+/// Answer a question of a bot, which keeps the answer in the user's living
+/// profile, or close its topic so that nobody asks about it again.
+pub async fn answer_question<Auth>(
+    State(state): State<InitiativeRouterState<Auth>>,
+    user: RoxAuthorizationExtractor<Auth, UserOrInternal>,
+    Path(question_id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Result<Json<QuestionAnswer>, JsonRejection>,
+) -> Result<Json<AskedQuestion>, ScheduledActionApiError>
+where
+    Auth: RoxAuthorizationService,
+{
+    let Json(answer) = body.map_err(ScheduledActionApiError::InvalidRequest)?;
+    let answered = state
+        .questions
+        .answer(
+            requester(Some(&user.authorization), &headers),
+            &user.authorization.user.rox_user_id,
+            question_id,
+            answer,
+        )
+        .await?;
+    Ok(Json(answered))
 }

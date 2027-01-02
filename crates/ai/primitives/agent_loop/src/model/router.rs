@@ -1026,7 +1026,12 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter
             tracing::error!("direct calls do not go to the provider itself; refusing the call");
             return Err(AgentError::DirectOnly(model.to_owned()));
         }
-        self.route_direct(model)
+        Ok(match self.route_direct(model)? {
+            RoutedModel::OpenAiChatCompletions(model) => {
+                RoutedModel::OpenAiChatCompletions(model.taking_low_effort())
+            }
+            other => other,
+        })
     }
 
     /// Route a model. Only the legacy catalog allows an unavailable model to

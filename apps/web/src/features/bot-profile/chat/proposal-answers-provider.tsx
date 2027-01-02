@@ -16,10 +16,19 @@ import {
   refreshBroughtProposals,
   useBroughtProposals,
 } from '../queries/initiative-answers';
+import {
+  refreshAskedQuestions,
+  useAskedQuestions,
+} from '../queries/initiative-questions';
 
 const ProposalAnswers = lazyNamed(
   () => import('./proposal-answers'),
   'ProposalAnswers'
+);
+
+const QuestionAnswers = lazyNamed(
+  () => import('./question-answers'),
+  'QuestionAnswers'
 );
 
 /** The server notes what a message brought just after posting it. */
@@ -27,7 +36,7 @@ const NOTED_AFTER_MS = 2_000;
 
 /**
  * Shows the owner's answers under each message in which their own bot
- * proposed something. Nothing in any other conversation.
+ * proposed something or asked about them. Nothing in any other conversation.
  */
 export function ProposalAnswersProvider(
   props: ParentProps<{
@@ -41,6 +50,7 @@ export function ProposalAnswersProvider(
   const bot = useOwnPersonalBot(() => props.botId);
   const ownBotId = createMemo(() => bot()?.id);
   const proposals = useBroughtProposals(ownBotId);
+  const questions = useAskedQuestions(ownBotId);
 
   const settled = debouncedDependent(
     () => props.latestMessageId,
@@ -51,7 +61,9 @@ export function ProposalAnswersProvider(
       settled,
       () => {
         const id = ownBotId();
-        if (id) fireAndForget(refreshBroughtProposals(id), 'bot-profile');
+        if (!id) return;
+        fireAndForget(refreshBroughtProposals(id), 'bot-profile');
+        fireAndForget(refreshAskedQuestions(id), 'bot-profile');
       },
       { defer: true }
     )
@@ -63,15 +75,25 @@ export function ProposalAnswersProvider(
         const brought = createMemo(() =>
           broughtIn(proposals(), message.messageId)
         );
+        const asked = createMemo(() =>
+          questions().find((one) => one.messageId === message.messageId)
+        );
         return (
-          <Show when={brought().length > 0 && ownBotId()}>
+          <Show when={ownBotId()}>
             {(id) => (
               <Suspense fallback={null}>
-                <ProposalAnswers
-                  botId={id()}
-                  proposals={brought()}
-                  send={props.send}
-                />
+                <Show when={brought().length > 0}>
+                  <ProposalAnswers
+                    botId={id()}
+                    proposals={brought()}
+                    send={props.send}
+                  />
+                </Show>
+                <Show when={asked()}>
+                  {(question) => (
+                    <QuestionAnswers botId={id()} question={question()} />
+                  )}
+                </Show>
               </Suspense>
             )}
           </Show>

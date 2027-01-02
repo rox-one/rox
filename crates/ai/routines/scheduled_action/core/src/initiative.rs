@@ -15,6 +15,9 @@
 //! like any other. They may also put it off, when the bot brings it again
 //! without looking, or refuse it for good ([`answers`]).
 //!
+//! It knows what the owner's living profile holds, and now and then asks them
+//! something that is missing there ([`questions`]).
+//!
 //! It writes seldom ([`pace`]): a few messages a day from all of an owner's bots
 //! together, and only in the morning while nobody answers.
 //!
@@ -31,6 +34,7 @@ use chrono::{DateTime, Datelike, NaiveDate, Timelike, Utc, Weekday};
 use chrono_tz::Tz;
 use futures::StreamExt;
 use rox_user_id::user_id::RoxUserIdStr;
+use rox_uuid::{Uuid, generate_uuid_v7};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -40,6 +44,7 @@ use crate::models::Requester;
 pub mod answers;
 pub mod pace;
 pub mod proposals;
+pub mod questions;
 pub mod settings;
 pub mod signals;
 #[cfg(test)]
@@ -48,6 +53,7 @@ mod test;
 use answers::{AnswerStore, LookOutcome, LookReason, LookRecord, Posted, Refusal};
 use pace::Pace;
 use proposals::{MOST_AT_ONCE, Proposal};
+use questions::{NewQuestion, Question, Questions, Understanding};
 use settings::{InitiativeChange, InitiativePlan, PlanError};
 use signals::{Signal, SignalStore};
 
@@ -141,8 +147,17 @@ pub enum InitiativeError {
     /// None of the user's bots brought or was refused this.
     #[error("no such proposal")]
     UnknownProposal,
+    /// None of the user's bots asked this, or their profile is off.
+    #[error("no such question")]
+    UnknownQuestion,
+    /// The answer is empty or too long.
+    #[error("write an answer of up to 280 characters")]
+    UnfitAnswer,
+    /// The user's living profile holds no more facts.
+    #[error("the profile is full")]
+    ProfileFull,
     /// It was answered elsewhere, or there is no answer to take back.
-    #[error("the proposal was answered already")]
+    #[error("this was answered already")]
     AnsweredAlready,
     /// The settings don't fit together.
     #[error(transparent)]
@@ -216,6 +231,17 @@ pub struct Written {
     pub proposals: Vec<Proposal>,
     /// Why it proposes nothing.
     pub silence: Option<String>,
+    /// What it asks its owner about themselves.
+    pub question: Option<Question>,
+}
+
+/// What a bot knows before a look besides its own settings.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Knowledge {
+    /// What its owner doesn't want.
+    pub refused: Vec<Refusal>,
+    /// What it knows of them and may ask.
+    pub owner: Understanding,
 }
 
 /// Looks around for a bot with tools that can only read.
@@ -224,13 +250,13 @@ pub trait ProposalWriter: Send + Sync + 'static {
     /// Whether the model has room for one more look today.
     async fn has_room(&self) -> Result<bool>;
 
-    /// What `bot` proposes to its owner after `look`, knowing what they
-    /// `refused`. Asks `run` before each step whether to go on.
+    /// What `bot` brings its owner after `look`, given what is `known`. Asks
+    /// `run` before each step whether to go on.
     async fn write(
         &self,
         bot: &InitiativeBot,
         look: &Look,
-        refused: &[Refusal],
+        known: &Knowledge,
         run: &InitiativeRun,
     ) -> Result<Written>;
 }
@@ -255,6 +281,10 @@ pub trait BotChats: Send + Sync + 'static {
         proposals: &[Proposal],
         occasion: Occasion,
     ) -> Result<Posted>;
+
+    /// Post `question` as `bot` in its chat with its owner as `message_id`, in
+    /// the owner's language.
+    async fn ask(&self, bot: &InitiativeBot, question: &Question, message_id: Uuid) -> Result<()>;
 }
 
 /// The time zones owners work in.
@@ -373,6 +403,7 @@ pub struct Initiatives {
     zones: Arc<dyn OwnerZones>,
     writer: Arc<dyn ProposalWriter>,
     chats: Arc<dyn BotChats>,
+    questions: Option<Questions>,
 }
 
 impl Initiatives {
@@ -394,7 +425,15 @@ impl Initiatives {
             zones,
             writer,
             chats,
+            questions: None,
         }
+    }
+
+    /// Let bots know what their owners' living profiles hold, and ask for what
+    /// is missing there.
+    pub fn with_questions(mut self, questions: Questions) -> Self {
+        self.questions = Some(questions);
+        self
     }
 
     /// Let every bot that is due at `now` look around. One that fails doesn't
@@ -538,31 +577,98 @@ impl Initiatives {
         run: &InitiativeRun,
         today: DateTime<Utc>,
     ) -> Result<Ended> {
-        let refused = self.answers.refused(bot.bot_id).await?;
-        let writing = self.writer.write(bot, look, &refused, run);
+        let known = Knowledge {
+            refused: self.answers.refused(bot.bot_id).await?,
+            owner: self.understanding(bot, today).await,
+        };
+        let writing = self.writer.write(bot, look, &known, run);
         let written = tokio::time::timeout(TIME_LIMIT, writing).await;
         // What it spent may stop the owner's automations. The review's span
         // records a failure.
         let _ = self.limits.review(&bot.owner).await;
-        let Written { proposals, silence } = written??;
+        let Written {
+            proposals,
+            silence,
+            question,
+        } = written??;
         let found = proposals::allowed(proposals, &bot.plan);
-        let found = answers::wanted(found, &refused);
+        let found = answers::wanted(found, &known.refused);
+        let question = question.and_then(|question| question.tidied(&known.owner.gaps));
         tracing::Span::current().record("proposals", found.len());
-        if found.is_empty() {
+        if found.is_empty() && question.is_none() {
             return Ok(Ended::Silent(answers::silence(silence)));
         }
         // It may have been turned off since the last step.
         if !self.store.is_on(bot.bot_id).await? {
             return Err(InitiativeStopped::TurnedOff.into());
         }
-        if !self.pace(bot, today).await?.has_room() {
-            return Err(InitiativeStopped::EnoughToday.into());
+        if !found.is_empty() {
+            if !self.pace(bot, today).await?.has_room() {
+                return Err(InitiativeStopped::EnoughToday.into());
+            }
+            let posted = self.chats.post(bot, &found, Occasion::Found).await?;
+            self.answers
+                .brought(bot.bot_id, &posted, &found, Utc::now())
+                .await?;
         }
-        let posted = self.chats.post(bot, &found, Occasion::Found).await?;
-        self.answers
-            .brought(bot.bot_id, &posted, &found, Utc::now())
-            .await?;
-        Ok(Ended::Wrote)
+        let asked = match question {
+            Some(question) => self.ask(bot, question, today).await,
+            None => Ok(false),
+        };
+        match asked {
+            // Its owner has the proposals, so the look did not fail.
+            Err(error) if !found.is_empty() => {
+                tracing::warn!(?error, "could not ask a bot's question");
+                Ok(Ended::Wrote)
+            }
+            Err(error) => Err(error),
+            Ok(false) if found.is_empty() => Ok(Ended::Silent(answers::silence(silence))),
+            Ok(_) => Ok(Ended::Wrote),
+        }
+    }
+
+    /// What `bot` may know of its owner and ask them. It looks around without
+    /// it too.
+    async fn understanding(&self, bot: &InitiativeBot, today: DateTime<Utc>) -> Understanding {
+        let Some(questions) = &self.questions else {
+            return Understanding::default();
+        };
+        match questions.understanding(&bot.owner, today).await {
+            Ok(known) => known,
+            Err(error) => {
+                tracing::warn!(bot_id = %bot.bot_id, ?error, "could not read an owner's profile");
+                Understanding::default()
+            }
+        }
+    }
+
+    /// Ask its owner `question`, and say whether it was still welcome.
+    #[tracing::instrument(name = "bot_initiative.ask_owner", skip_all, fields(bot_id = %bot.bot_id, topic = question.topic), err)]
+    async fn ask(
+        &self,
+        bot: &InitiativeBot,
+        question: Question,
+        today: DateTime<Utc>,
+    ) -> Result<bool> {
+        let Some(questions) = &self.questions else {
+            return Ok(false);
+        };
+        let new = NewQuestion {
+            id: generate_uuid_v7(),
+            message_id: generate_uuid_v7(),
+            question,
+            at: Utc::now(),
+        };
+        // Kept before it is posted: asking twice is worse than not at all.
+        let store = &questions.store;
+        if !store.take(&bot.owner, bot.bot_id, &new, today).await? {
+            return Ok(false);
+        }
+        let posted = self.chats.ask(bot, &new.question, new.message_id).await;
+        if posted.is_err() {
+            store.give_back(new.id).await?;
+        }
+        posted.map(|()| true)
     }
 
     /// Bring what the owner put off until `now`. Nothing is looked at, so it

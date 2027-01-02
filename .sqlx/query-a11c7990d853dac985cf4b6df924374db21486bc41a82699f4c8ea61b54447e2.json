@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH waiting AS (DELETE FROM bot_initiative_signal WHERE bot_id = $1),\n                 brought AS (DELETE FROM bot_initiative_proposal WHERE bot_id = $1),\n                 refused AS (DELETE FROM bot_initiative_refusal WHERE bot_id = $1),\n                 looks AS (DELETE FROM bot_initiative_look WHERE bot_id = $1),\n                 -- What was asked isn't asked again, so the topic stays.\n                 asked AS (\n                     UPDATE bot_initiative_question\n                     SET bot_id = NULL, question = '', options = '{}',\n                         state = CASE state WHEN 'open' THEN 'closed' ELSE state END\n                     WHERE bot_id = $1\n                 )\n            DELETE FROM bot_background_initiative WHERE bot_id = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a11c7990d853dac985cf4b6df924374db21486bc41a82699f4c8ea61b54447e2"
+}
