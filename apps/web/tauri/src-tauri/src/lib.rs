@@ -587,6 +587,8 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             read_shared_file_text,
             flush_launch_deep_link,
             staged_upload::upload_staged_file_to_presigned_url,
+            staged_upload::upload_staged_file_part,
+            staged_upload::discard_staged_upload,
             staged_upload::cancel_staged_upload,
             #[cfg(desktop)]
             desktop::browser_sign_in::sign_in_with_browser,

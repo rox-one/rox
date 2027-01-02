@@ -43,8 +43,9 @@ use self::{
     project_permission::{get_project_access_level_handler, get_project_permissions_handler},
     revert_delete_project::revert_delete_project_handler,
     upload_folder::{
-        UPLOAD_FOLDER_MAX_BODY_BYTES, get_upload_extract_status_handler, mark_uploaded_handler,
-        upload_extract_folder_handler, upload_folder_handler,
+        UPLOAD_FOLDER_MAX_BODY_BYTES, folder_part_upload_handler,
+        get_upload_extract_status_handler, mark_uploaded_handler, upload_extract_folder_handler,
+        upload_folder_handler,
     },
 };
 use folder_core::{models::ProjectError, ports::ProjectService};
@@ -259,6 +260,14 @@ where
             "/upload_extract/{request_id}",
             axum::routing::get(|state, user, params| async move {
                 get_upload_extract_status_handler::<T, Svc, Auth>(state, user, params)
+                    .await
+                    .map_err(ProjectApiError)
+            }),
+        )
+        .route(
+            "/upload_extract/{request_id}/part_upload",
+            axum::routing::post(|state, user, params, step| async move {
+                folder_part_upload_handler::<T, Svc, Auth>(state, user, params, step)
                     .await
                     .map_err(ProjectApiError)
             }),

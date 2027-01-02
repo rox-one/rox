@@ -86,6 +86,17 @@ impl RoxEventBroker for TestEventBroker {
 pub(super) struct NullPort;
 
 impl ProjectUploadUrlPort for NullPort {
+    async fn run_zip_part_upload_step(
+        &self,
+        _key: BulkUploadStagingKey,
+        _step: shared_types::part_upload::PartUploadStep,
+    ) -> Result<
+        shared_types::part_upload::PartUploadAnswer,
+        shared_types::part_upload::PartUploadError,
+    > {
+        Ok(shared_types::part_upload::PartUploadAnswer::Aborted)
+    }
+
     async fn put_upload_zip_staging_presigned_url(
         &self,
         _key: BulkUploadStagingKey,
@@ -2001,6 +2012,17 @@ struct RecordingUploadUrls {
 }
 
 impl ProjectUploadUrlPort for RecordingUploadUrls {
+    async fn run_zip_part_upload_step(
+        &self,
+        _key: BulkUploadStagingKey,
+        _step: shared_types::part_upload::PartUploadStep,
+    ) -> Result<
+        shared_types::part_upload::PartUploadAnswer,
+        shared_types::part_upload::PartUploadError,
+    > {
+        Ok(shared_types::part_upload::PartUploadAnswer::Aborted)
+    }
+
     async fn put_upload_zip_staging_presigned_url(
         &self,
         key: BulkUploadStagingKey,
@@ -2089,6 +2111,7 @@ impl BulkUploadRequestPort for RecordingExtract {
 /// One stored extraction request, owned by `owner`, or none at all.
 struct StoredUploadRequest {
     owner: Option<&'static str>,
+    status: UploadFolderStatus,
 }
 
 impl BulkUploadRequestPort for StoredUploadRequest {
@@ -2117,7 +2140,7 @@ impl BulkUploadRequestPort for StoredUploadRequest {
             request_id: upload_request_id.to_string(),
             user_id: owner.to_string(),
             key: format!("extract/{upload_request_id}"),
-            status: UploadFolderStatus::PartiallyCompleted,
+            status: self.status.clone(),
             name: Some("Archive".to_string()),
             created_at: String::new(),
             updated_at: String::new(),
@@ -2140,6 +2163,7 @@ async fn upload_extract_status_reports_the_owners_request() {
         MockProjectRepo::new(),
         StoredUploadRequest {
             owner: Some("macro|owner@example.com"),
+            status: UploadFolderStatus::PartiallyCompleted,
         },
     );
 
@@ -2168,6 +2192,7 @@ async fn upload_extract_status_hides_another_users_request() {
         MockProjectRepo::new(),
         StoredUploadRequest {
             owner: Some("macro|owner@example.com"),
+            status: UploadFolderStatus::PartiallyCompleted,
         },
     );
 
@@ -2180,13 +2205,93 @@ async fn upload_extract_status_hides_another_users_request() {
 
 #[tokio::test]
 async fn upload_extract_status_of_a_missing_request_is_not_found() {
-    let service = service(MockProjectRepo::new(), StoredUploadRequest { owner: None });
+    let service = service(
+        MockProjectRepo::new(),
+        StoredUploadRequest {
+            owner: None,
+            status: UploadFolderStatus::Pending,
+        },
+    );
 
     let result = service
         .get_upload_extract_status(user_id("macro|owner@example.com"), "request-1")
         .await;
 
     assert!(matches!(result, Err(ProjectError::NotFound(_))));
+}
+
+fn part_steps() -> [PartUploadStep; 4] {
+    let upload_id = "upload-1".to_string();
+    [
+        PartUploadStep::Start { size: 200_000_000 },
+        PartUploadStep::Link {
+            upload_id: upload_id.clone(),
+            size: 200_000_000,
+            part_number: 1,
+        },
+        PartUploadStep::Complete {
+            upload_id: upload_id.clone(),
+            size: 200_000_000,
+        },
+        PartUploadStep::Abort { upload_id },
+    ]
+}
+
+async fn archive_part_step(
+    status: UploadFolderStatus,
+    actor: &str,
+    step: PartUploadStep,
+) -> Result<PartUploadAnswer, ProjectError> {
+    service(
+        MockProjectRepo::new(),
+        StoredUploadRequest {
+            owner: Some("macro|owner@example.com"),
+            status,
+        },
+    )
+    .run_archive_part_upload_step(user_id(actor), "0198a2b4-0000-7000-8000-000000000001", step)
+    .await
+}
+
+// `NullPort` answers every step that reaches it with `Aborted`.
+#[tokio::test]
+async fn an_archive_still_awaited_takes_every_part_step() {
+    for step in part_steps() {
+        let answer =
+            archive_part_step(UploadFolderStatus::Pending, "macro|owner@example.com", step).await;
+        assert_eq!(answer.unwrap(), PartUploadAnswer::Aborted);
+    }
+}
+
+#[tokio::test]
+async fn an_archive_already_sent_is_not_stored_again() {
+    for status in [
+        UploadFolderStatus::Uploaded,
+        UploadFolderStatus::Completed,
+        UploadFolderStatus::Failed,
+    ] {
+        for step in part_steps() {
+            let answer =
+                archive_part_step(status.clone(), "macro|owner@example.com", step.clone()).await;
+            match step {
+                PartUploadStep::Abort { .. } => {
+                    assert_eq!(answer.unwrap(), PartUploadAnswer::Aborted);
+                }
+                PartUploadStep::Complete { .. } => {
+                    assert_eq!(answer.unwrap(), PartUploadAnswer::Completed);
+                }
+                _ => assert!(matches!(answer, Err(ProjectError::Conflict(_)))),
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn part_steps_hide_another_users_archive() {
+    for step in part_steps() {
+        let answer = archive_part_step(UploadFolderStatus::Pending, OTHER_USER, step).await;
+        assert!(matches!(answer, Err(ProjectError::NotFound(_))));
+    }
 }
 
 fn upload_document(id: &str, file_type: FileType) -> DocumentMetadata {

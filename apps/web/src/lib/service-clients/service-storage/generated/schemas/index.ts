@@ -1159,6 +1159,8 @@ export * from './pairingId.ts';
 export * from './params.ts';
 export * from './paraPatch.ts';
 export * from './participantRole.ts';
+export * from './partUploadAnswer.ts';
+export * from './partUploadStep.ts';
 export * from './passwordAction.ts';
 export * from './passwordActivity.ts';
 export * from './passwordAgentAccessRequestBody.ts';

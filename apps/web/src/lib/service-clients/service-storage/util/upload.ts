@@ -10,7 +10,9 @@ import {
 import { blockAcceptedMimetypeToFileExtension } from '@core/constant/allBlocks';
 import { PaywallKey, usePaywallState } from '@core/constant/PaywallState';
 import {
+  discardNativeStagedFile,
   getUploadFileSize,
+  isPartUploadUnsupported,
   nativeUploadChecksum,
   resolveUploadSource,
   type UploadSource,
@@ -38,6 +40,12 @@ import { storageWS } from '@service-storage/websocket';
 import { match } from 'ts-pattern';
 import { FileTypeMap } from '../fileTypeMap';
 import { waitForFolderUpload } from './folderUploadStatus';
+import {
+  PARTS_UNSUPPORTED,
+  type PartToSend,
+  SEND_WHOLE_MAX_BYTES,
+  sendInParts,
+} from './partUpload';
 import {
   forgetPendingFolderUpload,
   type PendingFolderUpload,
@@ -229,15 +237,64 @@ async function uploadWithProgress(
       progress?.processing();
       return null;
     } catch (error) {
-      console.error('Native staged upload failed', error);
-      return [
-        {
-          code: 'NATIVE_UPLOAD_FAILED',
-          message: 'Failed to upload file',
-          status: nativeUploadStatus(error),
-        },
-      ];
+      return nativeUploadFailure(error);
     }
+  };
+
+  const putPart =
+    (type: MimeType) =>
+    async ({ presignedUrl, offset, size, onProgress }: PartToSend) => {
+      if (source.kind === 'file') {
+        return putInBrowser({
+          presignedUrl,
+          buffer: source.file.slice(offset, offset + size),
+          type,
+          onProgress,
+        });
+      }
+      onProgress(0);
+      try {
+        await uploadNativeStagedFileToPresignedUrl(
+          { ...source.staged, mimeType: type },
+          presignedUrl,
+          undefined,
+          { onProgress, part: { offset, size } }
+        );
+        return null;
+      } catch (error) {
+        if (isPartUploadUnsupported(error)) return PARTS_UNSUPPORTED;
+        return nativeUploadFailure(error);
+      }
+    };
+
+  const sendFile = async (
+    documentId: string,
+    presignedUrl: string,
+    type: MimeType
+  ): Promise<{ failure: SendFailure | null; linkExpired: boolean }> => {
+    const needsNewLink = watchUploadLink(presignedUrl);
+    if (source.size > SEND_WHOLE_MAX_BYTES) {
+      const failure = await sendInParts(source.size, {
+        entity: { documentId },
+        step: (step) =>
+          storageServiceClient.runDocumentPartUploadStep({ documentId, step }),
+        putPart: putPart(type),
+        sleep,
+        onProgress: progress?.sending,
+      });
+      if (failure !== PARTS_UNSUPPORTED) {
+        if (failure === null) {
+          progress?.processing();
+          if (source.kind === 'staged') {
+            await discardNativeStagedFile(source.staged);
+          }
+        }
+        // Every part had a link of its own.
+        return { failure, linkExpired: false };
+      }
+    }
+    const failure = await putFile(presignedUrl, type);
+    return { failure, linkExpired: failure !== null && needsNewLink(failure) };
   };
 
   const generation = cacheSessionGeneration.capture();
@@ -278,7 +335,6 @@ async function uploadWithProgress(
     }
 
     const { metadata, presignedUrl, contentType, fileType } = newfile.value;
-    const needsNewLink = watchUploadLink(presignedUrl);
 
     const fallbackMime = fileType
       ? (FileTypeMap[fileType as keyof typeof FileTypeMap]?.mime as
@@ -289,8 +345,11 @@ async function uploadWithProgress(
       fallbackMime ||
       'application/octet-stream') as MimeType;
 
-    const failure = await putFile(presignedUrl, resolvedContentType);
-    const linkExpired = failure !== null && needsNewLink(failure);
+    const { failure, linkExpired } = await sendFile(
+      metadata.documentId,
+      presignedUrl,
+      resolvedContentType
+    );
     if (failure !== null) await removeCreatedDocument(metadata.documentId);
     return { metadata, fileType, docxProcessingPromise, failure, linkExpired };
   };
@@ -354,6 +413,17 @@ function nativeUploadStatus(error: unknown): number | undefined {
   return status ? Number(status) : undefined;
 }
 
+function nativeUploadFailure(error: unknown): SendFailure {
+  console.error('Native staged upload failed', error);
+  return [
+    {
+      code: 'NATIVE_UPLOAD_FAILED',
+      message: 'Failed to upload file',
+      status: nativeUploadStatus(error),
+    },
+  ];
+}
+
 async function putInBrowser(
   input: Parameters<typeof uploadToPresignedUrl>[0]
 ): Promise<SendFailure | null> {
@@ -377,6 +447,13 @@ async function removeCreatedDocument(documentId: string) {
       deleteError
     );
   }
+}
+
+async function folderArrived(requestId: string): Promise<boolean> {
+  const extract = await storageServiceClient.projects.getUploadExtractStatus({
+    requestId,
+  });
+  return extract.isOk() && extract.value.status !== 'pending';
 }
 
 /**
@@ -415,6 +492,33 @@ async function uploadFolderZip(
       span.setAttr('folder_upload.request_id', requestId);
 
       const needsNewLink = watchUploadLink(presignedUrl);
+      if (file.size > SEND_WHOLE_MAX_BYTES) {
+        const failure = await sendInParts(file.size, {
+          entity: { requestId },
+          step: (step) =>
+            storageServiceClient.runFolderPartUploadStep({
+              requestId,
+              step,
+            }),
+          putPart: ({ offset, size, ...part }) =>
+            putInBrowser({
+              ...part,
+              buffer: file.slice(offset, offset + size),
+              type: 'application/zip',
+            }),
+          sleep,
+          onProgress: progress?.sending,
+        });
+        if (failure !== PARTS_UNSUPPORTED) {
+          // The answer to the last step can get lost after the folder arrived.
+          const arrived = failure !== null && (await folderArrived(requestId));
+          return {
+            requestId,
+            failure: arrived ? null : failure,
+            linkExpired: false,
+          };
+        }
+      }
       const failure = await putInBrowser({
         presignedUrl,
         buffer: file,

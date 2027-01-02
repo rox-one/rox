@@ -18,7 +18,8 @@ export async function uploadToPresignedUrl({
   presignedUrl: string;
   /** The body; a `Blob` of files on disk is streamed without being read. */
   buffer: BufferSource | Blob;
-  sha: string;
+  /** Hex; storage refuses a body that doesn't match. Parts go without one. */
+  sha?: string;
   type: string;
   signal?: AbortSignal;
   /**
@@ -29,16 +30,15 @@ export async function uploadToPresignedUrl({
 }): Promise<UploadResult> {
   const blob = new Blob([buffer], { type });
 
-  const base64Sha = btoa(
-    sha
-      .match(/\w{2}/g)!
-      .map((a) => String.fromCharCode(parseInt(a, 16)))
-      .join('')
-  );
-  const headers = {
-    'Content-Type': type,
-    'x-amz-checksum-sha256': base64Sha,
-  };
+  const headers: Record<string, string> = { 'Content-Type': type };
+  if (sha) {
+    headers['x-amz-checksum-sha256'] = btoa(
+      sha
+        .match(/\w{2}/g)!
+        .map((a) => String.fromCharCode(parseInt(a, 16)))
+        .join('')
+    );
+  }
 
   if (onProgress && !isTauri()) {
     return uploadWithXhr({ presignedUrl, blob, headers, signal, onProgress });

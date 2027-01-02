@@ -11,6 +11,7 @@ pub mod experiment;
 pub mod folder;
 pub mod item;
 pub mod organization;
+pub mod part_upload;
 pub mod pin;
 pub mod project;
 pub mod request;

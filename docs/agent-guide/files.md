@@ -583,6 +583,10 @@ The upload indicator above the toasts follows one folder through every stage:
 
 - **Preparing &lt;folder&gt;** with a percentage while the files are read and hashed.
 - **Uploading &lt;folder&gt;** with a percentage while the zip is sent.
+  A zip, like any document, over 90 MB is sent in 16 MB parts, each through its
+  own short-lived link (`POST /projects/upload_extract/{request_id}/part_upload`,
+  `POST /documents/{document_id}/part_upload`), and a part that fails is sent
+  again alone.
 - **Processing &lt;folder&gt;** while the server unpacks it: a spinner until the
   extractor has counted the files, then the share of files stored.
 - It ends in a toast: **Uploaded &lt;folder&gt;**; **Uploaded &lt;folder&gt;, but N of

@@ -795,6 +795,11 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
         "/documents/{document_id}/markdown",
         DOCUMENTS_OR_TASKS,
     ),
+    (
+        "POST",
+        "/documents/{document_id}/part_upload",
+        DOCUMENTS_OR_TASKS,
+    ),
     ("DELETE", "/documents/{document_id}/permanent", NEVER),
     (
         "GET",
@@ -1537,6 +1542,11 @@ pub(crate) const CATALOG: &[(&str, &str, Requirement)] = &[
     ("POST", "/projects/upload", DOCUMENTS),
     ("POST", "/projects/upload_extract", DOCUMENTS),
     ("GET", "/projects/upload_extract/{request_id}", DOCUMENTS),
+    (
+        "POST",
+        "/projects/upload_extract/{request_id}/part_upload",
+        DOCUMENTS,
+    ),
     ("DELETE", "/projects/{id}", DOCUMENTS),
     ("GET", "/projects/{id}", DOCUMENTS),
     ("GET", "/projects/{id}/access_level", DOCUMENTS),

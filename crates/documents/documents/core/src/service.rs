@@ -2,6 +2,7 @@
 
 mod content_events;
 mod lifecycle;
+mod part_upload;
 mod upload_ready;
 
 #[cfg(test)]

@@ -11,6 +11,7 @@
     "clear_shared_files",
     "close_linux_notification",
     "desktop_upload_support",
+    "discard_staged_upload",
     "flush_launch_deep_link",
     "get_bundle_debug_info",
     "get_bundle_update_status",
@@ -162,6 +163,7 @@
     "take_native_crash_reports",
     "take_native_update_reports",
     "unregister_kb_local_folder",
+    "upload_staged_file_part",
     "upload_staged_file_to_presigned_url",
     "whatsapp_passkey_authenticate"
   ]

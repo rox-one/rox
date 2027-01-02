@@ -9,11 +9,15 @@ use aws_sdk_s3::{
     types::{Delete, MetadataDirective, ObjectIdentifier},
 };
 use base64::Engine;
+use s3_client::part_upload::{PartUploadObject, run_part_upload_step};
 use s3_key::{
     SYNC_SERVICE_SNAPSHOT_PREFIX, build_office_asset_key, build_office_asset_prefix,
     document_key_url_path,
 };
-use shared_types::document::ContentType;
+use shared_types::{
+    document::{ContentType, FileType},
+    part_upload::{PartUploadAnswer, PartUploadError, PartUploadStep},
+};
 
 use documents_core::ports::PresignedUploadUrlPort;
 
@@ -114,6 +118,27 @@ impl PresignedUploadUrlPort for S3UploadUrlAdapter {
             content_type,
         )
         .await
+    }
+
+    // The key starts with the owner's id, an email: never recorded.
+    #[tracing::instrument(skip_all, err)]
+    async fn run_part_upload_step(
+        &self,
+        key: &str,
+        file_type: Option<FileType>,
+        step: PartUploadStep,
+    ) -> Result<PartUploadAnswer, PartUploadError> {
+        let (bucket, content_type) = match file_type {
+            Some(FileType::Docx) => (&self.docx_upload_bucket, ContentType::Docx),
+            _ => (&self.document_storage_bucket, file_type.into()),
+        };
+        let object = PartUploadObject {
+            bucket,
+            key,
+            content_type: content_type.mime_type(),
+        };
+        let answer = run_part_upload_step(&self.client, object, step).await?;
+        Ok(answer.map_link(rox_aws_config::transform_aws_url))
     }
 
     #[tracing::instrument(skip(self), err)]

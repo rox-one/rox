@@ -9,6 +9,11 @@ anyhow = { workspace = true }
 aws-sdk-s3 = { workspace = true }
 base64 = { workspace = true }
 hex = { workspace = true }
+shared_types = { workspace = true }
 tokio = { workspace = true, features = ["fs", "io-util"] }
 tracing = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../workspace_hack" }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
+wiremock = { workspace = true }

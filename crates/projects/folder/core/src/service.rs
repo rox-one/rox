@@ -3,7 +3,8 @@
 use std::collections::HashSet;
 
 use bulk_upload_types::{
-    UploadExtractFolderRequest, UploadExtractFolderResponseData, UploadExtractStatusResponseData,
+    BulkUploadRequest, UploadExtractFolderRequest, UploadExtractFolderResponseData,
+    UploadExtractStatusResponseData, UploadFolderStatus,
 };
 use entity_access_core::models::{
     EditAccessLevel, EntityAccessAuth, EntityAccessReceipt, EntityPermission, EntityType,
@@ -26,6 +27,7 @@ use shared_types::folder::{
     FileSystemNodeWithIds, FolderItem, UploadFolderRequest, UploadFolderResponseData,
 };
 use shared_types::item::{Item, ItemWithUserAccessLevel};
+use shared_types::part_upload::{PartUploadAnswer, PartUploadError, PartUploadStep};
 use shared_types::project::request::{CreateProjectRequest, PatchProjectRequestV2};
 use shared_types::project::response::GetProjectResponseData;
 use shared_types::project::{
@@ -1072,21 +1074,54 @@ where
         })
     }
 
+    #[tracing::instrument(
+        name = "folder_upload.part_upload_step",
+        err,
+        skip_all,
+        fields(folder_upload.request_id = %upload_request_id, step = step.name())
+    )]
+    async fn run_archive_part_upload_step(
+        &self,
+        actor: RoxUserIdStr<'static>,
+        upload_request_id: &str,
+        step: PartUploadStep,
+    ) -> Result<PartUploadAnswer, ProjectError> {
+        let request =
+            own_upload_request(&self.bulk_upload_service, &actor, upload_request_id).await?;
+        // Storing the archive again would add the folder twice.
+        if step.sends_file() && request.status != UploadFolderStatus::Pending {
+            return match step {
+                // The extractor can begin before a lost answer is asked for
+                // again.
+                PartUploadStep::Complete { .. } => Ok(PartUploadAnswer::Completed),
+                _ => Err(ProjectError::Conflict(
+                    "the folder was already sent".to_string(),
+                )),
+            };
+        }
+        let key = BulkUploadStagingKey::from_s3_key(&request.key)
+            .map_err(|error| internal_error(error, "unable to read upload request"))?;
+        self.upload_url_service
+            .run_zip_part_upload_step(key, step)
+            .await
+            .map_err(|error| match error {
+                PartUploadError::Invalid(reason) => ProjectError::BadRequest(reason.to_string()),
+                PartUploadError::Gone
+                | PartUploadError::Incomplete(_)
+                | PartUploadError::AlreadyStored => ProjectError::Conflict(error.to_string()),
+                PartUploadError::Storage(error) => {
+                    internal_error(error, "unable to run a part upload step")
+                }
+            })
+    }
+
     async fn get_upload_extract_status(
         &self,
         actor: RoxUserIdStr<'static>,
         upload_request_id: &str,
     ) -> Result<UploadExtractStatusResponseData, ProjectError> {
-        let request = self
-            .bulk_upload_service
-            .find_bulk_upload_request(upload_request_id)
-            .await
-            .map_err(|error| internal_error(error, "unable to read upload request"))?;
-
-        // Someone else's request reads as missing, so ids can't be probed.
-        let Some(request) = request.filter(|request| request.user_id == actor.as_ref()) else {
-            return Err(ProjectError::NotFound(upload_request_id.to_string()));
-        };
+        let request =
+            own_upload_request(&self.bulk_upload_service, &actor, upload_request_id).await?;
 
         Ok(UploadExtractStatusResponseData {
             status: request.status,
@@ -1147,6 +1182,21 @@ where
             .map_err(|error| internal_error(error, "unable to get basic project"))?
             .ok_or_else(|| ProjectError::NotFound(project_id.to_string()))
     }
+}
+
+/// The caller's own upload request. Someone else's reads as missing, so ids
+/// can't be probed.
+async fn own_upload_request(
+    requests: &impl BulkUploadRequestPort,
+    actor: &RoxUserIdStr<'static>,
+    upload_request_id: &str,
+) -> Result<BulkUploadRequest, ProjectError> {
+    requests
+        .find_bulk_upload_request(upload_request_id)
+        .await
+        .map_err(|error| internal_error(error, "unable to read upload request"))?
+        .filter(|request| request.user_id == actor.as_ref())
+        .ok_or_else(|| ProjectError::NotFound(upload_request_id.to_string()))
 }
 
 fn validate_project_name(name: &str) -> Result<(), ProjectError> {
