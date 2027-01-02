@@ -174,14 +174,32 @@ fn transform_local_url(url: &str, public_url: Option<&str>) -> String {
     format!("{origin}/{asset}{path}{query}")
 }
 
+/// `url` below `public_url` when it points at the storage at `storage_url`, whose
+/// own address the apps are not allowed to open. `None` for any other link.
+fn below_public_url(url: &str, storage_url: &str, public_url: &str) -> Option<String> {
+    let parsed = url::Url::parse(url).ok()?;
+    let storage = url::Url::parse(storage_url).ok()?;
+    (parsed.origin() == storage.origin()).then(|| {
+        let query = parsed.query().map(|q| format!("?{q}")).unwrap_or_default();
+        let public_url = public_url.trim_end_matches('/');
+        format!("{public_url}{}{query}", parsed.path())
+    })
+}
+
 /// Transforms a localstack url into one that will work within the app
 /// For example, presigned urls for localstack come out as `http://{BUCKET_NAME}.localstack:{PORT}`
 /// but we need them to be formulated as `http://localhost:{PORT}/bucket-name`.
 /// `LOCAL_AWS_PUBLIC_URL`, when set by the local stack, supplies the browser-facing
-/// endpoint so named instances can use their HTTPS storage proxy.
+/// endpoint so named instances can use their HTTPS storage proxy. Links to the
+/// storage at `LOCAL_S3_URL` go below it too, whatever host the storage has.
 pub fn transform_aws_url(url: &str) -> String {
     if is_local_aws() || LocalS3Url::new().is_some() {
         let public_url = LocalAwsPublicUrl::new();
+        if let (Some(storage), Some(public_url)) = (LocalS3Url::new(), public_url.as_ref())
+            && let Some(url) = below_public_url(url, storage.as_ref(), public_url.as_ref())
+        {
+            return url;
+        }
         return transform_local_url(url, public_url.as_ref().map(|url| url.as_ref()));
     }
     url.to_string()

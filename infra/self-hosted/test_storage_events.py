@@ -1,15 +1,59 @@
 """python3 -m unittest discover -s infra/self-hosted -p 'test_*.py'."""
+import base64
 import json
 from pathlib import Path
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).parent))
-from storage_events import s3_message, uploaded_object  # noqa: E402
+from storage_events import pass_on_r2, r2_uploaded_object, s3_message, uploaded_object  # noqa: E402
 
 
 def event(key, **entry):
     return {"event_type": "create", "key": key, "message": {"new_entry": {"attributes": {"file_size": 2}, **entry}}}
+
+
+def r2_body(action="PutObject", **event):
+    event = {"account": "a", "action": action, "bucket": "docs", "eventTime": "2027-01-02T00:00:00.000Z",
+             "object": {"key": "user|a@b/id 1/6", "size": 2, "eTag": "e"}, **event}
+    return base64.b64encode(json.dumps(event).encode()).decode()
+
+
+class R2EventsTest(unittest.TestCase):
+    def round(self, bodies, report=lambda found: None):
+        calls = []
+
+        def ask(action, body):
+            calls.append((action, body))
+            return {"messages": [{"lease_id": str(i), "body": body} for i, body in enumerate(bodies)]} if action == "pull" else {}
+
+        return pass_on_r2(ask, report), calls[1:]
+
+    def test_every_way_to_store_a_file_is_reported(self):
+        for action in ("PutObject", "CopyObject", "CompleteMultipartUpload"):
+            self.assertEqual(r2_uploaded_object(r2_body(action)), ("docs", "user|a@b/id 1/6", 2))
+
+    def test_other_messages_are_ignored(self):
+        for body in (r2_body("DeleteObject"), r2_body(object={}), base64.b64encode(b"[]").decode(), "{", None):
+            self.assertIsNone(r2_uploaded_object(body), body)
+
+    def test_passed_on_and_useless_messages_are_confirmed(self):
+        reported = []
+        counts, calls = self.round([r2_body(), r2_body("DeleteObject")], reported.append)
+        self.assertEqual((counts, reported), ((2, 0), [("docs", "user|a@b/id 1/6", 2)]))
+        self.assertEqual(calls, [("ack", {"acks": [{"lease_id": "0"}, {"lease_id": "1"}]})])
+
+    def test_an_upload_that_was_not_passed_on_is_not_confirmed(self):
+        def report(found):
+            if found[0] == "down":
+                raise OSError("refused")
+
+        counts, calls = self.round([r2_body(), r2_body(bucket="down"), r2_body()], report)
+        self.assertEqual(counts, (3, 1))
+        self.assertEqual(calls, [("ack", {"acks": [{"lease_id": "0"}, {"lease_id": "2"}]})])
+
+    def test_an_empty_queue_is_not_answered(self):
+        self.assertEqual(self.round([]), ((0, 0), []))
 
 
 class EventsTest(unittest.TestCase):

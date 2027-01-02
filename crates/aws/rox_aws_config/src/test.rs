@@ -4,6 +4,36 @@ use super::*;
 mod transport;
 
 #[test]
+fn a_hosted_storage_is_reached_below_the_public_url_and_back() {
+    let storage = "https://account.r2.cloudflarestorage.com";
+    let public = "https://app.example.com/local-storage";
+    let signed = "/doc-storage/macro%7Ca%40example.com/doc/1?X-Amz-Signature=a%2Fb";
+
+    let shown = below_public_url(&format!("{storage}{signed}"), storage, public);
+
+    assert_eq!(shown, Some(format!("{public}{signed}")));
+    assert_eq!(
+        transform_internal_url(&shown.unwrap(), storage, Some(public)),
+        format!("{storage}{signed}")
+    );
+}
+
+#[test]
+fn a_link_to_another_host_is_not_moved_below_the_public_url() {
+    let storage = "https://account.r2.cloudflarestorage.com";
+    for other in [
+        "https://other.r2.cloudflarestorage.com/doc-storage/1",
+        "http://localstack:4566/doc-storage/1",
+        "not a url",
+    ] {
+        assert_eq!(
+            below_public_url(other, storage, "https://app.example.com/local-storage"),
+            None
+        );
+    }
+}
+
+#[test]
 fn test_transform_path_style_localstack() {
     let input = "http://localstack:4566/doc-storage/macro%7Cteo%40rox.one/doc/1?x-id=PutObject";
     let expected = "http://localhost:4566/doc-storage/macro%7Cteo%40rox.one/doc/1?x-id=PutObject";

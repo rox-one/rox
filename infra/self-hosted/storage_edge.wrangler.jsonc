@@ -1,0 +1,20 @@
+/**
+ * storage_edge.mjs, for a stack whose files are in R2. Deployed by hand, with
+ * the account's S3 endpoint: docs/guides/production-rox-one.md, section 9.
+ */
+{
+  "name": "rox-storage-edge",
+  "main": "storage_edge.mjs",
+  "compatibility_date": "2026-01-01",
+  // Links must open on the app's own address only. `global_fetch_strictly_public`
+  // must stay off: a request passed on to the server would come back here.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "app.rox.one/local-storage/*", "zone_name": "rox.one" },
+    { "pattern": "app.rox.one/static-file/file/*", "zone_name": "rox.one" }
+  ],
+  "r2_buckets": [
+    { "binding": "STATIC_FILES", "bucket_name": "static-file-storage" }
+  ]
+}
