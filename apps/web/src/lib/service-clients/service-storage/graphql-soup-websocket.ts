@@ -427,7 +427,8 @@ export function createGraphqlSoupSubscriptionsLifecycle(
   let channels: ReturnType<typeof createChannelListUpdatesHandler> | undefined;
   let generation = 0;
   let signaledFailure = false;
-  let socketConnections = 0;
+  // The socket closed, or an attempt to open it failed, since this page began.
+  let socketBroke = false;
   // Mail pushed while Soup updates were off never reached the cache. Once the
   // server listens again (`SUBSCRIBE_REGISTRATION_MS` after the break ends,
   // which also covers most read replica lag), each mounted list that shows
@@ -767,14 +768,16 @@ export function createGraphqlSoupSubscriptionsLifecycle(
       socketOpen = true;
       lifecycle.connected();
       // A cache resume calls `connected` alone and reads every query again.
-      socketConnections += 1;
-      if (socketConnections > 1) {
+      // A first connection that follows failed attempts ends a break too: the
+      // page loaded while the server was away, and its reads failed with it.
+      if (socketBroke) {
         catchUpMailOnceLive('reconnect');
         readMissedUpdatesOnceLive();
       }
     },
     socketClosed() {
       socketOpen = false;
+      socketBroke = true;
       setLiveSince(undefined);
       // Updates are off again: the reconnect that ends this break catches up.
       clearTimeout(mailCatchUpTimer);
