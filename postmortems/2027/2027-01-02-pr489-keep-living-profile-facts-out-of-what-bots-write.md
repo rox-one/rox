@@ -1,5 +1,5 @@
 ---
-pr: 488
+pr: 489
 title: "fix(bots): keep living profile facts out of what bots write"
 date: 2027-01-02
 area: "bots"
@@ -17,7 +17,7 @@ source: written
 
 # fix(bots): keep living profile facts out of what bots write
 
-[#488](https://github.com/rox-one/rox/pull/488).
+[#489](https://github.com/rox-one/rox/pull/489).
 
 ## Symptom
 
