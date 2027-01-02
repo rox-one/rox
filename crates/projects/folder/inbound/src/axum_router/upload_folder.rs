@@ -12,6 +12,7 @@ use project_id::ProjectId;
 use serde::Deserialize;
 use shared_types::{
     folder::{UploadFolderRequest, UploadFolderResponseData},
+    part_upload::{PartUploadAnswer, PartUploadStep},
     response::TypedSuccessResponse,
 };
 use {
@@ -156,6 +157,49 @@ where
         .await?;
 
     Ok(Json(UploadExtractStatusResponse { error: false, data }))
+}
+
+/// Send the caller's folder archive in parts instead of one PUT to its
+/// `presignedUrl`, for archives too large for one request.
+///
+/// The steps are those of `/documents/{document_id}/part_upload`.
+#[utoipa::path(
+    tag = "project",
+    post,
+    path = "/projects/upload_extract/{request_id}/part_upload",
+    operation_id = "folder_part_upload",
+    params(("request_id" = String, Path, description = "The upload request id")),
+    request_body = PartUploadStep,
+    responses(
+        (status = 200, body = PartUploadAnswer),
+        (status = 400, body = shared_types::response::GenericErrorResponse),
+        (status = 401, body = shared_types::response::GenericErrorResponse),
+        (status = 404, body = shared_types::response::GenericErrorResponse),
+        (status = 409, description = "The folder was already sent, the upload was dropped, or parts are missing", body = shared_types::response::GenericErrorResponse),
+        (status = 500, body = shared_types::response::GenericErrorResponse),
+    )
+)]
+#[tracing::instrument(skip_all, err)]
+pub async fn folder_part_upload_handler<T, Svc, Auth>(
+    State(state): State<ProjectRouterState<T, Svc, Auth>>,
+    user: RoxAuthorizationExtractor<Auth, UserOrInternal>,
+    Path(UploadExtractParams { request_id }): Path<UploadExtractParams>,
+    Json(step): Json<PartUploadStep>,
+) -> Result<Json<PartUploadAnswer>, ProjectError>
+where
+    T: ProjectService,
+    Svc: EntityAccessService,
+    Auth: RoxAuthorizationService,
+{
+    state
+        .service
+        .run_archive_part_upload_step(
+            user.authorization.user.rox_user_id.clone(),
+            &request_id,
+            step,
+        )
+        .await
+        .map(Json)
 }
 
 async fn ensure_parent_edit_access<T, Svc, Auth>(

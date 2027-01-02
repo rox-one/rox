@@ -75,8 +75,8 @@ use documents_core::{
         NewDocument, TaskBranchName,
     },
     ports::{
-        DocumentContentEventService, DocumentService, DocumentUploadReadyService,
-        create::DocumentCreationService,
+        DocumentContentEventService, DocumentPartUploadService, DocumentService,
+        DocumentUploadReadyService, create::DocumentCreationService,
     },
     response::{
         CreateDocumentResponseData, DocumentMetadataWithContent, DocumentResponse,
@@ -616,6 +616,20 @@ impl DocumentService for FakeDocumentService {
         DocumentError,
     > {
         Ok(std::collections::HashMap::new())
+    }
+}
+
+impl DocumentPartUploadService for FakeDocumentService {
+    async fn run_part_upload_step(
+        &self,
+        receipt: entity_access_core::models::EntityAccessReceipt<
+            permissions_types::share_permission::access_level::EditAccessLevel,
+        >,
+        step: shared_types::part_upload::PartUploadStep,
+    ) -> Result<shared_types::part_upload::PartUploadAnswer, DocumentError> {
+        Ok(shared_types::part_upload::PartUploadAnswer::Link {
+            presigned_url: format!("{}/{}", receipt.entity().entity_id, step.name()),
+        })
     }
 }
 
@@ -2808,4 +2822,34 @@ async fn suggested_edits_of_a_missing_document_answer_like_one_the_caller_cannot
     .await;
     assert_eq!(missing, private);
     assert_eq!(missing.0, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn part_upload_runs_the_step_for_a_document_the_caller_can_edit() {
+    let (router, documents, access_service, _authorization_service) = test_router();
+    let step =
+        json!({ "step": "link", "uploadId": "upload-1", "size": 200_000_000, "partNumber": 2 });
+    let request = || {
+        Request::post(format!("/{RESOLVED_DOCUMENT_ID}/part_upload"))
+            .header("content-type", "application/json")
+            .header("authorization", format!("Bearer {JWT_TOKEN}"))
+            .body(Body::from(step.to_string()))
+            .expect("request should build")
+    };
+
+    let (status, body) = send(&router, request()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body,
+        json!({ "step": "link", "presignedUrl": format!("{RESOLVED_DOCUMENT_ID}/link") })
+    );
+
+    // Someone else's document, which the caller was given no access to.
+    *documents.document_owner.lock().unwrap() =
+        Some(Owner::from_principal_str("macro|different-owner@example.com").unwrap());
+    access_service.deny_document_access();
+    assert_eq!(
+        send_status(&router, request()).await,
+        StatusCode::UNAUTHORIZED
+    );
 }

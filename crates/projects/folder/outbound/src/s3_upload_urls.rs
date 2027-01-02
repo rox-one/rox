@@ -5,8 +5,12 @@ use std::time::Duration;
 use anyhow::Context;
 use aws_sdk_s3::presigning::PresigningConfig;
 use base64::Engine;
+use s3_client::part_upload::{PartUploadObject, run_part_upload_step};
 use s3_key::BulkUploadStagingKey;
-use shared_types::document::{ContentType, FileType};
+use shared_types::{
+    document::{ContentType, FileType},
+    part_upload::{PartUploadAnswer, PartUploadError, PartUploadStep},
+};
 
 use folder_core::ports::ProjectUploadUrlPort;
 
@@ -51,6 +55,22 @@ impl ProjectUploadUrlPort for S3ProjectUploadAdapter {
             FileType::Zip.into(),
         )
         .await
+    }
+
+    #[tracing::instrument(skip_all, err)]
+    async fn run_zip_part_upload_step(
+        &self,
+        key: BulkUploadStagingKey,
+        step: PartUploadStep,
+    ) -> Result<PartUploadAnswer, PartUploadError> {
+        let content_type: ContentType = FileType::Zip.into();
+        let object = PartUploadObject {
+            bucket: &self.upload_zip_staging_bucket,
+            key: &key.to_key(),
+            content_type: content_type.mime_type(),
+        };
+        let answer = run_part_upload_step(&self.client, object, step).await?;
+        Ok(answer.map_link(rox_aws_config::transform_aws_url))
     }
 
     #[tracing::instrument(skip(self), err)]

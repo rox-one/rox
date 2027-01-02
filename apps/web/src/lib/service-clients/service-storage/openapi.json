@@ -37145,6 +37145,97 @@
         }
       }
     },
+    "/projects/upload_extract/{request_id}/part_upload": {
+      "post": {
+        "tags": ["project"],
+        "summary": "Send the caller's folder archive in parts instead of one PUT to its\n`presignedUrl`, for archives too large for one request.",
+        "description": "The steps are those of `/documents/{document_id}/part_upload`.",
+        "operationId": "folder_part_upload",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "description": "The upload request id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartUploadStep"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartUploadAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The folder was already sent, the upload was dropped, or parts are missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/projects/{id}": {
       "get": {
         "tags": ["projects_hex::inbound::axum_router::get_project"],
@@ -45806,6 +45897,107 @@
           },
           "422": {
             "description": "Legacy archive permanently failed preparation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{document_id}/part_upload": {
+      "post": {
+        "tags": ["document"],
+        "summary": "Send a new document's file in parts instead of one PUT to its\n`presignedUrl`, for files too large for one request.",
+        "description": "`start`, then a `link` for each part right before its bytes are PUT there,\nthen `complete`. `abort` drops what was sent.",
+        "operationId": "document_part_upload",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "description": "Document ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartUploadStep"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartUploadAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The document already has its file, or parts are missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The upload was dropped",
             "content": {
               "application/json": {
                 "schema": {
@@ -79359,6 +79551,160 @@
             "description": "Property definition selected for numeric property sorting."
           }
         }
+      },
+      "PartUploadAnswer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The upload began.",
+            "required": ["uploadId", "partSize", "partCount", "step"],
+            "properties": {
+              "partCount": {
+                "type": "integer",
+                "format": "int32",
+                "description": "How many parts the file has.",
+                "minimum": 0
+              },
+              "partSize": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Bytes in every part but the last.",
+                "minimum": 0
+              },
+              "step": {
+                "type": "string",
+                "enum": ["started"]
+              },
+              "uploadId": {
+                "type": "string",
+                "description": "Names the upload in the steps that follow."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Where to PUT the part's bytes.",
+            "required": ["presignedUrl", "step"],
+            "properties": {
+              "presignedUrl": {
+                "type": "string",
+                "description": "The short-lived link."
+              },
+              "step": {
+                "type": "string",
+                "enum": ["link"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The file is stored whole.",
+            "required": ["step"],
+            "properties": {
+              "step": {
+                "type": "string",
+                "enum": ["completed"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The parts are gone.",
+            "required": ["step"],
+            "properties": {
+              "step": {
+                "type": "string",
+                "enum": ["aborted"]
+              }
+            }
+          }
+        ],
+        "description": "What a step answered."
+      },
+      "PartUploadStep": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Begin sending a file of `size` bytes.",
+            "required": ["size", "step"],
+            "properties": {
+              "size": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The file's size in bytes.",
+                "minimum": 0
+              },
+              "step": {
+                "type": "string",
+                "enum": ["start"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Ask for the link one part is sent to. It is short-lived, so ask right\nbefore sending; asking again gives a new link for the same part.",
+            "required": ["uploadId", "size", "partNumber", "step"],
+            "properties": {
+              "partNumber": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The part, counted from 1.",
+                "minimum": 0
+              },
+              "size": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The file's size in bytes.",
+                "minimum": 0
+              },
+              "step": {
+                "type": "string",
+                "enum": ["link"]
+              },
+              "uploadId": {
+                "type": "string",
+                "description": "The id `start` answered with."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Put the parts together once all of them were sent. Repeating it after\na lost answer is safe.",
+            "required": ["uploadId", "size", "step"],
+            "properties": {
+              "size": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The file's size in bytes.",
+                "minimum": 0
+              },
+              "step": {
+                "type": "string",
+                "enum": ["complete"]
+              },
+              "uploadId": {
+                "type": "string",
+                "description": "The id `start` answered with."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Give up and drop the parts sent so far.",
+            "required": ["uploadId", "step"],
+            "properties": {
+              "step": {
+                "type": "string",
+                "enum": ["abort"]
+              },
+              "uploadId": {
+                "type": "string",
+                "description": "The id `start` answered with."
+              }
+            }
+          }
+        ],
+        "description": "The uploader's next step."
       },
       "ParticipantRole": {
         "type": "string",

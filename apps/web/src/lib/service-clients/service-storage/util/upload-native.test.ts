@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   ready: vi.fn(),
   createUploadZipRequest: vi.fn(),
   getUploadExtractStatus: vi.fn(),
+  documentStep: vi.fn(),
+  folderStep: vi.fn(),
   waitForFolderUpload: vi.fn(),
   folderZipSha256: vi.fn(),
   toastSuccess: vi.fn(),
@@ -77,6 +79,8 @@ vi.mock('@service-storage/client', () => ({
   storageServiceClient: {
     createDocument: mocks.createDocument,
     deleteDocument: mocks.deleteDocument,
+    runDocumentPartUploadStep: mocks.documentStep,
+    runFolderPartUploadStep: mocks.folderStep,
     projects: {
       createUploadZipRequest: mocks.createUploadZipRequest,
       getUploadExtractStatus: mocks.getUploadExtractStatus,
@@ -106,12 +110,12 @@ import { resumePendingFolderUploads, upload } from './upload';
 
 const USER_ID = 'macro|user@example.com';
 
-function stagedPdf() {
+function stagedPdf(size = 40_000_000) {
   const file = createNativeStagedUploadFile('share', {
     token: 'share-stage-test',
     name: 'manual.pdf',
     mimeType: 'application/pdf',
-    size: 400_000_000,
+    size,
     previewPath: null,
     sha256: 'ab'.repeat(32),
   })!;
@@ -737,6 +741,169 @@ describe('a transfer that starts over after its link expired', () => {
 
     expect(mocks.createUploadZipRequest).toHaveBeenCalledOnce();
   });
+});
+
+describe('files over the size a proxy takes in one request', () => {
+  const SIZE = 100_000_000;
+  const PART_SIZE = 60_000_000;
+
+  /** A server that takes every step, except where `answers` has another. */
+  function takesSteps(answers: Record<string, unknown> = {}) {
+    return async ({ step }: { step: { step: string; partNumber?: number } }) =>
+      answers[step.step] ??
+      ok(
+        {
+          start: {
+            step: 'started',
+            uploadId: 'upload-1',
+            partSize: PART_SIZE,
+            partCount: 2,
+          },
+          link: {
+            step: 'link',
+            presignedUrl: `https://example.com/part-${step.partNumber}`,
+          },
+          complete: { step: 'completed' },
+          abort: { step: 'aborted' },
+        }[step.step]
+      );
+  }
+  const stepsOf = (mock: typeof mocks.documentStep) =>
+    mock.mock.calls.map(([{ step }]) => step.step);
+  const large = (name: string, type: string) => {
+    const file = new File([], name, { type });
+    Object.defineProperty(file, 'size', { value: SIZE });
+    Object.defineProperty(file, 'slice', {
+      value: (from: number, to: number) => `bytes ${from} to ${to}`,
+    });
+    return file;
+  };
+  const NOT_FOUND = err([{ code: 'NOT_FOUND', message: 'Not found' }]);
+
+  it('sends a browser file in parts, without a checksum of the whole', async () => {
+    mocks.documentStep.mockImplementation(takesSteps());
+
+    const result = await upload(large('big.pdf', 'application/pdf'));
+
+    expect(result).toMatchObject({ documentId: 'doc' });
+    expect(mocks.browserPut.mock.calls.map(([part]) => part)).toEqual([
+      {
+        presignedUrl: 'https://example.com/part-1',
+        buffer: 'bytes 0 to 60000000',
+        type: 'application/pdf',
+        onProgress: expect.any(Function),
+      },
+      {
+        presignedUrl: 'https://example.com/part-2',
+        buffer: 'bytes 60000000 to 100000000',
+        type: 'application/pdf',
+        onProgress: expect.any(Function),
+      },
+    ]);
+    expect(stepsOf(mocks.documentStep)).toEqual([
+      'start',
+      'link',
+      'link',
+      'complete',
+    ]);
+    expect(mocks.uploadProcessing).toHaveBeenCalledOnce();
+  });
+
+  it('removes the document when a part cannot be sent', async () => {
+    mocks.documentStep.mockImplementation(takesSteps());
+    mocks.browserPut.mockResolvedValue(
+      err([{ code: 'SERVER_ERROR', message: 'Upload failed', status: 400 }])
+    );
+
+    await expect(
+      upload(large('big.pdf', 'application/pdf'))
+    ).rejects.toBeInstanceOf(ThrownResultError);
+
+    expect(stepsOf(mocks.documentStep).at(-1)).toBe('abort');
+    expect(mocks.createDocument).toHaveBeenCalledOnce();
+    expect(mocks.deleteDocument).toHaveBeenCalledWith({ documentId: 'doc' });
+  });
+
+  it('sends a file the app holds from disk and then drops its copy', async () => {
+    mocks.documentStep.mockImplementation(takesSteps());
+
+    await upload(stagedPdf(SIZE));
+
+    expect(
+      mocks.invoke.mock.calls.map(([command, { offset, size }]) => [
+        command,
+        offset,
+        size,
+      ])
+    ).toEqual([
+      ['upload_staged_file_part', 0, 60_000_000],
+      ['upload_staged_file_part', 60_000_000, 40_000_000],
+      ['discard_staged_upload', undefined, undefined],
+    ]);
+  });
+
+  it('sends the whole file from an installed app that knows no parts', async () => {
+    mocks.documentStep.mockImplementation(takesSteps());
+    mocks.invoke.mockRejectedValueOnce(
+      'Command upload_staged_file_part not found'
+    );
+
+    const result = await upload(stagedPdf(SIZE));
+
+    expect(result).toMatchObject({ documentId: 'doc' });
+    expect(mocks.invoke).toHaveBeenLastCalledWith(
+      'upload_staged_file_to_presigned_url',
+      expect.objectContaining({ uploadUrl: 'https://example.com/upload' })
+    );
+    expect(mocks.deleteDocument).not.toHaveBeenCalled();
+  });
+
+  it('sends the whole file to a server that knows no parts', async () => {
+    mocks.documentStep.mockResolvedValue(NOT_FOUND);
+    const file = large('big.pdf', 'application/pdf');
+
+    await upload(file);
+
+    expect(mocks.browserPut).toHaveBeenCalledOnce();
+    expect(mocks.browserPut).toHaveBeenCalledWith(
+      expect.objectContaining({ buffer: file, sha: 'cd'.repeat(32) })
+    );
+  });
+
+  it('sends a folder in parts', async () => {
+    mocks.folderZipSha256.mockReturnValue('ef'.repeat(32));
+    mocks.folderStep.mockImplementation(takesSteps());
+
+    const result = await upload(large('Big.zip', 'application/zip'), {
+      unzipFolder: true,
+    });
+
+    expect(result).toMatchObject({ requestId: 'zip-request' });
+    expect(mocks.browserPut).toHaveBeenCalledTimes(2);
+    expect(stepsOf(mocks.folderStep).at(-1)).toBe('complete');
+  });
+
+  it.each([
+    ['processing', true],
+    ['pending', false],
+  ])(
+    'a folder whose last step failed while the server says %s',
+    async (status, arrived) => {
+      mocks.folderZipSha256.mockReturnValue('ef'.repeat(32));
+      mocks.folderStep.mockImplementation(
+        takesSteps({ complete: err([{ code: 'GONE', message: 'Gone' }]) })
+      );
+      mocks.getUploadExtractStatus.mockResolvedValue(ok({ status }));
+
+      const result = await upload(large('Big.zip', 'application/zip'), {
+        unzipFolder: true,
+      }).catch((error) => error);
+
+      if (arrived) expect(result).toMatchObject({ requestId: 'zip-request' });
+      else expect(result).toBeInstanceOf(ThrownResultError);
+      expect(mocks.createUploadZipRequest).toHaveBeenCalledOnce();
+    }
+  );
 });
 
 describe('Soup list refresh after upload', () => {

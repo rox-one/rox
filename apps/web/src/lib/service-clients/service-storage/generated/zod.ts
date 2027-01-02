@@ -113132,6 +113132,112 @@ export const GetUploadExtractStatusHandlerResponse = zod.object({
 });
 
 /**
+ * The steps are those of `/documents/{document_id}/part_upload`.
+ * @summary Send the caller's folder archive in parts instead of one PUT to its
+`presignedUrl`, for archives too large for one request.
+ */
+export const FolderPartUploadParams = zod.object({
+  request_id: zod.string().describe('The upload request id'),
+});
+
+export const folderPartUploadBodyOneSizeMin = 0;
+
+export const folderPartUploadBodyTwoPartNumberMin = 0;
+
+export const folderPartUploadBodyTwoSizeMin = 0;
+
+export const folderPartUploadBodyThreeSizeMin = 0;
+
+export const FolderPartUploadBody = zod
+  .union([
+    zod
+      .object({
+        size: zod
+          .int()
+          .min(folderPartUploadBodyOneSizeMin)
+          .describe("The file's size in bytes."),
+        step: zod.enum(['start']),
+      })
+      .describe('Begin sending a file of `size` bytes.'),
+    zod
+      .object({
+        partNumber: zod
+          .int()
+          .min(folderPartUploadBodyTwoPartNumberMin)
+          .describe('The part, counted from 1.'),
+        size: zod
+          .int()
+          .min(folderPartUploadBodyTwoSizeMin)
+          .describe("The file's size in bytes."),
+        step: zod.enum(['link']),
+        uploadId: zod.string().describe('The id `start` answered with.'),
+      })
+      .describe(
+        'Ask for the link one part is sent to. It is short-lived, so ask right\nbefore sending; asking again gives a new link for the same part.'
+      ),
+    zod
+      .object({
+        size: zod
+          .int()
+          .min(folderPartUploadBodyThreeSizeMin)
+          .describe("The file's size in bytes."),
+        step: zod.enum(['complete']),
+        uploadId: zod.string().describe('The id `start` answered with.'),
+      })
+      .describe(
+        'Put the parts together once all of them were sent. Repeating it after\na lost answer is safe.'
+      ),
+    zod
+      .object({
+        step: zod.enum(['abort']),
+        uploadId: zod.string().describe('The id `start` answered with.'),
+      })
+      .describe('Give up and drop the parts sent so far.'),
+  ])
+  .describe("The uploader's next step.");
+
+export const folderPartUploadResponseOnePartCountMin = 0;
+
+export const folderPartUploadResponseOnePartSizeMin = 0;
+
+export const FolderPartUploadResponse = zod
+  .union([
+    zod
+      .object({
+        partCount: zod
+          .int()
+          .min(folderPartUploadResponseOnePartCountMin)
+          .describe('How many parts the file has.'),
+        partSize: zod
+          .int()
+          .min(folderPartUploadResponseOnePartSizeMin)
+          .describe('Bytes in every part but the last.'),
+        step: zod.enum(['started']),
+        uploadId: zod
+          .string()
+          .describe('Names the upload in the steps that follow.'),
+      })
+      .describe('The upload began.'),
+    zod
+      .object({
+        presignedUrl: zod.string().describe('The short-lived link.'),
+        step: zod.enum(['link']),
+      })
+      .describe("Where to PUT the part's bytes."),
+    zod
+      .object({
+        step: zod.enum(['completed']),
+      })
+      .describe('The file is stored whole.'),
+    zod
+      .object({
+        step: zod.enum(['aborted']),
+      })
+      .describe('The parts are gone.'),
+  ])
+  .describe('What a step answered.');
+
+/**
  * @summary Get project metadata.
  */
 export const GetProjectHandlerParams = zod.object({
@@ -126466,6 +126572,113 @@ export const GetOfficeProjectionResponse = zod
   .describe(
     'Response body for `GET /documents/{document_id}/office/projection`.'
   );
+
+/**
+ * `start`, then a `link` for each part right before its bytes are PUT there,
+ * then `complete`. `abort` drops what was sent.
+ * @summary Send a new document's file in parts instead of one PUT to its
+`presignedUrl`, for files too large for one request.
+ */
+export const DocumentPartUploadParams = zod.object({
+  document_id: zod.string().describe('Document ID'),
+});
+
+export const documentPartUploadBodyOneSizeMin = 0;
+
+export const documentPartUploadBodyTwoPartNumberMin = 0;
+
+export const documentPartUploadBodyTwoSizeMin = 0;
+
+export const documentPartUploadBodyThreeSizeMin = 0;
+
+export const DocumentPartUploadBody = zod
+  .union([
+    zod
+      .object({
+        size: zod
+          .int()
+          .min(documentPartUploadBodyOneSizeMin)
+          .describe("The file's size in bytes."),
+        step: zod.enum(['start']),
+      })
+      .describe('Begin sending a file of `size` bytes.'),
+    zod
+      .object({
+        partNumber: zod
+          .int()
+          .min(documentPartUploadBodyTwoPartNumberMin)
+          .describe('The part, counted from 1.'),
+        size: zod
+          .int()
+          .min(documentPartUploadBodyTwoSizeMin)
+          .describe("The file's size in bytes."),
+        step: zod.enum(['link']),
+        uploadId: zod.string().describe('The id `start` answered with.'),
+      })
+      .describe(
+        'Ask for the link one part is sent to. It is short-lived, so ask right\nbefore sending; asking again gives a new link for the same part.'
+      ),
+    zod
+      .object({
+        size: zod
+          .int()
+          .min(documentPartUploadBodyThreeSizeMin)
+          .describe("The file's size in bytes."),
+        step: zod.enum(['complete']),
+        uploadId: zod.string().describe('The id `start` answered with.'),
+      })
+      .describe(
+        'Put the parts together once all of them were sent. Repeating it after\na lost answer is safe.'
+      ),
+    zod
+      .object({
+        step: zod.enum(['abort']),
+        uploadId: zod.string().describe('The id `start` answered with.'),
+      })
+      .describe('Give up and drop the parts sent so far.'),
+  ])
+  .describe("The uploader's next step.");
+
+export const documentPartUploadResponseOnePartCountMin = 0;
+
+export const documentPartUploadResponseOnePartSizeMin = 0;
+
+export const DocumentPartUploadResponse = zod
+  .union([
+    zod
+      .object({
+        partCount: zod
+          .int()
+          .min(documentPartUploadResponseOnePartCountMin)
+          .describe('How many parts the file has.'),
+        partSize: zod
+          .int()
+          .min(documentPartUploadResponseOnePartSizeMin)
+          .describe('Bytes in every part but the last.'),
+        step: zod.enum(['started']),
+        uploadId: zod
+          .string()
+          .describe('Names the upload in the steps that follow.'),
+      })
+      .describe('The upload began.'),
+    zod
+      .object({
+        presignedUrl: zod.string().describe('The short-lived link.'),
+        step: zod.enum(['link']),
+      })
+      .describe("Where to PUT the part's bytes."),
+    zod
+      .object({
+        step: zod.enum(['completed']),
+      })
+      .describe('The file is stored whole.'),
+    zod
+      .object({
+        step: zod.enum(['aborted']),
+      })
+      .describe('The parts are gone.'),
+  ])
+  .describe('What a step answered.');
 
 /**
  * @summary The messengers that are on, what each allows, and the caller's bots.

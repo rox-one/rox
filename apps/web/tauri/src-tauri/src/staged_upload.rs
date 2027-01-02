@@ -10,6 +10,7 @@ use staged_upload_constants::{
     PHOTO_LIBRARY_STAGING_DIRECTORY_NAME, PHOTO_LIBRARY_TOKEN_PREFIX,
 };
 use std::collections::HashMap;
+use std::io::SeekFrom;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -18,7 +19,7 @@ use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 use tauri::ipc::{Channel, JavaScriptChannelId};
 use tauri::{AppHandle, Manager, Runtime, Webview};
-use tokio::io::{AsyncRead, ReadBuf};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, ReadBuf};
 use tokio_util::sync::CancellationToken;
 use url::Url;
 #[cfg(any(target_os = "ios", desktop))]
@@ -294,15 +295,96 @@ pub(crate) async fn upload_staged_file_to_presigned_url<R: Runtime>(
     upload_id: Option<String>,
     on_progress: Option<JavaScriptChannelId>,
 ) -> Result<(), String> {
+    let path = put_staged_file(
+        &app,
+        source,
+        &token,
+        UploadRequest {
+            url: &upload_url,
+            mime_type: &mime_type,
+            description: source.description(),
+            checksum_sha256: checksum_sha256.as_deref(),
+            part: None,
+        },
+        upload_id,
+        on_progress.map(|id| id.channel_on::<R, UploadProgress>(webview)),
+    )
+    .await?;
+    discard_staged_copy(source, &path).await;
+    Ok(())
+}
+
+/// Uploads `size` bytes of a staged file from `offset`, for a file sent in
+/// parts. The staged copy stays for the other parts; `discard_staged_upload`
+/// removes it.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn upload_staged_file_part<R: Runtime>(
+    app: AppHandle<R>,
+    webview: Webview<R>,
+    source: StagedUploadSource,
+    token: String,
+    upload_url: String,
+    mime_type: String,
+    offset: u64,
+    size: u64,
+    upload_id: String,
+    on_progress: JavaScriptChannelId,
+) -> Result<(), String> {
+    let path = put_staged_file(
+        &app,
+        source,
+        &token,
+        UploadRequest {
+            url: &upload_url,
+            mime_type: &mime_type,
+            description: source.description(),
+            checksum_sha256: None,
+            part: Some(FilePart { offset, size }),
+        },
+        Some(upload_id),
+        Some(on_progress.channel_on::<R, UploadProgress>(webview)),
+    )
+    .await?;
+    // After the part, so a change while it was read counts too.
+    #[cfg(desktop)]
+    if matches!(source, StagedUploadSource::DesktopFile) {
+        crate::desktop::upload_files::refuse_changed_file(&app, &token, &path)?;
+    }
+    #[cfg(not(desktop))]
+    let _ = path;
+    Ok(())
+}
+
+/// Removes the staged copy of a file whose parts all arrived.
+#[tauri::command]
+pub(crate) async fn discard_staged_upload<R: Runtime>(
+    app: AppHandle<R>,
+    source: StagedUploadSource,
+    token: String,
+) -> Result<(), String> {
+    let path = staged_upload_path(&app, source, &token)?;
+    discard_staged_copy(source, &path).await;
+    Ok(())
+}
+
+/// Sends a staged file, or a part of it, and returns its path.
+async fn put_staged_file<R: Runtime>(
+    app: &AppHandle<R>,
+    source: StagedUploadSource,
+    token: &str,
+    request: UploadRequest<'_>,
+    upload_id: Option<String>,
+    progress: Option<Channel<UploadProgress>>,
+) -> Result<PathBuf, String> {
     let span = tracing::info_span!(
         "file_upload.native_put",
         source = source.label(),
+        offset = request.part.map(|part| part.offset),
         bytes = tracing::field::Empty,
         outcome = tracing::field::Empty,
     );
 
-    let description = source.description();
-    let progress = on_progress.map(|id| id.channel_on::<R, UploadProgress>(webview));
     let active = app.state::<ActiveUploads>();
     // Taken before anything can fail, so `finish` always releases it.
     let cancel = upload_id
@@ -311,13 +393,10 @@ pub(crate) async fn upload_staged_file_to_presigned_url<R: Runtime>(
         .unwrap_or_default();
 
     let upload = async {
-        let path = staged_upload_path(&app, source, &token)?;
+        let path = staged_upload_path(app, source, token)?;
         let bytes = upload_file_to_presigned_url(
             &path,
-            &upload_url,
-            &mime_type,
-            description,
-            checksum_sha256.as_deref(),
+            request,
             UploadControl {
                 progress: progress.as_ref(),
                 cancel: &cancel,
@@ -344,11 +423,14 @@ pub(crate) async fn upload_staged_file_to_presigned_url<R: Runtime>(
             tracing::warn!(parent: &span, "staged upload failed");
         }
     }
-    let (path, _) = result?;
+    result.map(|(path, _)| path)
+}
 
+/// Deletes an uploaded file, if it is a copy this app staged for the upload.
+async fn discard_staged_copy(source: StagedUploadSource, path: &Path) {
     // The user's own file, not a staged copy.
     if matches!(source, StagedUploadSource::DesktopFile) {
-        return Ok(());
+        return;
     }
 
     // Android keeps a durable incoming-share queue until the composer sends or
@@ -356,21 +438,19 @@ pub(crate) async fn upload_staged_file_to_presigned_url<R: Runtime>(
     // an auth detour, a second incoming share, or a process restart.
     #[cfg(target_os = "android")]
     if matches!(source, StagedUploadSource::Share) {
-        return Ok(());
+        return;
     }
 
-    if let Err(error) = tokio::fs::remove_file(&path).await
+    if let Err(error) = tokio::fs::remove_file(path).await
         && error.kind() != std::io::ErrorKind::NotFound
     {
         tracing::warn!(
             "failed to delete {} after upload {}: {}",
-            description,
+            source.description(),
             path.display(),
             error
         );
     }
-
-    Ok(())
 }
 
 /// Stops the upload started with `upload_id`; it rejects with
@@ -394,6 +474,24 @@ fn staged_upload_path<R: Runtime>(
         StagedUploadSource::DesktopFile => Err(source.not_found_error().to_string()),
         _ => staged_file_path(app, source, token),
     }
+}
+
+/// The bytes of a file that one request carries.
+#[derive(Clone, Copy)]
+pub(crate) struct FilePart {
+    pub(crate) offset: u64,
+    pub(crate) size: u64,
+}
+
+/// A PUT of a file, or of a `part` of it, to a presigned URL.
+#[derive(Clone, Copy)]
+pub(crate) struct UploadRequest<'a> {
+    pub(crate) url: &'a str,
+    pub(crate) mime_type: &'a str,
+    /// What the file is, for error messages.
+    pub(crate) description: &'a str,
+    pub(crate) checksum_sha256: Option<&'a str>,
+    pub(crate) part: Option<FilePart>,
 }
 
 /// What the caller of [`upload_file_to_presigned_url`] can see and stop.
@@ -452,51 +550,56 @@ impl<R: AsyncRead + Unpin> AsyncRead for CountingReader<R> {
 /// is read in chunks as the socket takes them, never whole.
 pub(crate) async fn upload_file_to_presigned_url(
     path: &Path,
-    upload_url: &str,
-    mime_type: &str,
-    description: &str,
-    checksum_sha256: Option<&str>,
+    request: UploadRequest<'_>,
     control: UploadControl<'_>,
 ) -> Result<u64, String> {
-    upload_file_with_idle_timeout(
-        path,
-        upload_url,
-        mime_type,
-        description,
-        checksum_sha256,
-        control,
-        UPLOAD_IDLE_TIMEOUT,
-    )
-    .await
+    upload_file_with_idle_timeout(path, request, control, UPLOAD_IDLE_TIMEOUT).await
 }
 
 async fn upload_file_with_idle_timeout(
     path: &Path,
-    upload_url: &str,
-    mime_type: &str,
-    description: &str,
-    checksum_sha256: Option<&str>,
+    request: UploadRequest<'_>,
     control: UploadControl<'_>,
     idle_timeout: Duration,
 ) -> Result<u64, String> {
-    let upload_url = Url::parse(upload_url)
-        .map_err(|error| format!("invalid {description} upload URL: {error}"))?;
+    let UploadRequest {
+        url,
+        mime_type,
+        description,
+        checksum_sha256,
+        part,
+    } = request;
+    let upload_url =
+        Url::parse(url).map_err(|error| format!("invalid {description} upload URL: {error}"))?;
     if !matches!(upload_url.scheme(), "http" | "https") {
         return Err(format!("invalid {description} upload URL scheme"));
     }
 
-    let file = tokio::fs::File::open(path)
+    let mut file = tokio::fs::File::open(path)
         .await
         .map_err(|error| format!("failed to open {description}: {error}"))?;
-    let size = file
+    let file_size = file
         .metadata()
         .await
         .map_err(|error| format!("failed to read {description} metadata: {error}"))?
         .len();
+    let size = match part {
+        None => file_size,
+        // The user's file can change between two parts.
+        Some(part) if part.offset.saturating_add(part.size) > file_size => {
+            return Err(format!("{description} is shorter than it was"));
+        }
+        Some(part) => {
+            file.seek(SeekFrom::Start(part.offset))
+                .await
+                .map_err(|error| format!("failed to read {description}: {error}"))?;
+            part.size
+        }
+    };
 
     let transfer = Arc::new(Transfer::new());
     let reader = CountingReader {
-        inner: file,
+        inner: file.take(size),
         transfer: transfer.clone(),
     };
     let body = reqwest::Body::wrap_stream(tokio_util::io::ReaderStream::with_capacity(
@@ -581,13 +684,15 @@ mod tests {
     use super::*;
     use std::io::Write;
     use tauri::ipc::InvokeResponseBody;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::io::AsyncWriteExt;
     use tokio::net::TcpListener;
 
     /// What the test server received.
     struct Received {
         head: String,
         body_len: usize,
+        /// The first bytes of the body: all of a small one.
+        body_start: Vec<u8>,
     }
 
     /// Serves one request: reads it whole unless `read_body` is false, then
@@ -625,18 +730,26 @@ mod tests {
                 .trim()
                 .parse()
                 .unwrap();
-            let mut body_len = buffer.len() - head_end;
+            let mut body_start = buffer.split_off(head_end);
+            let mut body_len = body_start.len();
             while body_len < length {
                 let read = socket.read(&mut chunk).await.ok()?;
                 if read == 0 {
                     break;
+                }
+                if body_start.len() < 1024 {
+                    body_start.extend_from_slice(&chunk[..read]);
                 }
                 body_len += read;
             }
             let response =
                 format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
             socket.write_all(response.as_bytes()).await.ok()?;
-            Some(Received { head, body_len })
+            Some(Received {
+                head,
+                body_len,
+                body_start,
+            })
         });
         (url, server)
     }
@@ -652,6 +765,16 @@ mod tests {
         }
         file.flush().unwrap();
         file
+    }
+
+    fn put(url: &str) -> UploadRequest<'_> {
+        UploadRequest {
+            url,
+            mime_type: "",
+            description: "desktop file",
+            checksum_sha256: None,
+            part: None,
+        }
     }
 
     /// `(sent, total)` pairs a progress channel received.
@@ -682,10 +805,11 @@ mod tests {
 
         let sent = upload_file_to_presigned_url(
             file.path(),
-            &url,
-            "video/mp4",
-            "desktop file",
-            Some("c2hh"),
+            UploadRequest {
+                mime_type: "video/mp4",
+                checksum_sha256: Some("c2hh"),
+                ..put(&url)
+            },
             UploadControl {
                 progress: Some(&channel),
                 cancel: &cancel,
@@ -710,16 +834,63 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_part_sends_its_own_bytes_only() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        file.write_all(b"firstsecondlast").unwrap();
+        file.flush().unwrap();
+        let (url, server) = serve_once("200 OK", true).await;
+        let (channel, seen) = progress_channel();
+        let cancel = CancellationToken::new();
+
+        let sent = upload_file_to_presigned_url(
+            file.path(),
+            UploadRequest {
+                part: Some(FilePart { offset: 5, size: 6 }),
+                ..put(&url)
+            },
+            UploadControl {
+                progress: Some(&channel),
+                cancel: &cancel,
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(sent, 6);
+        let received = server.await.unwrap().unwrap();
+        assert!(received.head.contains("content-length: 6"));
+        assert_eq!(received.body_start, b"second");
+        assert_eq!(seen.lock().unwrap().last(), Some(&(6, 6)));
+    }
+
+    #[tokio::test]
+    async fn a_part_beyond_the_end_of_a_changed_file_is_not_sent() {
+        let file = file_of(10);
+        let cancel = CancellationToken::new();
+        let error = upload_file_to_presigned_url(
+            file.path(),
+            UploadRequest {
+                part: Some(FilePart { offset: 5, size: 6 }),
+                ..put("http://127.0.0.1:1/upload")
+            },
+            UploadControl {
+                progress: None,
+                cancel: &cancel,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert!(error.contains("shorter"), "{error}");
+    }
+
+    #[tokio::test]
     async fn reports_a_rejected_upload() {
         let file = file_of(10);
         let (url, _server) = serve_once("403 Forbidden", true).await;
         let cancel = CancellationToken::new();
         let error = upload_file_to_presigned_url(
             file.path(),
-            &url,
-            "",
-            "desktop file",
-            None,
+            put(&url),
             UploadControl {
                 progress: None,
                 cancel: &cancel,
@@ -742,10 +913,7 @@ mod tests {
         });
         let error = upload_file_to_presigned_url(
             file.path(),
-            &url,
-            "",
-            "desktop file",
-            None,
+            put(&url),
             UploadControl {
                 progress: None,
                 cancel: &cancel,
@@ -763,10 +931,7 @@ mod tests {
         let cancel = CancellationToken::new();
         let error = upload_file_with_idle_timeout(
             file.path(),
-            &url,
-            "",
-            "desktop file",
-            None,
+            put(&url),
             UploadControl {
                 progress: None,
                 cancel: &cancel,
@@ -790,10 +955,11 @@ mod tests {
         let cancel = CancellationToken::new();
         let sent = upload_file_to_presigned_url(
             file.path(),
-            &url,
-            "video/mp4",
-            "desktop file",
-            None,
+            UploadRequest {
+                mime_type: "video/mp4",
+                checksum_sha256: None,
+                ..put(&url)
+            },
             UploadControl {
                 progress: None,
                 cancel: &cancel,

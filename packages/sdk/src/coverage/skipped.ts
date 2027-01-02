@@ -509,6 +509,9 @@ export const staticFilesBacklog =
   [] as const satisfies readonly (keyof StaticFilesSdk)[];
 
 export const storageExcluded = [
+  // How the app sends the bytes of a large file; the SDK sends files whole.
+  'documentPartUpload',
+  'folderPartUpload',
   // Accepting or rejecting an agent's suggested edit is a person's choice made
   // in the discussion, and the server refuses programs.
   'listSuggestedEdits',

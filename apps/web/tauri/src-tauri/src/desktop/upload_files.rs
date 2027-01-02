@@ -290,6 +290,16 @@ impl DesktopUploadFiles {
             .map(|digest| digest.sha256.clone())
     }
 
+    /// Whether the file differs from what was hashed for this upload.
+    fn changed_since_hashed(&self, token: &str, version: FileVersion) -> bool {
+        self.registered
+            .lock()
+            .unwrap()
+            .get(token)
+            .and_then(|file| file.sha256.as_ref())
+            .is_some_and(|digest| digest.version != version)
+    }
+
     fn set_sha256(&self, token: &str, sha256: &str, version: FileVersion) {
         if let Some(file) = self.registered.lock().unwrap().get_mut(token) {
             file.sha256 = Some(FileDigest {
@@ -378,6 +388,21 @@ pub(crate) fn record_drag_drop<R: Runtime>(app: &AppHandle<R>, event: &DragDropE
     if let Some(files) = app.try_state::<DesktopUploadFiles>() {
         files.record_dropped(paths);
     }
+}
+
+/// Refuses a file that changed since it was hashed. Storage checks a whole
+/// file against its SHA-256, but not one that comes in parts, which would end
+/// up a mix of both versions.
+pub(crate) fn refuse_changed_file<R: Runtime>(
+    app: &AppHandle<R>,
+    token: &str,
+    path: &Path,
+) -> Result<(), String> {
+    let files = app.state::<DesktopUploadFiles>();
+    if files.changed_since_hashed(token, file_version(path)?) {
+        return Err("the file changed during its upload".to_string());
+    }
+    Ok(())
 }
 
 /// The path registered under a `desktop-file-` token.
@@ -759,11 +784,15 @@ mod tests {
         let files = DesktopUploadFiles::default();
         let token = files.register(path.clone());
         let version = file_version(&path).unwrap();
+        assert!(!files.changed_since_hashed(&token, version));
         files.set_sha256(&token, "cached", version);
         assert_eq!(files.sha256(&token, version).as_deref(), Some("cached"));
+        assert!(!files.changed_since_hashed(&token, version));
 
         std::fs::write(&path, b"hello, world").unwrap();
-        assert_eq!(files.sha256(&token, file_version(&path).unwrap()), None);
+        let changed = file_version(&path).unwrap();
+        assert_eq!(files.sha256(&token, changed), None);
+        assert!(files.changed_since_hashed(&token, changed));
     }
 
     #[test]

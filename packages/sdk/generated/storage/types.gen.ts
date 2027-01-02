@@ -21909,6 +21909,76 @@ export type Params = {
 };
 
 /**
+ * What a step answered.
+ */
+export type PartUploadAnswer = {
+    /**
+     * How many parts the file has.
+     */
+    partCount: number;
+    /**
+     * Bytes in every part but the last.
+     */
+    partSize: number;
+    step: 'started';
+    /**
+     * Names the upload in the steps that follow.
+     */
+    uploadId: string;
+} | {
+    /**
+     * The short-lived link.
+     */
+    presignedUrl: string;
+    step: 'link';
+} | {
+    step: 'completed';
+} | {
+    step: 'aborted';
+};
+
+/**
+ * The uploader's next step.
+ */
+export type PartUploadStep = {
+    /**
+     * The file's size in bytes.
+     */
+    size: number;
+    step: 'start';
+} | {
+    /**
+     * The part, counted from 1.
+     */
+    partNumber: number;
+    /**
+     * The file's size in bytes.
+     */
+    size: number;
+    step: 'link';
+    /**
+     * The id `start` answered with.
+     */
+    uploadId: string;
+} | {
+    /**
+     * The file's size in bytes.
+     */
+    size: number;
+    step: 'complete';
+    /**
+     * The id `start` answered with.
+     */
+    uploadId: string;
+} | {
+    step: 'abort';
+    /**
+     * The id `start` answered with.
+     */
+    uploadId: string;
+};
+
+/**
  * The role a user has within a channel.
  */
 export type ParticipantRole = 'owner' | 'admin' | 'member';
@@ -51742,6 +51812,37 @@ export type GetUploadExtractStatusHandlerResponses = {
 
 export type GetUploadExtractStatusHandlerResponse = GetUploadExtractStatusHandlerResponses[keyof GetUploadExtractStatusHandlerResponses];
 
+export type FolderPartUploadData = {
+    body: PartUploadStep;
+    path: {
+        /**
+         * The upload request id
+         */
+        request_id: string;
+    };
+    query?: never;
+    url: '/projects/upload_extract/{request_id}/part_upload';
+};
+
+export type FolderPartUploadErrors = {
+    400: GenericErrorResponse;
+    401: GenericErrorResponse;
+    404: GenericErrorResponse;
+    /**
+     * The folder was already sent, the upload was dropped, or parts are missing
+     */
+    409: GenericErrorResponse;
+    500: GenericErrorResponse;
+};
+
+export type FolderPartUploadError = FolderPartUploadErrors[keyof FolderPartUploadErrors];
+
+export type FolderPartUploadResponses = {
+    200: PartUploadAnswer;
+};
+
+export type FolderPartUploadResponse = FolderPartUploadResponses[keyof FolderPartUploadResponses];
+
 export type DeleteProjectHandlerData = {
     body?: never;
     path: {
@@ -55390,6 +55491,41 @@ export type GetOfficeProjectionResponses = {
 };
 
 export type GetOfficeProjectionResponse = GetOfficeProjectionResponses[keyof GetOfficeProjectionResponses];
+
+export type DocumentPartUploadData = {
+    body: PartUploadStep;
+    path: {
+        /**
+         * Document ID
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/documents/{document_id}/part_upload';
+};
+
+export type DocumentPartUploadErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    /**
+     * The document already has its file, or parts are missing
+     */
+    409: ErrorResponse;
+    /**
+     * The upload was dropped
+     */
+    410: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DocumentPartUploadError = DocumentPartUploadErrors[keyof DocumentPartUploadErrors];
+
+export type DocumentPartUploadResponses = {
+    200: PartUploadAnswer;
+};
+
+export type DocumentPartUploadResponse = DocumentPartUploadResponses[keyof DocumentPartUploadResponses];
 
 export type MessengerBotsData = {
     body?: never;

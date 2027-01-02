@@ -171,6 +171,8 @@ import type { MergePreview } from './generated/schemas/mergePreview';
 import type { MergePreviewRequest } from './generated/schemas/mergePreviewRequest';
 import type { OutsideTeamPeopleResponse } from './generated/schemas/outsideTeamPeopleResponse';
 import type { PairingDetails } from './generated/schemas/pairingDetails';
+import type { PartUploadAnswer } from './generated/schemas/partUploadAnswer';
+import type { PartUploadStep } from './generated/schemas/partUploadStep';
 import type { PatchChannelRequest } from './generated/schemas/patchChannelRequest';
 import type { PatchHarnessRequest } from './generated/schemas/patchHarnessRequest';
 import type { PersonalBotRefused } from './generated/schemas/personalBotRefused';
@@ -302,6 +304,13 @@ export function dssFetch<T extends Record<string, any> | null = never>(
   | Promise<Result<void, ResultError<FetchWithTokenErrorCode>[]>> {
   return fetchWithToken<T>(`${dssHost}${url}`, init);
 }
+
+/** A server that predates uploads in parts takes the document route for that
+ *  of a document version, and answers 405 instead of 404. */
+const partUploadsUnknown = async (response: Response) =>
+  response.status === 405
+    ? { code: 'NOT_FOUND' as const, message: 'Resource not found' }
+    : undefined;
 
 /** The caller has as many personal bots as one person may. */
 export const BOT_LIMIT_REACHED = 'bot_limit_reached';
@@ -1634,6 +1643,40 @@ export const storageServiceClient = {
         method: 'DELETE',
       })
     ).map((result) => result.data);
+  },
+
+  async runDocumentPartUploadStep({
+    documentId,
+    step,
+  }: {
+    documentId: string;
+    step: PartUploadStep;
+  }) {
+    return await dssFetch<PartUploadAnswer>(
+      `/documents/${encodeURIComponent(documentId)}/part_upload`,
+      {
+        method: 'POST',
+        body: JSON.stringify(step),
+        errorResponseFilter: partUploadsUnknown,
+      }
+    );
+  },
+
+  async runFolderPartUploadStep({
+    requestId,
+    step,
+  }: {
+    requestId: string;
+    step: PartUploadStep;
+  }) {
+    return await dssFetch<PartUploadAnswer>(
+      `/projects/upload_extract/${encodeURIComponent(requestId)}/part_upload`,
+      {
+        method: 'POST',
+        body: JSON.stringify(step),
+        errorResponseFilter: partUploadsUnknown,
+      }
+    );
   },
 
   async getPins() {

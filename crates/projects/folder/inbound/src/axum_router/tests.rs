@@ -341,6 +341,17 @@ impl ProjectService for FakeProjectService {
         panic!("upload extraction is not used by these tests")
     }
 
+    async fn run_archive_part_upload_step(
+        &self,
+        _actor: RoxUserIdStr<'static>,
+        upload_request_id: &str,
+        step: shared_types::part_upload::PartUploadStep,
+    ) -> Result<shared_types::part_upload::PartUploadAnswer, ProjectError> {
+        Ok(shared_types::part_upload::PartUploadAnswer::Link {
+            presigned_url: format!("{upload_request_id}/{}", step.name()),
+        })
+    }
+
     async fn get_upload_extract_status(
         &self,
         actor: RoxUserIdStr<'static>,
@@ -1416,6 +1427,24 @@ async fn upload_extract_status_reports_progress_to_its_owner() {
                 "progress": { "filesTotal": 10_000, "filesStored": 4_000, "filesFailed": 2 }
             }
         })
+    );
+}
+
+#[tokio::test]
+async fn an_archive_part_upload_step_reaches_the_service() {
+    let response = router(FakeProjectService::with_project(USER_ID, false), None)
+        .oneshot(authenticated_json_request(
+            "POST",
+            "/upload_extract/request-1/part_upload",
+            json!({ "step": "link", "uploadId": "upload-1", "size": 200_000_000, "partNumber": 2 }),
+        ))
+        .await
+        .expect("router should respond");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        json_body(response).await,
+        json!({ "step": "link", "presignedUrl": "request-1/link" })
     );
 }
 

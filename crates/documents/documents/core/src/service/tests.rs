@@ -18,6 +18,7 @@ use crate::ports::{DocumentContentEventService, MockDocumentRepo};
 use super::*;
 
 mod artifacts;
+mod part_upload;
 mod sync_content;
 mod upload_ready;
 
@@ -143,6 +144,18 @@ impl PresignedUploadUrlPort for TestUploadUrlPort {
         _content_type: ContentType,
     ) -> anyhow::Result<String> {
         Ok(String::new())
+    }
+
+    async fn run_part_upload_step(
+        &self,
+        _key: &str,
+        _file_type: Option<FileType>,
+        _step: shared_types::part_upload::PartUploadStep,
+    ) -> Result<
+        shared_types::part_upload::PartUploadAnswer,
+        shared_types::part_upload::PartUploadError,
+    > {
+        Ok(shared_types::part_upload::PartUploadAnswer::Aborted)
     }
 
     async fn put_docx_upload_presigned_url(
@@ -2576,6 +2589,7 @@ struct RecordingUploadUrlPort {
     office_asset_deletions: Arc<Mutex<Vec<String>>>,
     uploads: Arc<Mutex<Vec<(String, String)>>>,
     lookups: Arc<Mutex<Vec<String>>>,
+    part_steps: Arc<Mutex<Vec<(String, shared_types::part_upload::PartUploadStep)>>>,
     fail_delete: bool,
     fail_office_asset_copy: bool,
     stored: bool,
@@ -2604,6 +2618,22 @@ impl PresignedUploadUrlPort for RecordingUploadUrlPort {
             .unwrap()
             .push((key.to_string(), sha.to_string()));
         Ok(String::new())
+    }
+
+    async fn run_part_upload_step(
+        &self,
+        key: &str,
+        _file_type: Option<FileType>,
+        step: shared_types::part_upload::PartUploadStep,
+    ) -> Result<
+        shared_types::part_upload::PartUploadAnswer,
+        shared_types::part_upload::PartUploadError,
+    > {
+        self.part_steps
+            .lock()
+            .unwrap()
+            .push((key.to_string(), step));
+        Ok(shared_types::part_upload::PartUploadAnswer::Aborted)
     }
 
     async fn put_docx_upload_presigned_url(

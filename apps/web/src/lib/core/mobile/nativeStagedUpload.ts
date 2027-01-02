@@ -129,7 +129,31 @@ type NativeUploadOptions = {
   signal?: AbortSignal;
   /** Bytes sent so far. Native builds older than progress never call it. */
   onProgress?: (sent: number) => void;
+  /**
+   * Sends only these bytes of the file, and keeps a staged copy for the other
+   * parts: `discardNativeStagedFile` removes it once the last one arrived.
+   */
+  part?: { offset: number; size: number };
 };
+
+/** True when the installed app predates sending a file in parts. */
+export function isPartUploadUnsupported(error: unknown): boolean {
+  return /^Command \S+ not found/.test(String(error));
+}
+
+/** Removes the staged copy of a file whose parts all arrived. */
+export async function discardNativeStagedFile(file: NativeStagedUpload) {
+  const discarded = await ResultAsync.fromPromise(
+    invoke('discard_staged_upload', { source: file.source, token: file.token }),
+    (error) => error
+  );
+  // The app removes copies left behind a day later.
+  if (discarded.isErr()) {
+    Telemetry.warn('file_upload.discard_failed', {
+      'file_upload.error': String(discarded.error),
+    });
+  }
+}
 
 /**
  * Starts and awaits the Rust-side upload of a staged native file without
@@ -141,11 +165,11 @@ export async function uploadNativeStagedFileToPresignedUrl(
   checksumSha256?: string,
   options: NativeUploadOptions = {}
 ): Promise<void> {
-  const { signal, onProgress } = options;
+  const { signal, onProgress, part } = options;
   signal?.throwIfAborted();
   await Telemetry.span('file_upload.native_put', async (span) => {
     span.setAttr('file_upload.source', file.source);
-    span.setAttr('file_upload.bytes', file.size);
+    span.setAttr('file_upload.bytes', part?.size ?? file.size);
     const uploadId = crypto.randomUUID();
     // Channel messages and the command's result travel separately, so the
     // last report can land after the upload settled and its caller moved on.
@@ -158,15 +182,26 @@ export async function uploadNativeStagedFileToPresignedUrl(
       fireAndForget(cancelNativeUpload(uploadId), 'file-upload');
     signal?.addEventListener('abort', cancel, { once: true });
     const result = await ResultAsync.fromPromise(
-      invoke('upload_staged_file_to_presigned_url', {
-        source: file.source,
-        token: file.token,
-        uploadUrl,
-        mimeType: file.mimeType,
-        checksumSha256,
-        uploadId,
-        onProgress: progress,
-      }),
+      part
+        ? invoke('upload_staged_file_part', {
+            source: file.source,
+            token: file.token,
+            uploadUrl,
+            mimeType: file.mimeType,
+            offset: part.offset,
+            size: part.size,
+            uploadId,
+            onProgress: progress,
+          })
+        : invoke('upload_staged_file_to_presigned_url', {
+            source: file.source,
+            token: file.token,
+            uploadUrl,
+            mimeType: file.mimeType,
+            checksumSha256,
+            uploadId,
+            onProgress: progress,
+          }),
       (error) => error
     );
     settled = true;

@@ -11395,6 +11395,7 @@ dependencies = [
  "rox_tower_layers",
  "rox_user_id",
  "rox_uuid",
+ "s3_client",
  "s3_key",
  "serde",
  "serde_json",
@@ -14331,6 +14332,7 @@ dependencies = [
  "rox_event_broker_core",
  "rox_sha_count_client",
  "rox_user_id",
+ "s3_client",
  "s3_key",
  "serde_json",
  "share_permission_db_utils",
@@ -26882,8 +26884,10 @@ dependencies = [
  "aws-sdk-s3",
  "base64 0.22.1",
  "hex",
+ "shared_types",
  "tokio",
  "tracing",
+ "wiremock",
  "workspace-hack",
 ]
 

@@ -26,6 +26,7 @@ use shared_types::folder::{
     UploadFolderRequest, UploadFolderResponseData, UploadFolderWithIdsResponse,
 };
 use shared_types::item::{Item, ItemWithUserAccessLevel};
+use shared_types::part_upload::{PartUploadAnswer, PartUploadError, PartUploadStep};
 use shared_types::project::request::{CreateProjectRequest, PatchProjectRequestV2};
 use shared_types::project::response::GetProjectResponseData;
 use shared_types::project::{
@@ -260,6 +261,13 @@ pub trait ProjectUploadUrlPort: Send + Sync + 'static {
         sha: String,
     ) -> impl Future<Output = anyhow::Result<String>> + Send;
 
+    /// Run one step of sending a bulk-upload archive in parts.
+    fn run_zip_part_upload_step(
+        &self,
+        key: BulkUploadStagingKey,
+        step: PartUploadStep,
+    ) -> impl Future<Output = Result<PartUploadAnswer, PartUploadError>> + Send;
+
     /// Generate a presigned URL for document storage.
     fn put_document_storage_presigned_url(
         &self,
@@ -360,6 +368,14 @@ pub trait ProjectContentCopier: Send + Sync {
 pub struct UnavailableProjectUploadUrlPort;
 
 impl ProjectUploadUrlPort for UnavailableProjectUploadUrlPort {
+    async fn run_zip_part_upload_step(
+        &self,
+        _key: BulkUploadStagingKey,
+        _step: PartUploadStep,
+    ) -> Result<PartUploadAnswer, PartUploadError> {
+        Err(anyhow::anyhow!("project upload URLs are not available in this host").into())
+    }
+
     async fn put_upload_zip_staging_presigned_url(
         &self,
         _key: BulkUploadStagingKey,
@@ -603,6 +619,15 @@ pub trait ProjectService: Send + Sync + 'static {
         actor: RoxUserIdStr<'static>,
         args: UploadExtractFolderRequest,
     ) -> impl Future<Output = Result<UploadExtractFolderResponseData, ProjectError>> + Send;
+
+    /// Run the next step of sending the caller's own archive in parts. Only a
+    /// request still waiting for its archive takes one.
+    fn run_archive_part_upload_step(
+        &self,
+        actor: RoxUserIdStr<'static>,
+        upload_request_id: &str,
+        step: PartUploadStep,
+    ) -> impl Future<Output = Result<PartUploadAnswer, ProjectError>> + Send;
 
     /// Where the caller's own archive extraction request stands.
     fn get_upload_extract_status(

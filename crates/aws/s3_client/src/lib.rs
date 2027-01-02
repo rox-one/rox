@@ -6,6 +6,7 @@ mod delete;
 mod exists;
 mod get;
 mod get_folder;
+pub mod part_upload;
 mod put;
 
 /// A streamed S3 transfer exceeded its caller-provided byte limit.

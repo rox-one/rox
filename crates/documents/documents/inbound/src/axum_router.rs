@@ -31,6 +31,7 @@
 //! - `PUT /{document_id}/objects/{node_id}` — register a block as a document object
 //! - `POST /{document_id}/objects/{node_id}/move` — record that a block moved to another document
 //! - `GET /objects/{object_id}` — resolve a document object's permanent link
+//! - `POST /{document_id}/part_upload` — send a new document's file in parts
 //! - `POST /upload` — create a document from the request body's raw bytes
 //! - `POST /create_markdown` — create and initialize a markdown document
 //! - `POST /create_snippet` — create and initialize a snippet document
@@ -75,6 +76,7 @@ pub mod get_short_id;
 pub mod get_text;
 #[cfg(feature = "ai_tools")]
 pub mod markdown_body;
+pub mod part_upload;
 #[cfg(feature = "ai_tools")]
 pub mod presentation;
 pub mod put_interaction;
@@ -156,8 +158,8 @@ use self::{
 };
 
 use documents_core::models::DocumentError;
-use documents_core::ports::DocumentService;
 use documents_core::ports::create::DocumentCreationService;
+use documents_core::ports::{DocumentPartUploadService, DocumentService};
 
 /// Stable machine-readable error code for an over-length document name. Clients
 /// branch on this instead of the human message and render their own copy.
@@ -421,7 +423,7 @@ pub fn documents_router<T, Svc, Auth, S, Adapters: DocumentAdapters>(
     state: DocumentRouterState<T, Svc, Auth, Adapters>,
 ) -> Router<S>
 where
-    T: DocumentService + DocumentCreationService,
+    T: DocumentService + DocumentCreationService + DocumentPartUploadService,
     Svc: EntityAccessService,
     Auth: RoxAuthorizationService,
     S: Send + Sync + 'static,
@@ -457,6 +459,10 @@ where
         .route(
             "/{document_id}/short_id",
             axum::routing::get(get_short_id_handler::<T, Svc, Auth, Adapters>),
+        )
+        .route(
+            "/{document_id}/part_upload",
+            axum::routing::post(part_upload::part_upload_handler::<T, Svc, Auth, Adapters>),
         )
         .route(
             "/{document_id}/copy",

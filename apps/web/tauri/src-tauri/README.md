@@ -184,7 +184,10 @@ array with one number per byte, so the renderer holds about 25 times the body
 and the host parses all of it: a 100 MB video crashed the desktop app. Large
 desktop uploads therefore never go through it. Rust streams the file from disk
 to the presigned URL (`upload_staged_file_to_presigned_url` in
-`src/staged_upload.rs`), the way iOS uploads photo-library media:
+`src/staged_upload.rs`), the way iOS uploads photo-library media. A file over
+90 MB goes in parts, one request each (`upload_staged_file_part`, then
+`discard_staged_upload`), because a proxy in front of storage can refuse a
+larger body; an installed app without those commands sends it whole:
 
 - **Picked files.** Upload pickers (Drive, and channel and email
   attachments) call `pick_desktop_upload_files` on macOS and Windows

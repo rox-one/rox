@@ -33,6 +33,7 @@ use permissions_types::share_permission::team_share::{AuthorizedTeamShareCommand
 use properties_types::service::property_change_source::PropertyChangeSource;
 use rox_user_id::user_id::RoxUserIdStr;
 use shared_types::document::{ContentType, DocumentBasic, DocumentMetadata, FileType};
+use shared_types::part_upload::{PartUploadAnswer, PartUploadError, PartUploadStep};
 
 use super::content::DocumentContent;
 use super::events::InteractionReason;
@@ -386,6 +387,15 @@ pub trait PresignedUploadUrlPort: Send + Sync + 'static {
         content_type: ContentType,
     ) -> impl Future<Output = anyhow::Result<String>> + Send;
 
+    /// Run one step of sending a document's file in parts. `file_type` picks
+    /// the bucket, as for the whole-file links.
+    fn run_part_upload_step(
+        &self,
+        key: &str,
+        file_type: Option<FileType>,
+        step: PartUploadStep,
+    ) -> impl Future<Output = Result<PartUploadAnswer, PartUploadError>> + Send;
+
     /// Copy a document object from source key to destination key within the storage bucket.
     fn copy_object(
         &self,
@@ -660,6 +670,18 @@ pub trait DocumentUploadReadyService: Send + Sync + 'static {
         &self,
         document_id: &str,
     ) -> impl Future<Output = Result<crate::upload_finalize::UploadReadyOutcome, DocumentError>> + Send;
+}
+
+/// Sends the file of a document created for an upload in parts, for files a
+/// proxy in front of storage would refuse as one request body.
+pub trait DocumentPartUploadService: Send + Sync + 'static {
+    /// Runs the uploader's next step. Only a document still waiting for its
+    /// file takes one.
+    fn run_part_upload_step(
+        &self,
+        receipt: EntityAccessReceipt<EditAccessLevel>,
+        step: PartUploadStep,
+    ) -> impl Future<Output = Result<PartUploadAnswer, DocumentError>> + Send;
 }
 
 /// Use cases for relaying document content-change events.
