@@ -1177,6 +1177,35 @@ describe('GraphQL Soup subscription lifecycle', () => {
     lifecycle.dispose();
   });
 
+  it('reads what failed while the server was away when the first connection comes after failed attempts', async () => {
+    vi.useFakeTimers();
+    spreadAt(0);
+    const { client } = subscriptionClient();
+    const inbox = mountList({ emailView: 'INBOX' });
+    const onUpdatesMissed = vi.fn();
+    const lifecycle = createGraphqlSoupSubscriptionsLifecycle({
+      onUpdatesMissed,
+    });
+    lifecycle.replace(client, MAIL_HOST);
+    // The page loaded during an outage: graphql-ws reports each refused
+    // attempt as a close, before any connection.
+    lifecycle.socketClosed();
+    lifecycle.socketClosed();
+    await vi.advanceTimersByTimeAsync(SUBSCRIBE_REGISTRATION_MS * 3);
+    expect(onUpdatesMissed).not.toHaveBeenCalled();
+
+    lifecycle.socketConnected();
+    await vi.advanceTimersByTimeAsync(SUBSCRIBE_REGISTRATION_MS - 1);
+    expect(onUpdatesMissed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onUpdatesMissed).toHaveBeenCalledOnce();
+    expect(inbox.refreshFirstPage).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(onUpdatesMissed).toHaveBeenCalledOnce();
+    lifecycle.dispose();
+  });
+
   it('reads nothing for a break the socket closes again during, or after disposal', async () => {
     vi.useFakeTimers();
     spreadAt(0);
