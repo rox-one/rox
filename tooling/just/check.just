@@ -180,6 +180,7 @@ check *ARGS:
     if grep -q '^infra/self-hosted/' <<<"$changed"; then
       echo "── self-hosted service tests"
       python3 -m unittest discover -s infra/self-hosted -p 'test_*.py' || fail=1
+      node --test infra/self-hosted/storage_edge.test.mjs || fail=1
     fi
 
     for index in "${!jobs[@]}"; do

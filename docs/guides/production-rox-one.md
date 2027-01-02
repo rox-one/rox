@@ -276,6 +276,45 @@ defaults:
   participants and play it back. A call where nobody publishes sound or picture
   leaves no recording.
 
+#### Files in Cloudflare R2
+
+File bytes can live in R2 instead of on the server. Object names, the database and
+the links people hold stay the same. None of this is done by a deploy: buckets,
+keys, queue and Worker are made by hand, each with its own approval.
+
+- Services: `LOCAL_S3_URL=https://<account>.r2.cloudflarestorage.com` with an R2 key
+  pair in `LOCAL_S3_ACCESS_KEY_ID` and `LOCAL_S3_SECRET_ACCESS_KEY`, limited to
+  reading and writing objects of these buckets. `LOCAL_AWS_PUBLIC_URL` stays. A
+  build that predates this section hands out R2's own host, which installed apps
+  refuse to open. `storage_gate.py` needs `S3_HOST=<account>.r2.cloudflarestorage.com`
+  and the same pair.
+- Buckets keep their names, private, with `infra/self-hosted/r2-cors.json`
+  (`wrangler r2 bucket cors set <bucket> --file`). R2 has no bucket policies.
+- Links: `infra/self-hosted/storage_edge.mjs` takes the place of the two Caddy
+  routes. Deploy it with `storage_edge.wrangler.jsonc` and
+  `--var STORAGE_URL:https://<account>.r2.cloudflarestorage.com`, and set both
+  routes to fail closed: past the plan's daily requests, an open one would ask the
+  old storage. Cloudflare's limit on a request body still holds, so large files
+  need `PART_UPLOADS_ENABLED=true` in `document_storage_service`.
+- Upload messages: one Cloudflare queue with HTTP pull and 100 retries, an
+  `object-create` rule on every bucket in `BUCKET_QUEUES`, and `storage_events.py`
+  with `R2_QUEUE_URL` and `R2_QUEUE_TOKEN` (queues, read and write, nothing else). A
+  queue on the free plan forgets messages after 24 hours.
+- Call recordings: a key of its own, and `CALL_RECORDING_S3_ENDPOINT` is R2's.
+- R2 drops unfinished uploads in parts after seven days by itself and keeps no older
+  versions, so copies of the files have to be made elsewhere.
+
+Moving: deploy the services first and copy every bucket while the old storage still
+serves. Then stop uploads, copy what is new and compare the two sides
+(`rclone check`). Only now add the `object-create` rules, or every old file is
+processed again. Switch the services, the gate, `storage_events.py` and the Worker
+together. Links given out before that fail until they are asked for again. Keep the
+old volume unchanged until the new storage and its copies have been checked.
+
+Going back: stop uploads and `storage_events.py`, copy from R2 what the old storage
+lacks, remove what was deleted since, take the two Worker routes off, and give the
+services the old address and key pair.
+
 ## 10. Build and deploy
 
 ### Frontend: an explicit, version-pinned operation

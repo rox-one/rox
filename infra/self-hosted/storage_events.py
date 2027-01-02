@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
-"""Turns the storage's webhook into the S3 "object created" messages services read.
+"""Turns the storage's own notices into the S3 "object created" messages services read.
 
-AWS S3 tells SQS about every upload; SeaweedFS only calls a webhook. Without
-this step an uploaded document is never finalized. A failed delivery is answered
-with 502, so the storage sends it again. Standard library only.
+AWS S3 tells SQS about every upload. SeaweedFS only calls a webhook, and R2
+writes to a Cloudflare queue. Without this step an uploaded document is never
+finalized. An upload that can't be passed on is not confirmed, so the storage or
+the queue hands it over again. Standard library only.
 
-Environment: BUCKET_QUEUES, `bucket=queue URL` pairs separated by spaces.
+Environment: BUCKET_QUEUES, `bucket=queue URL` pairs separated by spaces. For R2
+also R2_QUEUE_URL (`https://api.cloudflare.com/client/v4/accounts/<account>/queues/<queue id>`)
+and R2_QUEUE_TOKEN, a token that may only read and write queues; the webhook is
+then off.
 """
-import json, os, time
+import base64, http.client, json, os, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote_plus, urlencode
 from urllib.request import Request, urlopen
+
+# How often an empty Cloudflare queue is asked, and how long a taken message waits
+# before it is handed out again. A full batch is asked for the next one at once.
+R2_POLL_SECONDS = 2
+R2_LEASE_SECONDS = 60
+R2_BATCH = 20
+R2_MAX_PAUSE_SECONDS = 60
+R2_UPLOADS = ("PutObject", "CopyObject", "CompleteMultipartUpload")
 
 # The local queue server only reads the region and account from this header.
 QUEUE_AUTH = "AWS4-HMAC-SHA256 Credential=test/20260101/us-east-1/sqs/aws4_request, SignedHeaders=host, Signature=none"
@@ -24,6 +36,16 @@ def uploaded_object(event):
     if root or not key or not entry or entry.get("is_directory") or key.startswith(".uploads/"):
         return None
     return bucket, key, (entry.get("attributes") or {}).get("file_size", 0)
+
+
+def r2_uploaded_object(body):
+    """(bucket, key, size) of an upload a Cloudflare queue message reports, or None."""
+    try:
+        event = json.loads(base64.b64decode(body, validate=True))
+        found = event["bucket"], event["object"]["key"], event["object"].get("size", 0)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return found if event.get("action") in R2_UPLOADS else None
 
 
 def s3_message(bucket, key, size, now):
@@ -44,18 +66,75 @@ def send(queue_url, body):
         pass
 
 
+def forward(queues, found):
+    """Reports an upload to the bucket's queue; raises OSError when it can't."""
+    if found[0] in queues:
+        send(queues[found[0]], s3_message(*found, time.time()))
+    else:
+        print(f"no queue for bucket {found[0]}", flush=True)
+
+
+def ask_r2(queue_url, token, action, body):
+    request = Request(f"{queue_url}/messages/{action}", data=json.dumps(body).encode(),
+                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    with urlopen(request, timeout=20) as answer:
+        reply = json.load(answer)
+    if not reply.get("success"):
+        raise ValueError("the queue refused the request")
+    return reply.get("result") or {}
+
+
+def pass_on_r2(ask, report):
+    """One round: passes on waiting uploads, confirms those, returns (taken, failed)."""
+    messages = ask("pull", {"batch_size": R2_BATCH, "visibility_timeout_ms": R2_LEASE_SECONDS * 1000}).get("messages") or []
+    done = []
+    for message in messages:
+        found = r2_uploaded_object(message.get("body"))
+        try:
+            if found:
+                report(found)
+        except OSError as error:
+            # Left unconfirmed: the lease runs out and the queue hands it over again.
+            print(f"queue unavailable: {error}", flush=True)
+            continue
+        done.append({"lease_id": message["lease_id"]})
+    if done:
+        ask("ack", {"acks": done})
+    return len(messages), len(messages) - len(done)
+
+
+def watch_r2(queues, queue_url, token):
+    print(f"storage events ready, {len(queues)} buckets, from a Cloudflare queue", flush=True)
+    pause = R2_POLL_SECONDS
+    while True:
+        try:
+            taken, failed = pass_on_r2(lambda action, body: ask_r2(queue_url, token, action, body),
+                                       lambda found: forward(queues, found))
+        except (OSError, ValueError, KeyError, http.client.HTTPException) as error:
+            # The address holds no key, and the token is never part of an error.
+            print(f"Cloudflare queue unavailable: {type(error).__name__} {getattr(error, 'code', '')}", flush=True)
+            taken, failed = 0, 1
+        if failed:
+            pause = min(pause * 2, R2_MAX_PAUSE_SECONDS)
+        else:
+            pause = R2_POLL_SECONDS
+            if taken == R2_BATCH:
+                continue
+        time.sleep(pause)
+
+
 def main():
     queues = dict(pair.split("=", 1) for pair in os.environ["BUCKET_QUEUES"].split())
+    if os.environ.get("R2_QUEUE_URL"):
+        return watch_r2(queues, os.environ["R2_QUEUE_URL"].rstrip("/"), os.environ["R2_QUEUE_TOKEN"])
 
     class Events(BaseHTTPRequestHandler):
         def do_POST(self):
             status = 204
             try:
                 found = uploaded_object(json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))))
-                if found and found[0] not in queues:
-                    print(f"no queue for bucket {found[0]}", flush=True)
-                elif found:
-                    send(queues[found[0]], s3_message(*found, time.time()))
+                if found:
+                    forward(queues, found)
             except OSError as error:
                 print(f"queue unavailable: {error}", flush=True)
                 status = 502
