@@ -19,6 +19,8 @@ Add or change models with the `upgrade-model` skill; pricing is in `ai_usage`.
   `with_model`). The router uses `with_agent_api_key()` on Anthropic/OpenAI.
 - Gemini interim chunks lack cache reads, so `MeteredHttpClient` strips their
   usage (`src/model/metering_http/interim_usage.rs`); trust `ai_usage` for billing.
+- `MeteredHttpClient` sends a call again, twice at most, when the provider answers
+  503 or 529; Rig's own reconnects never run. Direct calls try the next model.
 - Cache-miss diagnosis fields go only to Anthropic/OpenAI hosts and never
   change caching (`src/model/metering_http/prompt_cache.rs`).
 - Gemini thought signatures replay via `src/model/gemini_replay.rs`, matched by
