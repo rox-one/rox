@@ -290,11 +290,18 @@ keys, queue and Worker are made by hand, each with its own approval.
   and the same pair.
 - Buckets keep their names, private, with `infra/self-hosted/r2-cors.json`
   (`wrangler r2 bucket cors set <bucket> --file`). R2 has no bucket policies.
+  Create each with a location hint near the server (`--location weur` for Western
+  Europe): left to itself R2 picks a place by where the request came from. The
+  first place is kept, even when a bucket is deleted and made again.
+- Checksums: R2 refuses a wrong file only when `x-amz-checksum-sha256` is a signed
+  header, as the Rust SDK signs it. As a parameter of the link, where the JavaScript
+  SDK puts it, R2 ignores it and keeps the wrong file.
 - Links: `infra/self-hosted/storage_edge.mjs` takes the place of the two Caddy
   routes. Deploy it with `storage_edge.wrangler.jsonc` and
   `--var STORAGE_URL:https://<account>.r2.cloudflarestorage.com`, and set both
   routes to fail closed: past the plan's daily requests, an open one would ask the
-  old storage. Cloudflare's limit on a request body still holds, so large files
+  old storage. Leave the Worker's request logs off: they would hold signed links.
+  Cloudflare's limit on a request body still holds, so large files
   need `PART_UPLOADS_ENABLED=true` in `document_storage_service`.
 - Upload messages: one Cloudflare queue with HTTP pull and 100 retries, an
   `object-create` rule on every bucket in `BUCKET_QUEUES`, and `storage_events.py`

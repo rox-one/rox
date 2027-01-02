@@ -39,13 +39,16 @@ def uploaded_object(event):
 
 
 def r2_uploaded_object(body):
-    """(bucket, key, size) of an upload a Cloudflare queue message reports, or None."""
+    """(bucket, key, size) of an upload a Cloudflare queue message reports, or None
+    for any other change. Raises ValueError for a message it can't read."""
     try:
-        event = json.loads(base64.b64decode(body, validate=True))
-        found = event["bucket"], event["object"]["key"], event["object"].get("size", 0)
-    except (ValueError, KeyError, TypeError, AttributeError):
-        return None
-    return found if event.get("action") in R2_UPLOADS else None
+        # Documented as base64 for a pull; the dashboard's own list gives the plain text.
+        event = json.loads(body if body.startswith("{") else base64.b64decode(body, validate=True))
+        if event["action"] not in R2_UPLOADS:
+            return None
+        return event["bucket"], event["object"]["key"], event["object"].get("size", 0)
+    except (KeyError, TypeError, AttributeError) as error:
+        raise ValueError("not an R2 event") from error
 
 
 def s3_message(bucket, key, size, now):
@@ -87,20 +90,25 @@ def ask_r2(queue_url, token, action, body):
 def pass_on_r2(ask, report):
     """One round: passes on waiting uploads, confirms those, returns (taken, failed)."""
     messages = ask("pull", {"batch_size": R2_BATCH, "visibility_timeout_ms": R2_LEASE_SECONDS * 1000}).get("messages") or []
-    done = []
+    done, failed = [], 0
     for message in messages:
-        found = r2_uploaded_object(message.get("body"))
+        # What is left unconfirmed is handed over again when its lease runs out.
         try:
+            found = r2_uploaded_object(message.get("body"))
             if found:
                 report(found)
+        except ValueError:
+            # Not a failure to wait out: the uploads behind it must not be held up.
+            print(f"unreadable queue message {message.get('id')}", flush=True)
+            continue
         except OSError as error:
-            # Left unconfirmed: the lease runs out and the queue hands it over again.
             print(f"queue unavailable: {error}", flush=True)
+            failed += 1
             continue
         done.append({"lease_id": message["lease_id"]})
     if done:
         ask("ack", {"acks": done})
-    return len(messages), len(messages) - len(done)
+    return len(messages), failed
 
 
 def watch_r2(queues, queue_url, token):

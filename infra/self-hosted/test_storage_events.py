@@ -33,9 +33,22 @@ class R2EventsTest(unittest.TestCase):
         for action in ("PutObject", "CopyObject", "CompleteMultipartUpload"):
             self.assertEqual(r2_uploaded_object(r2_body(action)), ("docs", "user|a@b/id 1/6", 2))
 
-    def test_other_messages_are_ignored(self):
-        for body in (r2_body("DeleteObject"), r2_body(object={}), base64.b64encode(b"[]").decode(), "{", None):
-            self.assertIsNone(r2_uploaded_object(body), body)
+    def test_a_message_given_as_plain_text_is_read_too(self):
+        plain = base64.b64decode(r2_body()).decode()
+        self.assertEqual(r2_uploaded_object(plain), ("docs", "user|a@b/id 1/6", 2))
+
+    def test_other_changes_are_ignored(self):
+        self.assertIsNone(r2_uploaded_object(r2_body("DeleteObject")))
+
+    def test_an_unreadable_message_is_kept_and_holds_nothing_up(self):
+        broken = [r2_body(object={}), base64.b64encode(b"[]").decode(), "{", "?", None]
+        for body in broken:
+            with self.assertRaises(ValueError, msg=body):
+                r2_uploaded_object(body)
+        reported = []
+        counts, calls = self.round([*broken, r2_body()], reported.append)
+        self.assertEqual((counts, len(reported)), ((6, 0), 1))
+        self.assertEqual(calls, [("ack", {"acks": [{"lease_id": "5"}]})])
 
     def test_passed_on_and_useless_messages_are_confirmed(self):
         reported = []

@@ -153,11 +153,33 @@ function isUnsatisfiable(error) {
   return String(error?.message).includes('(10039)');
 }
 
+/** Whether `If-Range` names another version than the one in the bucket. */
+function replacedSince(ifRange, object) {
+  return (
+    ifRange !== null &&
+    ifRange !== object.httpEtag &&
+    ifRange !== object.uploaded.toUTCString()
+  );
+}
+
+/** The file, or the part asked for; `isPart` says which. */
 async function readFile(request, key, env) {
-  if (request.method === 'HEAD') return env.STATIC_FILES.head(key);
+  if (request.method === 'HEAD') {
+    return { object: await env.STATIC_FILES.head(key) };
+  }
   const options = { onlyIf: request.headers };
-  if (request.headers.has('range')) options.range = request.headers;
-  return env.STATIC_FILES.get(key, options);
+  if (!request.headers.has('range')) {
+    return { object: await env.STATIC_FILES.get(key, options) };
+  }
+  const ifRange = request.headers.get('if-range');
+  // R2 ignores If-Range. A start past the end of a file that got shorter is an
+  // error, so the version is compared before the part is read.
+  const stored = ifRange && (await env.STATIC_FILES.head(key));
+  if (stored && replacedSince(ifRange, stored)) {
+    return { object: await env.STATIC_FILES.get(key, options) };
+  }
+  options.range = request.headers;
+  return { object: await env.STATIC_FILES.get(key, options), isPart: true };
 }
 
 async function staticFile(request, key, env) {
@@ -165,8 +187,9 @@ async function staticFile(request, key, env) {
     return refused(404);
   }
   let object;
+  let isPart;
   try {
-    object = await readFile(request, key, env);
+    ({ object, isPart } = await readFile(request, key, env));
   } catch (error) {
     if (isUnsatisfiable(error)) return refused(416);
     throw error;
@@ -191,7 +214,7 @@ async function staticFile(request, key, env) {
       request.headers.has('if-modified-since');
     return new Response(null, { status: cached ? 304 : 412, headers });
   }
-  if (!request.headers.has('range') || !object.range) {
+  if (!isPart || !object.range) {
     return new Response(object.body, { headers });
   }
   const { offset, length } = rangeOf(object);
