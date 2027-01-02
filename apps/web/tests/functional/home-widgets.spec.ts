@@ -867,6 +867,26 @@ test('the day at a glance greets and counts', async ({ page }) => {
 
 const steps = (page: Page) => page.getByTestId('first-steps-widget');
 
+test('on a phone the first steps are one row to swipe', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHome(page, {
+    ...DAY,
+    account: { documents: 0 },
+    shown: ['first-steps'],
+  });
+  const items = steps(page).locator('ol > li');
+  await expect(items).toHaveCount(4);
+  await expect(items.first()).toBeInViewport({ ratio: 1 });
+  await expect(items.last()).not.toBeInViewport();
+  await items.last().scrollIntoViewIfNeeded();
+  await expect(items.last()).toBeInViewport({ ratio: 0.9 });
+  const sizes = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    innerWidth,
+  ]);
+  expect(sizes[0]).toBe(sizes[1]);
+});
+
 test('a new person claims an address and connects what they use', async ({
   page,
 }) => {
@@ -1064,8 +1084,10 @@ test('a chart by a choice adds up what each choice holds', async ({ page }) => {
   await newChart(page);
   const form = chartForm(page);
   await pickIn(form, 'По чему разбить', 'Откуда');
-  await expect(form.getByText('Сайт: 2', { exact: true })).toBeAttached();
-  await expect(form.getByText('Не указано: 1', { exact: true })).toBeAttached();
+  const rows = form.getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toHaveText(/^Сайт\s*2\s*67\s*%$/);
+  await expect(rows.last()).toHaveText(/^Не указано\s*1\s*33\s*%$/);
   await expect(form.getByRole('button', { name: 'Один столбик' })).toHaveCount(
     0
   );

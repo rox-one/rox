@@ -60,7 +60,10 @@ function Step(props: {
 }) {
   const look = () => STEP[props.step];
   return (
-    <li class="flex min-w-0 flex-col" data-done={props.done || undefined}>
+    <li
+      class="flex w-[85%] min-w-0 shrink-0 snap-start flex-col @lg/steps:w-auto"
+      data-done={props.done || undefined}
+    >
       <p class="flex items-center gap-2 pb-2 text-sm text-ink">
         <span
           class={cn(
@@ -86,7 +89,7 @@ function Step(props: {
         <div
           aria-hidden="true"
           class={cn(
-            'hidden h-28 items-center justify-center overflow-hidden rounded-xl px-3 @lg/steps:flex',
+            'flex h-28 items-center justify-center overflow-hidden rounded-xl px-3',
             look().tone
           )}
         >
@@ -260,7 +263,11 @@ function Logos(props: { ids: readonly WorkConnectionId[] }) {
   );
 }
 
-/** Four things that make Rox the person's own, each done on the spot. */
+/**
+ * Four things that make Rox the person's own, each done on the spot. Where
+ * they don't stand side by side they are one row to swipe, so that the work
+ * below stays near.
+ */
 export function FirstSteps(props: {
   done: Record<FirstStep, boolean>;
   address: string | undefined;
@@ -274,7 +281,7 @@ export function FirstSteps(props: {
   onConnect: (id: WorkConnectionId) => void;
 }) {
   return (
-    <ol class="grid grid-cols-1 gap-x-3 gap-y-5 @lg/steps:grid-cols-2 @4xl/steps:grid-cols-4">
+    <ol class="flex snap-x snap-mandatory gap-x-3 gap-y-5 overflow-x-auto scrollbar-hidden @lg/steps:grid @lg/steps:grid-cols-2 @lg/steps:overflow-visible @4xl/steps:grid-cols-4">
       <AddressStep
         address={props.address}
         known={props.addressKnown}

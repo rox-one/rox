@@ -333,6 +333,7 @@ export default {
   chartDays: 'over 30 days',
   chartWeeks: 'over 12 weeks',
   chartMonths: 'over 12 months',
+  chartRunning: '{{period}}, still running',
   chartNoValue: 'No value',
   chartRest: {
     one: '{{count}} more',

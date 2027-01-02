@@ -31,7 +31,8 @@ export function SessionAskPrompt(props: {
   text: string;
   phase: AnswerPhase;
   onAnswer: (allow: boolean) => void;
-  onOpen: () => void;
+  /** Undefined where the session opens another way. */
+  onOpen?: () => void;
 }) {
   const sending = () => props.phase === 'sending';
   return (
@@ -63,9 +64,13 @@ export function SessionAskPrompt(props: {
             {t('homeWidgets.deny')}
           </Button>
         </Show>
-        <Button variant="ghost" size="sm" onClick={() => props.onOpen()}>
-          {t('homeWidgets.openSession')}
-        </Button>
+        <Show when={props.onOpen}>
+          {(open) => (
+            <Button variant="ghost" size="sm" onClick={() => open()()}>
+              {t('homeWidgets.openSession')}
+            </Button>
+          )}
+        </Show>
       </div>
       <AskStatus phase={props.phase} />
     </div>

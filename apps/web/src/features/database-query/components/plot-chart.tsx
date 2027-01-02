@@ -46,9 +46,15 @@ export function PlotChart(props: {
   data: QueryChartData;
   width: number;
   label: string;
+  /** Drawn for a glance; see `PlotChartLayout`. */
+  glance?: boolean;
 }) {
   const chart = createMemo(() =>
-    plotChart(props.data, { width: props.width, palette: CHART_PALETTE })
+    plotChart(props.data, {
+      width: props.width,
+      palette: CHART_PALETTE,
+      glance: props.glance,
+    })
   );
   const [plot, setPlot] = createSignal<PlotModule>();
   const [failed, setFailed] = createSignal(false);

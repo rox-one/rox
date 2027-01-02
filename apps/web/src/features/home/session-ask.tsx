@@ -120,8 +120,8 @@ export function SessionAskRow(props: {
   id: string;
   /** The widget that lists it, for the count of what is used. */
   widget: string;
-  /** Starts at the edge, not under the title of a row with a mark. */
-  flush?: boolean;
+  /** Inside a card that opens the session itself, in line with its text. */
+  inCard?: boolean;
 }) {
   const navigation = useHomeNavigation();
   const surface = useHomeSurface();
@@ -152,7 +152,12 @@ export function SessionAskRow(props: {
     else navigation.openContent({ type: 'agent', id: props.id });
   };
   return (
-    <div class={cn('px-2 pb-2 empty:hidden', !props.flush && 'mercury:pl-8')}>
+    <div
+      class={cn(
+        'empty:hidden',
+        props.inCard ? 'px-3 pb-3' : 'px-2 pb-2 mercury:pl-8'
+      )}
+    >
       <Show
         when={asking.ask()}
         fallback={
@@ -168,7 +173,7 @@ export function SessionAskRow(props: {
             text={ask().text}
             phase={asking.phase()}
             onAnswer={asking.respond}
-            onOpen={open}
+            onOpen={props.inCard ? undefined : open}
           />
         )}
       </Show>

@@ -41,6 +41,11 @@ export type PlotChartLayout = {
   width: number;
   /** Series colors, in the order series are assigned. */
   palette: readonly string[];
+  /**
+   * For a glance at columns by period: few labels, none turned, and a pale
+   * last column, whose period is still running.
+   */
+  glance?: boolean;
 };
 
 /** Hover tips in Macro's menu surface; the pie's tip copies these values. */
@@ -332,7 +337,8 @@ export function plotChart(
       grid: true,
       nice: true,
       ...zeroDomain(data.points),
-      ticks: 5,
+      ticks: layout.glance ? 3 : 5,
+      ...(layout.glance ? { tickSize: 0 } : {}),
       tickFormat: formatValue,
     },
     color,
@@ -340,8 +346,9 @@ export function plotChart(
   if (data.mark === 'bar') {
     // Dates and numbers keep reading left to right, as columns.
     const labelWidth = longest(data.categories) * CHARACTER_WIDTH + 8;
-    const rotate = data.categories.length * labelWidth > plotWidth;
     const spacing = plotWidth / data.categories.length;
+    const crowded = data.categories.length * labelWidth > plotWidth;
+    const rotate = crowded && !layout.glance;
     // Plot rounds bands to whole pixels, so columns this crowded would all
     // round to nothing: their bands stay exact and each bar widens to a pixel
     // about its band's middle, where the column tips measure from.
@@ -352,21 +359,22 @@ export function plotChart(
       : columnBand;
     const widen = Math.min(0, (barBand - 1) / 2);
     const exact = thin ? { round: false } : {};
-    const limit = rotate
+    const limit = crowded
       ? 16
       : Math.max(4, Math.floor(spacing / CHARACTER_WIDTH));
+    const running = layout.glance ? data.categories.at(-1) : undefined;
     const columnAxis = {
       label: null,
       domain: data.categories,
       tickSize: 0,
       tickFormat: (label: string) => truncate(label, limit),
-      ...(rotate
+      ...(rotate ? { tickRotate: -35 } : {}),
+      ...(crowded
         ? {
-            tickRotate: -35,
             ticks: spacedTicks(
               data.categories,
               spacing,
-              () => ROTATED_LABEL_ROOM
+              rotate ? () => ROTATED_LABEL_ROOM : labelRoom
             ),
           }
         : {}),
@@ -399,6 +407,12 @@ export function plotChart(
               ...position,
               y: 'value',
               fill: 'series',
+              ...(running === undefined
+                ? {}
+                : {
+                    fillOpacity: (point: QueryChartPoint) =>
+                      point.label === running ? 0.45 : 1,
+                  }),
               ...barEdges(data),
               title: 'tip',
               tip: CHART_TIP,

@@ -211,7 +211,7 @@ export function WorkFactoryWidget() {
               <Show
                 when={item.kind === 'session' && item.standing === 'waiting'}
               >
-                <SessionAskRow id={item.id} widget={ID} flush />
+                <SessionAskRow id={item.id} widget={ID} inCard />
               </Show>
             )}
             onOpen={open}
