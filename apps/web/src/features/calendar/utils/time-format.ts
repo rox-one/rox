@@ -9,11 +9,16 @@ import type { CalendarTimeFormat } from '../types';
 /** FullCalendar and Intl options for the supported calendar time formats. */
 export const CALENDAR_TIME_FORMAT_OPTIONS = CLOCK_FORMAT_OPTIONS;
 
-/** Returns the time format that matches the user's current locale. */
+const is24Hour = (locale: string | undefined) =>
+  new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions()
+    .hour12 === false;
+
+/**
+ * 24 hours where the browser's locale or the interface language writes them:
+ * an English browser under a Russian interface still gets `14:30`.
+ */
 export function getDefaultCalendarTimeFormat(): CalendarTimeFormat {
-  return new Intl.DateTimeFormat(undefined, {
-    hour: 'numeric',
-  }).resolvedOptions().hour12 === false
+  return is24Hour(undefined) || is24Hour(formatLocale())
     ? '24-hour'
     : '12-hour';
 }

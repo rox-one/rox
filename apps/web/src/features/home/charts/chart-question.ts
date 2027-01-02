@@ -121,7 +121,7 @@ export type HomeChart = {
   total: number;
 };
 
-type Bar = { label: string; value: number };
+type Bar = { label: string; value: number; running?: boolean };
 
 const numberOf = (row: QueryAnswer['rows'][number]): number => {
   const cell = row[1];
@@ -161,9 +161,12 @@ function periodBars(
 ): Bar[] {
   const last = startOf(period, now);
   const count = PERIOD_BARS[period];
-  const starts = Array.from({ length: count }, (_, index) =>
-    earlier(period, last, count - 1 - index)
-  );
+  const starts = [
+    ...Array.from({ length: count - 1 }, (_, index) =>
+      earlier(period, last, count - 1 - index)
+    ),
+    last,
+  ];
   const shown = new Set(starts.map((start) => start.getTime()));
   const sums = new Map<number, number>();
   for (const row of answer.rows) {
@@ -177,6 +180,7 @@ function periodBars(
   return starts.map((start) => ({
     label: periodLabel(period, start),
     value: sums.get(start.getTime()) ?? 0,
+    running: start === last,
   }));
 }
 
@@ -231,12 +235,15 @@ export function homeChart(input: {
       categories: bars.map((bar) => bar.label),
       series: [title],
       omitted: 0,
-      points: bars.map(({ label, value }) => ({
+      points: bars.map(({ label, value, running }) => ({
         x: label,
         label,
         series: title,
         value,
-        tip: `${label}\n${title}: ${formatQueryValue(value)}`,
+        tip: [
+          running ? t('home.chartRunning', { period: label }) : label,
+          `${title}: ${formatQueryValue(value)}`,
+        ].join('\n'),
       })),
     },
   };

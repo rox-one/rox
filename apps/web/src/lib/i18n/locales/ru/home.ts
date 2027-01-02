@@ -341,6 +341,7 @@ export default {
   chartDays: 'за 30 дней',
   chartWeeks: 'за 12 недель',
   chartMonths: 'за 12 месяцев',
+  chartRunning: '{{period}}, ещё не закончен',
   chartNoValue: 'Не указано',
   chartRest: {
     one: 'Ещё {{count}}',

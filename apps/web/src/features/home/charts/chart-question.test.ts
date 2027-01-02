@@ -1,3 +1,4 @@
+import '@app/lib/i18n/vitest.setup';
 import type { QueryAnswer } from '@app/features/database-query/core/query';
 import { describe, expect, it } from 'vitest';
 import {
@@ -72,6 +73,21 @@ describe('bars by period', () => {
       ])
     );
     expect(weeks).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 5]);
+  });
+
+  it('says of the last bar alone that its period is not over', () => {
+    const chart = homeChart({
+      answer: answer('date', [['2027-01-11T09:00:00', 5]]),
+      step: 'week',
+      title: 'Revenue',
+      names: () => undefined,
+      now: NOW,
+    });
+    const running = chart?.data.points.map(({ tip }) =>
+      tip.includes('still running')
+    );
+    expect(running?.indexOf(true)).toBe(11);
+    expect(running?.filter(Boolean)).toHaveLength(1);
   });
 
   it('has no bars when nothing falls in the time shown', () => {

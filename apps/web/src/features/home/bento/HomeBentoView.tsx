@@ -325,7 +325,9 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                 onClick={() => layout.toggleDockPanel('activity')}
               >
                 <PulseIcon class="size-4" />
-                {t('home.activity')}
+                <span class="sr-only @md/home:not-sr-only">
+                  {t('home.activity')}
+                </span>
               </Button>
             </Show>
             <Show when={!layout.editing() && !props.page}>
@@ -338,7 +340,9 @@ export function HomeBentoView(props: HomeBentoViewProps) {
                 onClick={startEditing}
               >
                 <SlidersIcon class="size-4" />
-                {t('home.customize')}
+                <span class="sr-only @md/home:not-sr-only">
+                  {t('home.customize')}
+                </span>
               </Button>
             </Show>
           </div>

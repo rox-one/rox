@@ -53,7 +53,7 @@ function ChartWidget(props: { id: ChartWidgetId }) {
       tone="doc"
       actions={actions()}
     >
-      <div class="min-w-0 px-2 pt-1">
+      <div class="min-w-0 px-2 pt-1 pb-2">
         <Suspense>
           <SavedChart
             queryId={chart.known?.queryId ?? ''}

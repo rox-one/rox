@@ -32,7 +32,8 @@ Pinned tab, the same favorites.
   to count (records or the sum of a number column) and a column to split by, and
   draws the answer beside the choices. A date column gives a bar per day, week or
   month up to now (30 days, 12 weeks, 12 months); any other column a bar per value,
-  the first 8 and the rest together. Home can hold several. The chart is a saved
+  the first 8 and the rest together. Values stand in rows with their number and share
+  of the whole; the last period, still running, is paler. Home can hold several. The chart is a saved
   question and its id, `chart-<step>-<question id>`, is all the layout keeps; it is
   read with the access of whoever looks at it and follows changes of the database.
 - **A color for every widget** in the same banner gives each widget its own
@@ -79,13 +80,14 @@ Pinned tab, the same favorites.
   figure is not known, never zero.
 - **First steps** (shown on a Home nobody arranged) has four cards: claim the
   `@rox.one` address, upload files, connect agents, connect GitHub or GitLab. A
-  step that is done has a tick. **Hide steps** puts them away on every device;
+  step that is done has a tick. On a phone the cards are one row to swipe. **Hide steps** puts them away on every device;
   the gallery in **Customize** brings them back. Above the cards, ready requests
   fill the composer and send nothing.
 - **Project factory** (off at first) shows the person's agent sessions and open GitHub
   pull requests and GitLab merge requests in four stages: waiting for them, running, being checked, done today.
   A command an agent asks to run is answered on its card. A session handed over as an
-  open pull request is listed once, as that request. Above the stages stand the
+  open pull request is listed once, as that request. A stage lists three cards and
+  counts the rest. Above the stages stand the
   connections and, with a plus, those that can be made; one whose state is unknown is
   left out. A GitLab card opens GitLab. One host failing
   leaves the other and the agents on screen.

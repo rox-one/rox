@@ -771,3 +771,16 @@ describe('chart spec to Plot options', () => {
     ).toBe('number');
   });
 });
+
+it('draws columns for a glance with upright labels and a pale last one', () => {
+  const data = chartData(daily, 'bar', { x: 'Day', y: ['Signups'] });
+  const layout = { width: 200, palette };
+  const chart = plotChart(data, { ...layout, glance: true });
+  expect(plotChart(data, layout).x).toHaveProperty('tickRotate');
+  expect(chart.x).not.toHaveProperty('tickRotate');
+  const bars = chart.marks.find(({ mark }) => mark === 'barY');
+  if (bars?.mark !== 'barY') throw new Error('Expected columns');
+  const opacity = bars.options.fillOpacity;
+  if (typeof opacity !== 'function') throw new Error('Expected a function');
+  expect(data.points.map((point) => opacity(point, 0))).toEqual([1, 1, 0.45]);
+});

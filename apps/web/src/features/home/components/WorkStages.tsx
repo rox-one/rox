@@ -8,7 +8,7 @@ import { WORK_STAGES, type WorkStage } from '../core/work-stages';
 import { WorkMark } from './WorkMark';
 
 /** Cards of a stage on screen; the number beside its name counts them all. */
-const STAGE_CARDS = 4;
+const STAGE_CARDS = 3;
 
 const STAGE_TONE: Record<WorkStage, { count: string; line: string }> = {
   waiting: { count: 'bg-amber-bg text-amber-ink', line: 'bg-amber-bg' },
