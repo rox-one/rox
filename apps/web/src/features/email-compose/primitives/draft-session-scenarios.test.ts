@@ -47,7 +47,8 @@ const committed = (draftId = 'server-1'): DraftSaveResult => ({
 const savedInputs = (context: ReturnType<typeof createComposeContext>) =>
   vi.mocked(context.drafts.saveDraft).mock.calls.map(([input]) => input);
 
-beforeEach(() => vi.useFakeTimers());
+// Before the send times below: a time already past is refused.
+beforeEach(() => vi.useFakeTimers({ now: new Date('2026-09-01T12:00:00Z') }));
 afterEach(() => {
   vi.useRealTimers();
   resetScheduledNoticesForTests();
