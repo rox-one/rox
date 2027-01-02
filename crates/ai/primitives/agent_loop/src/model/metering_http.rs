@@ -44,6 +44,9 @@ mod test;
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(300);
 /// Bound transient SSE parsing memory; never retain or journal model content.
 const MAX_EVENT_BYTES: usize = 1024 * 1024;
+/// Waits before each new try of a call the provider was too busy to take. Rig's
+/// own stream reconnects never run: its consumers stop at the first error.
+const BUSY_RETRY_DELAYS: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
 
 static NEXT_CLIENT_SCOPE: AtomicU64 = AtomicU64::new(1);
 
@@ -507,14 +510,25 @@ impl<H: HttpClientExt + Clone + 'static> HttpClientExt for MeteredHttpClient<H> 
         T: Into<Bytes> + Send,
         U: From<Bytes> + Send + 'static,
     {
-        if !self.direct {
-            // Boxed: callers nest this future, and it holds a whole attempt.
-            return Either::Left(Box::pin(self.send_once(request)));
-        }
         let client = self.clone();
         let request = request.map(Into::into);
         // Rig may poll this outside the scope and span it was called in.
         let context = MeteringContext::current();
+        if !self.direct {
+            let sent = async move {
+                for delay in BUSY_RETRY_DELAYS {
+                    match client.send_once(request.clone()).await {
+                        Err(error) if client.may_retry(&error) => client.wait(&error, delay).await,
+                        answered => return answered,
+                    }
+                }
+                client.send_once(request).await
+            };
+            // Boxed: callers nest this future, and it holds a whole attempt.
+            return Either::Left(Box::pin(
+                MeteringContext::carry(context, sent).in_current_span(),
+            ));
+        }
         let sent = async move {
             let mut failed = DirectFailures::default();
             for (model, request) in direct_requests(&request)? {
@@ -559,14 +573,46 @@ impl<H: HttpClientExt + Clone + 'static> HttpClientExt for MeteredHttpClient<H> 
     where
         T: Into<Bytes> + Send,
     {
+        let request = request.map(Into::into);
         if !self.direct {
-            return Box::pin(self.send_streaming_once(request)).await;
+            return Box::pin(self.send_streaming_patiently(request)).await;
         }
-        Box::pin(self.send_streaming_direct(request.map(Into::into))).await
+        Box::pin(self.send_streaming_direct(request)).await
     }
 }
 
 impl<H: HttpClientExt + Clone + 'static> MeteredHttpClient<H> {
+    /// Whether the call may be sent again: the provider said it was too busy to
+    /// start it. Each try is an execution of its own to the metering. Activated
+    /// traffic isn't sent again, as a failed try keeps its funds held.
+    fn may_retry(&self, error: &http_client::Error) -> bool {
+        matches!(direct::status_of(error), Some(503 | 529))
+            && !MeteringContext::current().is_some_and(|context| context.activated())
+    }
+
+    async fn wait(&self, error: &http_client::Error, delay: Duration) {
+        tracing::warn!(
+            provider = %self.provider,
+            status = direct::status_of(error),
+            delay_ms = delay.as_millis() as u64,
+            "provider is too busy; sending the call again"
+        );
+        tokio::time::sleep(delay).await;
+    }
+
+    async fn send_streaming_patiently(
+        &self,
+        request: Request<Bytes>,
+    ) -> http_client::Result<StreamingResponse> {
+        for delay in BUSY_RETRY_DELAYS {
+            match self.send_streaming_once(request.clone()).await {
+                Err(error) if self.may_retry(&error) => self.wait(&error, delay).await,
+                answered => return answered,
+            }
+        }
+        self.send_streaming_once(request).await
+    }
+
     async fn send_streaming_direct(
         &self,
         request: Request<Bytes>,

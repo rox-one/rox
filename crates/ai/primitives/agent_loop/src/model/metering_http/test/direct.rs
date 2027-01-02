@@ -8,14 +8,14 @@ const SMALL: &str = "openai/gpt-oss-20b";
 
 /// Refuses with the scripted statuses in turn, then answers.
 #[derive(Clone, Debug)]
-struct Limited {
+pub(super) struct Limited {
     refusals: Arc<Mutex<VecDeque<StatusCode>>>,
     answers: Transport,
     asked: Arc<Mutex<Vec<String>>>,
 }
 
 impl Limited {
-    fn new(refusals: impl IntoIterator<Item = u16>) -> Self {
+    pub(super) fn new(refusals: impl IntoIterator<Item = u16>) -> Self {
         Self {
             refusals: Arc::new(Mutex::new(
                 refusals
@@ -51,7 +51,7 @@ impl Limited {
         }
     }
 
-    fn asked(&self) -> Vec<String> {
+    pub(super) fn asked(&self) -> Vec<String> {
         self.asked.lock().unwrap().clone()
     }
 }
@@ -99,7 +99,7 @@ fn client(transport: &Limited) -> MeteredHttpClient<Limited> {
         .with_direct_models()
 }
 
-fn direct_request(content: Value) -> Request<Bytes> {
+pub(super) fn direct_request(content: Value) -> Request<Bytes> {
     let body = json!({
         "model": QWEN,
         "messages": [{ "role": "user", "content": content }],
@@ -112,7 +112,7 @@ fn direct_request(content: Value) -> Request<Bytes> {
         .unwrap()
 }
 
-fn status(error: http_client::Error) -> Option<u16> {
+pub(super) fn status(error: http_client::Error) -> Option<u16> {
     crate::model::direct::status_of(&error)
 }
 
