@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
   createDocument: vi.fn(),
+  uploadDocx: vi.fn(),
   deleteDocument: vi.fn(),
   browserPut: vi.fn(),
   ready: vi.fn(),
   createUploadZipRequest: vi.fn(),
+  getUploadExtractStatus: vi.fn(),
   waitForFolderUpload: vi.fn(),
   folderZipSha256: vi.fn(),
   toastSuccess: vi.fn(),
@@ -20,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   uploadDone: vi.fn(),
   contentHash: vi.fn(),
   hashFile: vi.fn(),
+  sleep: vi.fn(),
   fetch: vi.fn(),
   userInfo: vi.fn(),
   refetchSoupEntity: vi.fn(),
@@ -52,6 +55,7 @@ vi.mock('@core/constant/PaywallState', () => ({
   PaywallKey: {},
 }));
 vi.mock('@core/util/hash', () => ({ contentHash: mocks.contentHash }));
+vi.mock('@core/util/sleep', () => ({ sleep: mocks.sleep }));
 vi.mock('@core/util/hashFile', () => ({ hashFile: mocks.hashFile }));
 vi.mock('@queries/client', () => ({
   queryClient: { getQueryData: mocks.userInfo },
@@ -73,14 +77,17 @@ vi.mock('@service-storage/client', () => ({
   storageServiceClient: {
     createDocument: mocks.createDocument,
     deleteDocument: mocks.deleteDocument,
-    projects: { createUploadZipRequest: mocks.createUploadZipRequest },
+    projects: {
+      createUploadZipRequest: mocks.createUploadZipRequest,
+      getUploadExtractStatus: mocks.getUploadExtractStatus,
+    },
   },
 }));
 vi.mock('@service-storage/util/uploadToPresignedUrl', () => ({
   uploadToPresignedUrl: mocks.browserPut,
 }));
 vi.mock('@service-storage/websocket', () => ({ storageWS: {} }));
-vi.mock('./uploadDocx', () => ({ uploadDocx: vi.fn() }));
+vi.mock('./uploadDocx', () => ({ uploadDocx: mocks.uploadDocx }));
 
 import { createNativeStagedUploadFile } from '@core/mobile/nativeStagedUpload';
 import { ThrownResultError } from '@core/util/result';
@@ -115,6 +122,17 @@ function stagedPdf() {
   });
   return file;
 }
+function folderZip() {
+  const file = new File(['zip bytes'], 'Archive.zip', {
+    type: 'application/zip',
+  });
+  Object.defineProperty(file, 'arrayBuffer', {
+    value: () => {
+      throw new Error('Must not read a folder zip into memory');
+    },
+  });
+  return file;
+}
 beforeEach(() => {
   vi.resetAllMocks();
   localStorage.clear();
@@ -129,6 +147,7 @@ beforeEach(() => {
     processing: mocks.uploadProcessing,
     done: mocks.uploadDone,
   });
+  mocks.deleteDocument.mockResolvedValue(ok({}));
   mocks.browserPut.mockResolvedValue(ok(undefined));
   mocks.createUploadZipRequest.mockResolvedValue(
     ok({ presignedUrl: 'https://example.com/zip', requestId: 'zip-request' })
@@ -352,18 +371,6 @@ describe('browser upload checksums', () => {
 });
 
 describe('folder uploads', () => {
-  function folderZip() {
-    const file = new File(['zip bytes'], 'Archive.zip', {
-      type: 'application/zip',
-    });
-    Object.defineProperty(file, 'arrayBuffer', {
-      value: () => {
-        throw new Error('Must not read a folder zip into memory');
-      },
-    });
-    return file;
-  }
-
   it('sends the zip itself with the hash it was written with', async () => {
     const file = folderZip();
     mocks.folderZipSha256.mockReturnValue('ef'.repeat(32));
@@ -562,6 +569,173 @@ describe('folder uploads', () => {
 
     expect(mocks.createUploadZipRequest).not.toHaveBeenCalled();
     expect(mocks.uploadDone).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a transfer that starts over after its link expired', () => {
+  const FORBIDDEN = err([
+    { code: 'SERVER_ERROR', message: 'Upload failed', status: 403 },
+  ]);
+  const link = (name: string) =>
+    `https://example.com/${name}?X-Amz-Date=20270102T070000Z&X-Amz-Expires=120`;
+  const created = (documentId: string) =>
+    ok({
+      metadata: { documentId, documentVersionId: 1 },
+      presignedUrl: link(documentId),
+      contentType: 'application/pdf',
+      fileType: 'pdf',
+    });
+  const pdf = () => new File(['pdf'], 'a.pdf', { type: 'application/pdf' });
+
+  /** The PUT ends this way after the computer slept for `seconds`. */
+  function endsAfter(seconds: number, end: () => unknown) {
+    return async () => {
+      vi.setSystemTime(Date.now() + seconds * 1000);
+      return end();
+    };
+  }
+  const dropped = () => {
+    throw new TypeError('Failed to upload file');
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    mocks.createDocument
+      .mockResolvedValueOnce(created('first'))
+      .mockResolvedValueOnce(created('second'));
+    mocks.createUploadZipRequest
+      .mockResolvedValueOnce(
+        ok({ presignedUrl: link('zip-1'), requestId: 'zip-1' })
+      )
+      .mockResolvedValueOnce(
+        ok({ presignedUrl: link('zip-2'), requestId: 'zip-2' })
+      );
+    mocks.folderZipSha256.mockReturnValue('ef'.repeat(32));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ['storage refused it', () => FORBIDDEN],
+    ['the connection dropped', dropped],
+  ])('sends the file once more with a new link when %s', async (_, end) => {
+    mocks.browserPut.mockImplementationOnce(endsAfter(600, end));
+
+    const result = await upload(pdf());
+
+    expect(result).toMatchObject({ documentId: 'second' });
+    expect(mocks.browserPut.mock.lastCall?.[0].presignedUrl).toBe(
+      link('second')
+    );
+    expect(mocks.deleteDocument.mock.calls).toEqual([
+      [{ documentId: 'first' }],
+    ]);
+    expect(mocks.uploadDone).toHaveBeenCalledOnce();
+  });
+
+  it('gives up after the second refusal and leaves no document', async () => {
+    mocks.browserPut.mockImplementation(endsAfter(600, () => FORBIDDEN));
+
+    await expect(upload(pdf())).rejects.toBeInstanceOf(ThrownResultError);
+
+    expect(mocks.browserPut).toHaveBeenCalledTimes(2);
+    expect(mocks.deleteDocument.mock.calls).toEqual([
+      [{ documentId: 'first' }],
+      [{ documentId: 'second' }],
+    ]);
+  });
+
+  it.each([
+    ['the link was still valid', 30, 403],
+    ['storage had another reason', 600, 400],
+  ])('does not send again when %s', async (_, seconds, status) => {
+    mocks.browserPut.mockImplementation(
+      endsAfter(seconds, () =>
+        err([{ code: 'SERVER_ERROR', message: 'Upload failed', status }])
+      )
+    );
+
+    await expect(upload(pdf())).rejects.toBeInstanceOf(ThrownResultError);
+
+    expect(mocks.browserPut).toHaveBeenCalledOnce();
+  });
+
+  it('does not send to an account that signed in during the transfer', async () => {
+    mocks.browserPut.mockImplementation(
+      endsAfter(600, async () => {
+        await cacheSessionGeneration.transition(async () => {});
+        return FORBIDDEN;
+      })
+    );
+
+    await expect(upload(pdf())).rejects.toBeInstanceOf(ThrownResultError);
+
+    expect(mocks.createDocument).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['HTTP 403 Forbidden: <Code>RequestExpired</Code>', 2],
+    ['error sending request', 2],
+    ['HTTP 400 Bad Request', 1],
+  ])('handles the native answer "%s"', async (reason, sends) => {
+    mocks.invoke.mockImplementationOnce(
+      endsAfter(600, () => {
+        throw `failed to upload staged file: ${reason}`;
+      })
+    );
+
+    await upload(stagedPdf()).catch(() => undefined);
+
+    expect(mocks.invoke).toHaveBeenCalledTimes(sends);
+  });
+
+  it('registers a new conversion job for a Word file', async () => {
+    mocks.uploadDocx
+      .mockReturnValueOnce([Promise.resolve('job-1'), Promise.resolve(true)])
+      .mockReturnValueOnce([Promise.resolve('job-2'), Promise.resolve(true)]);
+    mocks.browserPut.mockImplementationOnce(endsAfter(600, () => FORBIDDEN));
+
+    await upload(new File(['docx'], 'a.docx'));
+
+    expect(mocks.createDocument.mock.calls.map(([args]) => args.jobId)).toEqual(
+      ['job-1', 'job-2']
+    );
+  });
+
+  it('sends a folder again that storage never got', async () => {
+    mocks.browserPut.mockImplementationOnce(endsAfter(600, () => FORBIDDEN));
+    mocks.getUploadExtractStatus.mockResolvedValue(ok({ status: 'pending' }));
+
+    const result = await upload(folderZip(), { unzipFolder: true });
+
+    expect(result).toMatchObject({ requestId: 'zip-2' });
+    expect(mocks.sleep.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.getUploadExtractStatus.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('follows a folder that arrived although its answer was lost', async () => {
+    mocks.browserPut.mockImplementationOnce(endsAfter(600, dropped));
+    mocks.getUploadExtractStatus.mockResolvedValue(
+      ok({ status: 'processing' })
+    );
+
+    const result = await upload(folderZip(), { unzipFolder: true });
+
+    expect(result).toMatchObject({ requestId: 'zip-1' });
+    expect(mocks.browserPut).toHaveBeenCalledOnce();
+  });
+
+  it('reports a folder as failed when it cannot tell whether it arrived', async () => {
+    mocks.browserPut.mockImplementationOnce(endsAfter(600, () => FORBIDDEN));
+    mocks.getUploadExtractStatus.mockResolvedValue(
+      err([{ code: 'NETWORK_ERROR', message: 'Offline' }])
+    );
+
+    await expect(
+      upload(folderZip(), { unzipFolder: true })
+    ).rejects.toBeInstanceOf(ThrownResultError);
+
+    expect(mocks.createUploadZipRequest).toHaveBeenCalledOnce();
   });
 });
 
