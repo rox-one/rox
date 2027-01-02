@@ -20,6 +20,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { holdAutomaticReload } from '@core/util/reloadForNewerBuild';
 import { type ResultError, ThrownResultError } from '@core/util/result';
 import { beginRoxTransfer } from '@core/util/rox-activity';
+import { sleep } from '@core/util/sleep';
 import { cacheSessionGeneration } from '@graphql-cache/session-generation';
 import { cachedUserId } from '@queries/auth/cached-user-id';
 import { refetchSoupEntity } from '@queries/soup/cache';
@@ -44,6 +45,7 @@ import {
   rememberPendingFolderUpload,
 } from './pendingFolderUploads';
 import { uploadDocx } from './uploadDocx';
+import { type SendFailure, watchUploadLink } from './uploadLink';
 
 /**
  * Thrown when the backend rejects a document name as too long. Carries the
@@ -202,16 +204,16 @@ async function uploadWithProgress(
   const putFile = async (
     presignedUrl: string,
     type: MimeType
-  ): Promise<ResultError<string>[] | null> => {
+  ): Promise<SendFailure | null> => {
     if (source.kind === 'file') {
-      const uploadResult = await uploadToPresignedUrl({
+      const failure = await putInBrowser({
         presignedUrl,
         buffer: source.file,
         sha,
         type,
         onProgress: progress?.sending,
       });
-      if (uploadResult.isErr()) return uploadResult.error;
+      if (failure) return failure;
       progress?.processing();
       return null;
     }
@@ -229,84 +231,82 @@ async function uploadWithProgress(
     } catch (error) {
       console.error('Native staged upload failed', error);
       return [
-        { code: 'NATIVE_UPLOAD_FAILED', message: 'Failed to upload file' },
+        {
+          code: 'NATIVE_UPLOAD_FAILED',
+          message: 'Failed to upload file',
+          status: nativeUploadStatus(error),
+        },
       ];
     }
   };
 
-  // Handle docx file upload
-  let jobId: string | undefined;
-  let docxProcessingPromise: Promise<boolean | undefined> | undefined;
-  if (fileTypeOrExtension === 'docx') {
-    const [uploadJobPromise, processingPromise] = uploadDocx(
-      storageWS.underlyingWebsocket
-    );
-
-    jobId = await uploadJobPromise;
-    if (jobId == null) {
-      console.error('failed to upload docx', sha);
-      return handleUploadError([
-        {
-          code: 'DOCX_UPLOAD_JOB_FAILED',
-          message: 'Failed to upload docx file',
-        },
-      ]);
-    }
-    if (!options?.skipWaitForDocxProcessing)
-      docxProcessingPromise = processingPromise;
-  }
-
-  // Create document
   const generation = cacheSessionGeneration.capture();
-  const newfile = await storageServiceClient.createDocument({
-    sha,
-    documentName: file.name,
-    jobId,
-    projectId: options?.projectId,
-    fileType: options?.fileType,
-  });
 
-  if (newfile.isErr()) {
-    return handleUploadError(newfile.error);
-  }
-
-  const { metadata, presignedUrl, contentType, fileType } = newfile.value;
-  const { documentId, documentVersionId } = metadata;
-
-  const fallbackMime = fileType
-    ? (FileTypeMap[fileType as keyof typeof FileTypeMap]?.mime as
-        | MimeType
-        | undefined)
-    : undefined;
-  const resolvedContentType = (contentType ||
-    fallbackMime ||
-    'application/octet-stream') as MimeType;
-
-  const removeCreatedDocument = async () => {
-    console.error('failed to upload', documentId, 'removing...');
-    try {
-      await storageServiceClient.deleteDocument({ documentId });
-    } catch (deleteError) {
-      console.error(
-        'failed to remove document after upload failure',
-        documentId,
-        deleteError
+  const createAndSend = async () => {
+    // Handle docx file upload
+    let jobId: string | undefined;
+    let docxProcessingPromise: Promise<boolean | undefined> | undefined;
+    if (fileTypeOrExtension === 'docx') {
+      const [uploadJobPromise, processingPromise] = uploadDocx(
+        storageWS.underlyingWebsocket
       );
+
+      jobId = await uploadJobPromise;
+      if (jobId == null) {
+        console.error('failed to upload docx', sha);
+        return handleUploadError([
+          {
+            code: 'DOCX_UPLOAD_JOB_FAILED',
+            message: 'Failed to upload docx file',
+          },
+        ]);
+      }
+      if (!options?.skipWaitForDocxProcessing)
+        docxProcessingPromise = processingPromise;
     }
+
+    const newfile = await storageServiceClient.createDocument({
+      sha,
+      documentName: file.name,
+      jobId,
+      projectId: options?.projectId,
+      fileType: options?.fileType,
+    });
+
+    if (newfile.isErr()) {
+      return handleUploadError(newfile.error);
+    }
+
+    const { metadata, presignedUrl, contentType, fileType } = newfile.value;
+    const needsNewLink = watchUploadLink(presignedUrl);
+
+    const fallbackMime = fileType
+      ? (FileTypeMap[fileType as keyof typeof FileTypeMap]?.mime as
+          | MimeType
+          | undefined)
+      : undefined;
+    const resolvedContentType = (contentType ||
+      fallbackMime ||
+      'application/octet-stream') as MimeType;
+
+    const failure = await putFile(presignedUrl, resolvedContentType);
+    const linkExpired = failure !== null && needsNewLink(failure);
+    if (failure !== null) await removeCreatedDocument(metadata.documentId);
+    return { metadata, fileType, docxProcessingPromise, failure, linkExpired };
   };
 
-  let putFailure: ResultError<string>[] | null;
-  try {
-    putFailure = await putFile(presignedUrl, resolvedContentType);
-  } catch (error) {
-    await removeCreatedDocument();
-    throw error;
+  let sent = await createAndSend();
+  // The next document must not go to an account that signed in meanwhile.
+  if (sent.linkExpired && cacheSessionGeneration.isCurrent(generation)) {
+    Telemetry.warn('storage_upload.sent_again_with_new_link', {
+      'storage_upload.document_id': sent.metadata.documentId,
+    });
+    sent = await createAndSend();
   }
+  if (sent.failure !== null) return handleUploadError(sent.failure);
 
-  if (putFailure !== null) {
-    await removeCreatedDocument();
-    return handleUploadError(putFailure);
-  }
+  const { metadata, fileType, docxProcessingPromise } = sent;
+  const { documentId, documentVersionId } = metadata;
 
   // Document upload finalization is owned by the backend S3 ObjectCreated
   // pipeline. The event finalizer marks object-storage documents uploaded and
@@ -346,6 +346,39 @@ async function uploadWithProgress(
   };
 }
 
+const FOLDER_ARRIVAL_NOTICE_MS = 5000;
+
+/** Rust reports an answer from storage as `…: HTTP 403 Forbidden: …`. */
+function nativeUploadStatus(error: unknown): number | undefined {
+  const status = String(error).match(/: HTTP (\d{3})\b/)?.[1];
+  return status ? Number(status) : undefined;
+}
+
+async function putInBrowser(
+  input: Parameters<typeof uploadToPresignedUrl>[0]
+): Promise<SendFailure | null> {
+  try {
+    const result = await uploadToPresignedUrl(input);
+    return result.isErr() ? result.error : null;
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+}
+
+async function removeCreatedDocument(documentId: string) {
+  console.error('failed to upload', documentId, 'removing...');
+  try {
+    const removed = await storageServiceClient.deleteDocument({ documentId });
+    if (removed.isErr()) throw new ThrownResultError(removed.error);
+  } catch (deleteError) {
+    console.error(
+      'failed to remove document after upload failure',
+      documentId,
+      deleteError
+    );
+  }
+}
+
 /**
  * Sends a folder zipped by `zipFiles`. The zip is uploaded straight from the
  * picked files with the hash it was written with, so it is never read whole
@@ -364,32 +397,55 @@ async function uploadFolderZip(
   const generation = cacheSessionGeneration.capture();
   const requestId = await Telemetry.span('folder_upload.send', async (span) => {
     span.setAttr('folder_upload.zip_bytes', file.size);
-    const res = await storageServiceClient.projects.createUploadZipRequest({
-      sha,
-      name,
-      parentId: options.projectId,
-    });
-    if (res.isErr()) {
-      return handleUploadError(res.error);
-    }
 
-    const { presignedUrl, requestId } = res.value;
-    if (!presignedUrl || !requestId) {
-      return handleUploadError('Failed to upload zip file');
-    }
-    span.setAttr('folder_upload.request_id', requestId);
+    const requestAndSend = async () => {
+      const res = await storageServiceClient.projects.createUploadZipRequest({
+        sha,
+        name,
+        parentId: options.projectId,
+      });
+      if (res.isErr()) {
+        return handleUploadError(res.error);
+      }
 
-    const sent = await uploadToPresignedUrl({
-      presignedUrl,
-      buffer: file,
-      sha,
-      type: 'application/zip',
-      onProgress: progress?.sending,
-    });
-    if (sent.isErr()) {
-      return handleUploadError(sent.error);
+      const { presignedUrl, requestId } = res.value;
+      if (!presignedUrl || !requestId) {
+        return handleUploadError('Failed to upload zip file');
+      }
+      span.setAttr('folder_upload.request_id', requestId);
+
+      const needsNewLink = watchUploadLink(presignedUrl);
+      const failure = await putInBrowser({
+        presignedUrl,
+        buffer: file,
+        sha,
+        type: 'application/zip',
+        onProgress: progress?.sending,
+      });
+      const linkExpired = failure !== null && needsNewLink(failure);
+      return { requestId, failure, linkExpired };
+    };
+
+    let sent = await requestAndSend();
+    if (sent.linkExpired && cacheSessionGeneration.isCurrent(generation)) {
+      // A lost answer looks like a failed transfer, and sending a folder that
+      // did arrive again would add it twice. Storage tells the server of an
+      // arrival with a short delay.
+      await sleep(FOLDER_ARRIVAL_NOTICE_MS);
+      const extract =
+        await storageServiceClient.projects.getUploadExtractStatus({
+          requestId: sent.requestId,
+        });
+      if (extract.isOk() && extract.value.status !== 'pending') {
+        return sent.requestId;
+      }
+      if (extract.isOk()) {
+        span.event('folder_upload.sent_again_with_new_link');
+        sent = await requestAndSend();
+      }
     }
-    return requestId;
+    if (sent.failure !== null) return handleUploadError(sent.failure);
+    return sent.requestId;
   });
   progress?.processing(null);
 
